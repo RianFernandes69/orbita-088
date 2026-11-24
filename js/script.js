@@ -1,72 +1,1068 @@
 
-const carrinho = [];
-const elementoTotal = document.querySelector(".total-carrinho");
-console.log (elementoTotal)
+/* =========================================================
+   ÓRBITA 088 — SCRIPT PRINCIPAL
+   =========================================================
 
-// 1. SELECIONAR OS BOTÕES
-const botoes = document.querySelectorAll(".adicionar-carrinho");
+   Funcionalidades:
+   01. Configurações gerais
+   02. Funções auxiliares
+   03. Renderização do cardápio
+   04. Filtros e pesquisa
+   05. Gerenciamento do carrinho
+   06. Notificações e feedback visual
+   07. Eventos dos produtos
+   08. Integração com WhatsApp
+   09. Carrinho e menu responsivos
+   10. Animações de rolagem
+   11. Inicialização
 
-// 2. IDENTIFICAR O CLIQUE
-botoes.forEach(function(botao) {
+   ========================================================= */
 
-    botao.addEventListener("click", function() {
 
-        // 3. IDENTIFICAR O PRODUTO
-        const produto = botao.closest(".produto");
+/* =========================================================
+   01. CONFIGURAÇÕES GERAIS
+   ========================================================= */
 
-        // 4. OBTER O NOME
-        const titulo = produto.querySelector("h3");
-        const nome = titulo.textContent.trim();
+// Ativa as animações controladas pela classe .js.
+document.documentElement.classList.add("js");
 
-        // 5. OBTER O PREÇO
-        const elementoPreco = produto.querySelector(".preco");
-        const preco = elementoPreco.textContent.trim();
+// Configurações do estabelecimento.
+const MODO_DEMO = true;
+const WHATSAPP = "5588992581447";
 
-        // 6. CONVERTER O PREÇO PARA NÚMERO
-        const semSimbolo = preco.replace("R$", "");
-        const comPonto = semSimbolo.replace(",", ".");
-        const precoNumero = Number(comPonto);
+// Preferência de acessibilidade.
+const reduz = matchMedia(
+    "(prefers-reduced-motion: reduce)"
+).matches;
 
-        // 7. CRIAR O OBJETO DO HAMBÚRGUER
-        const hamburguer = {
-            nome: nome,
-            preco: precoNumero,
-            quantidade: 1
+// Suspende as animações SVG quando necessário.
+if (reduz) {
+    document.querySelector(".orbit-fx")?.pauseAnimations();
+}
+
+// Armazenamento temporário do carrinho.
+// Estrutura: ID do produto -> quantidade.
+const carrinho = new Map();
+
+// Estado atual dos filtros.
+let filtro = {
+    cat: "Todos",
+    q: ""
+};
+
+
+/* =========================================================
+   02. FUNÇÕES AUXILIARES
+   ========================================================= */
+
+// Seleciona o primeiro elemento que corresponde ao seletor.
+const $ = (seletor) => document.querySelector(seletor);
+
+// Formata valores em reais.
+const formatarMoeda = (valor) => {
+    return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+};
+
+// Escapa caracteres especiais antes de inserir textos no HTML.
+const esc = (texto) => {
+    return String(texto).replace(/[&<>"']/g, (caractere) => {
+        const entidades = {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
         };
 
-        // 8. VERIFICAR SE O PRODUTO JÁ EXISTE NO CARRINHO
-        const produtoExistente = carrinho.find(function(item) {
-            return item.nome === nome;
-        });
+        return entidades[caractere];
+    });
+};
 
-        // 9. ATUALIZAR A QUANTIDADE OU ADICIONAR O PRODUTO
-        if (produtoExistente) {
-            produtoExistente.quantidade += 1;
-        } else {
-            carrinho.push(hamburguer);
+// Retorna o SVG de um ícone.
+const icone = (nome) => {
+    return `
+        <svg class="ic" aria-hidden="true">
+            <use href="#i-${nome}"></use>
+        </svg>
+    `;
+};
+
+// Localiza um produto pelo ID.
+const porId = (id) => {
+    return PRODUTOS.find((produto) => produto.id === id);
+};
+
+// Executa a animação de pulso em um elemento.
+function pulsar(elemento) {
+    elemento.classList.remove("pulso");
+
+    // Força o navegador a reiniciar a animação.
+    void elemento.offsetWidth;
+
+    elemento.classList.add("pulso");
+}
+
+
+/* =========================================================
+   03. RENDERIZAÇÃO DO CARDÁPIO
+   ========================================================= */
+
+function renderizarCardapio() {
+
+    const html = PRODUTOS.map((produto, indice) => {
+
+        const categoria = esc(produto.cat || "");
+        const nome = esc(produto.nome);
+        const descricao = esc(produto.desc);
+        const imagem = esc(produto.img || IMG_PADRAO);
+        const preco = formatarMoeda(produto.preco);
+
+        const atraso = (indice % 4) * 0.08;
+
+        return `
+            <article
+                class="card reveal"
+                data-cat="${categoria}"
+                data-nome="${esc(produto.nome.toLowerCase())}"
+                style="--d:${atraso}s"
+            >
+
+                <div class="foto">
+                    <img
+                        src="${imagem}"
+                        alt="${nome}"
+                        loading="lazy"
+                    >
+                </div>
+
+                <h3>${nome}</h3>
+
+                <p>${descricao}</p>
+
+                <div class="preco">
+                    ${preco}
+                </div>
+
+                <button
+                    class="adicionar-carrinho"
+                    data-id="${produto.id}"
+                    aria-label="Adicionar ${nome} ao carrinho"
+                >
+                    ${icone("cart")}
+                    Adicionar
+                </button>
+
+            </article>
+        `;
+
+    }).join("");
+
+    $("#grid").innerHTML = html;
+}
+
+
+/* =========================================================
+   04. FILTROS E PESQUISA
+   ========================================================= */
+
+// Categorias existentes no cardápio.
+const categorias = [
+    ...new Set(
+        PRODUTOS
+            .map((produto) => produto.cat)
+            .filter(Boolean)
+    )
+];
+
+// Ícones usados nos filtros.
+const iconesCategorias = {
+    "Clássicos": "star",
+    "Especiais": "rocket",
+    "Duplos": "layers"
+};
+
+
+// Cria os botões das categorias.
+function renderizarFiltros() {
+
+    if (categorias.length <= 1) {
+        $("#chips").innerHTML = "";
+        return;
+    }
+
+    const todasCategorias = [
+        "Todos",
+        ...categorias
+    ];
+
+    $("#chips").innerHTML = todasCategorias.map((categoria) => {
+
+        const nomeIcone = iconesCategorias[categoria] || "burger";
+
+        return `
+            <button
+                class="chip"
+                data-cat="${esc(categoria)}"
+                aria-pressed="${categoria === "Todos"}"
+            >
+                ${icone(nomeIcone)}
+                ${esc(categoria)}
+            </button>
+        `;
+
+    }).join("");
+}
+
+
+// Aplica os filtros selecionados.
+function aplicarFiltro() {
+
+    let quantidadeVisivel = 0;
+
+    document.querySelectorAll(".card").forEach((card) => {
+
+        const correspondeCategoria =
+            filtro.cat === "Todos" ||
+            card.dataset.cat === filtro.cat;
+
+        const correspondeBusca =
+            card.dataset.nome.includes(filtro.q);
+
+        const mostrar =
+            correspondeCategoria && correspondeBusca;
+
+        card.hidden = !mostrar;
+
+        if (mostrar) {
+            quantidadeVisivel++;
+            card.classList.add("vis");
         }
-
-        // 10. CALCULAR O TOTAL DO CARRINHO
-        let total = 0;
-
-        carrinho.forEach(function(item) {
-            total += item.preco * item.quantidade;
-        });
-
-        // 11. FORMATAR O TOTAL EM REAIS
-        const totalFormatado = new Intl.NumberFormat("pt-BR", {
-            style: "currency",
-            currency: "BRL"
-        }).format(total);
-
-        // 12. VERIFICAR OS DADOS
-        console.log("Produto existente:", produtoExistente);
-        console.log("Produto:", nome);
-        console.log("Preço:", precoNumero);
-        console.log("Hambúrguer:", hamburguer);
-        console.log("Carrinho:", carrinho);
-        console.log("Total do carrinho:", totalFormatado);
 
     });
 
-});
+    $("#nada").hidden = quantidadeVisivel > 0;
+}
+
+
+// Clique nos botões de categoria.
+function configurarFiltros() {
+
+    $("#chips").addEventListener("click", (evento) => {
+
+        const botao = evento.target.closest(".chip");
+
+        if (!botao) {
+            return;
+        }
+
+        filtro.cat = botao.dataset.cat;
+
+        document.querySelectorAll(".chip").forEach((chip) => {
+
+            chip.setAttribute(
+                "aria-pressed",
+                chip === botao
+            );
+
+        });
+
+        aplicarFiltro();
+
+    });
+
+}
+
+
+// Abre ou fecha o campo de pesquisa.
+function configurarPesquisa() {
+
+    $("#busca-btn").addEventListener("click", () => {
+
+        const campoBusca = $("#busca");
+        const abrir = campoBusca.hidden;
+
+        campoBusca.hidden = !abrir;
+
+        $("#busca-btn").setAttribute(
+            "aria-expanded",
+            abrir
+        );
+
+        if (abrir) {
+
+            $("#busca-in").focus();
+
+        } else {
+
+            $("#busca-in").value = "";
+
+            filtro.q = "";
+
+            aplicarFiltro();
+
+        }
+
+    });
+
+
+    // Pesquisa enquanto o usuário digita.
+    $("#busca-in").addEventListener("input", (evento) => {
+
+        filtro.q = evento.target.value
+            .trim()
+            .toLowerCase();
+
+        aplicarFiltro();
+
+        if (filtro.q) {
+
+            $("#cardapio").scrollIntoView({
+                behavior: reduz ? "auto" : "smooth"
+            });
+
+        }
+
+    });
+
+}
+
+
+/* =========================================================
+   05. GERENCIAMENTO DO CARRINHO
+   ========================================================= */
+
+// Recalcula valores e atualiza a interface do carrinho.
+function atualizarCarrinho() {
+
+    let total = 0;
+    let quantidadeTotal = 0;
+
+    const itensHTML = [...carrinho].map(([id, quantidade]) => {
+
+        const produto = porId(id);
+
+        const subtotal = produto.preco * quantidade;
+
+        total += subtotal;
+        quantidadeTotal += quantidade;
+
+        return `
+            <li
+                class="item"
+                data-id="${id}"
+            >
+
+                <img
+                    src="${esc(produto.img || IMG_PADRAO)}"
+                    alt=""
+                >
+
+                <div>
+
+                    <b>${esc(produto.nome)}</b>
+
+                    <small>
+                        Qtd: ${quantidade}
+                    </small>
+
+                    <span class="vl">
+                        ${formatarMoeda(subtotal)}
+                    </span>
+
+                </div>
+
+                <div class="ctl">
+
+                    <button
+                        data-menos="${id}"
+                        aria-label="Diminuir ${esc(produto.nome)}"
+                    >
+                        −
+                    </button>
+
+                    <button
+                        data-mais="${id}"
+                        aria-label="Aumentar ${esc(produto.nome)}"
+                    >
+                        +
+                    </button>
+
+                    <button
+                        class="remover-item"
+                        data-id="${id}"
+                        aria-label="Remover ${esc(produto.nome)}"
+                    >
+                        ${icone("trash")}
+                    </button>
+
+                </div>
+
+            </li>
+        `;
+
+    }).join("");
+
+
+    // Atualiza os elementos visuais.
+    $("#itens").innerHTML = itensHTML;
+
+    $("#total").textContent = formatarMoeda(total);
+
+    $("#badge").textContent = quantidadeTotal;
+    $("#cnt").textContent = quantidadeTotal;
+
+    $("#vazio").hidden = quantidadeTotal > 0;
+
+    $("#limpar").disabled = quantidadeTotal === 0;
+
+
+    // Controla a disponibilidade do WhatsApp.
+    const botaoWhatsApp = $("#finalizar");
+
+    botaoWhatsApp.disabled =
+        MODO_DEMO || quantidadeTotal === 0;
+
+    botaoWhatsApp.setAttribute(
+        "aria-disabled",
+        botaoWhatsApp.disabled
+    );
+
+    $("#demo").hidden = !MODO_DEMO;
+
+}
+
+
+// Adiciona ou diminui a quantidade de um produto.
+function mudar(id, quantidadeAlteracao) {
+
+    const quantidadeAtual = carrinho.get(id) || 0;
+
+    const novaQuantidade =
+        quantidadeAtual + quantidadeAlteracao;
+
+    if (novaQuantidade > 0) {
+
+        carrinho.set(id, novaQuantidade);
+
+    } else {
+
+        carrinho.delete(id);
+
+    }
+
+    atualizarCarrinho();
+
+    pulsar($("#badge"));
+    pulsar($("#total"));
+
+}
+
+
+// Remove um produto com animação.
+function remover(id) {
+
+    const item = document.querySelector(
+        `.item[data-id="${id}"]`
+    );
+
+    if (!item) {
+        return;
+    }
+
+    item.classList.add("saindo");
+
+    setTimeout(() => {
+
+        carrinho.delete(id);
+
+        atualizarCarrinho();
+
+        pulsar($("#total"));
+
+    }, 200);
+
+}
+
+
+// Limpa todos os produtos do carrinho.
+function limparCarrinho() {
+
+    carrinho.clear();
+
+    atualizarCarrinho();
+
+}
+
+
+/* =========================================================
+   06. NOTIFICAÇÕES E FEEDBACK VISUAL
+   ========================================================= */
+
+// Exibe uma notificação acompanhada pelo mascote Orbi.
+function aviso(mensagem) {
+
+    const toast = $("#toast");
+
+    $("#toast-txt").textContent = mensagem;
+
+    toast.classList.remove("on");
+
+    void toast.offsetWidth;
+
+    toast.classList.add("on");
+
+    clearTimeout(aviso.t);
+
+    aviso.t = setTimeout(() => {
+
+        toast.classList.remove("on");
+
+    }, 1500);
+
+}
+
+
+// Feedback ao adicionar um produto ao carrinho.
+function feedbackAdd(botao) {
+
+    botao.classList.add("ok");
+
+    const texto = [...botao.childNodes].find(
+        (node) => node.nodeType === Node.TEXT_NODE
+    );
+
+    if (texto) {
+        texto.textContent = "✓ Adicionado";
+    }
+
+
+    // Restaura o botão após a animação.
+    setTimeout(() => {
+
+        botao.classList.remove("ok");
+
+        if (texto) {
+            texto.textContent = "Adicionar";
+        }
+
+    }, 1100);
+
+
+    aviso("Missão cumprida! Produto adicionado.");
+
+
+    // Respeita as preferências de movimento reduzido.
+    if (reduz) {
+        return;
+    }
+
+
+    // Posição do botão e do ícone do carrinho.
+    const origem = botao.getBoundingClientRect();
+
+    const destino = $("#abrir-carrinho").getBoundingClientRect();
+
+    const x0 = origem.left + origem.width / 2;
+    const y0 = origem.top + origem.height / 2;
+
+    const x1 = destino.left + destino.width / 2;
+    const y1 = destino.top + destino.height / 2;
+
+
+    // Cria o elemento visual que viajará até o carrinho.
+    const ponto = document.createElement("i");
+
+    ponto.className = "fly";
+
+    document.body.appendChild(ponto);
+
+
+    // Animação de deslocamento.
+    const animacao = ponto.animate(
+        [
+            {
+                transform: `translate(${x0}px, ${y0}px)`
+            },
+
+            {
+                transform: `
+                    translate(
+                        ${(x0 + x1) / 2}px,
+                        ${Math.min(y0, y1) - 80}px
+                    )
+                    scale(1.2)
+                `,
+                offset: 0.5
+            },
+
+            {
+                transform: `
+                    translate(${x1}px, ${y1}px)
+                    scale(0.3)
+                `,
+                opacity: 0.4
+            }
+        ],
+        {
+            duration: 650,
+            easing: "cubic-bezier(.5, 0, .3, 1)"
+        }
+    );
+
+
+    animacao.onfinish = () => {
+
+        ponto.remove();
+
+        pulsar($("#badge"));
+
+    };
+
+}
+
+
+/* =========================================================
+   07. EVENTOS DOS PRODUTOS
+   ========================================================= */
+
+function configurarEventosCarrinho() {
+
+    // Delegação de eventos para os botões dinâmicos.
+    document.addEventListener("click", (evento) => {
+
+        const botao = evento.target.closest("button");
+
+        if (!botao) {
+            return;
+        }
+
+
+        // Adicionar produto.
+        if (botao.classList.contains("adicionar-carrinho")) {
+
+            mudar(Number(botao.dataset.id), 1);
+
+            feedbackAdd(botao);
+
+        }
+
+
+        // Remover produto.
+        else if (botao.classList.contains("remover-item")) {
+
+            remover(Number(botao.dataset.id));
+
+        }
+
+
+        // Aumentar quantidade.
+        else if (botao.dataset.mais) {
+
+            mudar(Number(botao.dataset.mais), 1);
+
+        }
+
+
+        // Diminuir quantidade.
+        else if (botao.dataset.menos) {
+
+            const id = Number(botao.dataset.menos);
+
+            if (carrinho.get(id) === 1) {
+
+                remover(id);
+
+            } else {
+
+                mudar(id, -1);
+
+            }
+
+        }
+
+    });
+
+
+    // Botão para limpar o carrinho.
+    $("#limpar").classList.add("limpar-carrinho");
+
+    $(".limpar-carrinho").addEventListener(
+        "click",
+        limparCarrinho
+    );
+
+}
+
+
+/* =========================================================
+   08. INTEGRAÇÃO COM WHATSAPP
+   ========================================================= */
+
+function configurarWhatsApp() {
+
+    // Botão da seção principal.
+    $("#pedir-hero").addEventListener("click", () => {
+
+        aviso(
+            "Modo demonstração: pedidos reais ainda não são enviados."
+        );
+
+    });
+
+
+    // Botão para finalizar pedido.
+    $("#finalizar").addEventListener("click", () => {
+
+        if (MODO_DEMO || !carrinho.size) {
+            return;
+        }
+
+
+        // Monta a lista de produtos selecionados.
+        const linhas = [...carrinho].map(([id, quantidade]) => {
+
+            const produto = porId(id);
+
+            const subtotal = produto.preco * quantidade;
+
+            return `
+                ${quantidade}x ${produto.nome} -
+                ${formatarMoeda(subtotal)}
+            `.trim();
+
+        });
+
+
+        // Calcula o valor total.
+        const total = [...carrinho].reduce(
+            (soma, [id, quantidade]) => {
+
+                const produto = porId(id);
+
+                return soma + produto.preco * quantidade;
+
+            },
+            0
+        );
+
+
+        // Cria a mensagem do pedido.
+        const mensagem = [
+            "Olá! Quero fazer um pedido:",
+            ...linhas,
+            `Total: ${formatarMoeda(total)}`
+        ].join("\n");
+
+
+        // Abre o WhatsApp.
+        const link =
+            `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
+
+        window.open(
+            link,
+            "_blank",
+            "noopener"
+        );
+
+    });
+
+}
+
+
+/* =========================================================
+   09. CARRINHO E MENU RESPONSIVOS
+   ========================================================= */
+
+// Abre ou fecha a gaveta do carrinho.
+function gaveta(abrir) {
+
+    $("#carrinho").classList.toggle("aberto", abrir);
+
+    $("#overlay").hidden = !abrir;
+
+    $("#abrir-carrinho").setAttribute(
+        "aria-expanded",
+        abrir
+    );
+
+}
+
+
+// Abre ou fecha o menu de navegação.
+function menu(abrir) {
+
+    $("#nav").classList.toggle("aberto", abrir);
+
+    $("#menu-btn").setAttribute(
+        "aria-expanded",
+        abrir
+    );
+
+}
+
+
+// Configura os eventos responsivos.
+function configurarNavegacao() {
+
+    // Abrir carrinho.
+    $("#abrir-carrinho").addEventListener("click", () => {
+
+        const telaMenor = matchMedia(
+            "(max-width: 1100px)"
+        ).matches;
+
+        if (telaMenor) {
+
+            gaveta(true);
+
+        } else {
+
+            $("#carrinho").scrollIntoView({
+                behavior: reduz ? "auto" : "smooth",
+                block: "center"
+            });
+
+        }
+
+    });
+
+
+    // Fechar carrinho.
+    $("#fechar-carrinho").addEventListener("click", () => {
+        gaveta(false);
+    });
+
+
+    // Fechar ao clicar no fundo.
+    $("#overlay").addEventListener("click", () => {
+        gaveta(false);
+    });
+
+
+    // Abrir e fechar menu mobile.
+    $("#menu-btn").addEventListener("click", () => {
+
+        const aberto = $("#nav").classList.contains("aberto");
+
+        menu(!aberto);
+
+    });
+
+
+    // Fechar menu ao selecionar um link.
+    $("#nav").addEventListener("click", (evento) => {
+
+        if (evento.target.closest("a")) {
+            menu(false);
+        }
+
+    });
+
+
+    // Fechar elementos utilizando Escape.
+    document.addEventListener("keydown", (evento) => {
+
+        if (evento.key === "Escape") {
+
+            gaveta(false);
+            menu(false);
+
+        }
+
+    });
+
+}
+
+
+/* =========================================================
+   10. ANIMAÇÕES DE ROLAGEM
+   ========================================================= */
+
+function configurarAnimacoes() {
+
+    // Revela elementos conforme entram na tela.
+    const observadorRevelacao = new IntersectionObserver(
+        (entradas) => {
+
+            entradas.forEach((entrada) => {
+
+                if (entrada.isIntersecting) {
+
+                    entrada.target.classList.add("vis");
+
+                    observadorRevelacao.unobserve(
+                        entrada.target
+                    );
+
+                }
+
+            });
+
+        },
+        {
+            threshold: 0.12
+        }
+    );
+
+
+    document.querySelectorAll(".reveal").forEach(
+        (elemento) => observadorRevelacao.observe(elemento)
+    );
+
+
+    // Destaca o link da seção atualmente visível.
+    const links = [
+        ...document.querySelectorAll(".nav a")
+    ];
+
+
+    const observadorSecoes = new IntersectionObserver(
+        (entradas) => {
+
+            entradas.forEach((entrada) => {
+
+                if (entrada.isIntersecting) {
+
+                    links.forEach((link) => {
+
+                        link.classList.toggle(
+                            "ativo",
+                            link.hash === "#" + entrada.target.id
+                        );
+
+                    });
+
+                }
+
+            });
+
+        },
+        {
+            rootMargin: "-45% 0px -50% 0px"
+        }
+    );
+
+
+    ["inicio", "cardapio", "sobre", "contato"].forEach(
+        (id) => {
+
+            observadorSecoes.observe(
+                document.getElementById(id)
+            );
+
+        }
+    );
+
+
+    // Elementos usados nos efeitos de rolagem.
+    const topo = $("#topo");
+    const hero = $("#inicio");
+
+    let ticking = false;
+
+
+    // Atualiza header e parallax durante a rolagem.
+    function aoRolar() {
+
+        if (ticking) {
+            return;
+        }
+
+        ticking = true;
+
+        requestAnimationFrame(() => {
+
+            topo.classList.toggle(
+                "rolou",
+                scrollY > 20
+            );
+
+
+            if (!reduz && scrollY < innerHeight) {
+
+                hero.style.setProperty(
+                    "--sy",
+                    scrollY
+                );
+
+            }
+
+            ticking = false;
+
+        });
+
+    }
+
+
+    // Ativa evento de rolagem.
+    addEventListener(
+        "scroll",
+        aoRolar,
+        { passive: true }
+    );
+
+    aoRolar();
+
+
+    // Movimento parallax com o mouse.
+    if (
+        !reduz &&
+        matchMedia("(hover: hover)").matches
+    ) {
+
+        hero.addEventListener("pointermove", (evento) => {
+
+            const posicaoX =
+                evento.clientX / innerWidth - 0.5;
+
+            hero.style.setProperty(
+                "--px",
+                posicaoX.toFixed(3)
+            );
+
+        });
+
+    }
+
+}
+
+
+/* =========================================================
+   11. INICIALIZAÇÃO DO SITE
+   ========================================================= */
+
+function iniciarSite() {
+
+    // Renderiza o cardápio.
+    renderizarCardapio();
+
+    // Renderiza os filtros.
+    renderizarFiltros();
+
+    // Configura busca e categorias.
+    configurarFiltros();
+    configurarPesquisa();
+
+    // Configura o carrinho.
+    configurarEventosCarrinho();
+
+    // Configura o WhatsApp.
+    configurarWhatsApp();
+
+    // Configura o menu e a gaveta.
+    configurarNavegacao();
+
+    // Ativa as animações.
+    configurarAnimacoes();
+
+    // Atualiza o carrinho inicialmente.
+    atualizarCarrinho();
+
+}
+
+
+// Inicializa todas as funcionalidades.
+iniciarSite();

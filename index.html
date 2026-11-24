@@ -4,328 +4,999 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Órbita 088 | Hamburgueria</title>
+    <title>Órbita 088 Hamburgueria | Tianguá, CE</title>
 
+    <meta
+        name="description"
+        content="Sabor de outra dimensão. Hambúrgueres artesanais da Órbita 088, em Tianguá, Ceará."
+    >
+
+    <meta name="theme-color" content="#090909">
+
+    <!-- FONTES -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
-    <!-- CABEÇALHO -->
-    <header>
-        <h1>Órbita 088 | Hamburgueria</h1>
+    <!-- =====================================
+         ÍCONES SVG
+    ====================================== -->
+
+    <svg
+        width="0"
+        height="0"
+        style="position:absolute"
+        aria-hidden="true"
+    >
+        <defs>
+
+            <symbol id="i-cart" viewBox="0 0 24 24">
+                <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
+                <circle cx="9" cy="19.5" r="1.4"/>
+                <circle cx="17" cy="19.5" r="1.4"/>
+            </symbol>
+
+            <symbol id="i-trash" viewBox="0 0 24 24">
+                <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
+            </symbol>
+
+            <symbol id="i-burger" viewBox="0 0 24 24">
+                <path d="M4 10a8 6 0 0 1 16 0z"/>
+                <path d="M3 13.5h18M4 17h16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/>
+            </symbol>
+
+            <symbol id="i-rocket" viewBox="0 0 24 24">
+                <path d="M12 3c4 2 6 6 5 11l-3 3h-4l-3-3c-1-5 1-9 5-11zM9 17l-3 4 4-1M15 17l3 4-4-1"/>
+                <circle cx="12" cy="10" r="1.6"/>
+            </symbol>
+
+            <symbol id="i-bolt" viewBox="0 0 24 24">
+                <path d="M13 2L5 14h6l-1 8 9-13h-6z"/>
+            </symbol>
+
+            <symbol id="i-wa" viewBox="0 0 24 24">
+                <path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/>
+                <path d="M9 8c0 4 3 7 7 7l1-2-2-1-1 1c-1-.4-2.2-1.6-2.6-2.6l1-1-1-2z"/>
+            </symbol>
+
+            <symbol id="i-search" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M16.5 16.5L21 21"/>
+            </symbol>
+
+            <symbol id="i-menu" viewBox="0 0 24 24">
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+            </symbol>
+
+            <symbol id="i-leaf" viewBox="0 0 24 24">
+                <path d="M5 19C4 9 10 4 20 4c0 10-5 16-14 15zM5 19l8-8"/>
+            </symbol>
+
+            <symbol id="i-star" viewBox="0 0 24 24">
+                <path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8l-5.4 3 1.1-6.1-4.5-4.3 6.1-.8z"/>
+            </symbol>
+
+            <symbol id="i-layers" viewBox="0 0 24 24">
+                <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>
+            </symbol>
+
+        </defs>
+    </svg>
+
+
+    <!-- ACESSIBILIDADE -->
+    <a class="skip" href="#cardapio">
+        Ir para o cardápio
+    </a>
+
+
+    <!-- =====================================
+         HEADER
+    ====================================== -->
+
+    <header class="site-header" id="topo">
+
+        <div class="wrap bar">
+
+            <!-- LOGOTIPO -->
+            <a
+                class="logo"
+                href="#inicio"
+                aria-label="Órbita 088 Hamburgueria - início"
+            >
+
+                <svg
+                    viewBox="0 0 64 40"
+                    class="logo-ic"
+                    aria-hidden="true"
+                >
+
+                    <ellipse
+                        cx="32"
+                        cy="20"
+                        rx="29"
+                        ry="9"
+                        transform="rotate(-22 32 20)"
+                        fill="none"
+                        stroke="#FF8A24"
+                        stroke-width="3"
+                    />
+
+                    <circle
+                        cx="32"
+                        cy="20"
+                        r="11"
+                        fill="none"
+                        stroke="#FF8A24"
+                        stroke-width="3"
+                    />
+
+                </svg>
+
+                <span>
+                    <strong>ÓRBITA <em>088</em></strong>
+                    <small>HAMBURGUERIA</small>
+                </span>
+
+            </a>
+
+
+            <!-- NAVEGAÇÃO -->
+            <nav
+                class="nav"
+                id="nav"
+                aria-label="Principal"
+            >
+                <a href="#inicio" class="ativo">Início</a>
+                <a href="#cardapio">Cardápio</a>
+                <a href="#sobre">Sobre</a>
+                <a href="#contato">Contato</a>
+            </nav>
+
+
+            <!-- AÇÕES -->
+            <div class="acoes">
+
+                <button
+                    class="icb"
+                    id="busca-btn"
+                    aria-label="Buscar no cardápio"
+                    aria-expanded="false"
+                >
+                    <svg class="ic">
+                        <use href="#i-search"/>
+                    </svg>
+                </button>
+
+
+                <button
+                    class="icb cart-toggle"
+                    id="abrir-carrinho"
+                    aria-label="Abrir carrinho"
+                    aria-controls="carrinho"
+                    aria-expanded="false"
+                >
+
+                    <svg class="ic">
+                        <use href="#i-cart"/>
+                    </svg>
+
+                    <span class="badge" id="badge">0</span>
+
+                </button>
+
+
+                <button
+                    class="icb menu-btn"
+                    id="menu-btn"
+                    aria-label="Abrir menu"
+                    aria-controls="nav"
+                    aria-expanded="false"
+                >
+                    <svg class="ic">
+                        <use href="#i-menu"/>
+                    </svg>
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- CAMPO DE BUSCA -->
+        <div class="busca" id="busca" hidden>
+
+            <div class="wrap">
+
+                <input
+                    type="search"
+                    id="busca-in"
+                    placeholder="Buscar hambúrguer..."
+                    aria-label="Buscar hambúrguer"
+                >
+
+            </div>
+
+        </div>
+
     </header>
+
+
+    <!-- =====================================
+         CONTEÚDO PRINCIPAL
+    ====================================== -->
 
     <main>
 
-        <!-- APRESENTAÇÃO -->
-        <p>
-            Hambúrgueres artesanais preparados para quem leva sabor a sério.
-            Descubra combinações irresistíveis, ingredientes selecionados
-            e encontre seu próximo lanche favorito.
-        </p>
-
-        <a
-            class="botao-whatsapp"
-            href="https://wa.me/5588992581447"
-        >
-            Faça seu pedido pelo WhatsApp
-        </a>
-
-        <!-- CARDÁPIO -->
-        <section>
-            <h2>Nosso Cardápio</h2>
-
-            <div class="lista-produtos">
-
-                <!-- 01 - TRIPULAÇÃO CHEDDAR -->
-                <article class="produto">
-                    <img src="images/tripulação-cheddar.jpg" alt="Hambúrguer Tripulação Cheddar">
-
-                    <h3>Tripulação Cheddar</h3>
-
-                    <p>
-                        Pão brioche, blend da casa, queijo cheddar, bacon em cubos e fatiado,
-                        creme cheddar, molho barbecue, alface americana, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 20,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 02 - ALIEN -->
-                <article class="produto">
-                    <img src="images/alien.jpg" alt="Hambúrguer Alien">
-
-                    <h3>Alien</h3>
-
-                    <p>
-                        Pão brioche, blend da casa 170g, cream cheese empanado, bacon em cubos,
-                        tomate, queijo mussarela, alface americana, geleia de pimenta,
-                        creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 03 - DA NASA -->
-                <article class="produto">
-                    <img src="images/da-nasa.jpg" alt="Hambúrguer Da Nasa">
-
-                    <h3>Da Nasa</h3>
-
-                    <p>
-                        Pão brioche, blend da casa 170g, costela bovina desfiada,
-                        queijo mussarela, Catupiry original, cebola crispy,
-                        creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 04 - NOTURNO -->
-                <article class="produto">
-                    <img src="images/noturno.jpg" alt="Hambúrguer Noturno">
-
-                    <h3>Noturno</h3>
-
-                    <p>
-                        Pão brioche, blend bovino, fatias de bacon, queijo cheddar,
-                        molho barbecue, salada, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 22,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 05 - DECOLA BACON -->
-                <article class="produto">
-                    <img src="images/decola-bacon.jpg" alt="Hambúrguer Decola Bacon">
-
-                    <h3>Decola Bacon</h3>
-
-                    <p>
-                        Pão brioche, dois smash bovinos, 6 fatias de bacon,
-                        2 fatias de cheddar, 2 camadas de baconesa e fritas.
-                    </p>
-
-                    <p class="preco">R$ 30,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 06 - BIG BANG -->
-                <article class="produto">
-                    <img src="images/big-bang.jpg" alt="Hambúrguer Big Bang">
-
-                    <h3>Big Bang</h3>
-
-                    <p>
-                        Pão brioche com gergelim, dois smash bovinos, queijo cheddar,
-                        alface americana, cebola, picles, molho especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 07 - ECLIPSE -->
-                <article class="produto">
-                    <img src="images/eclipse.jpg" alt="Hambúrguer Eclipse">
-
-                    <h3>Eclipse</h3>
-
-                    <p>
-                        Pão brioche, blend bovino, queijo cheddar,
-                        molho barbecue, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 19,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 08 - ANÉIS DE SATURNO -->
-                <article class="produto">
-                    <img src="images/aneis-de-saturno.jpg" alt="Hambúrguer Anéis de Saturno">
-
-                    <h3>Anéis de Saturno</h3>
-
-                    <p>
-                        Pão brioche, blend bovino, onion rings, queijo cheddar,
-                        bacon fatiado, molho barbecue, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 22,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 09 - LUA CARAMELIZADA -->
-                <article class="produto">
-                    <img src="images/lua-caramelizada.jpg" alt="Hambúrguer Lua Caramelizada">
-
-                    <h3>Lua Caramelizada</h3>
-
-                    <p>
-                        Pão australiano, blend bovino 130g, creme cheddar,
-                        bacon fatiado, cebola caramelizada, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 22,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 10 - ABDUZIDO -->
-                <article class="produto">
-                    <img src="images/abduzido.jpg" alt="Hambúrguer Abduzido">
-
-                    <h3>Abduzido</h3>
-
-                    <p>
-                        Pão brioche, blend bovino, queijo cheddar, picles,
-                        cebola picada, ketchup, mostarda, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 22,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 11 - GRAVIDADE ZERO -->
-                <article class="produto">
-                    <img
-                        src="images/gravidade-zero.jpg"
-                        alt="Hambúrguer Gravidade Zero"
-                        class="img-gravidade-zero"
-                    >
-
-                    <h3>Gravidade Zero</h3>
-
-                    <p>
-                        Pão brioche, blend bovino, carne de sol desfiada e refogada
-                        na manteiga da terra, queijo coalho com mel, cream cheese,
-                        cebola caramelizada, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 12 - SPACE -->
-                <article class="produto">
-                    <img src="images/space.jpg" alt="Hambúrguer Space">
-
-                    <h3>Space</h3>
-
-                    <p>
-                        Pão brioche, dois smash, cream cheese, bacon empanado,
-                        queijo cheddar, geleia de pimenta, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 13 - GALÁTICO -->
-                <article class="produto">
-                    <img src="images/galático.jpg" alt="Hambúrguer Galático">
-
-                    <h3>Galático</h3>
-
-                    <p>
-                        Pão brioche, 2 blends de 130g, cheddar empanado,
-                        5 fatias de bacon, 3 fatias de mussarela,
-                        cebola caramelizada, picles, salada, creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 30,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 14 - MISSÃO CROCANTE -->
-                <article class="produto">
-                    <img src="images/missao-crocante.jpg" alt="Hambúrguer Missão Crocante">
-
-                    <h3>Missão Crocante</h3>
-
-                    <p>
-                        Pão brioche, três smash bovinos, fatias de cheddar,
-                        bacon fatiado, creme cheddar, molho barbecue,
-                        creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 30,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
-
-                <!-- 15 - NEBULOSO -->
-                <article class="produto">
-                    <img src="images/nebuloso.jpg" alt="Hambúrguer Nebuloso">
-
-                    <h3>Nebuloso</h3>
-
-                    <p>
-                        Pão brioche, blend bovino 170g, Doritos, creme cheddar,
-                        bacon em cubos, alface americana, geleia de morango,
-                        creme especial e fritas.
-                    </p>
-
-                    <p class="preco">R$ 26,00</p>
-
-                    <button class="adicionar-carrinho">
-                        Adicionar ao carrinho
-                    </button>
-                </article>
+        <!-- =================================
+             HERO
+        ================================== -->
+
+        <section class="hero" id="inicio">
+
+            <!-- DECORAÇÕES ESPACIAIS -->
+            <div class="deco" aria-hidden="true">
+
+                <i class="pl pl1"></i>
+                <i class="pl pl2"></i>
+
+                <b class="pt"></b>
+                <b class="pt"></b>
+                <b class="pt"></b>
+                <b class="pt"></b>
+                <b class="pt"></b>
+                <b class="pt"></b>
 
             </div>
+
+
+            <!-- =================================
+                 HAMBÚRGUER + ÓRBITA 3D
+            ================================== -->
+
+            <div
+                class="hero-art in"
+                style="--d:.2s"
+                aria-hidden="true"
+            >
+
+                <div class="art-p">
+
+                    <!-- FOTOGRAFIA DO HAMBÚRGUER -->
+                    <img
+                        src="images/hero-burger.png"
+                        alt=""
+                        width="900"
+                        height="472"
+                        fetchpriority="high"
+                    >
+
+
+                    <!-- =================================
+                         ÓRBITA 3D — VERSÃO ATUALIZADA
+
+                         DURAÇÃO: 7 SEGUNDOS
+
+                         FASE FRONTAL: 0% ATÉ 60%
+                         FASE TRASEIRA: 60% ATÉ 100%
+
+                         LUZ FRONTAL SEM MÁSCARA.
+                         LUZ TRASEIRA COM MÁSCARA.
+                    ================================== -->
+
+                    <svg
+                        class="orbit-fx"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 900 472"
+                        preserveAspectRatio="xMidYMid slice"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+
+                        <defs>
+
+                            <!-- TRAJETÓRIA DA LUZ -->
+                            <path
+                                id="orbit-track"
+                                d="
+                                    M 18 335
+                                    C 55 395, 267 387, 456 298
+                                    S 763 105, 707 101
+                                    C 620 69, 204 145, 18 335 Z
+                                "
+                            />
+
+
+                            <!-- MÁSCARA DA PASSAGEM TRASEIRA -->
+                            <mask
+                                id="burger-occlusion"
+                                maskUnits="userSpaceOnUse"
+                                x="0"
+                                y="0"
+                                width="900"
+                                height="472"
+                            >
+
+                                <!-- ÁREA VISÍVEL -->
+                                <rect
+                                    x="0"
+                                    y="0"
+                                    width="900"
+                                    height="472"
+                                    fill="white"
+                                />
+
+
+                                <!-- SILHUETA DO HAMBÚRGUER -->
+                                <path
+                                    d="
+                                        M 96 263
+                                        C 80 210, 117 153, 134 118
+                                        C 158 47, 233 8, 350 8
+                                        C 490 1, 580 47, 609 141
+                                        C 665 158, 689 211, 691 267
+                                        C 708 335, 663 396, 625 422
+                                        L 164 429
+                                        C 104 411, 89 357, 96 263 Z
+                                    "
+                                    fill="black"
+                                    stroke="black"
+                                    stroke-width="30"
+                                    stroke-linejoin="round"
+                                />
+
+                            </mask>
+
+
+                            <!-- FILTRO DO BRILHO -->
+                            <filter
+                                id="spark-glow"
+                                x="-300%"
+                                y="-300%"
+                                width="700%"
+                                height="700%"
+                            >
+                                <feGaussianBlur stdDeviation="7"/>
+                            </filter>
+
+                        </defs>
+
+
+                        <!-- =================================
+                             FASE FRONTAL
+
+                             0% A 60% DO PERCURSO
+
+                             SEM MÁSCARA:
+                             LUZ APARECE SOBRE O HAMBÚRGUER
+                        ================================== -->
+
+                        <g class="orbit-front">
+
+                            <!-- BRILHO EXTERNO -->
+                            <circle
+                                r="17"
+                                fill="#FF8A24"
+                                opacity=".75"
+                                filter="url(#spark-glow)"
+                            >
+
+                                <animateMotion
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                >
+                                    <mpath href="#orbit-track"/>
+                                </animateMotion>
+
+                                <animate
+                                    attributeName="opacity"
+                                    values=".75;0;.75"
+                                    keyTimes="0;.60;1"
+                                    calcMode="discrete"
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                />
+
+                            </circle>
+
+
+                            <!-- NÚCLEO FRONTAL -->
+                            <circle
+                                r="5"
+                                fill="#FFF3CF"
+                            >
+
+                                <animateMotion
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                >
+                                    <mpath href="#orbit-track"/>
+                                </animateMotion>
+
+                                <animate
+                                    attributeName="opacity"
+                                    values="1;0;1"
+                                    keyTimes="0;.60;1"
+                                    calcMode="discrete"
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                />
+
+                            </circle>
+
+                        </g>
+
+
+                        <!-- =================================
+                             FASE TRASEIRA
+
+                             60% A 100% DO PERCURSO
+
+                             COM MÁSCARA:
+                             LUZ DESAPARECE ATRÁS
+                             DO HAMBÚRGUER
+                        ================================== -->
+
+                        <g
+                            class="orbit-back"
+                            mask="url(#burger-occlusion)"
+                        >
+
+                            <!-- BRILHO TRASEIRO -->
+                            <circle
+                                r="14"
+                                fill="#FF8A24"
+                                opacity="0"
+                                filter="url(#spark-glow)"
+                            >
+
+                                <animateMotion
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                >
+                                    <mpath href="#orbit-track"/>
+                                </animateMotion>
+
+                                <animate
+                                    attributeName="opacity"
+                                    values="0;.65;0"
+                                    keyTimes="0;.60;1"
+                                    calcMode="discrete"
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                />
+
+                            </circle>
+
+
+                            <!-- NÚCLEO TRASEIRO -->
+                            <circle
+                                r="4"
+                                fill="#F3D58A"
+                                opacity="0"
+                            >
+
+                                <animateMotion
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                >
+                                    <mpath href="#orbit-track"/>
+                                </animateMotion>
+
+                                <animate
+                                    attributeName="opacity"
+                                    values="0;.8;0"
+                                    keyTimes="0;.60;1"
+                                    calcMode="discrete"
+                                    dur="7s"
+                                    repeatCount="indefinite"
+                                />
+
+                            </circle>
+
+                        </g>
+
+                    </svg>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================
+                 TEXTO PRINCIPAL DO HERO
+            ================================== -->
+
+            <div class="wrap hero-in">
+
+                <div class="hero-txt">
+
+                    <p
+                        class="eyebrow in"
+                        style="--d:.05s"
+                    >
+                        Tianguá · Ceará
+                    </p>
+
+                    <h1>
+
+                        <span class="l">
+                            <span style="--d:.15s">
+                                Sabor de outra
+                            </span>
+                        </span>
+
+                        <span class="l">
+                            <span style="--d:.5s">
+                                <em>dimensão</em>
+                            </span>
+                        </span>
+
+                    </h1>
+
+
+                    <p
+                        class="lead in"
+                        style="--d:.75s"
+                    >
+                        Hambúrgueres artesanais, ingredientes selecionados
+                        e uma experiência pensada para quem leva sabor a sério.
+                    </p>
+
+
+                    <!-- BOTÕES PRINCIPAIS -->
+                    <div
+                        class="cta in"
+                        style="--d:.9s"
+                    >
+
+                        <a href="#cardapio" class="btn">
+
+                            <svg class="ic">
+                                <use href="#i-burger"/>
+                            </svg>
+
+                            Ver cardápio
+
+                            <span aria-hidden="true">→</span>
+
+                        </a>
+
+
+                        <button
+                            class="btn btn-ghost"
+                            id="pedir-hero"
+                        >
+
+                            <svg class="ic">
+                                <use href="#i-wa"/>
+                            </svg>
+
+                            Pedir pelo WhatsApp
+
+                        </button>
+
+                    </div>
+
+
+                    <!-- BENEFÍCIOS -->
+                    <ul
+                        class="benef in"
+                        style="--d:1.05s"
+                    >
+
+                        <li>
+
+                            <svg class="ic">
+                                <use href="#i-burger"/>
+                            </svg>
+
+                            Hambúrguer<br>
+                            artesanal
+
+                        </li>
+
+
+                        <li>
+
+                            <svg class="ic">
+                                <use href="#i-leaf"/>
+                            </svg>
+
+                            Ingredientes<br>
+                            selecionados
+
+                        </li>
+
+
+                        <li>
+
+                            <svg class="ic">
+                                <use href="#i-rocket"/>
+                            </svg>
+
+                            Experiência<br>
+                            única
+
+                        </li>
+
+
+                        <li>
+
+                            <svg class="ic">
+                                <use href="#i-bolt"/>
+                            </svg>
+
+                            Pedido rápido<br>
+                            pelo WhatsApp
+
+                        </li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             CARDÁPIO E CARRINHO
+        ================================== -->
+
+        <div class="wrap layout">
+
+            <!-- CARDÁPIO -->
+            <section
+                id="cardapio"
+                aria-labelledby="t-cardapio"
+            >
+
+                <header class="sec-h reveal">
+
+                    <div>
+
+                        <p class="eyebrow">
+                            <span class="tr"></span>
+                            Nosso
+                        </p>
+
+                        <h2 id="t-cardapio">
+                            Cardápio
+                        </h2>
+
+                    </div>
+
+
+                    <!-- FILTROS -->
+                    <div
+                        class="chips"
+                        id="chips"
+                        role="group"
+                        aria-label="Filtrar por categoria"
+                    ></div>
+
+                </header>
+
+
+                <!-- PRODUTOS GERADOS PELO JAVASCRIPT -->
+                <div class="grid" id="grid"></div>
+
+
+                <!-- MENSAGEM DE BUSCA VAZIA -->
+                <p
+                    class="nada"
+                    id="nada"
+                    hidden
+                >
+                    Nenhum hambúrguer encontrado.
+                </p>
+
+            </section>
+
+
+            <!-- SOBREPOSIÇÃO DO CARRINHO -->
+            <div
+                class="overlay"
+                id="overlay"
+                hidden
+            ></div>
+
+
+            <!-- CARRINHO -->
+            <aside
+                class="cart"
+                id="carrinho"
+                aria-label="Seu carrinho"
+            >
+
+                <!-- CABEÇALHO -->
+                <div class="cart-h">
+
+                    <h2>
+
+                        <svg class="ic">
+                            <use href="#i-cart"/>
+                        </svg>
+
+                        Seu Carrinho
+
+                        <span class="cnt" id="cnt">0</span>
+
+                    </h2>
+
+
+                    <button
+                        class="fechar"
+                        id="fechar-carrinho"
+                        aria-label="Fechar carrinho"
+                    >
+                        ✕
+                    </button>
+
+                </div>
+
+
+                <!-- ITENS DO CARRINHO -->
+                <ul
+                    class="itens"
+                    id="itens"
+                    aria-live="polite"
+                ></ul>
+
+
+                <!-- CARRINHO VAZIO -->
+                <div class="vazio" id="vazio">
+
+                    <img
+                        src="images/mascote-orbi.svg"
+                        alt=""
+                        width="84"
+                        height="92"
+                    >
+
+                    <strong>
+                        Sua missão gastronômica ainda não começou!
+                    </strong>
+
+                    <span>
+                        Seu carrinho está vazio.
+                    </span>
+
+                </div>
+
+
+                <!-- TOTAL -->
+                <div class="total">
+
+                    <span>Total:</span>
+
+                    <strong id="total">
+                        R$ 0,00
+                    </strong>
+
+                </div>
+
+
+                <!-- LIMPAR CARRINHO -->
+                <button
+                    class="btn-out limpar-carrinho"
+                    id="limpar"
+                >
+
+                    <svg class="ic">
+                        <use href="#i-trash"/>
+                    </svg>
+
+                    Limpar carrinho
+
+                </button>
+
+
+                <!-- FINALIZAR PEDIDO -->
+                <button
+                    class="btn-wa"
+                    id="finalizar"
+                    disabled
+                    aria-disabled="true"
+                >
+
+                    <svg class="ic">
+                        <use href="#i-wa"/>
+                    </svg>
+
+                    Finalizar pedido no WhatsApp
+
+                </button>
+
+
+                <p class="demo" id="demo">
+                    Modo demonstração: pedidos reais ainda não são enviados.
+                </p>
+
+            </aside>
+
+        </div>
+
+
+        <!-- =================================
+             SOBRE / MASCOTE ORBI
+        ================================== -->
+
+        <section class="sobre" id="sobre">
+
+            <div class="wrap sobre-in">
+
+                <!-- MASCOTE -->
+                <div class="orbi reveal">
+
+                    <div class="halo"></div>
+
+                    <img
+                        src="images/mascote-orbi.svg"
+                        alt="Orbi, o mascote da Órbita 088"
+                        width="360"
+                        height="396"
+                        loading="lazy"
+                    >
+
+                </div>
+
+
+                <!-- APRESENTAÇÃO -->
+                <div
+                    class="reveal"
+                    style="--d:.12s"
+                >
+
+                    <p class="eyebrow">
+
+                        <span class="tr"></span>
+
+                        Sobre a Órbita 088
+
+                    </p>
+
+
+                    <h2>
+                        Conheça o <em>Orbi.</em>
+                    </h2>
+
+
+                    <p class="sl">
+                        Nosso pequeno explorador de sabores de outra dimensão.
+                    </p>
+
+
+                    <p>
+                        A Órbita 088 nasceu em Tianguá com uma ideia simples:
+                        hambúrguer artesanal de verdade, ingredientes selecionados
+                        e uma identidade que faz cada pedido parecer uma pequena viagem.
+                    </p>
+
+
+                    <a href="#cardapio" class="btn">
+
+                        Iniciar a missão
+
+                        <span aria-hidden="true">→</span>
+
+                    </a>
+
+                </div>
+
+            </div>
+
         </section>
 
     </main>
 
-    <!-- JAVASCRIPT -->
+
+    <!-- =====================================
+         RODAPÉ
+    ====================================== -->
+
+    <footer class="footer" id="contato">
+
+        <div class="wrap foot-in">
+
+            <!-- MARCA -->
+            <div class="fmarca">
+
+                <img
+                    src="images/mascote-orbi.svg"
+                    alt=""
+                    width="64"
+                    height="70"
+                    loading="lazy"
+                >
+
+                <div>
+
+                    <strong>
+                        ÓRBITA <em>088</em>
+                    </strong>
+
+                    <p>
+                        Hambúrgueres artesanais em outra dimensão.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- LOCALIZAÇÃO -->
+            <div>
+
+                <h3>Localização</h3>
+
+                <p>Tianguá, Ceará</p>
+
+            </div>
+
+
+            <!-- CONTATO -->
+            <div>
+
+                <h3>Contato</h3>
+
+                <p>
+                    WhatsApp: +55 88 99258-1447
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <p class="copy">
+            © 2026 Órbita 088 Hamburgueria · Site em demonstração
+        </p>
+
+    </footer>
+
+
+    <!-- =====================================
+         NOTIFICAÇÃO
+    ====================================== -->
+
+    <div
+        class="toast"
+        id="toast"
+        role="status"
+        aria-live="polite"
+    >
+
+        <img
+            src="images/mascote-orbi.svg"
+            alt=""
+            width="38"
+            height="42"
+        >
+
+        <span id="toast-txt"></span>
+
+    </div>
+
+
+    <!-- =====================================
+         JAVASCRIPT
+    ====================================== -->
+
+    <script src="js/produtos.js"></script>
     <script src="js/script.js"></script>
 
 </body>
