@@ -1,83 +1,42 @@
+# Órbita 088 — versão de teste responsiva
 
-# 🍔 Órbita 088 | Hamburgueria
+Abra `index.html` pelo Live Server no VS Code. Não substitua a versão original do repositório antes de validar.
 
-Website responsivo desenvolvido para a hamburgueria
-Órbita 088, localizada em Tianguá, Ceará.
+## Arquivos
+- `index.html`: estrutura e componentes.
+- `css/style.css`: estilos organizados, animações e breakpoints revisados.
+- `js/produtos.js`: 15 nomes e preços cadastrados previamente. **Descrições e fotos ainda são provisórias**.
+- `js/script.js`: carrinho, filtros, busca, animações e modo demonstração.
+- `images/`: foto de destaque, mascote e imagem provisória dos produtos.
 
-## 🚀 Sobre o projeto
+## Importante
+- WhatsApp está em **modo demonstração** e não envia pedidos.
+- Valide o site em 320, 360, 375, 390, 430, 768, 1024 e 1440px.
+- Verifique abrir/fechar carrinho, adicionar, +/-, remover, limpar, busca e navegação.
+- Preços e nomes são os cadastrados no estudo; confirme-os com o cardápio oficial antes de publicar.
 
-O projeto tem como objetivo oferecer uma experiência
-digital moderna e intuitiva, permitindo que os clientes
-consultem o cardápio, selecionem produtos e organizem
-seus pedidos.
 
-A interface possui identidade visual inspirada no universo
-espacial e conta com o mascote Orbi.
+## Órbita com efeito de profundidade
 
-## 🛠️ Tecnologias utilizadas
+A foto original `images/hero-burger.png` já contém o anel laranja estático.
+A animação adicionada ao `index.html` faz um ponto de luz percorrer a órbita:
+na metade dianteira ele brilha sobre o hambúrguer; na metade traseira,
+uma máscara SVG o oculta enquanto passa por trás do lanche.
+Isso produz um efeito de profundidade sem modificar a fotografia.
+O efeito foi calibrado visualmente para a imagem 900 × 472 fornecida.
+Para usar uma nova foto, será necessário recalibrar o caminho SVG.
 
-- HTML5
-- CSS3
-- JavaScript
-- Git e GitHub
-- SVG para animações e elementos visuais
+O movimento respeita `prefers-reduced-motion` e não interfere no carrinho.
 
-## ✨ Funcionalidades implementadas
 
-- Layout responsivo
-- Cardápio digital dinâmico
-- Pesquisa de produtos
-- Estrutura de filtros por categorias
-- Carrinho de compras interativo
-- Cálculo automático do valor total
-- Adição e remoção de produtos
-- Animações e efeitos visuais
-- Mascote Orbi
-- Animação orbital no Hero
-- Estrutura preparada para pedidos via WhatsApp
+### Atualização visual V5
+Cards de altura uniforme e novas imagens ilustrativas para ambas as categorias de adicionais.
 
-## 📁 Estrutura do projeto
 
-    orbita-088/
-    ├── css/
-    │   └── style.css
-    ├── images/
-    ├── js/
-    │   ├── produtos.js
-    │   └── script.js
-    ├── index.html
-    └── README.md
+## V7 — Personalização pelo carrinho
 
-## 📌 Status do projeto
-
-**Em desenvolvimento.**
-
-O envio de pedidos pelo WhatsApp está desativado
-durante a fase de demonstração.
-
-Descrições e imagens provisórias serão substituídas
-pelas informações oficiais da hamburgueria.
-
-## 🔜 Próximas etapas
-
-- Finalizar o cardápio oficial
-- Ativar a integração com WhatsApp
-- Implementar controle de horário de funcionamento
-- Desenvolver painel administrativo para o vendedor
-- Realizar testes finais
-- Publicar a versão de produção
-
-## 👨‍💻 Desenvolvimento
-
-Projeto desenvolvido individualmente por
-**Rian Fernandes**.
-
-Responsável pelo desenvolvimento front-end,
-implementação das funcionalidades, responsividade
-e manutenção do código.
-
-## 📄 Observações
-
-Este projeto está em fase de desenvolvimento.
-Informações comerciais e funcionalidades poderão
-ser atualizadas antes da publicação oficial.
+Os cards mostram fotografias ilustrativas, nome, descrição completa e preço inicial.
+Opções de porção, pão, tamanhos de suco e versões de bebidas são selecionadas no carrinho.
+A troca da opção recalcula o subtotal e o total automaticamente.
+A finalização de pedidos pelo WhatsApp permanece DESABILITADA no modo demonstração (`MODO_DEMO = true`).
+Antes de usar comercialmente, confirme dados do cardápio e altere a configuração apenas após os testes.

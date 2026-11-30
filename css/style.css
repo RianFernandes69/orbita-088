@@ -1,8 +1,7 @@
-/* ==========================================================
-   ÓRBITA 088 | CSS PRINCIPAL
-   Identidade visual, componentes, animações e responsividade
-   ========================================================== */
-/* 01. VARIÁVEIS E ESTILOS GERAIS */
+/* ÓRBITA 088 | CSS organizado e revisado para mobile */
+
+/* ===== Órbita 088 ===== */
+
 :root {
     --bg: #090909;
     --card: #1B1918;
@@ -66,7 +65,7 @@ a {
 }
 
 .wrap {
-    width: min(1320px, calc(100% - 40px));
+    width: min(1320px,100% - 40px);
     margin-inline: auto;
 }
 
@@ -122,7 +121,8 @@ h1,h2 {
     line-height: 1.02;
 }
 
-/* 02. CABEÇALHO E NAVEGAÇÃO */
+/* Header */
+
 .site-header {
     position: fixed;
     inset: 0 0 auto;
@@ -287,7 +287,8 @@ h1,h2 {
     animation: pulso .45s var(--ease);
 }
 
-/* 03. HERO E ELEMENTOS ESPACIAIS */
+/* Hero */
+
 .hero {
     position: relative;
     min-height: clamp(560px,40vw,680px);
@@ -489,7 +490,8 @@ h1 {
     color: var(--orange);
 }
 
-/* 04. BOTÕES */
+/* Botões */
+
 .btn {
     position: relative;
     overflow: hidden;
@@ -538,7 +540,8 @@ h1 {
     background: rgba(9,9,9,.5);
 }
 
-/* 05. CARDÁPIO E PRODUTOS */
+/* Cardápio */
+
 .layout {
     display: grid;
     grid-template-columns: minmax(0,1fr) 360px;
@@ -726,7 +729,8 @@ h1 {
     pointer-events: none;
 }
 
-/* 06. CARRINHO E FINALIZAÇÃO */
+/* Carrinho */
+
 .cart {
     position: sticky;
     top: 94px;
@@ -949,7 +953,8 @@ h1 {
     z-index: 58;
 }
 
-/* 07. SOBRE E MASCOTE ORBI */
+/* Orbi / Sobre */
+
 .sobre {
     padding-block: 90px;
     border-top: 1px solid var(--line2);
@@ -1004,7 +1009,8 @@ h1 {
     max-width: 36em;
 }
 
-/* 08. RODAPÉ E NOTIFICAÇÕES */
+/* Rodapé */
+
 .footer {
     border-top: 1px solid var(--line2);
     padding-top: 44px;
@@ -1084,7 +1090,8 @@ h1 {
     animation: salta .6s var(--ease);
 }
 
-/* 09. ANIMAÇÕES */
+/* Animações */
+
 .js .in {
     opacity: 0;
     animation: sobe .9s var(--ease) var(--d,0s) forwards;
@@ -1118,7 +1125,6 @@ h1 {
         opacity: 1;
         transform: none;
     }
-
 }
 
 @keyframes rev {
@@ -1126,42 +1132,36 @@ h1 {
         opacity: 1;
         transform: none;
     }
-
 }
 
 @keyframes orbita {
     to {
         offset-distance: 100%;
     }
-
 }
 
 @keyframes flutua {
     50% {
         transform: translateY(-10px);
     }
-
 }
 
 @keyframes orbi {
     50% {
         transform: translateY(-14px) rotate(1.5deg);
     }
-
 }
 
 @keyframes brilha {
     50% {
         opacity: .25;
     }
-
 }
 
 @keyframes salta {
     40% {
         transform: translateY(-8px) rotate(-8deg);
     }
-
 }
 
 @keyframes entra {
@@ -1174,7 +1174,6 @@ h1 {
         opacity: 1;
         transform: none;
     }
-
 }
 
 @keyframes sai {
@@ -1182,17 +1181,16 @@ h1 {
         opacity: 0;
         transform: translateX(-18px);
     }
-
 }
 
 @keyframes pulso {
     40% {
         transform: scale(1.3);
     }
-
 }
 
-/* 10. RESPONSIVIDADE — 1100 / 860 / 520 / 360 PX */
+/* Responsividade: regras consolidadas para evitar conflitos */
+
 @media (max-width:1100px) {
     .layout {
         grid-template-columns: minmax(0,1fr);
@@ -1220,7 +1218,6 @@ h1 {
     .fechar {
         display: block;
     }
-
 }
 
 @media (max-width:860px) {
@@ -1390,7 +1387,6 @@ h1 {
     .fmarca {
         justify-content: center;
     }
-
 }
 
 @media (max-width:520px) {
@@ -1583,7 +1579,6 @@ h1 {
         max-width: calc(100vw - 32px);
         font-size: .76rem;
     }
-
 }
 
 @media (max-width:360px) {
@@ -1634,7 +1629,6 @@ h1 {
     .foto {
         height: 90px;
     }
-
 }
 
 @media (prefers-reduced-motion:reduce) {
@@ -1655,112 +1649,135 @@ h1 {
     .art-p,.pl,.pt {
         transform: none !important;
     }
+}
 
-    /* Evita animar a órbita SVG em modo de movimento reduzido. */
+/* ==========================================
+   ÓRBITA 3D — ALINHAMENTO MOBILE
+   Mantém a luz e a foto na mesma escala.
+   ========================================== */
+@media (max-width: 860px) {
+    .orbit-fx {
+        /* A foto fica inteira na área 900:472 do Hero mobile. */
+        width: 100%;
+        height: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
     .orbit-fx {
         display: none;
     }
-
 }
 
 
-/* ==========================================
-   CORREÇÃO — HERO NO CELULAR
-   ========================================== */
+/* =========================================================
+   ÓRBITA 088 — IMAGENS PADRONIZADAS / OPÇÕES DE PRODUTO
+   ========================================================= */
+.card .foto{overflow:hidden;background:#141110}
+.card .foto img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease,filter .35s ease;display:block}
+@media(hover:hover){.card:hover .foto img{transform:scale(1.045);filter:saturate(1.07)}}
+.opcoes-produto{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#f3d58a;font-size:.78rem;letter-spacing:.025em}
+.opcoes-produto select{width:100%;min-height:40px;background:#171513;color:#f7f3eb;border:1px solid #5a4633;border-radius:9px;padding:8px 10px;font:inherit;cursor:pointer}
+.opcoes-produto select:focus-visible{outline:2px solid #ff8a24;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card .foto img{transition:none!important}}
 
-@media (max-width: 520px) {
 
-    .hero-art {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 900 / 472;
-        overflow: hidden;
-    }
 
-    .art-p {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        transform: none;
-    }
-
-    /* Fotografia do hambúrguer */
-    .art-p img {
-        position: absolute;
-        top: 0;
-        left: 0;
-
-        width: 115%;
-        max-width: none;
-        height: 100%;
-
-        object-fit: cover;
-        object-position: center;
-
-        margin: 0;
-    }
-
-    /* A órbita acompanha o enquadramento */
-    .orbit-fx {
-        position: absolute;
-        top: 0;
-        left: 0;
-
-        width: 115%;
-        height: 100%;
-
-        pointer-events: none;
-    }
-
+/* ===========================================================
+   V7 — Cards compactos e descrições completas
+   Opções de produtos são escolhidas apenas no carrinho.
+   Sem linhas rígidas nem truncamento do texto.
+   =========================================================== */
+#grid.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr));
+  grid-auto-rows: auto;
+  gap: 18px;
+  align-items: stretch;
 }
-
-
-/* ==========================================
-   CORREÇÃO — MASCOTE NO RODAPÉ MOBILE
-   ========================================== */
-
-@media (max-width: 520px) {
-
-    .foot-in {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 30px;
-    }
-
-    .fmarca {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-
-        width: 100%;
-        gap: 10px;
-    }
-
-    .fmarca img {
-        width: 100px;
-        height: auto;
-    }
-
-    .fmarca > div {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .fmarca strong {
-        font-size: 1.6rem;
-        line-height: 1.2;
-    }
-
-    .fmarca p {
-        max-width: 280px;
-        margin: 0 auto;
-        text-align: center;
-        line-height: 1.6;
-    }
-
+#grid .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  padding: 14px;
+  gap: 0;
+  align-self: stretch;
 }
+#grid .card[hidden], #nada[hidden] {display:none!important}
+#grid .foto {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.65 / 1;
+  margin: 0 0 12px;
+  border-radius: 12px;
+  flex: none;
+}
+#grid .foto img {width:100%;height:100%;max-height:none;object-fit:cover;image-rendering:auto;filter:none}
+#grid .card h3 {
+  display:block;
+  height:auto;min-height:0;max-height:none;
+  overflow:visible;
+  font-size:1.06rem;
+  line-height:1.32;
+  margin:0 0 8px;
+}
+#grid .card .descricao {
+  display:block;
+  height:auto;min-height:0;max-height:none;
+  overflow:visible;
+  font-size:.94rem;
+  line-height:1.55;
+  margin:0 0 14px;
+  color:#ded2c6;
+  flex:none;
+}
+#grid .rodape-card {margin-top:auto;display:flex;flex-direction:column;gap:10px}
+#grid .card .preco {
+  margin:0;padding:0;
+  font-size:1.24rem;
+  line-height:1.35;
+  font-weight:800;
+}
+#grid .card .preco small {font-size:.69rem;font-weight:500;color:var(--muted)}
+#grid .card .adicionar-carrinho {margin:0;min-height:46px;padding:10px 6px}
+#chips .chip .ic {width:17px;height:17px}
+
+/* Variações com preço dentro de cada item do carrinho */
+#itens .item {grid-template-columns:42px minmax(0,1fr);align-items:start;column-gap:10px;row-gap:8px}
+#itens .item img {width:42px;height:42px}
+#itens .item-info {min-width:0}
+#itens .item-info b {line-height:1.4}
+#itens .item-info small {display:block;margin:7px 0 2px}
+#itens .item-info .vl {display:block;margin:4px 0 0;font-size:.9rem;color:var(--orange)}
+#itens .ctl {grid-column:2;display:flex;justify-content:flex-start;gap:7px}
+#itens .ctl button {width:30px;height:30px}
+.opcao-carrinho {display:block;margin:9px 0 4px;font-size:.8rem;color:var(--gold)}
+.opcao-carrinho select {
+  display:block;width:100%;min-width:0;margin-top:5px;
+  background-color:#171513;
+  color:var(--text);
+  border:1px solid #8e5a2e;
+  border-radius:9px;
+  padding:10px 34px 10px 10px;
+  font:inherit;
+  font-size:.85rem;
+  line-height:1.35;
+  -webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3D58A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position:right 10px center;
+  background-repeat:no-repeat;
+  background-size:16px 16px;
+}
+.opcao-carrinho select:focus-visible {outline:2px solid var(--orange);outline-offset:2px}
+.opcao-carrinho select option {background:#171513;color:#fff}
+@media(max-width:520px) {
+  #grid.grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  #grid .card {padding:10px}
+  #grid .foto {aspect-ratio:1.4/1;margin-bottom:9px}
+  #grid .card h3 {font-size:.94rem;margin-bottom:7px}
+  #grid .card .descricao {font-size:.88rem;line-height:1.5}
+  #grid .card .preco {font-size:1.07rem}
+  #grid .card .adicionar-carrinho {min-height:44px;font-size:.9rem}
+}
+@media(max-width:360px) {#grid.grid {grid-template-columns:1fr}}
