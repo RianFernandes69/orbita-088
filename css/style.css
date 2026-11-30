@@ -650,6 +650,29 @@ h1 {
     margin-bottom: 12px;
 }
 
+.opcoes-produto {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.opcoes-produto select {
+    width: 100%;
+    min-width: 0;
+    appearance: none;
+    padding: 6px 24px 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 14px center / 5px 5px no-repeat,
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%) right 9px center / 5px 5px no-repeat,
+        #131110;
+    color: inherit;
+    font: inherit;
+}
+
 .preco {
     color: var(--orange);
     font-weight: 700;

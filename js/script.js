@@ -95,6 +95,18 @@ const porId = (id) => {
     return PRODUTOS.find((produto) => produto.id === id);
 };
 
+function nomeNoPedido(produto) {
+    if (produto.cat === ADICIONAIS_HAMBURGUER || produto.cat === ADICIONAIS_SANDUICHE) {
+        return produto.nome + " (" + produto.cat.toLowerCase() + ")";
+    }
+
+    return produto.nome;
+}
+
+function normalizarBusca(texto) {
+    return texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 // Executa a animação de pulso em um elemento.
 function pulsar(elemento) {
     elemento.classList.remove("pulso");
@@ -112,13 +124,24 @@ function pulsar(elemento) {
 
 function renderizarCardapio() {
 
-    const html = PRODUTOS.map((produto, indice) => {
+    const html = CARDAPIO.map((produto, indice) => {
 
         const categoria = esc(produto.cat || "");
         const nome = esc(produto.nome);
         const descricao = esc(produto.desc);
         const imagem = esc(produto.img || IMG_PADRAO);
-        const preco = formatarMoeda(produto.preco);
+        const selecionado = produto.opcoes?.[0] || produto;
+        const busca = [produto.nome, ...(produto.opcoes || []).map(({ opcao }) => opcao)];
+        const seletor = produto.opcoes ? `
+            <label class="opcoes-produto">
+                ${esc(produto.rotulo)}
+                <select>
+                    ${produto.opcoes.map((opcao) => `
+                        <option value="${opcao.id}">${esc(opcao.opcao)}</option>
+                    `).join("")}
+                </select>
+            </label>
+        ` : "";
 
         const atraso = (indice % 4) * 0.08;
 
@@ -126,14 +149,14 @@ function renderizarCardapio() {
             <article
                 class="card reveal"
                 data-cat="${categoria}"
-                data-nome="${esc(produto.nome.toLowerCase())}"
+                data-nome="${esc(normalizarBusca(busca.join(" ")))}"
                 style="--d:${atraso}s"
             >
 
                 <div class="foto">
                     <img
                         src="${imagem}"
-                        alt="${nome}"
+                        alt=""
                         loading="lazy"
                     >
                 </div>
@@ -142,14 +165,16 @@ function renderizarCardapio() {
 
                 <p>${descricao}</p>
 
-                <div class="preco">
-                    ${preco}
+                ${seletor}
+
+                <div class="preco"${produto.opcoes ? ' aria-live="polite"' : ""}>
+                    ${formatarMoeda(selecionado.preco)}
                 </div>
 
                 <button
                     class="adicionar-carrinho"
-                    data-id="${produto.id}"
-                    aria-label="Adicionar ${nome} ao carrinho"
+                    data-id="${selecionado.id}"
+                    aria-label="Adicionar ${esc(nomeNoPedido(selecionado))} ao carrinho"
                 >
                     ${icone("cart")}
                     Adicionar
@@ -161,6 +186,21 @@ function renderizarCardapio() {
     }).join("");
 
     $("#grid").innerHTML = html;
+}
+
+function configurarOpcoesProdutos() {
+    $("#grid").addEventListener("change", (evento) => {
+        const seletor = evento.target.closest(".opcoes-produto select");
+        if (!seletor) return;
+
+        const produto = porId(Number(seletor.value));
+        const card = seletor.closest(".card");
+        const botao = card.querySelector(".adicionar-carrinho");
+
+        card.querySelector(".preco").textContent = formatarMoeda(produto.preco);
+        botao.dataset.id = produto.id;
+        botao.setAttribute("aria-label", "Adicionar " + nomeNoPedido(produto) + " ao carrinho");
+    });
 }
 
 
@@ -179,9 +219,14 @@ const categorias = [
 
 // Ícones usados nos filtros.
 const iconesCategorias = {
-    "Clássicos": "star",
-    "Especiais": "rocket",
-    "Duplos": "layers"
+    "Todos": "star",
+    [ENTRADAS]: "bolt",
+    [SANDUICHES]: "layers",
+    [BEBIDAS]: "bolt",
+    [SUCOS]: "leaf",
+    [SOBREMESAS]: "star",
+    [ADICIONAIS_HAMBURGUER]: "layers",
+    [ADICIONAIS_SANDUICHE]: "layers"
 };
 
 
@@ -311,9 +356,7 @@ function configurarPesquisa() {
     // Pesquisa enquanto o usuário digita.
     $("#busca-in").addEventListener("input", (evento) => {
 
-        filtro.q = evento.target.value
-            .trim()
-            .toLowerCase();
+        filtro.q = normalizarBusca(evento.target.value.trim());
 
         aplicarFiltro();
 
@@ -362,7 +405,7 @@ function atualizarCarrinho() {
 
                 <div>
 
-                    <b>${esc(produto.nome)}</b>
+                    <b>${esc(nomeNoPedido(produto))}</b>
 
                     <small>
                         Qtd: ${quantidade}
@@ -378,14 +421,14 @@ function atualizarCarrinho() {
 
                     <button
                         data-menos="${id}"
-                        aria-label="Diminuir ${esc(produto.nome)}"
+                        aria-label="Diminuir ${esc(nomeNoPedido(produto))}"
                     >
                         −
                     </button>
 
                     <button
                         data-mais="${id}"
-                        aria-label="Aumentar ${esc(produto.nome)}"
+                        aria-label="Aumentar ${esc(nomeNoPedido(produto))}"
                     >
                         +
                     </button>
@@ -393,7 +436,7 @@ function atualizarCarrinho() {
                     <button
                         class="remover-item"
                         data-id="${id}"
-                        aria-label="Remover ${esc(produto.nome)}"
+                        aria-label="Remover ${esc(nomeNoPedido(produto))}"
                     >
                         ${icone("trash")}
                     </button>
@@ -729,7 +772,7 @@ function configurarWhatsApp() {
             const subtotal = produto.preco * quantidade;
 
             return `
-                ${quantidade}x ${produto.nome} -
+                ${quantidade}x ${nomeNoPedido(produto)} -
                 ${formatarMoeda(subtotal)}
             `.trim();
 
@@ -1038,6 +1081,7 @@ function iniciarSite() {
 
     // Renderiza o cardápio.
     renderizarCardapio();
+    configurarOpcoesProdutos();
 
     // Renderiza os filtros.
     renderizarFiltros();
