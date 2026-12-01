@@ -1,11 +1,9 @@
 /* =========================================================
-   ÓRBITA 088 — V8.3
-   CARDÁPIO E GERENCIAMENTO DE PRODUTOS
-
-   Fotografias ilustrativas.
-   Confirmar preços com o estabelecimento antes da publicação.
+   ÓRBITA 088 — V8.4.1
+   CATÁLOGO DE PRODUTOS
    ========================================================= */
 
+'use strict';
 
 /* =========================================================
    01. CATEGORIAS
@@ -21,7 +19,6 @@ const SOBREMESAS = 'Sobremesas';
 const ADICIONAIS_HAMBURGUER = 'Adicionais para hambúrgueres';
 const ADICIONAIS_SANDUICHE = 'Adicionais para sanduíches';
 
-
 /* =========================================================
    02. IMAGENS
    ========================================================= */
@@ -35,12 +32,8 @@ const IMG_CATEGORIA = Object.freeze({
     [BEBIDAS]: 'images/categorias/bebidas.webp',
     [SUCOS]: 'images/categorias/sucos.webp',
     [SOBREMESAS]: 'images/categorias/sobremesas.webp',
-
-    [ADICIONAIS_HAMBURGUER]:
-        'images/categorias/adicionais-hamburgueres.webp',
-
-    [ADICIONAIS_SANDUICHE]:
-        'images/categorias/adicionais-sanduiches.webp'
+    [ADICIONAIS_HAMBURGUER]: 'images/categorias/adicionais-hamburgueres.webp',
+    [ADICIONAIS_SANDUICHE]: 'images/categorias/adicionais-sanduiches.webp'
 });
 
 const IMG_PORCOES = Object.freeze({
@@ -50,12 +43,9 @@ const IMG_PORCOES = Object.freeze({
     109: 'images/produtos/batata-cheddar-bacon.webp'
 });
 
-
 /* =========================================================
    03. FUNÇÕES AUXILIARES
    ========================================================= */
-
-// Cria um produto simples.
 
 function item(id, cat, nome, preco, desc = '') {
     return {
@@ -68,9 +58,6 @@ function item(id, cat, nome, preco, desc = '') {
     };
 }
 
-
-// Cria um hambúrguer artesanal.
-
 function hamburguer(id, nome, preco, ingredientes) {
     return item(
         id,
@@ -81,17 +68,7 @@ function hamburguer(id, nome, preco, ingredientes) {
     );
 }
 
-
-// Cria um produto com diferentes opções e preços.
-
-function comOpcoes(
-    id,
-    cat,
-    nome,
-    rotulo,
-    variantes,
-    desc = ''
-) {
+function comOpcoes(id, cat, nome, rotulo, variantes, desc = '') {
     const opcoes = variantes
         .filter(([, preco]) => preco != null)
         .map(([opcao, preco], indice) => ({
@@ -102,7 +79,6 @@ function comOpcoes(
                 preco,
                 desc
             ),
-
             opcao
         }));
 
@@ -117,26 +93,19 @@ function comOpcoes(
     };
 }
 
-
-/* =========================================================
-   04. VARIAÇÕES DE PORÇÕES
-   ========================================================= */
-
 function batata(id, nome, pequena, grande) {
     const produto = comOpcoes(
         id,
         ENTRADAS,
         nome,
         'Porção',
-
         [
             ['125 g', pequena],
             ['300 g', grande]
         ]
     );
 
-    const imagem =
-        IMG_PORCOES[id] || IMG_PORCOES[103];
+    const imagem = IMG_PORCOES[id] || IMG_PORCOES[103];
 
     produto.img = imagem;
 
@@ -147,54 +116,30 @@ function batata(id, nome, pequena, grande) {
     return produto;
 }
 
-
-/* =========================================================
-   05. VARIAÇÕES DE SANDUÍCHES
-   ========================================================= */
-
 function sanduiche(id, nome, precos, desc) {
     return comOpcoes(
         id,
         SANDUICHES,
         nome,
         'Pão',
-
         [
             ['Pão bola', precos[0]],
             ['Pão árabe', precos[1]],
             ['Pão árabe integral', precos[2]]
         ],
-
         desc
     );
 }
 
-
-/* =========================================================
-   06. VARIAÇÕES DE BEBIDAS
-   ========================================================= */
-
-// Agrupa bebidas por marca, sabor e tamanho.
-// A personalização é realizada dentro do carrinho.
-
-function bebidaAgrupada(
-    id,
-    cat,
-    nome,
-    rotulo,
-    variantes,
-    desc = ''
-) {
+function bebidaAgrupada(id, cat, nome, rotulo, variantes, desc = '') {
     const opcoes = variantes.map(
         ([idOpcao, grupo, volume, preco]) => ({
-
             ...item(
                 idOpcao,
                 cat,
                 `${grupo} — ${volume}`,
                 preco
             ),
-
             grupo,
             volume,
             opcao: `${grupo} — ${volume}`
@@ -213,16 +158,12 @@ function bebidaAgrupada(
     };
 }
 
-
-// Cria bebidas com opções de copo e jarra.
-
 function suco(id, nome, copo, jarra) {
     return comOpcoes(
         id,
         SUCOS,
         nome,
         'Tamanho',
-
         [
             ['Copo', copo],
             ['Jarra', jarra]
@@ -230,13 +171,11 @@ function suco(id, nome, copo, jarra) {
     );
 }
 
-
 /* =========================================================
-   07. CARDÁPIO — HAMBÚRGUERES ARTESANAIS
+   04. HAMBÚRGUERES ARTESANAIS
    ========================================================= */
 
 const CARDAPIO_HAMBURGUERES = [
-
     hamburguer(
         1,
         'Tripulação Cheddar',
@@ -341,79 +280,36 @@ const CARDAPIO_HAMBURGUERES = [
         26,
         'Pão brioche, blend bovino de 170 g, Doritos, creme cheddar, bacon em cubos, alface americana, geleia de morango e creme especial'
     )
-
 ];
 
-
 /* =========================================================
-   08. CARDÁPIO — ENTRADAS E PORÇÕES
+   05. ENTRADAS E PORÇÕES
    ========================================================= */
 
 const CARDAPIO_ENTRADAS = [
-
     {
-        ...item(
-            101,
-            ENTRADAS,
-            'Onion Rings (12 unidades)',
-            18
-        ),
-
+        ...item(101, ENTRADAS, 'Onion Rings (12 unidades)', 18),
         img: 'images/produtos/onion-rings.webp'
     },
 
     {
-        ...item(
-            102,
-            ENTRADAS,
-            'Onion Rings com cheddar (12 unidades)',
-            21
-        ),
-
+        ...item(102, ENTRADAS, 'Onion Rings com cheddar (12 unidades)', 21),
         img: 'images/produtos/onion-rings-cheddar.webp'
     },
 
-    batata(
-        103,
-        'Batata frita simples',
-        10,
-        19
-    ),
-
-    batata(
-        105,
-        'Batata frita com carne de sol e cheddar',
-        14,
-        26
-    ),
-
-    batata(
-        107,
-        'Batata frita com carne de sol e cream cheese',
-        16,
-        26
-    ),
-
-    batata(
-        109,
-        'Batata frita com cheddar e bacon',
-        16,
-        27
-    )
-
+    batata(103, 'Batata frita simples', 10, 19),
+    batata(105, 'Batata frita com carne de sol e cheddar', 14, 26),
+    batata(107, 'Batata frita com carne de sol e cream cheese', 16, 26),
+    batata(109, 'Batata frita com cheddar e bacon', 16, 27)
 ];
 
-
 /* =========================================================
-   09. CARDÁPIO — SANDUÍCHES
+   06. SANDUÍCHES
    ========================================================= */
-
-// Ordem dos preços:
-// Pão bola | Pão árabe | Pão árabe integral
-// null representa uma opção indisponível.
+/* Preços: pão bola, pão árabe e pão árabe integral.
+   null indica opção indisponível. */
 
 const CARDAPIO_SANDUICHES = [
-
     sanduiche(
         201,
         'X-Árabe',
@@ -490,30 +386,18 @@ const CARDAPIO_SANDUICHES = [
         [10, 11, 12],
         'Pão, presunto e queijo.'
     )
-
 ];
 
-
 /* =========================================================
-   10. CARDÁPIO — REFRIGERANTES
+   07. REFRIGERANTES
    ========================================================= */
 
-// Estrutura:
-// ID da opção | Marca ou versão | Volume | Preço
-
 const VARIANTES_REFRIGERANTES = [
-
-    // Refrigerantes em lata
-
     [301, 'Refrigerante (marca a confirmar)', 'Lata', 6],
     [302, 'Refrigerante zero (marca a confirmar)', 'Lata', 6],
 
-    // Coca-Cola — 600 ml
-
     [303, 'Coca-Cola Original', '600 ml', 9],
     [304, 'Coca-Cola Zero', '600 ml', 9],
-
-    // Refrigerantes — 1 litro
 
     [305, 'Coca-Cola Original', '1 L', 11],
     [306, 'Coca-Cola Zero', '1 L', 11],
@@ -521,199 +405,93 @@ const VARIANTES_REFRIGERANTES = [
     [308, 'Guaraná Antarctica', '1 L', 11],
     [309, 'Delrio Guaraná', '1 L', 9],
 
-    // Refrigerantes — 2 litros
-
     [310, 'Coca-Cola Original', '2 L', 15],
     [311, 'Coca-Cola Zero', '2 L', 15],
     [312, 'Cajuína', '2 L', 15],
     [313, 'Guaraná Antarctica', '2 L', 14],
     [314, 'Delrio Guaraná', '2 L', 12]
-
 ];
 
-
 const CARDAPIO_REFRIGERANTES = [
-
     bebidaAgrupada(
         300,
         BEBIDAS,
         'Refrigerantes',
         'Marca / versão',
-
         VARIANTES_REFRIGERANTES,
-
         'Escolha a marca, versão e o volume no carrinho. Marcas das latas sujeitas à confirmação.'
     )
-
 ];
 
-
 /* =========================================================
-   11. CARDÁPIO — ENERGÉTICOS E ÁGUAS
+   08. ENERGÉTICOS E ÁGUAS
    ========================================================= */
 
 const CARDAPIO_OUTRAS_BEBIDAS = [
-
-    item(
-        315,
-        BEBIDAS,
-        'Energético Monster',
-        14
-    ),
-
-    item(
-        316,
-        BEBIDAS,
-        'Energético Red Bull',
-        12
-    ),
-
-    item(
-        317,
-        BEBIDAS,
-        'Água sem gás',
-        3
-    ),
-
-    item(
-        318,
-        BEBIDAS,
-        'Água com gás',
-        4
-    )
-
+    item(315, BEBIDAS, 'Energético Monster', 14),
+    item(316, BEBIDAS, 'Energético Red Bull', 12),
+    item(317, BEBIDAS, 'Água sem gás', 3),
+    item(318, BEBIDAS, 'Água com gás', 4)
 ];
 
-
 /* =========================================================
-   12. CARDÁPIO — SUCOS NATURAIS
+   09. SUCOS NATURAIS
    ========================================================= */
 
-// Estrutura:
-// ID da opção | Sabor | Tamanho | Preço
-
 const VARIANTES_SUCOS = [
-
-    // Maracujá
-
     [401, 'Maracujá', 'Copo', 8],
     [402, 'Maracujá', 'Jarra', 20],
-
-    // Goiaba
 
     [403, 'Goiaba', 'Copo', 8],
     [404, 'Goiaba', 'Jarra', 20],
 
-    // Acerola
-
     [405, 'Acerola', 'Copo', 8],
     [406, 'Acerola', 'Jarra', 20],
-
-    // Laranja
 
     [407, 'Laranja', 'Copo', 9],
     [408, 'Laranja', 'Jarra', 22],
 
-    // Abacaxi
-
     [409, 'Abacaxi', 'Copo', 8],
     [410, 'Abacaxi', 'Jarra', 20],
-
-    // Caju
 
     [411, 'Caju', 'Copo', 8],
     [412, 'Caju', 'Jarra', 20],
 
-    // Morango
-
     [413, 'Morango', 'Copo', 9],
     [414, 'Morango', 'Jarra', 22]
-
 ];
 
-
 const CARDAPIO_SUCOS = [
-
     bebidaAgrupada(
         400,
         SUCOS,
         'Sucos',
         'Sabor',
-
         VARIANTES_SUCOS,
-
         'Escolha o sabor e o tamanho no carrinho.'
     ),
 
-    suco(
-        415,
-        'Vitamina de Morango',
-        12,
-        26
-    ),
-
-    suco(
-        417,
-        'Adicional de Leite',
-        3,
-        6
-    )
-
+    suco(415, 'Vitamina de Morango', 12, 26),
+    suco(417, 'Adicional de Leite', 3, 6)
 ];
 
-
 /* =========================================================
-   13. CARDÁPIO — SOBREMESAS
+   10. SOBREMESAS
    ========================================================= */
 
 const CARDAPIO_SOBREMESAS = [
-
-    item(
-        501,
-        SOBREMESAS,
-        'Milkshake Ninho',
-        19
-    ),
-
-    item(
-        502,
-        SOBREMESAS,
-        'Milkshake Ovomaltine',
-        19
-    ),
-
-    item(
-        503,
-        SOBREMESAS,
-        'Milkshake Morango',
-        19
-    ),
-
-    item(
-        504,
-        SOBREMESAS,
-        'Milkshake Oreo',
-        19
-    ),
-
-    item(
-        505,
-        SOBREMESAS,
-        'Brownie com sorvete de creme',
-        17
-    )
-
+    item(501, SOBREMESAS, 'Milkshake Ninho', 19),
+    item(502, SOBREMESAS, 'Milkshake Ovomaltine', 19),
+    item(503, SOBREMESAS, 'Milkshake Morango', 19),
+    item(504, SOBREMESAS, 'Milkshake Oreo', 19),
+    item(505, SOBREMESAS, 'Brownie com sorvete de creme', 17)
 ];
 
-
 /* =========================================================
-   14. ADICIONAIS PARA HAMBÚRGUERES
+   11. ADICIONAIS PARA HAMBÚRGUERES
    ========================================================= */
 
-// Estrutura: ID | Nome | Preço
-
-const adH = [
-
+const ADICIONAIS_HAMBURGUER_LISTA = [
     [601, 'Cream Cheese', 5],
     [602, 'Carne de Sol desfiada', 6],
     [603, 'Bacon', 3],
@@ -734,26 +512,18 @@ const adH = [
     [618, 'Queijo Mussarela', 3],
     [619, 'Picles', 2.5],
     [620, 'Creme Cheddar', 3]
-
 ];
 
-
-const CARDAPIO_ADICIONAIS_HAMBURGUER = adH.map(
-    ([id, nome, preco]) => item(
-        id,
-        ADICIONAIS_HAMBURGUER,
-        nome,
-        preco
-    )
+const CARDAPIO_ADICIONAIS_HAMBURGUER = ADICIONAIS_HAMBURGUER_LISTA.map(
+    ([id, nome, preco]) =>
+        item(id, ADICIONAIS_HAMBURGUER, nome, preco)
 );
 
-
 /* =========================================================
-   15. ADICIONAIS PARA SANDUÍCHES
+   12. ADICIONAIS PARA SANDUÍCHES
    ========================================================= */
 
-const adS = [
-
+const ADICIONAIS_SANDUICHE_LISTA = [
     [701, 'Calabresa', 6],
     [702, 'Hambúrguer', 4],
     [703, 'Frango', 6],
@@ -776,61 +546,37 @@ const adS = [
     [720, 'Doritos', 3.5],
     [721, 'Picles', 2.5],
     [722, 'Filé', 10]
-
 ];
 
-
-const CARDAPIO_ADICIONAIS_SANDUICHE = adS.map(
-    ([id, nome, preco]) => item(
-        id,
-        ADICIONAIS_SANDUICHE,
-        nome,
-        preco
-    )
+const CARDAPIO_ADICIONAIS_SANDUICHE = ADICIONAIS_SANDUICHE_LISTA.map(
+    ([id, nome, preco]) =>
+        item(id, ADICIONAIS_SANDUICHE, nome, preco)
 );
 
-
 /* =========================================================
-   16. INTEGRAÇÃO DO CARDÁPIO COMPLETO
+   13. CARDÁPIO COMPLETO
    ========================================================= */
-
-// A ordem abaixo também define a ordem das categorias
-// exibidas na página principal.
 
 const CARDAPIO = [
-
     ...CARDAPIO_HAMBURGUERES,
-
     ...CARDAPIO_ENTRADAS,
-
     ...CARDAPIO_SANDUICHES,
-
     ...CARDAPIO_REFRIGERANTES,
-
     ...CARDAPIO_OUTRAS_BEBIDAS,
-
     ...CARDAPIO_SUCOS,
-
     ...CARDAPIO_SOBREMESAS,
-
     ...CARDAPIO_ADICIONAIS_HAMBURGUER,
-
     ...CARDAPIO_ADICIONAIS_SANDUICHE
-
 ];
 
-
 /* =========================================================
-   17. LISTA FINAL DE PRODUTOS E VARIAÇÕES
+   14. LISTA EXPANDIDA DE PRODUTOS
    ========================================================= */
-
-// Mantém a compatibilidade com o sistema do carrinho.
 
 const PRODUTOS = CARDAPIO.flatMap(
     produto => produto.opcoes || [produto]
 );
 
-
 /* =========================================================
-   FIM DO CARDÁPIO — ÓRBITA 088 V8.3
+   FIM DO CATÁLOGO — ÓRBITA 088 V8.4.1
    ========================================================= */

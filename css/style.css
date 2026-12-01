@@ -1,10 +1,21 @@
+
 /* =========================================================
-   ÓRBITA 088 — V8.3.2
+   ÓRBITA 088 — V8.4.1
    FOLHA DE ESTILOS PRINCIPAL
+
+   - Identidade visual
+   - Layout responsivo
+   - Categorias fixas
+   - Cards de produtos
+   - Carrinho com alinhamento dinâmico
+   - Observações individuais
+   - Animações e efeitos visuais
    ========================================================= */
 
 
-/* 01. IDENTIDADE VISUAL */
+/* =========================================================
+   01. IDENTIDADE VISUAL
+   ========================================================= */
 
 :root {
     --bg: #090909;
@@ -18,11 +29,18 @@
     --line2: rgba(243, 213, 138, .13);
     --wa: #1faa52;
     --ease: cubic-bezier(.2, .7, .2, 1);
-    --altura-cabecalho: 75px;
+
+    --altura-cabecalho: 74px;
+    --altura-cabecalho-total: var(--altura-cabecalho);
+    --alinhamento-carrinho: 190px;
+
+    color-scheme: dark;
 }
 
 
-/* 02. CONFIGURAÇÕES GERAIS */
+/* =========================================================
+   02. CONFIGURAÇÕES GERAIS
+   ========================================================= */
 
 * {
     box-sizing: border-box;
@@ -32,7 +50,9 @@
 
 html {
     scroll-behavior: smooth;
-    scroll-padding-top: calc(var(--altura-cabecalho) + 10px);
+
+    scroll-padding-top:
+        calc(var(--altura-cabecalho-total) + 10px);
 }
 
 body {
@@ -41,6 +61,10 @@ body {
     color: var(--text);
     line-height: 1.55;
     overflow-x: clip;
+}
+
+body.carrinho-aberto {
+    overflow: hidden;
 }
 
 img {
@@ -54,6 +78,10 @@ button {
     border: 0;
     color: inherit;
     background: none;
+}
+
+button:disabled {
+    cursor: not-allowed;
 }
 
 a {
@@ -87,7 +115,9 @@ a {
 }
 
 
-/* 03. ACESSIBILIDADE */
+/* =========================================================
+   03. ACESSIBILIDADE
+   ========================================================= */
 
 .skip {
     position: absolute;
@@ -104,7 +134,9 @@ a {
 }
 
 
-/* 04. TIPOGRAFIA */
+/* =========================================================
+   04. TIPOGRAFIA
+   ========================================================= */
 
 h1,
 h2 {
@@ -122,9 +154,14 @@ h1 {
 em {
     font-style: italic;
     color: var(--orange);
+
     background: linear-gradient(
-        95deg, #ff9d3d, #FF8A24 55%, #ff6a1a
+        95deg,
+        #ff9d3d,
+        #FF8A24 55%,
+        #ff6a1a
     );
+
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -156,8 +193,16 @@ em {
     position: fixed;
     inset: 0 0 auto;
     z-index: 50;
-    background: linear-gradient(#090909e6, #09090900);
-    transition: background .35s, box-shadow .35s;
+
+    background: linear-gradient(
+        #090909e6,
+        #09090900
+    );
+
+    transition:
+        background .35s,
+        box-shadow .35s;
+
     border-bottom: 1px solid transparent;
 }
 
@@ -172,12 +217,14 @@ em {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 74px;
+    height: var(--altura-cabecalho);
     gap: 16px;
 }
 
 
-/* 06. LOGOTIPO */
+/* =========================================================
+   06. LOGOTIPO
+   ========================================================= */
 
 .logo {
     display: flex;
@@ -190,7 +237,10 @@ em {
 .logo-ic {
     width: 52px;
     flex: none;
-    filter: drop-shadow(0 0 6px rgba(255, 138, 36, .5));
+
+    filter: drop-shadow(
+        0 0 6px rgba(255, 138, 36, .5)
+    );
 }
 
 .logo strong {
@@ -216,7 +266,9 @@ em {
 }
 
 
-/* 07. NAVEGAÇÃO */
+/* =========================================================
+   07. NAVEGAÇÃO
+   ========================================================= */
 
 .nav {
     display: flex;
@@ -258,7 +310,9 @@ em {
 }
 
 
-/* 08. AÇÕES DO CABEÇALHO */
+/* =========================================================
+   08. AÇÕES DO CABEÇALHO
+   ========================================================= */
 
 .acoes {
     display: flex;
@@ -270,7 +324,10 @@ em {
 .icb {
     position: relative;
     padding: 10px;
-    transition: color .25s, transform .25s;
+
+    transition:
+        color .25s,
+        transform .25s;
 }
 
 .icb:hover {
@@ -308,7 +365,9 @@ em {
 }
 
 
-/* 09. BUSCA */
+/* =========================================================
+   09. BUSCA GLOBAL
+   ========================================================= */
 
 .busca {
     background: rgba(9, 9, 9, .96);
@@ -326,6 +385,10 @@ em {
     padding: 12px 20px;
 }
 
+.busca input::placeholder {
+    color: var(--muted);
+}
+
 
 /* =========================================================
    10. HERO
@@ -336,7 +399,7 @@ em {
     min-height: clamp(560px, 40vw, 680px);
     display: flex;
     align-items: center;
-    padding-top: 74px;
+    padding-top: var(--altura-cabecalho);
     overflow: hidden;
     isolation: isolate;
     border-bottom: 1px solid var(--line2);
@@ -352,7 +415,11 @@ em {
             rgba(255, 138, 36, .16),
             transparent 70%
         ),
-        linear-gradient(100deg, #090909 30%, #140b06);
+        linear-gradient(
+            100deg,
+            #090909 30%,
+            #140b06
+        );
 }
 
 .hero-art {
@@ -398,7 +465,9 @@ em {
 }
 
 
-/* 11. ANIMAÇÃO ORBITAL */
+/* =========================================================
+   11. ANIMAÇÃO ORBITAL
+   ========================================================= */
 
 .orbit-fx {
     position: absolute;
@@ -411,7 +480,9 @@ em {
 }
 
 
-/* 12. ELEMENTOS DECORATIVOS */
+/* =========================================================
+   12. ELEMENTOS DECORATIVOS
+   ========================================================= */
 
 .deco {
     position: absolute;
@@ -436,11 +507,16 @@ em {
     bottom: -48%;
     width: 34%;
     aspect-ratio: 1;
+
     background: radial-gradient(
         circle at 70% 18%,
-        #8a4a2a, #2a140b 55%, #090909 74%
+        #8a4a2a,
+        #2a140b 55%,
+        #090909 74%
     );
-    box-shadow: 0 0 60px rgba(255, 138, 36, .3);
+
+    box-shadow:
+        0 0 60px rgba(255, 138, 36, .3);
 }
 
 .pl2 {
@@ -448,10 +524,16 @@ em {
     top: 44%;
     width: 34px;
     aspect-ratio: 1;
+
     background: radial-gradient(
-        circle at 70% 30%, #b8662f, #3a190c 70%
+        circle at 70% 30%,
+        #b8662f,
+        #3a190c 70%
     );
-    box-shadow: 0 0 18px rgba(255, 138, 36, .35);
+
+    box-shadow:
+        0 0 18px rgba(255, 138, 36, .35);
+
     animation: flutua 9s ease-in-out infinite;
 }
 
@@ -514,7 +596,9 @@ em {
 }
 
 
-/* 13. CONTEÚDO DO HERO */
+/* =========================================================
+   13. CONTEÚDO DO HERO
+   ========================================================= */
 
 .hero-in {
     padding-block: 30px;
@@ -546,12 +630,17 @@ em {
 }
 
 
-/* 14. BENEFÍCIOS */
+/* =========================================================
+   14. BENEFÍCIOS
+   ========================================================= */
 
 .benef {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
     gap: 0;
     width: min(850px, calc(100vw - 80px));
 }
@@ -580,7 +669,9 @@ em {
 }
 
 
-/* 15. BOTÕES PRINCIPAIS */
+/* =========================================================
+   15. BOTÕES PRINCIPAIS
+   ========================================================= */
 
 .btn {
     position: relative;
@@ -606,6 +697,7 @@ em {
     content: "";
     position: absolute;
     inset: 0;
+    pointer-events: none;
 
     background: linear-gradient(
         110deg,
@@ -621,6 +713,7 @@ em {
 .btn:hover,
 .btn:focus-visible {
     transform: translateY(-2px);
+
     box-shadow:
         0 0 16px rgba(255, 138, 36, .75),
         0 8px 30px -6px rgba(227, 38, 54, .5);
@@ -646,12 +739,15 @@ em {
 
 
 /* =========================================================
-   16. CARDÁPIO
+   16. LAYOUT DO CARDÁPIO
    ========================================================= */
 
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
+
+    grid-template-columns:
+        minmax(0, 1fr) 360px;
+
     gap: 30px;
     padding-block: 44px 70px;
     align-items: start;
@@ -675,11 +771,13 @@ em {
 }
 
 
-/* 17. CATEGORIAS FIXAS */
+/* =========================================================
+   17. CATEGORIAS FIXAS
+   ========================================================= */
 
 .categorias-fixas {
     position: sticky;
-    top: var(--altura-cabecalho, 75px);
+    top: var(--altura-cabecalho-total);
     z-index: 40;
     background: var(--bg);
     padding: 10px 0 12px;
@@ -697,6 +795,20 @@ em {
     scrollbar-color: #80502b transparent;
     padding: 3px 3px 8px;
     overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.chips::-webkit-scrollbar {
+    height: 4px;
+}
+
+.chips::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.chips::-webkit-scrollbar-thumb {
+    background: #80502b;
+    border-radius: 99px;
 }
 
 .chip {
@@ -723,7 +835,8 @@ em {
 }
 
 .chip:hover {
-    box-shadow: 0 0 14px rgba(255, 138, 36, .35);
+    box-shadow:
+        0 0 14px rgba(255, 138, 36, .35);
 }
 
 .chip[aria-pressed="true"] {
@@ -733,20 +846,27 @@ em {
 }
 
 
-/* 18. GRID DOS PRODUTOS */
+/* =========================================================
+   18. GRID DOS PRODUTOS
+   ========================================================= */
 
 #grid.grid {
     display: grid;
+
     grid-template-columns: repeat(
-        auto-fill, minmax(min(100%, 238px), 1fr)
+        auto-fill,
+        minmax(min(100%, 238px), 1fr)
     );
+
     grid-auto-rows: auto;
     gap: 18px;
     align-items: stretch;
 }
 
 
-/* 19. CARDS DOS PRODUTOS */
+/* =========================================================
+   19. CARDS DOS PRODUTOS
+   ========================================================= */
 
 .card {
     position: relative;
@@ -756,7 +876,13 @@ em {
     min-height: 0;
     max-height: none;
     height: 100%;
-    background: linear-gradient(180deg, #1f1b19, #131110);
+
+    background: linear-gradient(
+        180deg,
+        #1f1b19,
+        #131110
+    );
+
     border: 1px solid var(--line);
     border-radius: 18px;
     padding: 14px;
@@ -769,18 +895,26 @@ em {
         box-shadow .4s;
 }
 
-.card:hover {
-    transform: translateY(-6px);
-    border-color: rgba(255, 138, 36, .65);
-    box-shadow:
-        0 18px 40px -14px rgba(0, 0, 0, .9),
-        0 0 26px -6px rgba(255, 138, 36, .4);
+@media (hover: hover) {
+
+    .card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(255, 138, 36, .65);
+
+        box-shadow:
+            0 18px 40px -14px rgba(0, 0, 0, .9),
+            0 0 26px -6px rgba(255, 138, 36, .4);
+    }
+
 }
 
 
-/* 20. IMAGENS DOS PRODUTOS */
+/* =========================================================
+   20. IMAGENS DOS PRODUTOS
+   ========================================================= */
 
 .card .foto {
+    position: relative;
     width: 100%;
     height: auto;
     aspect-ratio: 1.65 / 1;
@@ -796,11 +930,17 @@ em {
 .card .foto img {
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
     max-height: none;
     object-fit: cover;
+    object-position: center;
     image-rendering: auto;
     filter: none;
-    transition: transform .35s ease, filter .35s ease;
+
+    transition:
+        transform .35s ease,
+        filter .35s ease;
 }
 
 @media (hover: hover) {
@@ -813,7 +953,9 @@ em {
 }
 
 
-/* 21. DESCRIÇÕES E PREÇOS */
+/* =========================================================
+   21. DESCRIÇÕES E PREÇOS
+   ========================================================= */
 
 .card h3 {
     display: block;
@@ -824,6 +966,7 @@ em {
     font-size: 1.06rem;
     line-height: 1.32;
     margin: 0 0 8px;
+    overflow-wrap: anywhere;
 }
 
 .card p {
@@ -866,7 +1009,9 @@ em {
 }
 
 
-/* 22. BOTÃO ADICIONAR */
+/* =========================================================
+   22. BOTÃO ADICIONAR
+   ========================================================= */
 
 .adicionar-carrinho {
     display: flex;
@@ -889,7 +1034,9 @@ em {
 }
 
 .adicionar-carrinho:hover {
-    box-shadow: 0 0 18px rgba(255, 138, 36, .7);
+    box-shadow:
+        0 0 18px rgba(255, 138, 36, .7);
+
     transform: translateY(-1px);
 }
 
@@ -907,8 +1054,19 @@ em {
     padding: 30px 0;
 }
 
+#erro-cardapio {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 12px;
+    color: var(--gold);
+}
 
-/* 23. FEEDBACK VISUAL */
+
+/* =========================================================
+   23. FEEDBACK VISUAL
+   ========================================================= */
 
 .fly {
     position: fixed;
@@ -934,14 +1092,58 @@ em {
 
 .cart {
     position: sticky;
-    top: calc(var(--altura-cabecalho) + 19px);
-    background: linear-gradient(180deg, #1f1b19, #131110);
+
+    top: calc(
+        var(--altura-cabecalho-total) + 19px
+    );
+
+    background: linear-gradient(
+        180deg,
+        #1f1b19,
+        #131110
+    );
+
     border: 1px solid var(--line);
     border-radius: 18px;
     padding: 20px;
-    max-height: calc(100vh - var(--altura-cabecalho) - 35px);
-    overflow: auto;
+
+    max-height: calc(
+        100vh - var(--altura-cabecalho-total) - 35px
+    );
+
+    max-height: calc(
+        100dvh - var(--altura-cabecalho-total) - 35px
+    );
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    min-width: 0;
+    align-self: start;
+
+    scrollbar-width: thin;
+    scrollbar-color: #80502b transparent;
+
+    overscroll-behavior: contain;
 }
+
+.cart::-webkit-scrollbar {
+    width: 5px;
+}
+
+.cart::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cart::-webkit-scrollbar-thumb {
+    background: #80502b;
+    border-radius: 99px;
+}
+
+
+/* =========================================================
+   25. CABEÇALHO DO CARRINHO
+   ========================================================= */
 
 .cart-h {
     display: flex;
@@ -980,7 +1182,9 @@ em {
 }
 
 
-/* 25. ITENS DO CARRINHO */
+/* =========================================================
+   26. ITENS DO CARRINHO
+   ========================================================= */
 
 .itens {
     list-style: none;
@@ -988,7 +1192,10 @@ em {
 
 .item {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
+
+    grid-template-columns:
+        42px minmax(0, 1fr);
+
     column-gap: 10px;
     row-gap: 8px;
     align-items: start;
@@ -1017,6 +1224,7 @@ em {
     display: block;
     font-size: .88rem;
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 .item small {
@@ -1039,7 +1247,9 @@ em {
 }
 
 
-/* 26. CONTROLE DE QUANTIDADE */
+/* =========================================================
+   27. CONTROLES DE QUANTIDADE
+   ========================================================= */
 
 .ctl {
     grid-column: 2;
@@ -1050,19 +1260,27 @@ em {
 }
 
 .ctl button {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: #4a3320;
     color: var(--orange);
     font-weight: 700;
     line-height: 1;
-    transition: background .2s, color .2s;
+
+    transition:
+        background .2s,
+        color .2s,
+        opacity .2s;
 }
 
-.ctl button:hover {
+.ctl button:hover:not(:disabled) {
     background: var(--orange);
     color: #170b00;
+}
+
+.ctl button:disabled {
+    opacity: .4;
 }
 
 .ctl .remover-item {
@@ -1073,8 +1291,8 @@ em {
 }
 
 .ctl .remover-item .ic {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
 }
 
 .ctl .remover-item:hover {
@@ -1083,7 +1301,9 @@ em {
 }
 
 
-/* 27. VARIAÇÕES DOS PRODUTOS */
+/* =========================================================
+   28. VARIAÇÕES DOS PRODUTOS
+   ========================================================= */
 
 .opcao-carrinho {
     display: block;
@@ -1105,8 +1325,10 @@ em {
     font: inherit;
     font-size: .85rem;
     line-height: 1.35;
+
     -webkit-appearance: none;
     appearance: none;
+
     cursor: pointer;
 
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3D58A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -1132,18 +1354,18 @@ em {
 }
 
 
-/* 28. OBSERVAÇÕES */
+/* =========================================================
+   29. OBSERVAÇÕES INDIVIDUAIS
+   ========================================================= */
 
-.observacao-item,
-.observacoes-gerais {
+.observacao-item {
     display: block;
     color: var(--gold);
     font-size: .8rem;
     margin: 10px 0 4px;
 }
 
-.observacao-item textarea,
-.observacoes-gerais textarea {
+.observacao-item textarea {
     display: block;
     width: 100%;
     min-width: 0;
@@ -1155,28 +1377,32 @@ em {
     border-radius: 9px;
     font: inherit;
     font-size: 16px;
+    line-height: 1.5;
     resize: vertical;
+    min-height: 60px;
+
+    transition:
+        border-color .2s,
+        box-shadow .2s;
 }
 
-.observacao-item textarea::placeholder,
-.observacoes-gerais textarea::placeholder {
+.observacao-item textarea::placeholder {
     color: var(--muted);
 }
 
-.observacao-item textarea:focus-visible,
-.observacoes-gerais textarea:focus-visible {
+.observacao-item textarea:focus {
+    border-color: var(--orange);
+}
+
+.observacao-item textarea:focus-visible {
     outline: 2px solid var(--orange);
     outline-offset: 2px;
 }
 
-.observacoes-gerais small {
-    display: block;
-    margin-top: 7px;
-    color: var(--muted);
-}
 
-
-/* 29. CARRINHO VAZIO */
+/* =========================================================
+   30. CARRINHO VAZIO
+   ========================================================= */
 
 .vazio {
     display: flex;
@@ -1199,12 +1425,15 @@ em {
 }
 
 
-/* 30. TOTAL DO PEDIDO */
+/* =========================================================
+   31. TOTAL DO PEDIDO
+   ========================================================= */
 
 .total {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     padding: 16px 0;
     font-weight: 700;
 }
@@ -1212,10 +1441,13 @@ em {
 .total strong {
     color: var(--orange);
     font-size: 1.6rem;
+    white-space: nowrap;
 }
 
 
-/* 31. BOTÕES DO CARRINHO */
+/* =========================================================
+   32. BOTÕES DO CARRINHO
+   ========================================================= */
 
 .btn-out,
 .btn-wa {
@@ -1232,22 +1464,32 @@ em {
 
 .btn-out {
     border: 1px solid var(--text);
-    transition: border-color .3s, box-shadow .3s;
+
+    transition:
+        border-color .3s,
+        box-shadow .3s,
+        opacity .3s;
 }
 
 .btn-out:hover:not(:disabled) {
     border-color: var(--orange);
-    box-shadow: 0 0 14px rgba(255, 138, 36, .45);
+
+    box-shadow:
+        0 0 14px rgba(255, 138, 36, .45);
 }
 
 .btn-out:disabled {
     opacity: .45;
-    cursor: default;
+    cursor: not-allowed;
 }
 
 .btn-wa {
     background: var(--wa);
     color: #fff;
+
+    transition:
+        box-shadow .3s,
+        opacity .3s;
 }
 
 .btn-wa:disabled {
@@ -1256,17 +1498,21 @@ em {
 }
 
 .btn-wa:not(:disabled):hover {
-    box-shadow: 0 0 18px rgba(31, 170, 82, .6);
+    box-shadow:
+        0 0 18px rgba(31, 170, 82, .6);
 }
 
 .demo {
     font-size: .72rem;
     color: var(--gold);
     text-align: center;
+    line-height: 1.5;
 }
 
 
-/* 32. SOBREPOSIÇÃO MOBILE */
+/* =========================================================
+   33. SOBREPOSIÇÃO MOBILE
+   ========================================================= */
 
 .overlay {
     position: fixed;
@@ -1278,12 +1524,13 @@ em {
 
 
 /* =========================================================
-   33. SEÇÃO SOBRE
+   34. SEÇÃO SOBRE
    ========================================================= */
 
 .sobre {
     padding-block: 90px;
     border-top: 1px solid var(--line2);
+
     background: radial-gradient(
         ellipse 50% 80% at 20% 50%,
         rgba(255, 138, 36, .1),
@@ -1317,7 +1564,9 @@ em {
 }
 
 
-/* 34. MASCOTE ORBI */
+/* =========================================================
+   35. MASCOTE ORBI
+   ========================================================= */
 
 .orbi {
     position: relative;
@@ -1330,9 +1579,13 @@ em {
     width: 80%;
     aspect-ratio: 1;
     border-radius: 50%;
+
     background: radial-gradient(
-        circle, rgba(255, 138, 36, .3), transparent 68%
+        circle,
+        rgba(255, 138, 36, .3),
+        transparent 68%
     );
+
     animation: brilha 6s ease-in-out infinite;
 }
 
@@ -1341,12 +1594,15 @@ em {
     width: min(100%, 360px);
     height: auto;
     animation: orbi 7s ease-in-out infinite;
-    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .6));
+
+    filter: drop-shadow(
+        0 18px 24px rgba(0, 0, 0, .6)
+    );
 }
 
 
 /* =========================================================
-   35. RODAPÉ
+   36. RODAPÉ
    ========================================================= */
 
 .footer {
@@ -1411,35 +1667,33 @@ em {
 
 
 /* =========================================================
-   36. BOTÃO FLUTUANTE VOLTAR AO TOPO
+   37. BOTÃO FLUTUANTE VOLTAR AO TOPO
    ========================================================= */
 
 #voltar-topo {
     position: fixed;
     right: 24px;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    z-index: 55;
 
+    bottom: calc(
+        24px + env(safe-area-inset-bottom, 0px)
+    );
+
+    z-index: 55;
     display: flex;
     align-items: center;
     justify-content: center;
-
     width: 52px;
     height: 52px;
-
     padding: 0;
-
     border: 1px solid var(--orange);
     border-radius: 50%;
-
     background: rgba(20, 14, 10, .96);
     color: var(--orange);
-
     backdrop-filter: blur(10px);
-
     box-shadow: 0 5px 25px rgba(0, 0, 0, .55);
 
-    animation: aparecer-topo .3s var(--ease) both;
+    animation:
+        aparecer-topo .3s var(--ease) both;
 
     transition:
         background .3s,
@@ -1455,11 +1709,17 @@ em {
 #voltar-topo .ic {
     width: 24px;
     height: 24px;
-    transition: transform .25s var(--ease);
+
+    transition:
+        transform .25s var(--ease);
 }
 
 #voltar-topo:active {
     scale: .92;
+}
+
+body.carrinho-aberto #voltar-topo {
+    display: none !important;
 }
 
 @media (hover: hover) {
@@ -1467,7 +1727,9 @@ em {
     #voltar-topo:hover {
         background: var(--orange);
         color: #170b00;
-        box-shadow: 0 0 22px rgba(255, 138, 36, .45);
+
+        box-shadow:
+            0 0 22px rgba(255, 138, 36, .45);
     }
 
     #voltar-topo:hover .ic {
@@ -1478,7 +1740,7 @@ em {
 
 
 /* =========================================================
-   37. NOTIFICAÇÕES
+   38. NOTIFICAÇÕES
    ========================================================= */
 
 .toast {
@@ -1507,25 +1769,76 @@ em {
     translate: -50% 0;
 }
 
+.toast img {
+    flex-shrink: 0;
+}
+
 .toast.on img {
     animation: salta .6s var(--ease);
 }
 
 
 /* =========================================================
-   38. ANIMAÇÕES DE ENTRADA
+   39. JANELA DE DETALHES
+   ========================================================= */
+
+.detalhes-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(460px, calc(100% - 32px));
+    max-height: 85dvh;
+    overflow: auto;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 30px;
+}
+
+.detalhes-modal::backdrop {
+    background: rgba(0, 0, 0, .75);
+    backdrop-filter: blur(4px);
+}
+
+.detalhes-modal h2 {
+    font-size: 1.5rem;
+    margin: 12px 0 18px;
+}
+
+.detalhes-modal p {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.fechar-detalhes {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    padding: 8px;
+}
+
+
+/* =========================================================
+   40. ANIMAÇÕES DE ENTRADA
    ========================================================= */
 
 .js .in {
     opacity: 0;
-    animation: sobe .9s var(--ease) var(--d, 0s) forwards;
+
+    animation:
+        sobe .9s var(--ease)
+        var(--d, 0s) forwards;
 }
 
 .js .l > span {
     display: block;
     opacity: 0;
     transform: translateY(105%);
-    animation: rev 1s var(--ease) var(--d, 0s) forwards;
+
+    animation:
+        rev 1s var(--ease)
+        var(--d, 0s) forwards;
 }
 
 .js .reveal {
@@ -1543,107 +1856,155 @@ em {
 }
 
 
-/* 39. KEYFRAMES */
+/* =========================================================
+   41. KEYFRAMES
+   ========================================================= */
 
 @keyframes sobe {
+
     from {
         opacity: 0;
         transform: translateY(24px);
     }
+
     to {
         opacity: 1;
         transform: none;
     }
+
 }
 
 @keyframes rev {
+
     to {
         opacity: 1;
         transform: none;
     }
+
 }
 
 @keyframes orbita {
+
     to {
         offset-distance: 100%;
     }
+
 }
 
 @keyframes flutua {
+
     50% {
         transform: translateY(-10px);
     }
+
 }
 
 @keyframes orbi {
+
     50% {
-        transform: translateY(-14px) rotate(1.5deg);
+        transform:
+            translateY(-14px)
+            rotate(1.5deg);
     }
+
 }
 
 @keyframes brilha {
+
     50% {
         opacity: .25;
     }
+
 }
 
 @keyframes salta {
+
     40% {
-        transform: translateY(-8px) rotate(-8deg);
+        transform:
+            translateY(-8px)
+            rotate(-8deg);
     }
+
 }
 
 @keyframes entra {
+
     from {
         opacity: 0;
         transform: translateX(18px);
     }
+
     to {
         opacity: 1;
         transform: none;
     }
+
 }
 
 @keyframes sai {
+
     to {
         opacity: 0;
         transform: translateX(-18px);
     }
+
 }
 
 @keyframes pulso {
+
     40% {
         transform: scale(1.3);
     }
+
 }
 
 @keyframes aparecer-topo {
+
     from {
         opacity: 0;
         transform: translateY(12px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
     }
+
 }
 
 
 /* =========================================================
-   40. RESPONSIVIDADE — DESKTOP
+   42. RESPONSIVIDADE — DESKTOP
+
+   O alinhamento do carrinho será calculado
+   automaticamente pelo JavaScript.
+
+   A variável --alinhamento-carrinho representa
+   a distância entre o início do cardápio
+   e o início do grid de produtos.
    ========================================================= */
 
 @media (min-width: 1101px) {
 
     .cart {
-        margin-top: 190px;
+        margin-top: var(--alinhamento-carrinho);
+
+        position: sticky;
+
+        top: calc(
+            var(--altura-cabecalho-total) + 19px
+        );
+
+        align-self: start;
+        visibility: visible;
+        transform: none;
     }
 
 }
 
 
 /* =========================================================
-   41. RESPONSIVIDADE — ATÉ 1100PX
+   43. RESPONSIVIDADE — ATÉ 1100PX
    ========================================================= */
 
 @media (max-width: 1100px) {
@@ -1652,24 +2013,36 @@ em {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Carrinho em formato de gaveta */
+
     .cart {
         position: fixed;
         top: 0;
         right: 0;
         bottom: 0;
+
         width: min(100vw, 390px);
-        max-height: none;
+
+        max-height: 100vh;
+        max-height: 100dvh;
+
         margin-top: 0;
         border-radius: 18px 0 0 18px;
         z-index: 60;
         transform: translateX(105%);
-        transition: transform .45s var(--ease);
+        visibility: hidden;
+
+        transition:
+            transform .45s var(--ease),
+            visibility .45s;
+
         background: #161312;
         overscroll-behavior: contain;
     }
 
     .cart.aberto {
         transform: none;
+        visibility: visible;
     }
 
     .fechar {
@@ -1680,15 +2053,20 @@ em {
 
 
 /* =========================================================
-   42. RESPONSIVIDADE — ATÉ 860PX
+   44. RESPONSIVIDADE — ATÉ 860PX
    ========================================================= */
 
 @media (max-width: 860px) {
 
+    :root {
+        --altura-cabecalho: 66px;
+    }
+
+
     /* Cabeçalho */
 
     .bar {
-        height: 66px;
+        height: var(--altura-cabecalho);
         gap: 8px;
     }
 
@@ -1726,11 +2104,16 @@ em {
         display: block;
     }
 
+
     /* Navegação mobile */
 
     .nav {
         position: fixed;
-        inset: 66px 0 auto;
+
+        inset:
+            var(--altura-cabecalho)
+            0 auto;
+
         translate: none;
         flex-direction: column;
         gap: 0;
@@ -1738,11 +2121,16 @@ em {
         border-bottom: 1px solid var(--line);
         max-height: 0;
         overflow: hidden;
-        transition: max-height .4s var(--ease);
+        visibility: hidden;
+
+        transition:
+            max-height .4s var(--ease),
+            visibility .4s;
     }
 
     .nav.aberto {
         max-height: 320px;
+        visibility: visible;
     }
 
     .nav a {
@@ -1753,12 +2141,13 @@ em {
         display: none;
     }
 
+
     /* Hero */
 
     .hero {
         display: block;
         min-height: 0;
-        padding-top: 66px;
+        padding-top: var(--altura-cabecalho);
     }
 
     .hero-art {
@@ -1775,7 +2164,10 @@ em {
     }
 
     .art-p {
-        transform: translateX(8%) scale(1.16);
+        transform:
+            translateX(8%)
+            scale(1.16);
+
         transform-origin: center center;
     }
 
@@ -1784,10 +2176,18 @@ em {
         object-position: center;
 
         -webkit-mask-image:
-            linear-gradient(0deg, transparent, #000 18%);
+            linear-gradient(
+                0deg,
+                transparent,
+                #000 18%
+            );
 
         mask-image:
-            linear-gradient(0deg, transparent, #000 18%);
+            linear-gradient(
+                0deg,
+                transparent,
+                #000 18%
+            );
 
         -webkit-mask-composite: initial;
         mask-composite: initial;
@@ -1811,11 +2211,15 @@ em {
         display: none;
     }
 
+
     /* Benefícios */
 
     .benef {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
         gap: 12px;
         width: 100%;
         margin-top: 24px;
@@ -1831,19 +2235,26 @@ em {
         padding: 18px 10px;
         min-height: 110px;
         background: rgba(255, 138, 36, .035);
-        border: 1px solid rgba(255, 138, 36, .18);
+
+        border:
+            1px solid rgba(255, 138, 36, .18);
+
         border-radius: 12px;
         text-align: center;
         font-size: .78rem;
         font-weight: 600;
         line-height: 1.5;
-        transition: background .3s, border-color .3s;
+
+        transition:
+            background .3s,
+            border-color .3s;
     }
 
     .benef .ic {
         width: 30px;
         height: 30px;
         color: var(--orange);
+
         filter: drop-shadow(
             0 0 8px rgba(255, 138, 36, .25)
         );
@@ -1854,6 +2265,7 @@ em {
         border-color: rgba(255, 138, 36, .4);
     }
 
+
     /* Cardápio */
 
     .layout {
@@ -1861,8 +2273,9 @@ em {
     }
 
     .categorias-fixas {
-        top: var(--altura-cabecalho, 67px);
+        top: var(--altura-cabecalho-total);
     }
+
 
     /* Sobre */
 
@@ -1888,6 +2301,7 @@ em {
         width: min(70%, 260px);
     }
 
+
     /* Rodapé */
 
     .foot-in {
@@ -1907,11 +2321,16 @@ em {
         margin-inline: auto;
     }
 
+
     /* Botão flutuante */
 
     #voltar-topo {
         right: 16px;
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+
+        bottom: calc(
+            16px + env(safe-area-inset-bottom, 0px)
+        );
+
         width: 46px;
         height: 46px;
     }
@@ -1925,17 +2344,24 @@ em {
 
 
 /* =========================================================
-   43. RESPONSIVIDADE — ATÉ 520PX
+   45. RESPONSIVIDADE — ATÉ 520PX
    ========================================================= */
 
 @media (max-width: 520px) {
+
+    :root {
+        --altura-cabecalho: 64px;
+    }
 
     .wrap {
         width: calc(100% - 32px);
     }
 
+
+    /* Cabeçalho */
+
     .bar {
-        height: 64px;
+        height: var(--altura-cabecalho);
     }
 
     .logo {
@@ -1965,11 +2391,18 @@ em {
     }
 
     .nav {
-        top: 64px;
+        top: var(--altura-cabecalho);
     }
 
+    .busca input {
+        font-size: 16px;
+    }
+
+
+    /* Hero */
+
     .hero {
-        padding-top: 64px;
+        padding-top: var(--altura-cabecalho);
     }
 
     .hero-art {
@@ -2017,6 +2450,7 @@ em {
         padding: 12px 14px;
     }
 
+
     /* Categorias */
 
     .sec-h {
@@ -2024,7 +2458,7 @@ em {
     }
 
     .categorias-fixas {
-        top: var(--altura-cabecalho, 65px);
+        top: var(--altura-cabecalho-total);
         padding-block: 8px;
     }
 
@@ -2033,10 +2467,13 @@ em {
         font-size: .78rem;
     }
 
+
     /* Produtos */
 
     #grid.grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
         gap: 11px;
     }
 
@@ -2069,22 +2506,38 @@ em {
         gap: 5px;
     }
 
+
     /* Carrinho */
 
     .cart {
         width: min(100vw, 390px);
         padding: 18px;
+
+        padding-bottom: max(
+            18px,
+            env(safe-area-inset-bottom, 0px)
+        );
     }
 
     .item {
-        grid-template-columns: 42px minmax(0, 1fr);
+        grid-template-columns:
+            42px minmax(0, 1fr);
     }
 
     .item b {
         font-size: .81rem;
     }
 
+    .ctl button {
+        width: 36px;
+        height: 36px;
+    }
+
     .opcao-carrinho select {
+        font-size: 16px;
+    }
+
+    .observacao-item textarea {
         font-size: 16px;
     }
 
@@ -2092,16 +2545,30 @@ em {
         font-size: 1.3rem;
     }
 
+    .btn-wa,
+    .btn-out {
+        font-size: .83rem;
+        min-height: 46px;
+    }
+
+
+    /* Notificações */
+
     .toast {
+        width: max-content;
         max-width: calc(100vw - 32px);
         font-size: .76rem;
+
+        bottom: calc(
+            20px + env(safe-area-inset-bottom, 0px)
+        );
     }
 
 }
 
 
 /* =========================================================
-   44. RESPONSIVIDADE — ATÉ 360PX
+   46. RESPONSIVIDADE — ATÉ 360PX
    ========================================================= */
 
 @media (max-width: 360px) {
@@ -2136,11 +2603,20 @@ em {
         grid-template-columns: 1fr;
     }
 
+    .cart-h h2 {
+        font-size: 1.05rem;
+    }
+
+    .cart-h .ic {
+        width: 25px;
+        height: 25px;
+    }
+
 }
 
 
 /* =========================================================
-   45. ACESSIBILIDADE — MOVIMENTO REDUZIDO
+   47. ACESSIBILIDADE — MOVIMENTO REDUZIDO
    ========================================================= */
 
 @media (prefers-reduced-motion: reduce) {
@@ -2179,12 +2655,43 @@ em {
     and (prefers-reduced-motion: reduce) {
 
     .art-p {
-        transform: translateX(8%) scale(1.16) !important;
+        transform:
+            translateX(8%)
+            scale(1.16) !important;
+    }
+
+}
+/* =========================================================
+   48. CARRINHO FIXO DURANTE A ROLAGEM
+   ========================================================= */
+
+@media (min-width: 1101px) {
+
+    .layout {
+        align-items: start;
+        overflow: visible;
+    }
+
+    .cart {
+        position: sticky;
+
+        top: calc(
+            var(--altura-cabecalho-total) + 19px
+        );
+
+        align-self: start;
+
+        margin-top: var(--alinhamento-carrinho);
+
+        max-height: calc(
+            100dvh - var(--altura-cabecalho-total) - 38px
+        );
+
+        overflow-y: auto;
     }
 
 }
 
-
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.3.2
+   FIM DO CSS — ÓRBITA 088 V8.4.1
    ========================================================= */
