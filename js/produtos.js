@@ -1,13 +1,12 @@
+
 /* =========================================================
-   ÓRBITA 088 — V8.4.1
+   ÓRBITA 088 — V8.5
    CATÁLOGO DE PRODUTOS
    ========================================================= */
 
 'use strict';
 
-/* =========================================================
-   01. CATEGORIAS
-   ========================================================= */
+/* 01. CATEGORIAS */
 
 const HAMBURGUERES = 'Hambúrgueres';
 const ENTRADAS = 'Entradas';
@@ -15,13 +14,10 @@ const SANDUICHES = 'Sanduíches';
 const BEBIDAS = 'Bebidas';
 const SUCOS = 'Sucos';
 const SOBREMESAS = 'Sobremesas';
-
 const ADICIONAIS_HAMBURGUER = 'Adicionais para hambúrgueres';
 const ADICIONAIS_SANDUICHE = 'Adicionais para sanduíches';
 
-/* =========================================================
-   02. IMAGENS
-   ========================================================= */
+/* 02. IMAGENS */
 
 const IMG_PADRAO = 'images/produto-provisorio.png';
 
@@ -43,72 +39,44 @@ const IMG_PORCOES = Object.freeze({
     109: 'images/produtos/batata-cheddar-bacon.webp'
 });
 
-/* =========================================================
-   03. FUNÇÕES AUXILIARES
-   ========================================================= */
+/* 03. FUNÇÕES AUXILIARES */
 
 function item(id, cat, nome, preco, desc = '') {
     return {
-        id,
-        cat,
-        nome,
-        preco,
-        desc,
+        id, cat, nome, preco, desc,
         img: IMG_CATEGORIA[cat] || IMG_PADRAO
     };
 }
 
 function hamburguer(id, nome, preco, ingredientes) {
-    return item(
-        id,
-        HAMBURGUERES,
-        nome,
-        preco,
-        `${ingredientes}. Acompanha fritas.`
-    );
+    return item(id, HAMBURGUERES, nome, preco,
+        `${ingredientes}. Acompanha fritas.`);
 }
 
 function comOpcoes(id, cat, nome, rotulo, variantes, desc = '') {
     const opcoes = variantes
         .filter(([, preco]) => preco != null)
         .map(([opcao, preco], indice) => ({
-            ...item(
-                id + indice,
-                cat,
-                `${nome} (${opcao})`,
-                preco,
-                desc
-            ),
+            ...item(id + indice, cat, `${nome} (${opcao})`, preco, desc),
             opcao
         }));
 
     return {
-        id,
-        cat,
-        nome,
-        desc,
-        rotulo,
+        id, cat, nome, desc, rotulo,
         img: IMG_CATEGORIA[cat] || IMG_PADRAO,
         opcoes
     };
 }
 
 function batata(id, nome, pequena, grande) {
-    const produto = comOpcoes(
-        id,
-        ENTRADAS,
-        nome,
-        'Porção',
-        [
-            ['125 g', pequena],
-            ['300 g', grande]
-        ]
-    );
+    const produto = comOpcoes(id, ENTRADAS, nome, 'Porção', [
+        ['125 g', pequena],
+        ['300 g', grande]
+    ]);
 
     const imagem = IMG_PORCOES[id] || IMG_PORCOES[103];
 
     produto.img = imagem;
-
     produto.opcoes.forEach(opcao => {
         opcao.img = imagem;
     });
@@ -117,41 +85,23 @@ function batata(id, nome, pequena, grande) {
 }
 
 function sanduiche(id, nome, precos, desc) {
-    return comOpcoes(
-        id,
-        SANDUICHES,
-        nome,
-        'Pão',
-        [
-            ['Pão bola', precos[0]],
-            ['Pão árabe', precos[1]],
-            ['Pão árabe integral', precos[2]]
-        ],
-        desc
-    );
+    return comOpcoes(id, SANDUICHES, nome, 'Pão', [
+        ['Pão bola', precos[0]],
+        ['Pão árabe', precos[1]],
+        ['Pão árabe integral', precos[2]]
+    ], desc);
 }
 
 function bebidaAgrupada(id, cat, nome, rotulo, variantes, desc = '') {
-    const opcoes = variantes.map(
-        ([idOpcao, grupo, volume, preco]) => ({
-            ...item(
-                idOpcao,
-                cat,
-                `${grupo} — ${volume}`,
-                preco
-            ),
-            grupo,
-            volume,
-            opcao: `${grupo} — ${volume}`
-        })
-    );
+    const opcoes = variantes.map(([idOpcao, grupo, volume, preco]) => ({
+        ...item(idOpcao, cat, `${grupo} — ${volume}`, preco),
+        grupo,
+        volume,
+        opcao: `${grupo} — ${volume}`
+    }));
 
     return {
-        id,
-        cat,
-        nome,
-        rotulo,
-        desc,
+        id, cat, nome, rotulo, desc,
         img: IMG_CATEGORIA[cat] || IMG_PADRAO,
         opcoes,
         agrupado: true
@@ -159,16 +109,10 @@ function bebidaAgrupada(id, cat, nome, rotulo, variantes, desc = '') {
 }
 
 function suco(id, nome, copo, jarra) {
-    return comOpcoes(
-        id,
-        SUCOS,
-        nome,
-        'Tamanho',
-        [
-            ['Copo', copo],
-            ['Jarra', jarra]
-        ]
-    );
+    return comOpcoes(id, SUCOS, nome, 'Tamanho', [
+        ['Copo', copo],
+        ['Jarra', jarra]
+    ]);
 }
 
 /* =========================================================
@@ -176,110 +120,51 @@ function suco(id, nome, copo, jarra) {
    ========================================================= */
 
 const CARDAPIO_HAMBURGUERES = [
-    hamburguer(
-        1,
-        'Tripulação Cheddar',
-        20,
-        'Pão brioche, blend da casa, queijo cheddar, bacon em cubos e fatiado, creme cheddar, molho barbecue, alface americana e creme especial'
-    ),
 
-    hamburguer(
-        2,
-        'Alien',
-        26,
-        'Pão brioche, blend da casa de 170 g, cream cheese empanado, bacon em cubos, tomate, queijo mussarela, alface americana, geleia de pimenta e creme especial'
-    ),
+    hamburguer(1, 'Tripulação Cheddar', 20,
+        'Pão brioche, blend da casa, queijo cheddar, bacon em cubos e fatiado, creme cheddar, molho barbecue, alface americana e creme especial'),
 
-    hamburguer(
-        3,
-        'Da Nasa',
-        26,
-        'Pão brioche, blend da casa de 170 g, costela bovina desfiada, queijo mussarela, Catupiry Original, cebola crispy e creme especial'
-    ),
+    hamburguer(2, 'Alien', 26,
+        'Pão brioche, blend da casa de 170 g, cream cheese empanado, bacon em cubos, tomate, queijo mussarela, alface americana, geleia de pimenta e creme especial'),
 
-    hamburguer(
-        4,
-        'Noturno',
-        22,
-        'Pão brioche, blend bovino, fatias de bacon, queijo cheddar, molho barbecue, salada e creme especial'
-    ),
+    hamburguer(3, 'Da Nasa', 26,
+        'Pão brioche, blend da casa de 170 g, costela bovina desfiada, queijo mussarela, Catupiry Original, cebola crispy e creme especial'),
 
-    hamburguer(
-        5,
-        'Decola Bacon',
-        30,
-        'Pão brioche, dois smash bovinos, seis fatias de bacon, duas fatias de cheddar e duas camadas de baconese'
-    ),
+    hamburguer(4, 'Noturno', 22,
+        'Pão brioche, blend bovino, fatias de bacon, queijo cheddar, molho barbecue, salada e creme especial'),
 
-    hamburguer(
-        6,
-        'Big Bang',
-        26,
-        'Pão brioche com gergelim, dois smash bovinos, queijo cheddar, alface americana, cebola, picles e molho especial'
-    ),
+    hamburguer(5, 'Decola Bacon', 30,
+        'Pão brioche, dois smash bovinos, seis fatias de bacon, duas fatias de cheddar e duas camadas de baconese'),
 
-    hamburguer(
-        7,
-        'Eclipse',
-        19,
-        'Pão brioche, blend bovino, queijo cheddar, molho barbecue e creme especial'
-    ),
+    hamburguer(6, 'Big Bang', 26,
+        'Pão brioche com gergelim, dois smash bovinos, queijo cheddar, alface americana, cebola, picles e molho especial'),
 
-    hamburguer(
-        8,
-        'Anéis de Saturno',
-        22,
-        'Pão brioche, blend bovino, onion rings, queijo cheddar, bacon fatiado, molho barbecue e creme especial'
-    ),
+    hamburguer(7, 'Eclipse', 19,
+        'Pão brioche, blend bovino, queijo cheddar, molho barbecue e creme especial'),
 
-    hamburguer(
-        9,
-        'Lua Caramelizada',
-        22,
-        'Pão australiano, blend bovino de 130 g, creme cheddar, bacon fatiado, cebola caramelizada e creme especial'
-    ),
+    hamburguer(8, 'Anéis de Saturno', 22,
+        'Pão brioche, blend bovino, onion rings, queijo cheddar, bacon fatiado, molho barbecue e creme especial'),
 
-    hamburguer(
-        10,
-        'Abduzido',
-        22,
-        'Pão brioche, blend bovino, queijo cheddar, picles, cebola picada, ketchup, mostarda e creme especial'
-    ),
+    hamburguer(9, 'Lua Caramelizada', 22,
+        'Pão australiano, blend bovino de 130 g, creme cheddar, bacon fatiado, cebola caramelizada e creme especial'),
 
-    hamburguer(
-        11,
-        'Gravidade Zero',
-        26,
-        'Pão brioche, blend bovino, carne de sol desfiada e refogada na manteiga da terra, queijo coalho com mel, cream cheese, cebola caramelizada e creme especial'
-    ),
+    hamburguer(10, 'Abduzido', 22,
+        'Pão brioche, blend bovino, queijo cheddar, picles, cebola picada, ketchup, mostarda e creme especial'),
 
-    hamburguer(
-        12,
-        'Space',
-        26,
-        'Pão brioche, dois smash, cream cheese, bacon empanado, queijo cheddar, geleia de pimenta e creme especial'
-    ),
+    hamburguer(11, 'Gravidade Zero', 26,
+        'Pão brioche, blend bovino, carne de sol desfiada e refogada na manteiga da terra, queijo coalho com mel, cream cheese, cebola caramelizada e creme especial'),
 
-    hamburguer(
-        13,
-        'Galático',
-        30,
-        'Pão brioche, dois blends de 130 g, cheddar empanado, cinco fatias de bacon, três fatias de mussarela, cebola caramelizada, picles, salada e creme especial'
-    ),
+    hamburguer(12, 'Space', 26,
+        'Pão brioche, dois smash, cream cheese, bacon empanado, queijo cheddar, geleia de pimenta e creme especial'),
 
-    hamburguer(
-        14,
-        'Missão Crocante',
-        30,
-        'Pão brioche, três smash bovinos, fatias de cheddar, bacon fatiado, creme cheddar, molho barbecue e creme especial'
-    ),
+    hamburguer(13, 'Galático', 30,
+        'Pão brioche, dois blends de 130 g, cheddar empanado, cinco fatias de bacon, três fatias de mussarela, cebola caramelizada, picles, salada e creme especial'),
 
-    hamburguer(
-        15,
-        'Nebuloso',
-        26,
-        'Pão brioche, blend bovino de 170 g, Doritos, creme cheddar, bacon em cubos, alface americana, geleia de morango e creme especial'
-    )
+    hamburguer(14, 'Missão Crocante', 30,
+        'Pão brioche, três smash bovinos, fatias de cheddar, bacon fatiado, creme cheddar, molho barbecue e creme especial'),
+
+    hamburguer(15, 'Nebuloso', 26,
+        'Pão brioche, blend bovino de 170 g, Doritos, creme cheddar, bacon em cubos, alface americana, geleia de morango e creme especial')
 ];
 
 /* =========================================================
@@ -291,12 +176,12 @@ const CARDAPIO_ENTRADAS = [
         ...item(101, ENTRADAS, 'Onion Rings (12 unidades)', 18),
         img: 'images/produtos/onion-rings.webp'
     },
-
     {
         ...item(102, ENTRADAS, 'Onion Rings com cheddar (12 unidades)', 21),
         img: 'images/produtos/onion-rings-cheddar.webp'
     },
 
+    // ID, nome, preço de 125 g, preço de 300 g
     batata(103, 'Batata frita simples', 10, 19),
     batata(105, 'Batata frita com carne de sol e cheddar', 14, 26),
     batata(107, 'Batata frita com carne de sol e cream cheese', 16, 26),
@@ -305,87 +190,44 @@ const CARDAPIO_ENTRADAS = [
 
 /* =========================================================
    06. SANDUÍCHES
+   Preços: pão bola, pão árabe e pão árabe integral.
+   null = opção indisponível.
    ========================================================= */
-/* Preços: pão bola, pão árabe e pão árabe integral.
-   null indica opção indisponível. */
 
 const CARDAPIO_SANDUICHES = [
-    sanduiche(
-        201,
-        'X-Árabe',
-        [null, 38, 39],
-        'Dois pães, dois hambúrgueres, frango, calabresa, dois ovos, bacon, duas salsichas, dois presuntos, dois queijos, picanha, carne de sol, requeijão tipo Catupiry, alface e tomate.'
-    ),
 
-    sanduiche(
-        204,
-        'X-Tudo',
-        [24, 26, 27],
-        'Pão, hambúrguer, calabresa, frango, bacon, salsicha, requeijão tipo Catupiry, queijo, presunto, ovo, alface e tomate.'
-    ),
+    sanduiche(201, 'X-Árabe', [null, 38, 39],
+        'Dois pães, dois hambúrgueres, frango, calabresa, dois ovos, bacon, duas salsichas, dois presuntos, dois queijos, picanha, carne de sol, requeijão tipo Catupiry, alface e tomate.'),
 
-    sanduiche(
-        207,
-        'X-Calabresa',
-        [18, 19, 21],
-        'Pão, calabresa, queijo, ovo, alface e tomate.'
-    ),
+    sanduiche(204, 'X-Tudo', [24, 26, 27],
+        'Pão, hambúrguer, calabresa, frango, bacon, salsicha, requeijão tipo Catupiry, queijo, presunto, ovo, alface e tomate.'),
 
-    sanduiche(
-        210,
-        'X-Frango',
-        [20, 22, 23],
-        'Pão, frango, queijo, ovo, alface e tomate.'
-    ),
+    sanduiche(207, 'X-Calabresa', [18, 19, 21],
+        'Pão, calabresa, queijo, ovo, alface e tomate.'),
 
-    sanduiche(
-        213,
-        'X-Bacon',
-        [23, 24, 25],
-        'Pão, bacon, queijo, ovo, presunto, alface e tomate.'
-    ),
+    sanduiche(210, 'X-Frango', [20, 22, 23],
+        'Pão, frango, queijo, ovo, alface e tomate.'),
 
-    sanduiche(
-        216,
-        'X-Carne de Sol',
-        [23, 24, 25],
-        'Pão, carne de sol, queijo, ovo, alface e tomate.'
-    ),
+    sanduiche(213, 'X-Bacon', [23, 24, 25],
+        'Pão, bacon, queijo, ovo, presunto, alface e tomate.'),
 
-    sanduiche(
-        219,
-        'X-Catupiry',
-        [22, 24, 25],
-        'Pão, frango, requeijão tipo Catupiry, queijo, ovo, alface e tomate.'
-    ),
+    sanduiche(216, 'X-Carne de Sol', [23, 24, 25],
+        'Pão, carne de sol, queijo, ovo, alface e tomate.'),
 
-    sanduiche(
-        222,
-        'X-Burguer',
-        [16, 17, 18],
-        'Pão, hambúrguer, queijo, ovo, alface e tomate.'
-    ),
+    sanduiche(219, 'X-Catupiry', [22, 24, 25],
+        'Pão, frango, requeijão tipo Catupiry, queijo, ovo, alface e tomate.'),
 
-    sanduiche(
-        225,
-        'X-Bauru',
-        [16, 17, 18],
-        'Pão, hambúrguer, queijo, presunto, alface e tomate.'
-    ),
+    sanduiche(222, 'X-Burguer', [16, 17, 18],
+        'Pão, hambúrguer, queijo, ovo, alface e tomate.'),
 
-    sanduiche(
-        228,
-        'X-Salada',
-        [13, 15, 16],
-        'Pão, hambúrguer, queijo, alface e tomate.'
-    ),
+    sanduiche(225, 'X-Bauru', [16, 17, 18],
+        'Pão, hambúrguer, queijo, presunto, alface e tomate.'),
 
-    sanduiche(
-        231,
-        'Misto',
-        [10, 11, 12],
-        'Pão, presunto e queijo.'
-    )
+    sanduiche(228, 'X-Salada', [13, 15, 16],
+        'Pão, hambúrguer, queijo, alface e tomate.'),
+
+    sanduiche(231, 'Misto', [10, 11, 12],
+        'Pão, presunto e queijo.')
 ];
 
 /* =========================================================
@@ -393,18 +235,22 @@ const CARDAPIO_SANDUICHES = [
    ========================================================= */
 
 const VARIANTES_REFRIGERANTES = [
+    // Latas
     [301, 'Refrigerante (marca a confirmar)', 'Lata', 6],
     [302, 'Refrigerante zero (marca a confirmar)', 'Lata', 6],
 
+    // 600 ml
     [303, 'Coca-Cola Original', '600 ml', 9],
     [304, 'Coca-Cola Zero', '600 ml', 9],
 
+    // 1 litro
     [305, 'Coca-Cola Original', '1 L', 11],
     [306, 'Coca-Cola Zero', '1 L', 11],
     [307, 'Cajuína', '1 L', 11],
     [308, 'Guaraná Antarctica', '1 L', 11],
     [309, 'Delrio Guaraná', '1 L', 9],
 
+    // 2 litros
     [310, 'Coca-Cola Original', '2 L', 15],
     [311, 'Coca-Cola Zero', '2 L', 15],
     [312, 'Cajuína', '2 L', 15],
@@ -414,10 +260,7 @@ const VARIANTES_REFRIGERANTES = [
 
 const CARDAPIO_REFRIGERANTES = [
     bebidaAgrupada(
-        300,
-        BEBIDAS,
-        'Refrigerantes',
-        'Marca / versão',
+        300, BEBIDAS, 'Refrigerantes', 'Marca / versão',
         VARIANTES_REFRIGERANTES,
         'Escolha a marca, versão e o volume no carrinho. Marcas das latas sujeitas à confirmação.'
     )
@@ -441,32 +284,23 @@ const CARDAPIO_OUTRAS_BEBIDAS = [
 const VARIANTES_SUCOS = [
     [401, 'Maracujá', 'Copo', 8],
     [402, 'Maracujá', 'Jarra', 20],
-
     [403, 'Goiaba', 'Copo', 8],
     [404, 'Goiaba', 'Jarra', 20],
-
     [405, 'Acerola', 'Copo', 8],
     [406, 'Acerola', 'Jarra', 20],
-
     [407, 'Laranja', 'Copo', 9],
     [408, 'Laranja', 'Jarra', 22],
-
     [409, 'Abacaxi', 'Copo', 8],
     [410, 'Abacaxi', 'Jarra', 20],
-
     [411, 'Caju', 'Copo', 8],
     [412, 'Caju', 'Jarra', 20],
-
     [413, 'Morango', 'Copo', 9],
     [414, 'Morango', 'Jarra', 22]
 ];
 
 const CARDAPIO_SUCOS = [
     bebidaAgrupada(
-        400,
-        SUCOS,
-        'Sucos',
-        'Sabor',
+        400, SUCOS, 'Sucos', 'Sabor',
         VARIANTES_SUCOS,
         'Escolha o sabor e o tamanho no carrinho.'
     ),
@@ -514,10 +348,10 @@ const ADICIONAIS_HAMBURGUER_LISTA = [
     [620, 'Creme Cheddar', 3]
 ];
 
-const CARDAPIO_ADICIONAIS_HAMBURGUER = ADICIONAIS_HAMBURGUER_LISTA.map(
-    ([id, nome, preco]) =>
+const CARDAPIO_ADICIONAIS_HAMBURGUER =
+    ADICIONAIS_HAMBURGUER_LISTA.map(([id, nome, preco]) =>
         item(id, ADICIONAIS_HAMBURGUER, nome, preco)
-);
+    );
 
 /* =========================================================
    12. ADICIONAIS PARA SANDUÍCHES
@@ -548,10 +382,10 @@ const ADICIONAIS_SANDUICHE_LISTA = [
     [722, 'Filé', 10]
 ];
 
-const CARDAPIO_ADICIONAIS_SANDUICHE = ADICIONAIS_SANDUICHE_LISTA.map(
-    ([id, nome, preco]) =>
+const CARDAPIO_ADICIONAIS_SANDUICHE =
+    ADICIONAIS_SANDUICHE_LISTA.map(([id, nome, preco]) =>
         item(id, ADICIONAIS_SANDUICHE, nome, preco)
-);
+    );
 
 /* =========================================================
    13. CARDÁPIO COMPLETO
@@ -569,14 +403,8 @@ const CARDAPIO = [
     ...CARDAPIO_ADICIONAIS_SANDUICHE
 ];
 
-/* =========================================================
-   14. LISTA EXPANDIDA DE PRODUTOS
-   ========================================================= */
+/* 14. LISTA EXPANDIDA DE PRODUTOS */
 
-const PRODUTOS = CARDAPIO.flatMap(
-    produto => produto.opcoes || [produto]
-);
+const PRODUTOS = CARDAPIO.flatMap(produto => produto.opcoes || [produto]);
 
-/* =========================================================
-   FIM DO CATÁLOGO — ÓRBITA 088 V8.4.1
-   ========================================================= */
+/* FIM DO CATÁLOGO — ÓRBITA 088 V8.5 */

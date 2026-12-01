@@ -13,32 +13,18 @@
     <!-- Tipografia -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap" rel="stylesheet">
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
-        rel="stylesheet"
-    >
-
-    <!-- Folha de estilos -->
-    <link rel="stylesheet" href="css/style.css?v=8.4.1">
+    <link rel="stylesheet" href="css/style.css?v=8.5">
 </head>
 
 <body>
 
-    <!-- =================================================
-         01. BIBLIOTECA DE ÍCONES
-         ================================================= -->
+    <!-- 01. BIBLIOTECA DE ÍCONES -->
 
-    <svg
-        width="0"
-        height="0"
-        style="position:absolute"
-        aria-hidden="true"
-        focusable="false"
-    >
+    <svg width="0" height="0" style="position:absolute"
+         aria-hidden="true" focusable="false">
         <defs>
-
-            <!-- Carrinho -->
 
             <symbol id="i-cart" viewBox="0 0 24 24">
                 <path d="M3 4h2l2.4 11h10.2L20 7H6.2"/>
@@ -46,276 +32,151 @@
                 <circle cx="17" cy="19.5" r="1.4"/>
             </symbol>
 
-            <!-- Lixeira -->
-
             <symbol id="i-trash" viewBox="0 0 24 24">
                 <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>
             </symbol>
-
-            <!-- Hambúrguer -->
 
             <symbol id="i-burger" viewBox="0 0 24 24">
                 <path d="M4 10a8 6 0 0 1 16 0z"/>
                 <path d="M3 13.5h18M4 17h16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/>
             </symbol>
 
-            <!-- Foguete -->
-
             <symbol id="i-rocket" viewBox="0 0 24 24">
                 <path d="M12 3c4 2 6 6 5 11l-3 3h-4l-3-3c-1-5 1-9 5-11zM9 17l-3 4 4-1M15 17l3 4-4-1"/>
                 <circle cx="12" cy="10" r="1.6"/>
             </symbol>
 
-            <!-- Raio -->
-
             <symbol id="i-bolt" viewBox="0 0 24 24">
                 <path d="M13 2L5 14h6l-1 8 9-13h-6z"/>
             </symbol>
-
-            <!-- WhatsApp -->
 
             <symbol id="i-wa" viewBox="0 0 24 24">
                 <path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/>
                 <path d="M9 8c0 4 3 7 7 7l1-2-2-1-1 1c-1-.4-2.2-1.6-2.6-2.6l1-1-1-2z"/>
             </symbol>
 
-            <!-- Busca -->
-
             <symbol id="i-search" viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="7"/>
                 <path d="M16.5 16.5L21 21"/>
             </symbol>
 
-            <!-- Menu -->
-
             <symbol id="i-menu" viewBox="0 0 24 24">
                 <path d="M4 7h16M4 12h16M4 17h16"/>
             </symbol>
-
-            <!-- Folha -->
 
             <symbol id="i-leaf" viewBox="0 0 24 24">
                 <path d="M5 19C4 9 10 4 20 4c0 10-5 16-14 15zM5 19l8-8"/>
             </symbol>
 
-            <!-- Estrela -->
-
             <symbol id="i-star" viewBox="0 0 24 24">
                 <path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>
             </symbol>
-
-            <!-- Camadas -->
 
             <symbol id="i-layers" viewBox="0 0 24 24">
                 <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>
             </symbol>
 
-            <!-- Voltar ao topo -->
-
             <symbol id="i-arrow-up" viewBox="0 0 24 24">
                 <path d="M12 19V5M5 12l7-7 7 7"/>
+            </symbol>
+
+            <symbol id="i-clock" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
             </symbol>
 
         </defs>
     </svg>
 
-
-    <!-- Acessibilidade -->
-
-    <a class="skip" href="#cardapio">
-        Ir para o cardápio
-    </a>
+    <a class="skip" href="#cardapio">Ir para o cardápio</a>
 
 
-    <!-- =================================================
-         02. CABEÇALHO
-         ================================================= -->
+    <!-- 02. CABEÇALHO -->
 
     <header class="site-header" id="topo">
-
         <div class="wrap bar">
 
             <!-- Logotipo -->
+            <a class="logo" href="#inicio"
+               aria-label="Órbita 088 Hamburgueria - início">
 
-            <a
-                class="logo"
-                href="#inicio"
-                aria-label="Órbita 088 Hamburgueria - início"
-            >
-
-                <svg
-                    viewBox="0 0 64 40"
-                    class="logo-ic"
-                    aria-hidden="true"
-                >
-
-                    <ellipse
-                        cx="32"
-                        cy="20"
-                        rx="29"
-                        ry="9"
-                        transform="rotate(-22 32 20)"
-                        fill="none"
-                        stroke="#FF8A24"
-                        stroke-width="3"
-                    />
-
-                    <circle
-                        cx="32"
-                        cy="20"
-                        r="11"
-                        fill="none"
-                        stroke="#FF8A24"
-                        stroke-width="3"
-                    />
-
+                <svg viewBox="0 0 64 40" class="logo-ic" aria-hidden="true">
+                    <ellipse cx="32" cy="20" rx="29" ry="9"
+                             transform="rotate(-22 32 20)"
+                             fill="none" stroke="#FF8A24" stroke-width="3"/>
+                    <circle cx="32" cy="20" r="11"
+                            fill="none" stroke="#FF8A24" stroke-width="3"/>
                 </svg>
 
                 <span>
-
-                    <strong>
-                        ÓRBITA <em>088</em>
-                    </strong>
-
-                    <small>
-                        HAMBURGUERIA
-                    </small>
-
+                    <strong>ÓRBITA <em>088</em></strong>
+                    <small>HAMBURGUERIA</small>
                 </span>
-
             </a>
 
-
-            <!-- Navegação principal -->
-
-            <nav
-                class="nav"
-                id="nav"
-                aria-label="Principal"
-            >
-
-                <a href="#inicio" class="ativo">
-                    Início
-                </a>
-
-                <a href="#cardapio">
-                    Cardápio
-                </a>
-
-                <a href="#sobre">
-                    Sobre
-                </a>
-
-                <a href="#contato">
-                    Contato
-                </a>
-
+            <!-- Navegação -->
+            <nav class="nav" id="nav" aria-label="Principal">
+                <a href="#inicio" class="ativo">Início</a>
+                <a href="#cardapio">Cardápio</a>
+                <a href="#sobre">Sobre</a>
+                <a href="#contato">Contato</a>
             </nav>
 
-
-            <!-- Ações do cabeçalho -->
-
+            <!-- Ações -->
             <div class="acoes">
 
-                <!-- Busca -->
+                <div class="status-funcionamento"
+                     id="status-funcionamento" role="status">
 
-                <button
-                    type="button"
-                    class="icb"
-                    id="busca-btn"
-                    aria-label="Buscar no cardápio"
-                    aria-controls="busca"
-                    aria-expanded="false"
-                >
+                    <span class="status-ponto" aria-hidden="true"></span>
 
-                    <svg class="ic" aria-hidden="true">
-                        <use href="#i-search"/>
-                    </svg>
+                    <div class="status-informacoes">
+                        <strong id="status-texto">Verificando horário...</strong>
+                        <small id="status-horario">Todos os dias, das 18h às 02h</small>
+                    </div>
+                </div>
 
+                <button type="button" class="icb" id="busca-btn"
+                        aria-label="Buscar no cardápio"
+                        aria-controls="busca" aria-expanded="false">
+                    <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
                 </button>
 
-
-                <!-- Carrinho -->
-
-                <button
-                    type="button"
-                    class="icb cart-toggle"
-                    id="abrir-carrinho"
-                    aria-label="Abrir carrinho"
-                    aria-controls="carrinho"
-                    aria-expanded="false"
-                >
-
-                    <svg class="ic" aria-hidden="true">
-                        <use href="#i-cart"/>
-                    </svg>
-
-                    <span class="badge" id="badge">
-                        0
-                    </span>
-
+                <button type="button" class="icb cart-toggle" id="abrir-carrinho"
+                        aria-label="Abrir carrinho"
+                        aria-controls="carrinho" aria-expanded="false">
+                    <svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg>
+                    <span class="badge" id="badge">0</span>
                 </button>
 
-
-                <!-- Menu mobile -->
-
-                <button
-                    type="button"
-                    class="icb menu-btn"
-                    id="menu-btn"
-                    aria-label="Abrir menu"
-                    aria-controls="nav"
-                    aria-expanded="false"
-                >
-
-                    <svg class="ic" aria-hidden="true">
-                        <use href="#i-menu"/>
-                    </svg>
-
+                <button type="button" class="icb menu-btn" id="menu-btn"
+                        aria-label="Abrir menu"
+                        aria-controls="nav" aria-expanded="false">
+                    <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg>
                 </button>
 
             </div>
-
         </div>
 
-
-        <!-- Campo de busca -->
-
+        <!-- Busca global -->
         <div class="busca" id="busca" hidden>
-
             <div class="wrap">
-
-                <input
-                    type="search"
-                    id="busca-in"
-                    placeholder="Buscar em todo o cardápio..."
-                    aria-label="Buscar em todo o cardápio"
-                    autocomplete="off"
-                >
-
+                <input type="search" id="busca-in"
+                       placeholder="Buscar em todo o cardápio..."
+                       aria-label="Buscar em todo o cardápio"
+                       autocomplete="off">
             </div>
-
         </div>
-
     </header>
 
 
-    <!-- =================================================
-         03. CONTEÚDO PRINCIPAL
-         ================================================= -->
-
     <main>
 
-        <!-- =============================================
-             HERO
-             ============================================= -->
+        <!-- 03. HERO -->
 
         <section class="hero" id="inicio">
 
-            <!-- Elementos decorativos -->
-
             <div class="deco" aria-hidden="true">
-
                 <i class="pl pl1"></i>
                 <i class="pl pl2"></i>
 
@@ -325,914 +186,406 @@
                 <b class="pt"></b>
                 <b class="pt"></b>
                 <b class="pt"></b>
-
             </div>
 
-
-            <!-- Fotografia principal -->
-
-            <div
-                class="hero-art in"
-                style="--d:.2s"
-                aria-hidden="true"
-            >
-
+            <!-- Imagem principal -->
+            <div class="hero-art in" style="--d:.2s" aria-hidden="true">
                 <div class="art-p">
 
-                    <img
-                        src="images/hero-burger.png"
-                        alt=""
-                        width="900"
-                        height="472"
-                        fetchpriority="high"
-                    >
-
+                    <img src="images/hero-burger.png" alt=""
+                         width="900" height="472" fetchpriority="high">
 
                     <!-- Animação orbital -->
-
-                    <svg
-                        class="orbit-fx"
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 900 472"
-                        preserveAspectRatio="xMidYMid slice"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
+                    <svg class="orbit-fx"
+                         xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 900 472"
+                         preserveAspectRatio="xMidYMid slice"
+                         aria-hidden="true" focusable="false">
 
                         <defs>
 
-                            <!-- Trajetória orbital -->
+                            <path id="orbit-track"
+                                  d="M 18 335
+                                     C 55 395, 267 387, 456 298
+                                     S 763 105, 707 101
+                                     C 620 69, 204 145, 18 335 Z"/>
 
-                            <path
-                                id="orbit-track"
-                                d="M 18 335
-                                   C 55 395, 267 387, 456 298
-                                   S 763 105, 707 101
-                                   C 620 69, 204 145, 18 335 Z"
-                            />
+                            <mask id="burger-occlusion" maskUnits="userSpaceOnUse">
+                                <rect x="0" y="0" width="900" height="472" fill="white"/>
 
-
-                            <!-- Máscara do hambúrguer -->
-
-                            <mask
-                                id="burger-occlusion"
-                                maskUnits="userSpaceOnUse"
-                            >
-
-                                <rect
-                                    x="0"
-                                    y="0"
-                                    width="900"
-                                    height="472"
-                                    fill="white"
-                                />
-
-                                <path
-                                    d="M 96 263
-                                       C 80 210, 117 153, 134 118
-                                       C 158 47, 233 8, 350 8
-                                       C 490 1, 580 47, 609 141
-                                       C 665 158, 689 211, 691 267
-                                       C 708 335, 663 396, 625 422
-                                       L 164 429
-                                       C 104 411, 89 357, 96 263 Z"
-                                    fill="black"
-                                />
-
+                                <path d="M 96 263
+                                         C 80 210, 117 153, 134 118
+                                         C 158 47, 233 8, 350 8
+                                         C 490 1, 580 47, 609 141
+                                         C 665 158, 689 211, 691 267
+                                         C 708 335, 663 396, 625 422
+                                         L 164 429
+                                         C 104 411, 89 357, 96 263 Z"
+                                      fill="black"/>
                             </mask>
 
-
-                            <!-- Brilho orbital -->
-
-                            <filter
-                                id="spark-glow"
-                                x="-300%"
-                                y="-300%"
-                                width="700%"
-                                height="700%"
-                            >
-
+                            <filter id="spark-glow" x="-300%" y="-300%"
+                                    width="700%" height="700%">
                                 <feGaussianBlur stdDeviation="7"/>
-
                             </filter>
 
                         </defs>
 
-
                         <!-- Luz frontal -->
-
                         <g class="orbit-front">
 
-                            <circle
-                                r="17"
-                                fill="#FF8A24"
-                                opacity=".75"
-                                filter="url(#spark-glow)"
-                            >
-
-                                <animateMotion
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                >
-
+                            <circle r="17" fill="#FF8A24" opacity=".75"
+                                    filter="url(#spark-glow)">
+                                <animateMotion dur="11s" repeatCount="indefinite">
                                     <mpath href="#orbit-track"/>
-
                                 </animateMotion>
 
-                                <animate
-                                    attributeName="opacity"
-                                    values=".75;0;.75"
-                                    keyTimes="0;.53;1"
-                                    calcMode="discrete"
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                />
-
+                                <animate attributeName="opacity"
+                                         values=".75;0;.75" keyTimes="0;.53;1"
+                                         calcMode="discrete" dur="11s"
+                                         repeatCount="indefinite"/>
                             </circle>
-
 
                             <circle r="5" fill="#FFF3CF">
-
-                                <animateMotion
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                >
-
+                                <animateMotion dur="11s" repeatCount="indefinite">
                                     <mpath href="#orbit-track"/>
-
                                 </animateMotion>
 
-                                <animate
-                                    attributeName="opacity"
-                                    values="1;0;1"
-                                    keyTimes="0;.53;1"
-                                    calcMode="discrete"
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                />
-
+                                <animate attributeName="opacity"
+                                         values="1;0;1" keyTimes="0;.53;1"
+                                         calcMode="discrete" dur="11s"
+                                         repeatCount="indefinite"/>
                             </circle>
 
                         </g>
-
 
                         <!-- Luz traseira -->
+                        <g class="orbit-back" mask="url(#burger-occlusion)">
 
-                        <g
-                            class="orbit-back"
-                            mask="url(#burger-occlusion)"
-                        >
-
-                            <circle
-                                r="14"
-                                fill="#FF8A24"
-                                opacity="0"
-                                filter="url(#spark-glow)"
-                            >
-
-                                <animateMotion
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                >
-
+                            <circle r="14" fill="#FF8A24" opacity="0"
+                                    filter="url(#spark-glow)">
+                                <animateMotion dur="11s" repeatCount="indefinite">
                                     <mpath href="#orbit-track"/>
-
                                 </animateMotion>
 
-                                <animate
-                                    attributeName="opacity"
-                                    values="0;.65;0"
-                                    keyTimes="0;.53;1"
-                                    calcMode="discrete"
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                />
-
+                                <animate attributeName="opacity"
+                                         values="0;.65;0" keyTimes="0;.53;1"
+                                         calcMode="discrete" dur="11s"
+                                         repeatCount="indefinite"/>
                             </circle>
 
-
-                            <circle
-                                r="4"
-                                fill="#F3D58A"
-                                opacity="0"
-                            >
-
-                                <animateMotion
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                >
-
+                            <circle r="4" fill="#F3D58A" opacity="0">
+                                <animateMotion dur="11s" repeatCount="indefinite">
                                     <mpath href="#orbit-track"/>
-
                                 </animateMotion>
 
-                                <animate
-                                    attributeName="opacity"
-                                    values="0;.8;0"
-                                    keyTimes="0;.53;1"
-                                    calcMode="discrete"
-                                    dur="11s"
-                                    repeatCount="indefinite"
-                                />
-
+                                <animate attributeName="opacity"
+                                         values="0;.8;0" keyTimes="0;.53;1"
+                                         calcMode="discrete" dur="11s"
+                                         repeatCount="indefinite"/>
                             </circle>
 
                         </g>
-
                     </svg>
-
                 </div>
-
             </div>
 
-
-            <!-- Conteúdo principal do Hero -->
-
+            <!-- Apresentação -->
             <div class="wrap hero-in">
-
                 <div class="hero-txt">
 
-                    <p
-                        class="eyebrow in"
-                        style="--d:.05s"
-                    >
-                        Tianguá · Ceará
-                    </p>
-
+                    <p class="eyebrow in" style="--d:.05s">Tianguá · Ceará</p>
 
                     <h1>
-
                         <span class="l">
-
-                            <span style="--d:.15s">
-                                Sabor de outra
-                            </span>
-
+                            <span style="--d:.15s">Sabor de outra</span>
                         </span>
-
                         <span class="l">
-
-                            <span style="--d:.5s">
-
-                                <em>dimensão</em>
-
-                            </span>
-
+                            <span style="--d:.5s"><em>dimensão</em></span>
                         </span>
-
                     </h1>
 
-
-                    <p
-                        class="lead in"
-                        style="--d:.75s"
-                    >
-
-                        Hambúrgueres artesanais, ingredientes
-                        selecionados e uma experiência pensada
-                        para quem leva sabor a sério.
-
+                    <p class="lead in" style="--d:.75s">
+                        Hambúrgueres artesanais, ingredientes selecionados
+                        e uma experiência pensada para quem leva sabor a sério.
                     </p>
 
-
-                    <!-- Botões principais -->
-
-                    <div
-                        class="cta in"
-                        style="--d:.9s"
-                    >
+                    <!-- Botões -->
+                    <div class="cta in" style="--d:.9s">
 
                         <a href="#cardapio" class="btn">
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-burger"/>
-                            </svg>
-
+                            <svg class="ic" aria-hidden="true"><use href="#i-burger"/></svg>
                             Ver cardápio
-
-                            <span aria-hidden="true">
-                                →
-                            </span>
-
+                            <span aria-hidden="true">→</span>
                         </a>
 
-
-                        <button
-                            type="button"
-                            class="btn btn-ghost"
-                            id="pedir-hero"
-                        >
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-wa"/>
-                            </svg>
-
+                        <button type="button" class="btn btn-ghost"
+                                id="pedir-hero" disabled>
+                            <svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>
                             Pedir pelo WhatsApp
-
                         </button>
 
                     </div>
 
-
                     <!-- Benefícios -->
-
-                    <ul
-                        class="benef in"
-                        style="--d:1.05s"
-                    >
+                    <ul class="benef in" style="--d:1.05s">
 
                         <li>
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-burger"/>
-                            </svg>
-
-                            <span>
-                                Hambúrguer<br>artesanal
-                            </span>
-
+                            <svg class="ic" aria-hidden="true"><use href="#i-burger"/></svg>
+                            <span>Hambúrguer<br>artesanal</span>
                         </li>
 
-
                         <li>
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-leaf"/>
-                            </svg>
-
-                            <span>
-                                Ingredientes<br>selecionados
-                            </span>
-
+                            <svg class="ic" aria-hidden="true"><use href="#i-leaf"/></svg>
+                            <span>Ingredientes<br>selecionados</span>
                         </li>
 
-
                         <li>
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-rocket"/>
-                            </svg>
-
-                            <span>
-                                Experiência<br>única
-                            </span>
-
+                            <svg class="ic" aria-hidden="true"><use href="#i-rocket"/></svg>
+                            <span>Experiência<br>única</span>
                         </li>
 
-
                         <li>
-
-                            <svg class="ic" aria-hidden="true">
-                                <use href="#i-bolt"/>
-                            </svg>
-
-                            <span>
-                                Pedido rápido<br>pelo WhatsApp
-                            </span>
-
+                            <svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>
+                            <span>Pedido rápido<br>pelo WhatsApp</span>
                         </li>
 
                     </ul>
-
                 </div>
-
             </div>
-
         </section>
 
 
-        <!-- =============================================
-             04. CARDÁPIO E CARRINHO
-             ============================================= -->
+        <!-- 04. CARDÁPIO -->
 
         <div class="wrap layout">
 
-
-            <!-- Cardápio -->
-
-            <section
-                id="cardapio"
-                aria-labelledby="t-cardapio"
-            >
-
-                <!-- Cabeçalho do cardápio -->
+            <section id="cardapio" aria-labelledby="t-cardapio">
 
                 <header class="sec-h reveal">
-
                     <div>
-
-                        <p class="eyebrow">
-
-                            <span class="tr"></span>
-
-                            Nosso
-
-                        </p>
-
-                        <h2 id="t-cardapio">
-                            Cardápio
-                        </h2>
-
+                        <p class="eyebrow"><span class="tr"></span> Nosso</p>
+                        <h2 id="t-cardapio">Cardápio</h2>
                     </div>
-
                 </header>
 
-
                 <!-- Categorias fixas -->
-
                 <div class="categorias-fixas">
-
-                    <div
-                        class="chips"
-                        id="chips"
-                        role="group"
-                        aria-label="Filtrar por categoria"
-                    >
-
-                        <!-- Categorias geradas pelo JavaScript -->
-
-                    </div>
-
+                    <div class="chips" id="chips" role="group"
+                         aria-label="Filtrar por categoria"></div>
                 </div>
 
+                <!-- Produtos gerados pelo JavaScript -->
+                <div class="grid" id="grid"></div>
 
-                <!-- Grid de produtos -->
-
-                <div class="grid" id="grid">
-
-                    <!-- Produtos gerados pelo JavaScript -->
-
-                </div>
-
-
-                <!-- Nenhum produto encontrado -->
-
-                <p
-                    class="nada"
-                    id="nada"
-                    hidden
-                >
-
+                <p class="nada" id="nada" hidden>
                     Nenhum produto encontrado.
-
                 </p>
 
-
-                <!-- Aviso de falha no carregamento -->
-
-                <p
-                    class="nada"
-                    id="erro-cardapio"
-                    role="alert"
-                    hidden
-                >
-
+                <p class="nada" id="erro-cardapio" role="alert" hidden>
                     Não foi possível carregar o cardápio.
                     Atualize a página e tente novamente.
-
                 </p>
 
-
                 <noscript>
-
                     <p class="nada">
-
-                        Ative o JavaScript para visualizar
-                        o cardápio e utilizar o carrinho.
-
+                        Ative o JavaScript para visualizar o cardápio
+                        e utilizar o carrinho.
                     </p>
-
                 </noscript>
 
             </section>
 
-
-            <!-- Sobreposição mobile -->
-
-            <div
-                class="overlay"
-                id="overlay"
-                hidden
-            ></div>
+            <div class="overlay" id="overlay" hidden></div>
 
 
-            <!-- =========================================
-                 05. CARRINHO
-                 ========================================= -->
+            <!-- 05. CARRINHO -->
 
-            <aside
-                class="cart"
-                id="carrinho"
-                aria-label="Seu carrinho"
-            >
+            <aside class="cart" id="carrinho" aria-label="Seu carrinho">
 
-                <!-- Cabeçalho do carrinho -->
-
+                <!-- Cabeçalho -->
                 <div class="cart-h">
 
                     <h2>
-
-                        <svg class="ic" aria-hidden="true">
-                            <use href="#i-cart"/>
-                        </svg>
-
+                        <svg class="ic" aria-hidden="true"><use href="#i-cart"/></svg>
                         Seu Carrinho
-
-                        <span class="cnt" id="cnt">
-                            0
-                        </span>
-
+                        <span class="cnt" id="cnt">0</span>
                     </h2>
 
-
-                    <button
-                        type="button"
-                        class="fechar"
-                        id="fechar-carrinho"
-                        aria-label="Fechar carrinho"
-                    >
-
-                        ✕
-
-                    </button>
+                    <button type="button" class="fechar" id="fechar-carrinho"
+                            aria-label="Fechar carrinho">✕</button>
 
                 </div>
 
+                <!-- Itens adicionados -->
+                <ul class="itens" id="itens" aria-live="polite"></ul>
 
-                <!-- Produtos adicionados -->
-
-                <ul
-                    class="itens"
-                    id="itens"
-                    aria-live="polite"
-                >
-
-                    <!-- Itens gerados pelo JavaScript -->
-
-                </ul>
-
-
-                <!-- Estado vazio -->
-
+                <!-- Carrinho vazio -->
                 <div class="vazio" id="vazio">
-
-                    <img
-                        src="images/mascote-orbi.svg"
-                        alt=""
-                        width="84"
-                        height="92"
-                    >
-
-                    <strong>
-
-                        Sua missão gastronômica ainda não começou!
-
-                    </strong>
-
-                    <span>
-
-                        Seu carrinho está vazio.
-
-                    </span>
-
+                    <img src="images/mascote-orbi.svg" alt="" width="84" height="92">
+                    <strong>Sua missão gastronômica ainda não começou!</strong>
+                    <span>Seu carrinho está vazio.</span>
                 </div>
 
-
-                <!--
-                    As observações são geradas individualmente
-                    pelo JavaScript dentro de cada produto.
-
-                    Não existe campo de observações gerais.
-                -->
-
-
-                <!-- Total do pedido -->
-
+                <!-- Total -->
                 <div class="total">
-
-                    <span>
-                        Total:
-                    </span>
-
-                    <strong id="total">
-                        R$ 0,00
-                    </strong>
-
+                    <span>Total:</span>
+                    <strong id="total">R$ 0,00</strong>
                 </div>
 
+                <!-- Aviso de funcionamento -->
+                <div class="aviso-funcionamento"
+                     id="aviso-funcionamento" role="status" hidden>
+
+                    <svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>
+
+                    <div>
+                        <strong>Estamos fechados no momento</strong>
+                        <p>Funcionamos todos os dias, das 18h às 02h.</p>
+                        <small>
+                            Você pode montar seu carrinho, mas os pedidos
+                            serão liberados às 18h.
+                        </small>
+                    </div>
+                </div>
 
                 <!-- Limpar carrinho -->
-
-                <button
-                    type="button"
-                    class="btn-out limpar-carrinho"
-                    id="limpar"
-                    disabled
-                >
-
-                    <svg class="ic" aria-hidden="true">
-                        <use href="#i-trash"/>
-                    </svg>
-
+                <button type="button" class="btn-out limpar-carrinho"
+                        id="limpar" disabled>
+                    <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>
                     Limpar carrinho
-
                 </button>
-
 
                 <!-- Finalizar pedido -->
-
-                <button
-                    type="button"
-                    class="btn-wa"
-                    id="finalizar"
-                    disabled
-                    aria-disabled="true"
-                >
-
-                    <svg class="ic" aria-hidden="true">
-                        <use href="#i-wa"/>
-                    </svg>
-
+                <button type="button" class="btn-wa" id="finalizar"
+                        disabled aria-disabled="true">
+                    <svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>
                     Finalizar pedido no WhatsApp
-
                 </button>
 
-
                 <!-- Avisos do sistema -->
-
-                <p
-                    class="demo"
-                    id="demo"
-                    aria-live="polite"
-                    hidden
-                ></p>
+                <p class="demo" id="demo" aria-live="polite" hidden></p>
 
             </aside>
-
         </div>
 
 
-        <!-- =============================================
-             06. SOBRE A ÓRBITA 088
-             ============================================= -->
+        <!-- 06. SOBRE A ÓRBITA 088 -->
 
         <section class="sobre" id="sobre">
-
             <div class="wrap sobre-in">
 
-                <!-- Mascote -->
-
                 <div class="orbi reveal">
+                    <div class="halo" aria-hidden="true"></div>
 
-                    <div
-                        class="halo"
-                        aria-hidden="true"
-                    ></div>
-
-                    <img
-                        src="images/mascote-orbi.svg"
-                        alt="Orbi, o mascote da Órbita 088"
-                        width="360"
-                        height="396"
-                        loading="lazy"
-                    >
-
+                    <img src="images/mascote-orbi.svg"
+                         alt="Orbi, o mascote da Órbita 088"
+                         width="360" height="396" loading="lazy">
                 </div>
 
-
-                <!-- Apresentação -->
-
-                <div
-                    class="reveal"
-                    style="--d:.12s"
-                >
+                <div class="reveal" style="--d:.12s">
 
                     <p class="eyebrow">
-
-                        <span class="tr"></span>
-
-                        Sobre a Órbita 088
-
+                        <span class="tr"></span> Sobre a Órbita 088
                     </p>
 
-
-                    <h2>
-
-                        Conheça o <em>Orbi.</em>
-
-                    </h2>
-
+                    <h2>Conheça o <em>Orbi.</em></h2>
 
                     <p class="sl">
-
-                        Nosso pequeno explorador de sabores
-                        de outra dimensão.
-
+                        Nosso pequeno explorador de sabores de outra dimensão.
                     </p>
-
 
                     <p>
-
-                        A Órbita 088 nasceu em Tianguá com uma
-                        ideia simples: hambúrguer artesanal de
-                        verdade, ingredientes selecionados e uma
-                        identidade que faz cada pedido parecer
-                        uma pequena viagem.
-
+                        A Órbita 088 nasceu em Tianguá com uma ideia simples:
+                        hambúrguer artesanal de verdade, ingredientes
+                        selecionados e uma identidade que faz cada pedido
+                        parecer uma pequena viagem.
                     </p>
 
-
                     <a href="#cardapio" class="btn">
-
                         Iniciar a missão
-
-                        <span aria-hidden="true">
-                            →
-                        </span>
-
+                        <span aria-hidden="true">→</span>
                     </a>
 
                 </div>
-
             </div>
-
         </section>
 
     </main>
 
 
-    <!-- =================================================
-         07. RODAPÉ
-         ================================================= -->
+    <!-- 07. RODAPÉ -->
 
     <footer class="footer" id="contato">
-
         <div class="wrap foot-in">
 
-            <!-- Marca -->
-
             <div class="fmarca">
-
-                <img
-                    src="images/mascote-orbi.svg"
-                    alt=""
-                    width="64"
-                    height="70"
-                    loading="lazy"
-                >
+                <img src="images/mascote-orbi.svg" alt=""
+                     width="64" height="70" loading="lazy">
 
                 <div>
-
-                    <strong>
-
-                        ÓRBITA <em>088</em>
-
-                    </strong>
-
-                    <p>
-
-                        Hambúrgueres artesanais em outra dimensão.
-
-                    </p>
-
+                    <strong>ÓRBITA <em>088</em></strong>
+                    <p>Hambúrgueres artesanais em outra dimensão.</p>
                 </div>
-
             </div>
 
-
-            <!-- Localização -->
-
             <div>
+                <h3>Localização</h3>
+                <p>Tianguá, Ceará</p>
 
-                <h3>
-                    Localização
-                </h3>
-
-                <p>
-                    Tianguá, Ceará
-                </p>
-
+                <h3 class="footer-horario">Funcionamento</h3>
+                <p>Segunda a domingo</p>
+                <p>18h às 02h</p>
             </div>
 
-
-            <!-- Contato -->
-
             <div>
-
-                <h3>
-                    Contato
-                </h3>
-
-                <p>
-
-                    WhatsApp: +55 88 99258-1447
-
-                </p>
-
+                <h3>Contato</h3>
+                <p>WhatsApp: +55 88 99258-1447</p>
             </div>
 
         </div>
 
-
-        <!-- Direitos autorais -->
-
         <p class="copy">
-
             © 2026 Órbita 088 Hamburgueria
-            · Site em demonstração · V8.4.1
-
+            · Site em demonstração · V8.5.1
         </p>
-
     </footer>
 
 
-    <!-- =================================================
-         08. BOTÃO FLUTUANTE VOLTAR AO TOPO
-         ================================================= -->
+    <!-- 08. BOTÃO VOLTAR AO TOPO -->
 
-    <button
-        type="button"
-        class="btn-topo"
-        id="voltar-topo"
-        aria-label="Voltar ao topo"
-        title="Voltar ao topo"
-        hidden
-    >
-
-        <svg class="ic" aria-hidden="true">
-
-            <use href="#i-arrow-up"/>
-
-        </svg>
-
+    <button type="button" class="btn-topo" id="voltar-topo"
+            aria-label="Voltar ao topo" title="Voltar ao topo" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>
     </button>
 
 
-    <!-- =================================================
-         09. NOTIFICAÇÕES
-         ================================================= -->
+    <!-- 09. NOTIFICAÇÕES -->
 
-    <div
-        class="toast"
-        id="toast"
-        role="status"
-        aria-live="polite"
-    >
-
-        <img
-            src="images/mascote-orbi.svg"
-            alt=""
-            width="38"
-            height="42"
-        >
-
+    <div class="toast" id="toast" role="status" aria-live="polite">
+        <img src="images/mascote-orbi.svg" alt="" width="38" height="42">
         <span id="toast-txt"></span>
-
     </div>
 
 
-    <!-- =================================================
-         10. JANELA DE DETALHES
-         ================================================= -->
+    <!-- 10. JANELA DE DETALHES -->
 
-    <dialog
-        class="detalhes-modal"
-        id="detalhes-dialog"
-        aria-labelledby="detalhes-titulo"
-    >
+    <dialog class="detalhes-modal" id="detalhes-dialog"
+            aria-labelledby="detalhes-titulo">
 
-        <button
-            type="button"
-            class="fechar-detalhes"
-            id="fechar-detalhes"
-            aria-label="Fechar detalhes"
-        >
-
-            ✕
-
-        </button>
-
+        <button type="button" class="fechar-detalhes" id="fechar-detalhes"
+                aria-label="Fechar detalhes">✕</button>
 
         <h2 id="detalhes-titulo"></h2>
-
         <p id="detalhes-texto"></p>
 
     </dialog>
 
 
-    <!-- =================================================
-         11. JAVASCRIPT
-         ================================================= -->
+    <!-- 11. JAVASCRIPT -->
 
-    <!-- Catálogo de produtos -->
-
-    <script src="js/produtos.js?v=8.4"></script>
-
-
-    <!-- Sistema principal -->
-
-    <script src="js/script.js?v=8.4.1"></script>
+    <script src="js/produtos.js?v=8.5"></script>
+    <script src="js/script.js?v=8.5.1"></script>
 
 </body>
-
 </html>
