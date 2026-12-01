@@ -1,11 +1,10 @@
 
 /* =========================================================
-   ÓRBITA 088 — V8.5
+   ÓRBITA 088 — V8.6.1
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
-/* 01. IDENTIDADE VISUAL
-   ========================================================= */
+/* 01. IDENTIDADE VISUAL */
 
 :root {
     --bg: #090909;
@@ -28,15 +27,9 @@
     color-scheme: dark;
 }
 
+/* 02. CONFIGURAÇÕES GERAIS */
 
-/* 02. CONFIGURAÇÕES GERAIS
-   ========================================================= */
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
     scroll-behavior: smooth;
@@ -53,26 +46,15 @@ body {
 
 body.carrinho-aberto { overflow: hidden; }
 
-img {
-    max-width: 100%;
-    display: block;
-}
+img { max-width: 100%; display: block; }
 
 button {
-    font: inherit;
-    cursor: pointer;
-    border: 0;
-    color: inherit;
-    background: none;
+    font: inherit; cursor: pointer;
+    border: 0; color: inherit; background: none;
 }
 
 button:disabled { cursor: not-allowed; }
-
-a {
-    color: inherit;
-    text-decoration: none;
-}
-
+a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }
 
 :focus-visible {
@@ -86,43 +68,27 @@ a {
 }
 
 .ic {
-    width: 1.3em;
-    height: 1.3em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex: none;
+    width: 1.3em; height: 1.3em;
+    fill: none; stroke: currentColor;
+    stroke-width: 1.7; stroke-linecap: round;
+    stroke-linejoin: round; flex: none;
 }
 
-
-/* 03. ACESSIBILIDADE
-   ========================================================= */
+/* 03. ACESSIBILIDADE */
 
 .skip {
-    position: absolute;
-    left: -999px;
-    background: var(--orange);
-    color: #170b00;
-    padding: 8px 14px;
-    z-index: 99;
+    position: absolute; left: -999px;
+    background: var(--orange); color: #170b00;
+    padding: 8px 14px; z-index: 99;
 }
 
-.skip:focus {
-    left: 8px;
-    top: 8px;
-}
+.skip:focus { left: 8px; top: 8px; }
 
-
-/* 04. TIPOGRAFIA
-   ========================================================= */
+/* 04. TIPOGRAFIA */
 
 h1, h2 {
-    font-weight: 800;
-    font-style: italic;
-    letter-spacing: -.02em;
-    line-height: 1.02;
+    font-weight: 800; font-style: italic;
+    letter-spacing: -.02em; line-height: 1.02;
 }
 
 h1 {
@@ -131,8 +97,7 @@ h1 {
 }
 
 em {
-    font-style: italic;
-    color: var(--orange);
+    font-style: italic; color: var(--orange);
     background: linear-gradient(95deg, #ff9d3d, #FF8A24 55%, #ff6a1a);
     -webkit-background-clip: text;
     background-clip: text;
@@ -140,30 +105,18 @@ em {
 }
 
 .eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: .72rem;
-    letter-spacing: .3em;
+    display: flex; align-items: center; gap: 10px;
+    font-size: .72rem; letter-spacing: .3em;
     text-transform: uppercase;
-    color: var(--orange);
-    font-weight: 600;
+    color: var(--orange); font-weight: 600;
 }
 
-.tr {
-    width: 28px;
-    height: 2px;
-    background: var(--orange);
-}
+.tr { width: 28px; height: 2px; background: var(--orange); }
 
-
-/* 05. CABEÇALHO
-   ========================================================= */
+/* 05. CABEÇALHO */
 
 .site-header {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 50;
+    position: fixed; inset: 0 0 auto; z-index: 50;
     background: linear-gradient(#090909e6, #09090900);
     transition: background .35s, box-shadow .35s;
     border-bottom: 1px solid transparent;
@@ -177,111 +130,76 @@ em {
 }
 
 .bar {
-    display: flex;
-    align-items: center;
+    display: flex; align-items: center;
     justify-content: space-between;
-    height: var(--altura-cabecalho);
-    gap: 16px;
+    height: var(--altura-cabecalho); gap: 16px;
 }
 
-
-/* 06. LOGOTIPO
-   ========================================================= */
+/* 06. LOGOTIPO */
 
 .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-    flex-shrink: 1;
+    display: flex; align-items: center;
+    gap: 10px; min-width: 0; flex-shrink: 1;
 }
 
 .logo-ic {
-    width: 52px;
-    flex: none;
+    width: 52px; flex: none;
     filter: drop-shadow(0 0 6px rgba(255, 138, 36, .5));
 }
 
 .logo strong {
-    display: block;
-    font-style: italic;
-    font-weight: 800;
-    font-size: 1.5rem;
-    line-height: 1;
-    white-space: nowrap;
+    display: block; font-style: italic;
+    font-weight: 800; font-size: 1.5rem;
+    line-height: 1; white-space: nowrap;
 }
 
-.logo em,
-.fmarca em {
+.logo em, .fmarca em {
     -webkit-text-fill-color: var(--orange);
     background: none;
 }
 
 .logo small {
-    display: block;
-    font-size: .55rem;
+    display: block; font-size: .55rem;
     letter-spacing: .42em;
-    color: var(--muted);
-    margin-top: 4px;
+    color: var(--muted); margin-top: 4px;
 }
 
-
-/* 07. NAVEGAÇÃO
-   ========================================================= */
+/* 07. NAVEGAÇÃO */
 
 .nav {
-    display: flex;
-    gap: 6px;
-    position: relative;
-    margin-inline: auto;
+    display: flex; gap: 6px;
+    position: relative; margin-inline: auto;
 }
 
 .nav a {
-    position: relative;
-    padding: 26px 16px;
-    font-weight: 500;
-    color: var(--text);
-    transition: color .25s;
-    white-space: nowrap;
+    position: relative; padding: 26px 16px;
+    font-weight: 500; color: var(--text);
+    transition: color .25s; white-space: nowrap;
 }
 
 .nav a::after {
-    content: "";
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 0;
-    height: 2px;
-    background: var(--orange);
+    content: ""; position: absolute;
+    left: 14px; right: 14px; bottom: 0;
+    height: 2px; background: var(--orange);
     box-shadow: 0 0 10px var(--orange);
     transform: scaleX(0);
     transition: transform .35s var(--ease);
 }
 
-.nav a:hover,
-.nav a.ativo {
-    color: var(--gold);
-}
+.nav a:hover, .nav a.ativo { color: var(--gold); }
 
 .nav a:hover::after,
-.nav a.ativo::after {
-    transform: scaleX(1);
-}
+.nav a.ativo::after { transform: scaleX(1); }
 
-
-/* 08. AÇÕES DO CABEÇALHO
-   ========================================================= */
+/* 08. AÇÕES DO CABEÇALHO */
 
 .acoes {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: none;
+    display: flex; align-items: center;
+    gap: 4px; flex: none;
 }
 
 .icb {
-    position: relative;
-    padding: 10px;
+    position: relative; padding: 10px;
     transition: color .25s, transform .25s;
 }
 
@@ -290,40 +208,24 @@ em {
     transform: translateY(-1px);
 }
 
-.icb .ic {
-    width: 27px;
-    height: 27px;
-}
-
+.icb .ic { width: 27px; height: 27px; }
 .cart-toggle { color: var(--orange); }
 .menu-btn { display: none; }
 
 .badge {
-    position: absolute;
-    top: 2px;
-    right: 0;
-    min-width: 19px;
-    height: 19px;
-    border-radius: 99px;
-    background: var(--orange);
-    color: #170b00;
-    font-size: .7rem;
-    font-weight: 700;
-    display: grid;
-    place-items: center;
-    padding: 0 5px;
+    position: absolute; top: 2px; right: 0;
+    min-width: 19px; height: 19px;
+    border-radius: 99px; background: var(--orange);
+    color: #170b00; font-size: .7rem;
+    font-weight: 700; display: grid;
+    place-items: center; padding: 0 5px;
 }
 
-
-/* 09. STATUS DE FUNCIONAMENTO — V8.5
-   ========================================================= */
+/* 09. STATUS DE FUNCIONAMENTO */
 
 .status-funcionamento {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 8px 12px;
-    margin-right: 8px;
+    display: flex; align-items: center;
+    gap: 9px; padding: 8px 12px; margin-right: 8px;
     border: 1px solid var(--line2);
     border-radius: 10px;
     background: rgba(255, 255, 255, .025);
@@ -332,34 +234,25 @@ em {
 }
 
 .status-ponto {
-    width: 8px;
-    height: 8px;
+    width: 8px; height: 8px;
     border-radius: 50%;
-    background: var(--muted);
-    flex: none;
+    background: var(--muted); flex: none;
 }
 
 .status-informacoes {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    line-height: 1.25;
+    display: flex; flex-direction: column;
+    gap: 2px; line-height: 1.25;
 }
 
 .status-informacoes strong {
-    color: var(--muted);
-    font-size: .75rem;
-    font-weight: 700;
-    white-space: nowrap;
+    color: var(--muted); font-size: .75rem;
+    font-weight: 700; white-space: nowrap;
 }
 
 .status-informacoes small {
     font-size: .61rem;
-    color: var(--muted);
-    white-space: nowrap;
+    color: var(--muted); white-space: nowrap;
 }
-
-/* Estabelecimento aberto */
 
 .status-funcionamento.aberto {
     background: rgba(53, 200, 117, .055);
@@ -372,11 +265,7 @@ em {
     animation: pulso-status 2.5s ease-in-out infinite;
 }
 
-.status-funcionamento.aberto strong {
-    color: var(--verde);
-}
-
-/* Estabelecimento fechado */
+.status-funcionamento.aberto strong { color: var(--verde); }
 
 .status-funcionamento.fechado {
     background: rgba(227, 38, 54, .055);
@@ -388,19 +277,13 @@ em {
     box-shadow: 0 0 8px rgba(227, 38, 54, .4);
 }
 
-.status-funcionamento.fechado strong {
-    color: #ff6974;
-}
+.status-funcionamento.fechado strong { color: #ff6974; }
 
 @keyframes pulso-status {
-    50% {
-        box-shadow: 0 0 14px rgba(53, 200, 117, .85);
-    }
+    50% { box-shadow: 0 0 14px rgba(53, 200, 117, .85); }
 }
 
-
-/* 10. BUSCA GLOBAL
-   ========================================================= */
+/* 10. BUSCA GLOBAL */
 
 .busca {
     background: rgba(9, 9, 9, .96);
@@ -409,31 +292,22 @@ em {
 }
 
 .busca input {
-    width: 100%;
-    background: var(--card);
+    width: 100%; background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 99px;
-    color: var(--text);
-    font: inherit;
-    padding: 12px 20px;
+    border-radius: 99px; color: var(--text);
+    font: inherit; padding: 12px 20px;
 }
 
-.busca input::placeholder {
-    color: var(--muted);
-}
+.busca input::placeholder { color: var(--muted); }
 
-
-/* 11. HERO
-   ========================================================= */
+/* 11. HERO */
 
 .hero {
     position: relative;
     min-height: clamp(560px, 40vw, 680px);
-    display: flex;
-    align-items: center;
+    display: flex; align-items: center;
     padding-top: var(--altura-cabecalho);
-    overflow: hidden;
-    isolation: isolate;
+    overflow: hidden; isolation: isolate;
     border-bottom: 1px solid var(--line2);
 
     background:
@@ -446,120 +320,84 @@ em {
 
 .hero-art {
     position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 66%;
-    z-index: -1;
+    right: 0; top: 0; bottom: 0;
+    width: 66%; z-index: -1;
 }
 
 .art-p {
-    position: relative;
-    width: 100%;
-    height: 100%;
-
+    position: relative; width: 100%; height: 100%;
     transform: translate3d(
         calc(var(--px, 0) * -14px),
-        calc(var(--sy, 0) * .08px),
-        0
+        calc(var(--sy, 0) * .08px), 0
     );
-
     transition: transform .3s linear;
 }
 
 .art-p img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 60% 40%;
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: 60% 40%;
 
     -webkit-mask-image:
         linear-gradient(90deg, transparent, #000 24%),
         linear-gradient(0deg, transparent, #000 14%);
-
     -webkit-mask-composite: source-in;
 
     mask-image:
         linear-gradient(90deg, transparent, #000 24%),
         linear-gradient(0deg, transparent, #000 14%);
-
     mask-composite: intersect;
 }
 
-
-/* 12. ANIMAÇÃO ORBITAL
-   ========================================================= */
+/* 12. ANIMAÇÃO ORBITAL */
 
 .orbit-fx {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    overflow: visible; pointer-events: none;
     z-index: 2;
 }
 
-
-/* 13. ELEMENTOS DECORATIVOS
-   ========================================================= */
+/* 13. ELEMENTOS DECORATIVOS */
 
 .deco {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
+    position: absolute; inset: 0;
+    z-index: -1; pointer-events: none;
 }
 
 .pl {
-    position: absolute;
-    border-radius: 50%;
-
+    position: absolute; border-radius: 50%;
     transform: translate3d(
         calc(var(--px, 0) * 10px),
-        calc(var(--sy, 0) * -.05px),
-        0
+        calc(var(--sy, 0) * -.05px), 0
     );
 }
 
 .pl1 {
-    left: -9%;
-    bottom: -48%;
-    width: 34%;
-    aspect-ratio: 1;
-
-    background: radial-gradient(
-        circle at 70% 18%,
-        #8a4a2a, #2a140b 55%, #090909 74%
-    );
-
+    left: -9%; bottom: -48%;
+    width: 34%; aspect-ratio: 1;
+    background: radial-gradient(circle at 70% 18%,
+        #8a4a2a, #2a140b 55%, #090909 74%);
     box-shadow: 0 0 60px rgba(255, 138, 36, .3);
 }
 
 .pl2 {
-    left: -1.5%;
-    top: 44%;
-    width: 34px;
-    aspect-ratio: 1;
-    background: radial-gradient(circle at 70% 30%, #b8662f, #3a190c 70%);
+    left: -1.5%; top: 44%;
+    width: 34px; aspect-ratio: 1;
+    background: radial-gradient(circle at 70% 30%,
+        #b8662f, #3a190c 70%);
     box-shadow: 0 0 18px rgba(255, 138, 36, .35);
     animation: flutua 9s ease-in-out infinite;
 }
 
 .pt {
     position: absolute;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--gold);
-    box-shadow: 0 0 8px var(--gold);
-    opacity: .6;
+    width: 3px; height: 3px;
+    border-radius: 50%; background: var(--gold);
+    box-shadow: 0 0 8px var(--gold); opacity: .6;
     animation: brilha 4s ease-in-out infinite;
-
     transform: translate3d(
         calc(var(--px, 0) * var(--k) * 1px),
-        calc(var(--sy, 0) * var(--k) * -.02px),
-        0
+        calc(var(--sy, 0) * var(--k) * -.02px), 0
     );
 }
 
@@ -570,101 +408,68 @@ em {
 .pt:nth-of-type(5) { left: 44%; top: 12%; --k: 14; animation-delay: -.5s; }
 .pt:nth-of-type(6) { left: 75%; top: 90%; --k: 10; animation-delay: -2.5s; }
 
-
-/* 14. CONTEÚDO DO HERO
-   ========================================================= */
+/* 14. CONTEÚDO DO HERO */
 
 .hero-in { padding-block: 30px; }
-
-.hero-txt {
-    max-width: 640px;
-    min-width: 0;
-}
+.hero-txt { max-width: 640px; min-width: 0; }
 
 .l {
-    display: block;
-    overflow: hidden;
+    display: block; overflow: hidden;
     padding: .04em .1em .1em 0;
 }
 
 .lead {
-    max-width: 30em;
-    color: #e4dccf;
+    max-width: 30em; color: #e4dccf;
     font-size: clamp(.98rem, 1.25vw, 1.12rem);
     margin-bottom: 26px;
 }
 
 .cta {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-bottom: 34px;
+    display: flex; gap: 14px;
+    flex-wrap: wrap; margin-bottom: 34px;
 }
 
-
-/* 15. BENEFÍCIOS
-   ========================================================= */
+/* 15. BENEFÍCIOS */
 
 .benef {
-    list-style: none;
-    display: grid;
+    list-style: none; display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0;
-    width: min(850px, calc(100vw - 80px));
+    gap: 0; width: min(850px, calc(100vw - 80px));
 }
 
 .benef li {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    gap: 9px;
-    font-size: .72rem;
-    font-weight: 600;
-    line-height: 1.3;
-    padding: 4px 12px;
+    display: flex; align-items: center;
+    min-width: 0; gap: 9px;
+    font-size: .72rem; font-weight: 600;
+    line-height: 1.3; padding: 4px 12px;
     border-left: 1px solid var(--line);
 }
 
-.benef li:first-child {
-    border: 0;
-    padding-left: 0;
-}
+.benef li:first-child { border: 0; padding-left: 0; }
 
 .benef .ic {
-    width: 30px;
-    height: 30px;
-    color: var(--orange);
+    width: 30px; height: 30px; color: var(--orange);
 }
 
-
-/* 16. BOTÕES PRINCIPAIS
-   ========================================================= */
+/* 16. BOTÕES PRINCIPAIS */
 
 .btn {
-    position: relative;
-    overflow: hidden;
+    position: relative; overflow: hidden;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    background: var(--orange);
-    color: #170b00;
-    font-weight: 700;
-    border-radius: 99px;
-    padding: 14px 26px;
+    align-items: center; justify-content: center;
+    gap: 10px; background: var(--orange);
+    color: #170b00; font-weight: 700;
+    border-radius: 99px; padding: 14px 26px;
     border: 1px solid var(--orange);
-    transition: transform .3s var(--ease), box-shadow .35s, background .3s;
+    transition: transform .3s var(--ease),
+        box-shadow .35s, background .3s;
 }
 
 .btn::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+    content: ""; position: absolute; inset: 0;
     pointer-events: none;
-    background: linear-gradient(
-        110deg, transparent 30%,
-        rgba(255, 255, 255, .4) 50%, transparent 70%
-    );
+    background: linear-gradient(110deg, transparent 30%,
+        rgba(255, 255, 255, .4) 50%, transparent 70%);
     transform: translateX(-120%);
     transition: transform .7s var(--ease);
 }
@@ -672,88 +477,58 @@ em {
 .btn:hover:not(:disabled),
 .btn:focus-visible:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow:
-        0 0 16px rgba(255, 138, 36, .75),
+    box-shadow: 0 0 16px rgba(255, 138, 36, .75),
         0 8px 30px -6px rgba(227, 38, 54, .5);
 }
 
-.btn:hover:not(:disabled)::after {
-    transform: translateX(120%);
-}
-
-.btn:active:not(:disabled) {
-    transform: scale(.97);
-}
+.btn:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn:active:not(:disabled) { transform: scale(.97); }
 
 .btn-ghost {
     background: rgba(9, 9, 9, .5);
-    color: var(--text);
-    border-color: var(--text);
+    color: var(--text); border-color: var(--text);
 }
 
-.btn-ghost:hover {
-    background: rgba(9, 9, 9, .5);
-}
+.btn-ghost:hover { background: rgba(9, 9, 9, .5); }
 
 .btn:disabled {
-    opacity: .45;
-    transform: none;
-    box-shadow: none;
-    cursor: not-allowed;
+    opacity: .45; transform: none;
+    box-shadow: none; cursor: not-allowed;
 }
 
-.btn:disabled::after {
-    display: none;
-}
+.btn:disabled::after { display: none; }
 
-
-/* 17. LAYOUT DO CARDÁPIO
-   ========================================================= */
+/* 17. LAYOUT DO CARDÁPIO */
 
 .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 30px;
-    padding-block: 44px 70px;
-    align-items: start;
-    overflow: visible;
+    gap: 30px; padding-block: 44px 70px;
+    align-items: start; overflow: visible;
 }
 
 #cardapio { min-width: 0; }
 
 .sec-h {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
+    display: flex; justify-content: space-between;
+    align-items: flex-end; gap: 20px;
+    flex-wrap: wrap; margin-bottom: 12px;
 }
 
-.sec-h h2 {
-    font-size: clamp(2.2rem, 4vw, 3.4rem);
-}
+.sec-h h2 { font-size: clamp(2.2rem, 4vw, 3.4rem); }
 
-
-/* 18. CATEGORIAS FIXAS
-   ========================================================= */
+/* 18. CATEGORIAS FIXAS */
 
 .categorias-fixas {
-    position: sticky;
-    top: var(--altura-cabecalho-total);
-    z-index: 40;
-    background: var(--bg);
-    padding: 10px 0 12px;
-    margin-bottom: 18px;
+    position: sticky; top: var(--altura-cabecalho-total);
+    z-index: 40; background: var(--bg);
+    padding: 10px 0 12px; margin-bottom: 18px;
     border-bottom: 1px solid var(--line2);
 }
 
 .chips {
-    display: flex;
-    gap: 10px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-width: 100%;
+    display: flex; gap: 10px; flex-wrap: nowrap;
+    overflow-x: auto; max-width: 100%;
     scrollbar-width: thin;
     scrollbar-color: #80502b transparent;
     padding: 3px 3px 8px;
@@ -765,110 +540,74 @@ em {
 .chips::-webkit-scrollbar-track { background: transparent; }
 
 .chips::-webkit-scrollbar-thumb {
-    background: #80502b;
-    border-radius: 99px;
+    background: #80502b; border-radius: 99px;
 }
 
 .chip {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    white-space: nowrap;
-    gap: 8px;
-    border: 1px solid var(--line);
-    border-radius: 99px;
-    padding: 10px 20px;
-    font-weight: 600;
-    font-size: .88rem;
+    display: inline-flex; align-items: center;
+    flex: none; white-space: nowrap; gap: 8px;
+    border: 1px solid var(--line); border-radius: 99px;
+    padding: 10px 20px; font-weight: 600; font-size: .88rem;
     transition: background .3s, box-shadow .3s, color .3s;
 }
 
-.chip .ic {
-    width: 17px;
-    height: 17px;
-}
+.chip .ic { width: 17px; height: 17px; }
 
-.chip:hover {
-    box-shadow: 0 0 14px rgba(255, 138, 36, .35);
-}
+.chip:hover { box-shadow: 0 0 14px rgba(255, 138, 36, .35); }
 
 .chip[aria-pressed="true"] {
     background: var(--orange);
-    color: #170b00;
-    border-color: var(--orange);
+    color: #170b00; border-color: var(--orange);
 }
 
-
-/* 19. GRID DOS PRODUTOS
-   ========================================================= */
+/* 19. GRID DOS PRODUTOS */
 
 #grid.grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 238px), 1fr));
     grid-auto-rows: auto;
-    gap: 18px;
-    align-items: stretch;
+    gap: 18px; align-items: stretch;
 }
 
-
-/* 20. CARDS DOS PRODUTOS
-   ========================================================= */
+/* 20. CARDS DOS PRODUTOS */
 
 .card {
-    position: relative;
-    display: flex;
+    position: relative; display: flex;
     flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    max-height: none;
-    height: 100%;
+    min-width: 0; min-height: 0;
+    max-height: none; height: 100%;
     background: linear-gradient(180deg, #1f1b19, #131110);
     border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 14px;
-    overflow: hidden;
-    align-self: stretch;
-    transition: transform .4s var(--ease), border-color .4s, box-shadow .4s;
+    border-radius: 18px; padding: 14px;
+    overflow: hidden; align-self: stretch;
+    transition: transform .4s var(--ease),
+        border-color .4s, box-shadow .4s;
 }
 
 @media (hover: hover) {
     .card:hover {
         transform: translateY(-6px);
         border-color: rgba(255, 138, 36, .65);
-        box-shadow:
-            0 18px 40px -14px rgba(0, 0, 0, .9),
+        box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .9),
             0 0 26px -6px rgba(255, 138, 36, .4);
     }
 }
 
-
-/* 21. IMAGENS DOS PRODUTOS
-   ========================================================= */
+/* 21. IMAGENS DOS PRODUTOS */
 
 .card .foto {
-    position: relative;
-    width: 100%;
-    height: auto;
+    position: relative; width: 100%; height: auto;
     aspect-ratio: 1.65 / 1;
-    display: grid;
-    place-items: center;
-    margin: 0 0 12px;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #141110;
-    flex: none;
+    display: grid; place-items: center;
+    margin: 0 0 12px; border-radius: 12px;
+    overflow: hidden; background: #141110; flex: none;
 }
 
 .card .foto img {
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    max-height: none;
-    object-fit: cover;
-    object-position: center;
-    image-rendering: auto;
-    filter: none;
+    width: 100%; height: 100%;
+    min-width: 0; min-height: 0; max-height: none;
+    object-fit: cover; object-position: center;
+    image-rendering: auto; filter: none;
     transition: transform .35s ease, filter .35s ease;
 }
 
@@ -879,75 +618,50 @@ em {
     }
 }
 
+/* 22. DESCRIÇÕES E PREÇOS */
 
-/* 22. DESCRIÇÕES E PREÇOS
-   ========================================================= */
-
-.card h3,
-.card .descricao {
-    display: block;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
+.card h3, .card .descricao {
+    display: block; height: auto;
+    min-height: 0; max-height: none; overflow: visible;
 }
 
 .card h3 {
-    font-size: 1.06rem;
-    line-height: 1.32;
-    margin: 0 0 8px;
-    overflow-wrap: anywhere;
+    font-size: 1.06rem; line-height: 1.32;
+    margin: 0 0 8px; overflow-wrap: anywhere;
 }
 
 .card p { color: var(--muted); }
 
 .card .descricao {
-    font-size: .94rem;
-    line-height: 1.55;
-    margin: 0 0 14px;
-    color: #ded2c6;
-    flex: none;
+    font-size: .94rem; line-height: 1.55;
+    margin: 0 0 14px; color: #ded2c6; flex: none;
 }
 
 .rodape-card {
-    margin-top: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    margin-top: auto; display: flex;
+    flex-direction: column; gap: 10px;
 }
 
 .preco {
-    color: var(--orange);
-    margin: 0;
-    padding: 0;
-    font-size: 1.24rem;
-    line-height: 1.35;
+    color: var(--orange); margin: 0; padding: 0;
+    font-size: 1.24rem; line-height: 1.35;
     font-weight: 800;
 }
 
 .preco small {
     font-size: .69rem;
-    font-weight: 500;
-    color: var(--muted);
+    font-weight: 500; color: var(--muted);
 }
 
-
-/* 23. BOTÃO ADICIONAR
-   ========================================================= */
+/* 23. BOTÃO ADICIONAR */
 
 .adicionar-carrinho {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 46px;
-    background: var(--orange);
-    color: #170b00;
-    font-weight: 700;
-    border-radius: 99px;
-    margin: 0;
-    padding: 10px 6px;
+    display: flex; align-items: center;
+    justify-content: center; gap: 8px;
+    width: 100%; min-height: 46px;
+    background: var(--orange); color: #170b00;
+    font-weight: 700; border-radius: 99px;
+    margin: 0; padding: 10px 6px;
     transition: box-shadow .3s, transform .2s, background .3s;
 }
 
@@ -956,41 +670,22 @@ em {
     transform: translateY(-1px);
 }
 
-.adicionar-carrinho:active {
-    transform: scale(.96);
-}
+.adicionar-carrinho:active { transform: scale(.96); }
+.adicionar-carrinho.ok { background: var(--wa); color: #fff; }
 
-.adicionar-carrinho.ok {
-    background: var(--wa);
-    color: #fff;
-}
-
-.nada {
-    color: var(--muted);
-    padding: 30px 0;
-}
+.nada { color: var(--muted); padding: 30px 0; }
 
 #erro-cardapio {
     border: 1px solid var(--line);
-    background: var(--card);
-    border-radius: 12px;
-    padding: 20px;
-    margin-top: 12px;
-    color: var(--gold);
+    background: var(--card); border-radius: 12px;
+    padding: 20px; margin-top: 12px; color: var(--gold);
 }
 
-
-/* 24. FEEDBACK VISUAL
-   ========================================================= */
+/* 24. FEEDBACK VISUAL */
 
 .fly {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 80;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
+    position: fixed; left: 0; top: 0; z-index: 80;
+    width: 14px; height: 14px; border-radius: 50%;
     background: var(--orange);
     box-shadow: 0 0 16px var(--orange);
     pointer-events: none;
@@ -998,25 +693,18 @@ em {
 
 .pulso { animation: pulso .45s var(--ease); }
 
-
-/* 25. CARRINHO
-   ========================================================= */
+/* 25. CARRINHO */
 
 .cart {
     position: sticky;
     top: calc(var(--altura-cabecalho-total) + 19px);
     background: linear-gradient(180deg, #1f1b19, #131110);
-    border: 1px solid var(--line);
-    border-radius: 18px;
+    border: 1px solid var(--line); border-radius: 18px;
     padding: 20px;
-
     max-height: calc(100vh - var(--altura-cabecalho-total) - 38px);
     max-height: calc(100dvh - var(--altura-cabecalho-total) - 38px);
-
-    overflow-y: auto;
-    overflow-x: hidden;
-    min-width: 0;
-    align-self: start;
+    overflow-y: auto; overflow-x: hidden;
+    min-width: 0; align-self: start;
     scrollbar-width: thin;
     scrollbar-color: #80502b transparent;
     overscroll-behavior: contain;
@@ -1026,301 +714,478 @@ em {
 .cart::-webkit-scrollbar-track { background: transparent; }
 
 .cart::-webkit-scrollbar-thumb {
-    background: #80502b;
-    border-radius: 99px;
+    background: #80502b; border-radius: 99px;
 }
 
-
-/* 26. CABEÇALHO DO CARRINHO
-   ========================================================= */
+/* 26. CABEÇALHO DO CARRINHO */
 
 .cart-h {
-    display: flex;
-    justify-content: space-between;
+    display: flex; justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid var(--line2);
     padding-bottom: 14px;
 }
 
 .cart-h h2 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1.25rem;
-    font-style: normal;
+    display: flex; align-items: center;
+    gap: 10px; font-size: 1.25rem; font-style: normal;
 }
 
-.cart-h .ic {
-    color: var(--orange);
-    width: 30px;
-    height: 30px;
-}
+.cart-h .ic { color: var(--orange); width: 30px; height: 30px; }
 
 .cnt {
-    background: var(--orange);
-    color: #170b00;
-    border-radius: 99px;
-    font-size: .75rem;
-    padding: 1px 9px;
+    background: var(--orange); color: #170b00;
+    border-radius: 99px; font-size: .75rem; padding: 1px 9px;
 }
 
-.fechar {
-    display: none;
-    font-size: 1.2rem;
-    padding: 6px;
-}
+.fechar { display: none; font-size: 1.2rem; padding: 6px; }
 
-
-/* 27. ITENS DO CARRINHO
-   ========================================================= */
+/* 27. ITENS DO CARRINHO */
 
 .itens { list-style: none; }
 
 .item {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    column-gap: 10px;
-    row-gap: 8px;
-    align-items: start;
-    padding: 13px 0;
+    display: grid; grid-template-columns: 42px minmax(0, 1fr);
+    column-gap: 10px; row-gap: 8px;
+    align-items: start; padding: 13px 0;
     border-bottom: 1px solid var(--line2);
     animation: entra .4s var(--ease);
 }
 
-.item.saindo {
-    animation: sai .22s ease forwards;
-}
+.item.saindo { animation: sai .22s ease forwards; }
 
 .item img {
-    width: 42px;
-    height: 42px;
-    object-fit: cover;
-    border-radius: 6px;
-    background: #000;
+    width: 42px; height: 42px; object-fit: cover;
+    border-radius: 6px; background: #000;
 }
 
 .item-info { min-width: 0; }
 
 .item b {
-    display: block;
-    font-size: .88rem;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
+    display: block; font-size: .88rem;
+    line-height: 1.4; overflow-wrap: anywhere;
 }
 
 .item small {
-    display: block;
-    margin: 7px 0 2px;
-    color: var(--muted);
-    font-size: .76rem;
+    display: block; margin: 7px 0 2px;
+    color: var(--muted); font-size: .76rem;
 }
 
 .item .vl {
-    display: block;
-    color: var(--orange);
-    font-weight: 600;
-    font-size: .9rem;
+    display: block; color: var(--orange);
+    font-weight: 600; font-size: .9rem;
     margin: 4px 0 0;
 }
 
 #itens .pendente { color: var(--gold); }
 
-
-/* 28. CONTROLES DE QUANTIDADE
-   ========================================================= */
+/* 28. CONTROLES DE QUANTIDADE */
 
 .ctl {
-    grid-column: 2;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+    grid-column: 2; display: flex;
+    align-items: center; justify-content: flex-start;
     gap: 7px;
 }
 
 .ctl button {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #4a3320;
-    color: var(--orange);
-    font-weight: 700;
-    line-height: 1;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #4a3320; color: var(--orange);
+    font-weight: 700; line-height: 1;
     transition: background .2s, color .2s, opacity .2s;
 }
 
 .ctl button:hover:not(:disabled) {
-    background: var(--orange);
-    color: #170b00;
+    background: var(--orange); color: #170b00;
 }
 
 .ctl button:disabled { opacity: .4; }
 
 .ctl .remover-item {
-    background: none;
-    color: var(--muted);
-    display: grid;
-    place-items: center;
+    background: none; color: var(--muted);
+    display: grid; place-items: center;
 }
 
-.ctl .remover-item .ic {
-    width: 16px;
-    height: 16px;
-}
+.ctl .remover-item .ic { width: 16px; height: 16px; }
+.ctl .remover-item:hover { background: none; color: var(--red); }
 
-.ctl .remover-item:hover {
-    background: none;
-    color: var(--red);
-}
-
-
-/* 29. VARIAÇÕES DOS PRODUTOS
-   ========================================================= */
+/* 29. VARIAÇÕES DOS PRODUTOS */
 
 .opcao-carrinho {
-    display: block;
-    margin: 9px 0 4px;
-    font-size: .8rem;
-    color: var(--gold);
+    display: block; margin: 9px 0 4px;
+    font-size: .8rem; color: var(--gold);
 }
 
 .opcao-carrinho select {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    margin-top: 5px;
-    background-color: #171513;
-    color: var(--text);
-    border: 1px solid #8e5a2e;
-    border-radius: 9px;
-    padding: 10px 34px 10px 10px;
-    font: inherit;
-    font-size: .85rem;
-    line-height: 1.35;
-    -webkit-appearance: none;
-    appearance: none;
+    display: block; width: 100%; min-width: 0;
+    margin-top: 5px; background-color: #171513;
+    color: var(--text); border: 1px solid #8e5a2e;
+    border-radius: 9px; padding: 10px 34px 10px 10px;
+    font: inherit; font-size: .85rem; line-height: 1.35;
+    -webkit-appearance: none; appearance: none;
     cursor: pointer;
 
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3D58A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-
     background-position: right 10px center;
     background-repeat: no-repeat;
     background-size: 16px 16px;
 }
 
 .opcao-carrinho select:focus-visible {
-    outline: 2px solid var(--orange);
-    outline-offset: 2px;
+    outline: 2px solid var(--orange); outline-offset: 2px;
 }
 
-.opcao-carrinho select option {
-    background: #171513;
-    color: #fff;
-}
+.opcao-carrinho select option { background: #171513; color: #fff; }
 
 .opcao-carrinho select:disabled {
-    opacity: .55;
-    cursor: not-allowed;
+    opacity: .55; cursor: not-allowed;
 }
 
-
-/* 30. OBSERVAÇÕES INDIVIDUAIS
-   ========================================================= */
+/* 30. OBSERVAÇÕES INDIVIDUAIS */
 
 .observacao-item {
-    display: block;
-    color: var(--gold);
-    font-size: .8rem;
-    margin: 10px 0 4px;
+    display: block; color: var(--gold);
+    font-size: .8rem; margin: 10px 0 4px;
 }
 
 .observacao-item textarea {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    margin-top: 6px;
-    padding: 9px 10px;
-    background: #171513;
-    color: var(--text);
-    border: 1px solid #8e5a2e;
-    border-radius: 9px;
-    font: inherit;
-    font-size: 16px;
-    line-height: 1.5;
-    resize: vertical;
-    min-height: 60px;
+    display: block; width: 100%; min-width: 0;
+    margin-top: 6px; padding: 9px 10px;
+    background: #171513; color: var(--text);
+    border: 1px solid #8e5a2e; border-radius: 9px;
+    font: inherit; font-size: 16px; line-height: 1.5;
+    resize: vertical; min-height: 60px;
     transition: border-color .2s, box-shadow .2s;
 }
 
-.observacao-item textarea::placeholder {
-    color: var(--muted);
-}
-
-.observacao-item textarea:focus {
-    border-color: var(--orange);
-}
+.observacao-item textarea::placeholder { color: var(--muted); }
+.observacao-item textarea:focus { border-color: var(--orange); }
 
 .observacao-item textarea:focus-visible {
-    outline: 2px solid var(--orange);
-    outline-offset: 2px;
+    outline: 2px solid var(--orange); outline-offset: 2px;
 }
 
-
-/* 31. CARRINHO VAZIO
-   ========================================================= */
+/* 31. CARRINHO VAZIO */
 
 .vazio {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    text-align: center;
-    padding: 22px 0;
-    color: var(--muted);
-    font-size: .85rem;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 8px;
+    text-align: center; padding: 22px 0;
+    color: var(--muted); font-size: .85rem;
 }
 
-.vazio img {
-    animation: flutua 5s ease-in-out infinite;
-}
+.vazio img { animation: flutua 5s ease-in-out infinite; }
+.vazio strong { color: var(--text); font-size: .95rem; }
 
-.vazio strong {
-    color: var(--text);
-    font-size: .95rem;
-}
-
-
-/* 32. TOTAL DO PEDIDO
+/* =========================================================
+   32. DADOS DO PEDIDO
    ========================================================= */
 
-.total {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 0;
-    font-weight: 700;
+.dados-pedido {
+    display: grid; gap: 12px; min-width: 0;
+    margin-top: 16px; padding: 16px 0;
+    border-top: 1px solid var(--line2);
+    border-bottom: 1px solid var(--line2);
 }
+
+.dados-pedido h3 {
+    display: flex; align-items: center;
+    gap: 8px; font-size: 1rem;
+}
+
+.dados-pedido h3 .ic { color: var(--orange); }
+
+/* Campos do cliente */
+
+.campo-pedido {
+    display: grid; gap: 6px; min-width: 0;
+    color: var(--gold); font-size: .8rem; font-weight: 600;
+}
+
+.campo-pedido input,
+.campo-pedido select {
+    width: 100%; min-width: 0; min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #8e5a2e;
+    border-radius: 9px; background: #171513;
+    color: var(--text); font: inherit;
+    font-size: 16px; font-weight: 400;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.campo-pedido input::placeholder { color: var(--muted); }
+
+.campo-pedido input:focus,
+.campo-pedido select:focus { border-color: var(--orange); }
+
+.campo-pedido input:focus-visible,
+.campo-pedido select:focus-visible {
+    outline: 2px solid var(--orange); outline-offset: 2px;
+}
+
+.campo-pedido select {
+    appearance: none; -webkit-appearance: none;
+    cursor: pointer; padding-right: 30px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F3D58A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+}
+
+.campo-pedido select option {
+    background: #171513; color: var(--text);
+}
+
+.campo-pedido input:disabled,
+.campo-pedido select:disabled {
+    opacity: .5; cursor: not-allowed;
+}
+
+/* Estados de validação */
+
+.campo-pedido input[aria-invalid="true"],
+.campo-pedido select[aria-invalid="true"] {
+    border-color: #ff6974;
+}
+
+/* 33. ENTREGA E RETIRADA */
+
+.modalidade-pedido { border: 0; min-width: 0; }
+
+.modalidade-pedido legend {
+    color: var(--gold); font-size: .8rem;
+    font-weight: 600; margin-bottom: 8px;
+}
+
+.modalidades {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.modalidade {
+    position: relative;
+    min-width: 0; cursor: pointer;
+}
+
+.modalidade input {
+    position: absolute; width: 1px;
+    height: 1px; opacity: 0;
+}
+
+.modalidade span {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 5px; min-height: 70px; padding: 10px 6px;
+    background: #171513;
+    border: 1px solid var(--line2);
+    border-radius: 10px; color: var(--muted);
+    font-size: .83rem; font-weight: 700;
+    transition: background .2s, color .2s, border-color .2s;
+}
+
+.modalidade .ic {
+    width: 24px; height: 24px; color: var(--orange);
+}
+
+.modalidade input:checked + span {
+    background: rgba(255, 138, 36, .1);
+    color: var(--text); border-color: var(--orange);
+}
+
+.modalidade input:focus-visible + span {
+    outline: 2px solid var(--gold); outline-offset: 3px;
+}
+
+/* =========================================================
+   34. VALIDAÇÃO DA CIDADE — V8.6.1
+   ========================================================= */
+
+.dados-entrega {
+    display: grid; gap: 10px; min-width: 0;
+}
+
+#cliente-cidade {
+    transition: border-color .25s, background-color .25s;
+}
+
+/* Cidade atendida */
+
+.status-cidade {
+    display: flex; align-items: center;
+    gap: 7px; padding: 9px 10px;
+    background: rgba(53, 200, 117, .055);
+    border: 1px solid rgba(53, 200, 117, .22);
+    border-radius: 8px;
+    color: var(--verde);
+    font-size: .75rem; font-weight: 600;
+    line-height: 1.45;
+}
+
+.status-cidade .ic {
+    width: 17px; height: 17px; flex: none;
+}
+
+/* Cidade não atendida */
+
+.aviso-cidade {
+    display: flex; align-items: flex-start;
+    gap: 9px; padding: 12px;
+    border: 1px solid rgba(227, 38, 54, .3);
+    border-radius: 10px;
+    background: rgba(227, 38, 54, .055);
+}
+
+.aviso-cidade > .ic {
+    color: #ff6974;
+    width: 21px; height: 21px;
+    margin-top: 1px;
+}
+
+.aviso-cidade > div { min-width: 0; flex: 1; }
+
+.aviso-cidade strong {
+    display: block; color: #ff6974;
+    font-size: .83rem; margin-bottom: 5px;
+}
+
+.aviso-cidade p {
+    color: var(--text);
+    font-size: .78rem; line-height: 1.5;
+    margin-bottom: 6px;
+}
+
+.aviso-cidade small {
+    display: block; color: var(--muted);
+    font-size: .72rem; line-height: 1.5;
+}
+
+/* Alternar para retirada */
+
+.alternar-retirada {
+    display: flex; align-items: center;
+    justify-content: center;
+    width: 100%; min-height: 40px;
+    padding: 9px 12px; margin-top: 12px;
+    border: 1px solid var(--orange);
+    border-radius: 8px;
+    background: rgba(255, 138, 36, .06);
+    color: var(--orange);
+    font-size: .77rem; font-weight: 700;
+    transition: background .2s, color .2s, border-color .2s;
+}
+
+.alternar-retirada:hover:not(:disabled) {
+    background: var(--orange);
+    color: #170b00;
+}
+
+.alternar-retirada:active:not(:disabled) {
+    transform: scale(.98);
+}
+
+.alternar-retirada:disabled {
+    opacity: .5; cursor: not-allowed;
+}
+
+/* =========================================================
+   35. ENDEREÇO DE ENTREGA — V8.6.1
+   ========================================================= */
+
+.campos-endereco {
+    display: grid; gap: 10px;
+    min-width: 0;
+    animation: revelar-endereco .25s var(--ease);
+}
+
+.endereco-linha {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 8px;
+}
+
+.taxa-aviso {
+    display: block; color: var(--muted);
+    font-size: .72rem; line-height: 1.5;
+}
+
+@keyframes revelar-endereco {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* 36. RETIRADA NO ESTABELECIMENTO */
+
+.dados-retirada {
+    display: flex; align-items: flex-start;
+    gap: 10px; padding: 12px;
+    border: 1px solid var(--line2);
+    border-radius: 10px;
+    background: rgba(255, 138, 36, .035);
+}
+
+.dados-retirada > .ic {
+    color: var(--orange); width: 23px; height: 23px;
+}
+
+.dados-retirada > div { min-width: 0; }
+.dados-retirada strong { display: block; font-size: .82rem; }
+
+.dados-retirada p {
+    color: var(--muted); font-size: .76rem;
+    margin: 4px 0;
+}
+
+.dados-retirada small {
+    color: var(--verde); font-size: .73rem;
+}
+
+/* 37. RESUMO DOS VALORES */
+
+.resumo-pedido {
+    display: grid; gap: 8px;
+    padding: 14px 0 4px;
+}
+
+.resumo-linha {
+    display: flex; justify-content: space-between;
+    align-items: baseline; gap: 10px;
+    color: var(--muted); font-size: .83rem;
+}
+
+.resumo-linha strong {
+    color: var(--text); font-weight: 600;
+    text-align: right; overflow-wrap: anywhere;
+}
+
+#taxa-entrega.indisponivel { color: #ff6974; }
+#taxa-entrega.consultar { color: var(--gold); }
+#taxa-entrega.gratis { color: var(--verde); }
+
+/* 38. TOTAL DO PEDIDO */
+
+.total {
+    display: flex; justify-content: space-between;
+    align-items: center; gap: 12px;
+    padding: 16px 0; font-weight: 700;
+}
+
+.total > span { min-width: 0; }
 
 .total strong {
     color: var(--orange);
-    font-size: 1.6rem;
-    white-space: nowrap;
+    font-size: 1.6rem; white-space: nowrap;
 }
 
+.total strong.indisponivel { color: var(--muted); }
 
-/* 33. BOTÕES DO CARRINHO
-   ========================================================= */
+/* 39. BOTÕES DO CARRINHO */
 
-.btn-out,
-.btn-wa {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 99px;
-    font-weight: 700;
+.btn-out, .btn-wa {
+    width: 100%; display: flex;
+    align-items: center; justify-content: center;
+    gap: 8px; padding: 12px;
+    border-radius: 99px; font-weight: 700;
     margin-bottom: 10px;
 }
 
@@ -1335,8 +1200,7 @@ em {
 }
 
 .btn-wa {
-    background: var(--wa);
-    color: #fff;
+    background: var(--wa); color: #fff;
     transition: box-shadow .3s, opacity .3s, background .3s;
 }
 
@@ -1344,158 +1208,108 @@ em {
     box-shadow: 0 0 18px rgba(31, 170, 82, .6);
 }
 
-.btn-out:disabled,
-.btn-wa:disabled {
-    opacity: .45;
-    cursor: not-allowed;
+.btn-out:disabled, .btn-wa:disabled {
+    opacity: .45; cursor: not-allowed;
 }
 
+/* Finalização bloqueada */
+
 .btn-wa.fechado,
+.btn-wa.cidade-invalida,
 body.loja-fechada .btn-wa {
     background: #35302d;
     color: var(--muted);
-    opacity: 1;
-    box-shadow: none;
+    opacity: 1; box-shadow: none;
     cursor: not-allowed;
 }
 
 .demo {
-    font-size: .72rem;
-    color: var(--gold);
-    text-align: center;
-    line-height: 1.5;
+    font-size: .72rem; color: var(--gold);
+    text-align: center; line-height: 1.5;
 }
 
-
-/* 34. AVISO DE FUNCIONAMENTO — V8.5
-   ========================================================= */
+/* 40. AVISO DE FUNCIONAMENTO */
 
 .aviso-funcionamento {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 13px;
-    margin: 12px 0;
+    display: flex; align-items: flex-start;
+    gap: 10px; padding: 13px; margin: 12px 0;
     border-radius: 12px;
     border: 1px solid rgba(227, 38, 54, .28);
     background: rgba(227, 38, 54, .055);
 }
 
 .aviso-funcionamento > .ic {
-    width: 21px;
-    height: 21px;
-    color: #ff6974;
-    margin-top: 2px;
+    width: 21px; height: 21px;
+    color: #ff6974; margin-top: 2px;
 }
 
-.aviso-funcionamento > div {
-    min-width: 0;
-}
+.aviso-funcionamento > div { min-width: 0; }
 
 .aviso-funcionamento strong {
-    display: block;
-    color: #ff6974;
-    font-size: .82rem;
-    line-height: 1.5;
+    display: block; color: #ff6974;
+    font-size: .82rem; line-height: 1.5;
     margin-bottom: 4px;
 }
 
 .aviso-funcionamento p {
-    color: var(--text);
-    font-size: .78rem;
-    line-height: 1.5;
-    margin-bottom: 6px;
+    color: var(--text); font-size: .78rem;
+    line-height: 1.5; margin-bottom: 6px;
 }
 
 .aviso-funcionamento small {
-    display: block;
-    color: var(--muted);
-    font-size: .72rem;
-    line-height: 1.55;
+    display: block; color: var(--muted);
+    font-size: .72rem; line-height: 1.55;
 }
 
-
-/* 35. SOBREPOSIÇÃO MOBILE
-   ========================================================= */
+/* 41. SOBREPOSIÇÃO MOBILE */
 
 .overlay {
-    position: fixed;
-    inset: 0;
+    position: fixed; inset: 0;
     background: rgba(0, 0, 0, .7);
-    backdrop-filter: blur(3px);
-    z-index: 58;
+    backdrop-filter: blur(3px); z-index: 58;
 }
 
-
-/* 36. SEÇÃO SOBRE
-   ========================================================= */
+/* 42. SEÇÃO SOBRE */
 
 .sobre {
     padding-block: 90px;
     border-top: 1px solid var(--line2);
-    background: radial-gradient(
-        ellipse 50% 80% at 20% 50%,
-        rgba(255, 138, 36, .1), transparent 70%
-    );
+    background: radial-gradient(ellipse 50% 80% at 20% 50%,
+        rgba(255, 138, 36, .1), transparent 70%);
 }
 
 .sobre-in {
-    display: grid;
-    grid-template-columns: .8fr 1.2fr;
-    gap: 60px;
-    align-items: center;
+    display: grid; grid-template-columns: .8fr 1.2fr;
+    gap: 60px; align-items: center;
 }
 
-.sobre h2 {
-    font-size: clamp(2.4rem, 5vw, 4rem);
-    margin: 12px 0;
-}
-
-.sobre p {
-    color: #d9d1c4;
-    margin-bottom: 22px;
-    max-width: 36em;
-}
+.sobre h2 { font-size: clamp(2.4rem, 5vw, 4rem); margin: 12px 0; }
+.sobre p { color: #d9d1c4; margin-bottom: 22px; max-width: 36em; }
 
 .sl {
-    font-size: 1.25rem;
-    color: var(--gold) !important;
-    font-weight: 600;
-    margin-bottom: 14px;
+    font-size: 1.25rem; color: var(--gold) !important;
+    font-weight: 600; margin-bottom: 14px;
 }
 
+/* 43. MASCOTE ORBI */
 
-/* 37. MASCOTE ORBI
-   ========================================================= */
-
-.orbi {
-    position: relative;
-    display: grid;
-    place-items: center;
-}
+.orbi { position: relative; display: grid; place-items: center; }
 
 .halo {
-    position: absolute;
-    width: 80%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(
-        circle, rgba(255, 138, 36, .3), transparent 68%
-    );
+    position: absolute; width: 80%;
+    aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(255, 138, 36, .3), transparent 68%);
     animation: brilha 6s ease-in-out infinite;
 }
 
 .orbi img {
-    position: relative;
-    width: min(100%, 360px);
-    height: auto;
-    animation: orbi 7s ease-in-out infinite;
+    position: relative; width: min(100%, 360px);
+    height: auto; animation: orbi 7s ease-in-out infinite;
     filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .6));
 }
 
-
-/* 38. RODAPÉ
-   ========================================================= */
+/* 44. RODAPÉ */
 
 .footer {
     border-top: 1px solid var(--line2);
@@ -1503,76 +1317,48 @@ body.loja-fechada .btn-wa {
 }
 
 .foot-in {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
-    gap: 28px;
-    align-items: center;
+    display: grid; grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 28px; align-items: center;
     padding-bottom: 32px;
 }
 
 .fmarca {
-    display: flex;
-    align-items: center;
-    gap: 16px;
+    display: flex; align-items: center; gap: 16px;
 }
 
 .fmarca > img {
-    flex: none;
-    width: 64px;
-    height: auto;
-    object-fit: contain;
+    flex: none; width: 64px;
+    height: auto; object-fit: contain;
 }
 
 .fmarca > div { min-width: 0; }
-
-.fmarca strong {
-    font-style: italic;
-    font-size: 1.5rem;
-}
+.fmarca strong { font-style: italic; font-size: 1.5rem; }
 
 .footer h3 {
-    color: var(--gold);
-    font-size: .75rem;
-    letter-spacing: .24em;
-    text-transform: uppercase;
+    color: var(--gold); font-size: .75rem;
+    letter-spacing: .24em; text-transform: uppercase;
     margin-bottom: 6px;
 }
 
-.footer .footer-horario {
-    margin-top: 18px;
-}
-
-.footer p {
-    color: var(--muted);
-    font-size: .9rem;
-}
+.footer .footer-horario { margin-top: 18px; }
+.footer p { color: var(--muted); font-size: .9rem; }
 
 .footer .copy {
     padding: 18px 20px 24px;
     border-top: 1px solid var(--line2);
-    font-size: .78rem;
-    text-align: center;
+    font-size: .78rem; text-align: center;
 }
 
-
-/* 39. BOTÃO FLUTUANTE VOLTAR AO TOPO
-   ========================================================= */
+/* 45. BOTÃO VOLTAR AO TOPO */
 
 #voltar-topo {
-    position: fixed;
-    right: 24px;
+    position: fixed; right: 24px;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    z-index: 55;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    border: 1px solid var(--orange);
-    border-radius: 50%;
-    background: rgba(20, 14, 10, .96);
-    color: var(--orange);
+    z-index: 55; display: flex;
+    align-items: center; justify-content: center;
+    width: 52px; height: 52px; padding: 0;
+    border: 1px solid var(--orange); border-radius: 50%;
+    background: rgba(20, 14, 10, .96); color: var(--orange);
     backdrop-filter: blur(10px);
     box-shadow: 0 5px 25px rgba(0, 0, 0, .55);
     animation: aparecer-topo .3s var(--ease) both;
@@ -1580,13 +1366,10 @@ body.loja-fechada .btn-wa {
 }
 
 #voltar-topo[hidden],
-body.carrinho-aberto #voltar-topo {
-    display: none !important;
-}
+body.carrinho-aberto #voltar-topo { display: none !important; }
 
 #voltar-topo .ic {
-    width: 24px;
-    height: 24px;
+    width: 24px; height: 24px;
     transition: transform .25s var(--ease);
 }
 
@@ -1594,68 +1377,40 @@ body.carrinho-aberto #voltar-topo {
 
 @media (hover: hover) {
     #voltar-topo:hover {
-        background: var(--orange);
-        color: #170b00;
+        background: var(--orange); color: #170b00;
         box-shadow: 0 0 22px rgba(255, 138, 36, .45);
     }
 
-    #voltar-topo:hover .ic {
-        transform: translateY(-3px);
-    }
+    #voltar-topo:hover .ic { transform: translateY(-3px); }
 }
 
-
-/* 40. NOTIFICAÇÕES
-   ========================================================= */
+/* 46. NOTIFICAÇÕES */
 
 .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 20px;
+    position: fixed; left: 50%; bottom: 20px;
     translate: -50% 40px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--card);
-    border: 1px solid var(--orange);
-    padding: 8px 20px 8px 12px;
-    border-radius: 99px;
-    font-size: .88rem;
-    font-weight: 600;
-    opacity: 0;
-    pointer-events: none;
-    transition: .35s var(--ease);
-    z-index: 70;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--orange);
+    padding: 8px 20px 8px 12px; border-radius: 99px;
+    font-size: .88rem; font-weight: 600;
+    opacity: 0; pointer-events: none;
+    transition: .35s var(--ease); z-index: 70;
     box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
 }
 
-.toast.on {
-    opacity: 1;
-    translate: -50% 0;
-}
-
+.toast.on { opacity: 1; translate: -50% 0; }
 .toast img { flex-shrink: 0; }
+.toast.on img { animation: salta .6s var(--ease); }
 
-.toast.on img {
-    animation: salta .6s var(--ease);
-}
-
-
-/* 41. JANELA DE DETALHES
-   ========================================================= */
+/* 47. JANELA DE DETALHES */
 
 .detalhes-modal {
-    position: fixed;
-    inset: 0;
-    margin: auto;
+    position: fixed; inset: 0; margin: auto;
     width: min(460px, calc(100% - 32px));
-    max-height: 85dvh;
-    overflow: auto;
-    background: var(--card);
-    color: var(--text);
+    max-height: 85dvh; overflow: auto;
+    background: var(--card); color: var(--text);
     border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 30px;
+    border-radius: 18px; padding: 30px;
 }
 
 .detalhes-modal::backdrop {
@@ -1663,26 +1418,14 @@ body.carrinho-aberto #voltar-topo {
     backdrop-filter: blur(4px);
 }
 
-.detalhes-modal h2 {
-    font-size: 1.5rem;
-    margin: 12px 0 18px;
-}
-
-.detalhes-modal p {
-    color: var(--muted);
-    line-height: 1.7;
-}
+.detalhes-modal h2 { font-size: 1.5rem; margin: 12px 0 18px; }
+.detalhes-modal p { color: var(--muted); line-height: 1.7; }
 
 .fechar-detalhes {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    padding: 8px;
+    position: absolute; top: 10px; right: 15px; padding: 8px;
 }
 
-
-/* 42. ANIMAÇÕES DE ENTRADA
-   ========================================================= */
+/* 48. ANIMAÇÕES DE ENTRADA */
 
 .js .in {
     opacity: 0;
@@ -1690,28 +1433,20 @@ body.carrinho-aberto #voltar-topo {
 }
 
 .js .l > span {
-    display: block;
-    opacity: 0;
+    display: block; opacity: 0;
     transform: translateY(105%);
     animation: rev 1s var(--ease) var(--d, 0s) forwards;
 }
 
 .js .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition:
-        opacity .8s var(--ease) var(--d, 0s),
+    opacity: 0; transform: translateY(28px);
+    transition: opacity .8s var(--ease) var(--d, 0s),
         transform .8s var(--ease) var(--d, 0s);
 }
 
-.js .reveal.vis {
-    opacity: 1;
-    transform: none;
-}
+.js .reveal.vis { opacity: 1; transform: none; }
 
-
-/* 43. KEYFRAMES
-   ========================================================= */
+/* 49. KEYFRAMES */
 
 @keyframes sobe {
     from { opacity: 0; transform: translateY(24px); }
@@ -1760,83 +1495,51 @@ body.carrinho-aberto #voltar-topo {
     to { opacity: 1; transform: translateY(0); }
 }
 
-
-/* 44. RESPONSIVIDADE — DESKTOP
+/* =========================================================
+   50. RESPONSIVIDADE — DESKTOP
    ========================================================= */
 
 @media (min-width: 1101px) {
-
     .cart {
         margin-top: var(--alinhamento-carrinho);
         position: sticky;
         top: calc(var(--altura-cabecalho-total) + 19px);
-        align-self: start;
-        visibility: visible;
+        align-self: start; visibility: visible;
         transform: none;
     }
-
 }
 
-
-/* 45. RESPONSIVIDADE — ATÉ 1100PX
-   ========================================================= */
+/* 51. RESPONSIVIDADE — ATÉ 1100PX */
 
 @media (max-width: 1100px) {
 
-    .layout {
-        grid-template-columns: minmax(0, 1fr);
-    }
+    .layout { grid-template-columns: minmax(0, 1fr); }
 
-    .nav a {
-        padding-inline: 10px;
-        font-size: .88rem;
-    }
+    .nav a { padding-inline: 10px; font-size: .88rem; }
 
-    .status-funcionamento {
-        padding: 7px 9px;
-        margin-right: 3px;
-    }
+    .status-funcionamento { padding: 7px 9px; margin-right: 3px; }
+    .status-informacoes strong { font-size: .7rem; }
+    .status-informacoes small { font-size: .58rem; }
 
-    .status-informacoes strong {
-        font-size: .7rem;
-    }
-
-    .status-informacoes small {
-        font-size: .58rem;
-    }
-
-    /* Carrinho em formato de gaveta */
+    /* Carrinho mobile */
 
     .cart {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
+        position: fixed; top: 0; right: 0; bottom: 0;
         width: min(100vw, 390px);
-        max-height: 100vh;
-        max-height: 100dvh;
-        margin-top: 0;
-        border-radius: 18px 0 0 18px;
-        z-index: 60;
-        transform: translateX(105%);
+        max-height: 100vh; max-height: 100dvh;
+        margin-top: 0; border-radius: 18px 0 0 18px;
+        z-index: 60; transform: translateX(105%);
         visibility: hidden;
         transition: transform .45s var(--ease), visibility .45s;
         background: #161312;
         overscroll-behavior: contain;
     }
 
-    .cart.aberto {
-        transform: none;
-        visibility: visible;
-    }
-
+    .cart.aberto { transform: none; visibility: visible; }
     .fechar { display: block; }
-
 }
 
-
-/* 46. RESPONSIVIDADE — ATÉ 860PX
-   ========================================================= */
+/* 52. RESPONSIVIDADE — ATÉ 860PX */
 
 @media (max-width: 860px) {
 
@@ -1844,100 +1547,55 @@ body.carrinho-aberto #voltar-topo {
 
     /* Cabeçalho */
 
-    .bar {
-        height: var(--altura-cabecalho);
-        gap: 8px;
-    }
-
+    .bar { height: var(--altura-cabecalho); gap: 8px; }
     .logo { gap: 6px; }
     .logo-ic { width: 38px; }
     .logo strong { font-size: 1.07rem; }
-
-    .logo small {
-        font-size: .43rem;
-        letter-spacing: .27em;
-    }
+    .logo small { font-size: .43rem; letter-spacing: .27em; }
 
     .acoes { gap: 0; }
     .icb { padding: 7px; }
-
-    .icb .ic {
-        width: 23px;
-        height: 23px;
-    }
-
+    .icb .ic { width: 23px; height: 23px; }
     .menu-btn { display: block; }
 
-    /* Status de funcionamento */
+    /* Funcionamento */
 
     .status-funcionamento {
-        gap: 6px;
-        padding: 6px 8px;
-        margin-right: 4px;
-        border-radius: 8px;
+        gap: 6px; padding: 6px 8px;
+        margin-right: 4px; border-radius: 8px;
     }
 
-    .status-ponto {
-        width: 7px;
-        height: 7px;
-    }
+    .status-ponto { width: 7px; height: 7px; }
+    .status-informacoes strong { font-size: .7rem; }
+    .status-informacoes small { font-size: .58rem; }
 
-    .status-informacoes strong {
-        font-size: .7rem;
-    }
-
-    .status-informacoes small {
-        font-size: .58rem;
-    }
-
-    /* Navegação mobile */
+    /* Navegação */
 
     .nav {
-        position: fixed;
-        inset: var(--altura-cabecalho) 0 auto;
-        margin: 0;
-        translate: none;
-        flex-direction: column;
-        gap: 0;
+        position: fixed; inset: var(--altura-cabecalho) 0 auto;
+        margin: 0; translate: none;
+        flex-direction: column; gap: 0;
         background: rgba(9, 9, 9, .97);
         border-bottom: 1px solid var(--line);
-        max-height: 0;
-        overflow: hidden;
-        visibility: hidden;
+        max-height: 0; overflow: hidden; visibility: hidden;
         transition: max-height .4s var(--ease), visibility .4s;
     }
 
-    .nav.aberto {
-        max-height: 320px;
-        visibility: visible;
-    }
-
-    .nav a {
-        padding: 16px 24px;
-        font-size: .95rem;
-    }
-
+    .nav.aberto { max-height: 320px; visibility: visible; }
+    .nav a { padding: 16px 24px; font-size: .95rem; }
     .nav a::after { display: none; }
 
     /* Hero */
 
     .hero {
-        display: block;
-        min-height: 0;
+        display: block; min-height: 0;
         padding-top: var(--altura-cabecalho);
     }
 
     .hero-art {
-        position: relative;
-        top: auto;
-        right: auto;
-        bottom: auto;
-        width: 100%;
-        height: auto;
-        aspect-ratio: 900 / 472;
-        z-index: 0;
-        margin-bottom: -8px;
-        overflow: hidden;
+        position: relative; top: auto; right: auto; bottom: auto;
+        width: 100%; height: auto; aspect-ratio: 900 / 472;
+        z-index: 0; margin-bottom: -8px; overflow: hidden;
     }
 
     .art-p {
@@ -1946,8 +1604,7 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .art-p img {
-        object-fit: contain;
-        object-position: center;
+        object-fit: contain; object-position: center;
         -webkit-mask-image: linear-gradient(0deg, transparent, #000 18%);
         mask-image: linear-gradient(0deg, transparent, #000 18%);
         -webkit-mask-composite: initial;
@@ -1955,8 +1612,7 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .hero-in {
-        position: relative;
-        z-index: 1;
+        position: relative; z-index: 1;
         padding-block: 8px 36px;
     }
 
@@ -1968,34 +1624,23 @@ body.carrinho-aberto #voltar-topo {
 
     .benef {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        width: 100%;
-        margin-top: 24px;
+        gap: 12px; width: 100%; margin-top: 24px;
     }
 
-    .benef li,
-    .benef li:first-child {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 18px 10px;
+    .benef li, .benef li:first-child {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 10px; padding: 18px 10px;
         min-height: 110px;
         background: rgba(255, 138, 36, .035);
         border: 1px solid rgba(255, 138, 36, .18);
-        border-radius: 12px;
-        text-align: center;
-        font-size: .78rem;
-        font-weight: 600;
-        line-height: 1.5;
+        border-radius: 12px; text-align: center;
+        font-size: .78rem; font-weight: 600; line-height: 1.5;
         transition: background .3s, border-color .3s;
     }
 
     .benef .ic {
-        width: 30px;
-        height: 30px;
-        color: var(--orange);
+        width: 30px; height: 30px; color: var(--orange);
         filter: drop-shadow(0 0 8px rgba(255, 138, 36, .25));
     }
 
@@ -2014,8 +1659,7 @@ body.carrinho-aberto #voltar-topo {
 
     .sobre-in {
         grid-template-columns: 1fr;
-        gap: 20px;
-        text-align: center;
+        gap: 20px; text-align: center;
     }
 
     .sobre .eyebrow { justify-content: center; }
@@ -2024,42 +1668,28 @@ body.carrinho-aberto #voltar-topo {
 
     /* Rodapé */
 
-    .foot-in {
-        grid-template-columns: 1fr;
-        text-align: center;
-    }
+    .foot-in { grid-template-columns: 1fr; text-align: center; }
 
     .fmarca {
         flex-direction: column;
-        justify-content: center;
-        gap: 10px;
+        justify-content: center; gap: 10px;
         text-align: center;
     }
 
-    .fmarca > img {
-        width: 86px;
-        margin-inline: auto;
-    }
+    .fmarca > img { width: 86px; margin-inline: auto; }
 
-    /* Botão flutuante */
+    /* Voltar ao topo */
 
     #voltar-topo {
         right: 16px;
         bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-        width: 46px;
-        height: 46px;
+        width: 46px; height: 46px;
     }
 
-    #voltar-topo .ic {
-        width: 22px;
-        height: 22px;
-    }
-
+    #voltar-topo .ic { width: 22px; height: 22px; }
 }
 
-
-/* 47. RESPONSIVIDADE — ATÉ 520PX
-   ========================================================= */
+/* 53. RESPONSIVIDADE — ATÉ 520PX */
 
 @media (max-width: 520px) {
 
@@ -2069,96 +1699,62 @@ body.carrinho-aberto #voltar-topo {
 
     /* Cabeçalho */
 
-    .bar {
-        height: var(--altura-cabecalho);
-        gap: 5px;
-    }
-
+    .bar { height: var(--altura-cabecalho); gap: 5px; }
     .logo { gap: 4px; }
     .logo-ic { width: 32px; }
     .logo strong { font-size: .97rem; }
-
-    .logo small {
-        font-size: .38rem;
-        letter-spacing: .22em;
-    }
+    .logo small { font-size: .38rem; letter-spacing: .22em; }
 
     .icb { padding: 6px; }
-
-    .icb .ic {
-        width: 21px;
-        height: 21px;
-    }
-
+    .icb .ic { width: 21px; height: 21px; }
     .nav { top: var(--altura-cabecalho); }
     .busca input { font-size: 16px; }
 
-    /* Indicador compacto */
+    /* Status compacto */
 
     .status-funcionamento {
-        gap: 5px;
-        padding: 5px 6px;
-        margin-right: 2px;
-        border-radius: 7px;
+        gap: 5px; padding: 5px 6px;
+        margin-right: 2px; border-radius: 7px;
     }
 
     .status-informacoes strong {
-        font-size: .65rem;
-        max-width: 75px;
-        white-space: normal;
-        line-height: 1.2;
+        font-size: .65rem; max-width: 75px;
+        white-space: normal; line-height: 1.2;
     }
 
-    .status-informacoes small {
-        display: none;
-    }
-
-    .status-ponto {
-        width: 6px;
-        height: 6px;
-    }
+    .status-informacoes small { display: none; }
+    .status-ponto { width: 6px; height: 6px; }
 
     /* Hero */
 
     .hero { padding-top: var(--altura-cabecalho); }
-
-    .hero-art {
-        aspect-ratio: 900 / 472;
-        margin-bottom: 0;
-    }
-
+    .hero-art { aspect-ratio: 900 / 472; margin-bottom: 0; }
     .hero-in { padding-block: 6px 32px; }
 
     .hero .eyebrow {
-        font-size: .66rem;
-        letter-spacing: .22em;
+        font-size: .66rem; letter-spacing: .22em;
     }
 
     .hero h1 {
         font-size: clamp(2rem, 8.7vw, 3rem);
-        line-height: 1.09;
-        margin: 12px 0 16px;
+        line-height: 1.09; margin: 12px 0 16px;
         overflow-wrap: break-word;
     }
 
     .l { padding: .04em .04em .13em 0; }
 
     .lead {
-        max-width: 100%;
-        font-size: .94rem;
-        line-height: 1.65;
-        margin-bottom: 22px;
+        max-width: 100%; font-size: .94rem;
+        line-height: 1.65; margin-bottom: 22px;
     }
 
     .cta {
         flex-direction: column;
-        gap: 11px;
-        margin-bottom: 24px;
+        gap: 11px; margin-bottom: 24px;
     }
 
     .cta .btn {
-        width: 100%;
-        min-height: 50px;
+        width: 100%; min-height: 50px;
         padding: 12px 14px;
     }
 
@@ -2166,11 +1762,7 @@ body.carrinho-aberto #voltar-topo {
 
     .sec-h { align-items: stretch; }
     .categorias-fixas { padding-block: 8px; }
-
-    .chip {
-        padding: 9px 14px;
-        font-size: .78rem;
-    }
+    .chip { padding: 9px 14px; font-size: .78rem; }
 
     /* Produtos */
 
@@ -2180,28 +1772,13 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .card { padding: 10px; }
-
-    .card .foto {
-        aspect-ratio: 1.4 / 1;
-        margin-bottom: 9px;
-    }
-
-    .card h3 {
-        font-size: .94rem;
-        margin-bottom: 7px;
-    }
-
-    .card .descricao {
-        font-size: .88rem;
-        line-height: 1.5;
-    }
-
+    .card .foto { aspect-ratio: 1.4 / 1; margin-bottom: 9px; }
+    .card h3 { font-size: .94rem; margin-bottom: 7px; }
+    .card .descricao { font-size: .88rem; line-height: 1.5; }
     .card .preco { font-size: 1.07rem; }
 
     .card .adicionar-carrinho {
-        min-height: 44px;
-        font-size: .9rem;
-        gap: 5px;
+        min-height: 44px; font-size: .9rem; gap: 5px;
     }
 
     /* Carrinho */
@@ -2212,35 +1789,36 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .item b { font-size: .81rem; }
-
-    .ctl button {
-        width: 36px;
-        height: 36px;
-    }
+    .ctl button { width: 36px; height: 36px; }
 
     .opcao-carrinho select,
-    .observacao-item textarea {
-        font-size: 16px;
-    }
+    .observacao-item textarea,
+    .campo-pedido input,
+    .campo-pedido select { font-size: 16px; }
 
     .total strong { font-size: 1.3rem; }
 
-    .btn-wa,
-    .btn-out {
-        font-size: .83rem;
-        min-height: 46px;
+    .btn-wa, .btn-out {
+        font-size: .83rem; min-height: 46px;
     }
 
-    /* Aviso de funcionamento */
+    /* Validação da cidade — mobile */
 
-    .aviso-funcionamento {
-        padding: 10px;
-        gap: 8px;
-    }
+    .status-cidade { padding: 8px 9px; }
+    .aviso-cidade { padding: 10px; gap: 8px; }
 
-    .aviso-funcionamento strong {
+    .alternar-retirada {
+        min-height: 44px;
         font-size: .8rem;
     }
+
+    .dados-pedido { gap: 12px; }
+    .campos-endereco { gap: 10px; }
+
+    /* Funcionamento */
+
+    .aviso-funcionamento { padding: 10px; gap: 8px; }
+    .aviso-funcionamento strong { font-size: .8rem; }
 
     /* Notificações */
 
@@ -2250,58 +1828,36 @@ body.carrinho-aberto #voltar-topo {
         font-size: .76rem;
         bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     }
-
 }
 
-
-/* 48. RESPONSIVIDADE — ATÉ 360PX
-   ========================================================= */
+/* 54. RESPONSIVIDADE — ATÉ 360PX */
 
 @media (max-width: 360px) {
 
     .logo-ic { width: 28px; }
     .logo strong { font-size: .84rem; }
-
-    .logo small {
-        font-size: .34rem;
-        letter-spacing: .19em;
-    }
+    .logo small { font-size: .34rem; letter-spacing: .19em; }
 
     .icb { padding: 5px; }
+    .icb .ic { width: 20px; height: 20px; }
 
-    .icb .ic {
-        width: 20px;
-        height: 20px;
-    }
-
-    .status-funcionamento {
-        padding: 5px;
-        margin-right: 0;
-    }
+    .status-funcionamento { padding: 5px; margin-right: 0; }
 
     .status-informacoes strong {
-        font-size: .59rem;
-        max-width: 60px;
+        font-size: .59rem; max-width: 60px;
     }
 
     .hero h1 { font-size: 1.92rem; }
-
-    #grid.grid {
-        grid-template-columns: 1fr;
-    }
+    #grid.grid { grid-template-columns: 1fr; }
 
     .cart-h h2 { font-size: 1.05rem; }
+    .cart-h .ic { width: 25px; height: 25px; }
 
-    .cart-h .ic {
-        width: 25px;
-        height: 25px;
-    }
-
+    .endereco-linha { grid-template-columns: 1fr; }
+    .total > span { font-size: .85rem; }
 }
 
-
-/* 49. ACESSIBILIDADE — MOVIMENTO REDUZIDO
-   ========================================================= */
+/* 55. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -2312,19 +1868,12 @@ body.carrinho-aberto #voltar-topo {
         transition: none !important;
     }
 
-    .js .in,
-    .js .reveal,
-    .js .l > span {
-        opacity: 1;
-        transform: none;
+    .js .in, .js .reveal, .js .l > span {
+        opacity: 1; transform: none;
     }
 
-    .art-p, .pl, .pt {
-        transform: none !important;
-    }
-
+    .art-p, .pl, .pt { transform: none !important; }
     .orbit-fx { display: none; }
-
 }
 
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) {
@@ -2332,10 +1881,8 @@ body.carrinho-aberto #voltar-topo {
     .art-p {
         transform: translateX(8%) scale(1.16) !important;
     }
-
 }
 
-
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.5
+   FIM DO CSS — ÓRBITA 088 V8.6.1
    ========================================================= */
