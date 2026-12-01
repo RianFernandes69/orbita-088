@@ -1,6 +1,9 @@
 /* =========================================================
-   ÓRBITA 088 — SCRIPT V8.2
-   Funcionalidades, carrinho, filtros e animações
+   ÓRBITA 088 — V8.3.2
+   SCRIPT PRINCIPAL
+
+   Cardápio, filtros, carrinho, persistência,
+   personalização, WhatsApp e animações.
    ========================================================= */
 
 
@@ -8,19 +11,34 @@
    01. CONFIGURAÇÕES GERAIS
    ========================================================= */
 
-document.documentElement.classList.add('js');
-
 const MODO_DEMO = true;
+
 const WHATSAPP = '5588992581447';
 
-const $ = (s) => document.querySelector(s);
+const CHAVE_CARRINHO = 'orbita088-carrinho-v8';
+
+const LIMITE_OBSERVACAO = 500;
+const LIMITE_QUANTIDADE = 99;
+
+const $ = seletor => document.querySelector(seletor);
 
 const reduz = matchMedia(
-    '(prefers-reduced-motion:reduce)'
+    '(prefers-reduced-motion: reduce)'
 ).matches;
 
+const mediaCarrinho = matchMedia(
+    '(max-width: 1100px)'
+);
+
+const topo = $('#topo');
+const hero = $('#inicio');
+
+const botaoVoltarTopo = $('#voltar-topo');
+
+document.documentElement.classList.add('js');
+
 if (reduz) {
-    document.querySelector('.orbit-fx')?.pauseAnimations();
+    $('.orbit-fx')?.pauseAnimations?.();
 }
 
 
@@ -28,7 +46,7 @@ if (reduz) {
    02. FUNÇÕES AUXILIARES
    ========================================================= */
 
-const formatarMoeda = (v) => v.toLocaleString(
+const formatarMoeda = valor => valor.toLocaleString(
     'pt-BR',
     {
         style: 'currency',
@@ -37,76 +55,88 @@ const formatarMoeda = (v) => v.toLocaleString(
 );
 
 
-const esc = (t) => String(t).replace(
+const esc = texto => String(texto).replace(
     /[&<>"']/g,
-    (c) => ({
+    caractere => ({
         '&': '&amp;',
         '<': '&lt;',
         '>': '&gt;',
         '"': '&quot;',
         "'": '&#39;'
-    }[c])
+    }[caractere])
 );
 
 
-const icone = (n) => `
+const icone = nome => `
     <svg class="ic" aria-hidden="true">
-        <use href="#i-${n}"/>
+        <use href="#i-${nome}"/>
     </svg>
 `;
 
 
-/* =========================================================
-   03. CONFIGURAÇÕES DO CARRINHO
-   ========================================================= */
+const normalizarBusca = texto => String(texto)
+    .toLocaleLowerCase('pt-BR')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
-const CHAVE_CARRINHO = 'orbita088-carrinho-v8';
-
-const carrinho = new Map();
 
 const porBase = id => CARDAPIO.find(
-    p => p.id === id
+    produto => produto.id === id
 );
 
 
-const variante = (produto, item) => {
+function variante(produto, item) {
+
+    if (!produto) return null;
 
     if (!produto.opcoes) {
         return produto;
     }
 
     return produto.opcoes.find(
-        o => o.id === item.opcaoId
+        opcao => opcao.id === item.opcaoId
     ) || null;
 
-};
+}
 
 
-// Refrigerantes não possuem caixa de observações.
+/* =========================================================
+   03. CONFIGURAÇÕES DAS OBSERVAÇÕES
+   ========================================================= */
 
-const aceitaObservacao = p => p.id !== 300;
+// Refrigerantes não possuem observações individuais.
+
+const aceitaObservacao = produto => produto.id !== 300;
 
 
-// Exemplos personalizados conforme a categoria.
+function exemploObservacao(produto) {
 
-const exemploObservacao = p => {
-
-    if (p.cat === SUCOS) {
+    if (produto.cat === SUCOS) {
         return 'Ex.: com açúcar ou sem açúcar';
     }
 
     return 'Ex.: retirar salada, mais maionese';
 
-};
-
-
-let proximoId = 1;
-
-let observacaoPedido = '';
+}
 
 
 /* =========================================================
-   04. PERSISTÊNCIA DO CARRINHO
+   04. ESTADO DO SISTEMA
+   ========================================================= */
+
+const carrinho = new Map();
+
+let proximoId = 1;
+let observacaoPedido = '';
+
+const filtro = {
+    cat: 'Todos',
+    q: ''
+};
+
+
+/* =========================================================
+   05. PERSISTÊNCIA DO CARRINHO
    ========================================================= */
 
 function salvarCarrinho() {
@@ -115,17 +145,20 @@ function salvarCarrinho() {
 
         localStorage.setItem(
             CHAVE_CARRINHO,
-
             JSON.stringify({
-
                 itens: [...carrinho],
-
                 observacaoPedido
-
             })
         );
 
-    } catch (_) {}
+    } catch (erro) {
+
+        console.warn(
+            'Não foi possível salvar o carrinho.',
+            erro
+        );
+
+    }
 
 }
 
@@ -136,76 +169,81 @@ function restaurarCarrinho() {
 
         const dados = JSON.parse(
             localStorage.getItem(CHAVE_CARRINHO) || '{}'
-        );
-
+        ) || {};
 
         observacaoPedido =
             typeof dados.observacaoPedido === 'string'
-                ? dados.observacaoPedido.slice(0, 500)
-                : '';
 
-
-        for (const [id, item] of dados.itens || []) {
-
-            const p = porBase(item.produtoId);
-
-
-            if (
-                !p ||
-                !Number.isSafeInteger(id) ||
-                id < 1 ||
-                !Number.isSafeInteger(item.quantidade) ||
-                item.quantidade < 1 ||
-                item.quantidade > 99
-            ) {
-                continue;
-            }
-
-
-            const escolha = variante(p, item);
-
-
-            const grupo = p.agrupado
-
-                ? (
-                    escolha?.grupo ||
-
-                    (
-                        p.opcoes.some(
-                            o => o.grupo === item.grupo
-                        )
-
-                            ? item.grupo
-
-                            : ''
-                    )
+                ? dados.observacaoPedido.slice(
+                    0, LIMITE_OBSERVACAO
                 )
 
                 : '';
 
+        const itensSalvos = Array.isArray(dados.itens)
+            ? dados.itens
+            : [];
+
+        for (const registro of itensSalvos) {
+
+            if (!Array.isArray(registro)) continue;
+
+            const [id, item] = registro;
+
+            if (!item) continue;
+
+            const produto = porBase(item.produtoId);
+
+            if (
+                !produto ||
+                !Number.isSafeInteger(id) ||
+                id < 1 ||
+                !Number.isSafeInteger(item.quantidade) ||
+                item.quantidade < 1 ||
+                item.quantidade > LIMITE_QUANTIDADE
+            ) {
+                continue;
+            }
+
+            const escolha = variante(produto, item);
+
+            let grupo = '';
+
+            if (produto.agrupado) {
+
+                grupo = escolha?.grupo || (
+                    produto.opcoes.some(
+                        opcao => opcao.grupo === item.grupo
+                    )
+                        ? item.grupo
+                        : ''
+                );
+
+            }
+
+            const opcaoId = escolha?.id ?? (
+                produto.agrupado
+                    ? null
+                    : (produto.opcoes?.[0]?.id ?? produto.id)
+            );
+
+            const observacao =
+                aceitaObservacao(produto) &&
+                typeof item.observacao === 'string'
+
+                    ? item.observacao.slice(
+                        0, LIMITE_OBSERVACAO
+                    )
+
+                    : '';
 
             carrinho.set(id, {
-
-                produtoId: p.id,
-
+                produtoId: produto.id,
                 quantidade: item.quantidade,
-
-                opcaoId: escolha?.id ?? null,
-
+                opcaoId,
                 grupo,
-
-                observacao:
-
-                    aceitaObservacao(p) &&
-
-                    typeof item.observacao === 'string'
-
-                        ? item.observacao.slice(0, 500)
-
-                        : ''
-
+                observacao
             });
-
 
             proximoId = Math.max(
                 proximoId,
@@ -214,256 +252,221 @@ function restaurarCarrinho() {
 
         }
 
-    } catch (_) {}
+        if (!carrinho.size) {
+            observacaoPedido = '';
+        }
+
+    } catch (erro) {
+
+        console.warn(
+            'Não foi possível restaurar o carrinho.',
+            erro
+        );
+
+    }
 
 }
-
-
-restaurarCarrinho();
-
-
-/* =========================================================
-   05. NORMALIZAÇÃO DA BUSCA
-   ========================================================= */
-
-const normalizarBusca = t => String(t)
-
-    .toLocaleLowerCase('pt-BR')
-
-    .normalize('NFD')
-
-    .replace(/[\u0300-\u036f]/g, '');
 
 
 /* =========================================================
    06. RENDERIZAÇÃO DO CARDÁPIO
    ========================================================= */
 
-$('#grid').innerHTML = CARDAPIO.map((p, i) => {
+function renderizarCardapio() {
 
-    const precoInicial = Math.min(
+    $('#grid').innerHTML = CARDAPIO.map(
+        (produto, indice) => {
 
-        ...(p.opcoes || [p]).map(
-            o => o.preco
-        )
+            const precoInicial = Math.min(
+                ...(produto.opcoes || [produto]).map(
+                    opcao => opcao.preco
+                )
+            );
 
-    );
+            const descricao = produto.desc ||
+                'Imagem ilustrativa. Consulte os detalhes com a hamburgueria.';
 
+            const termosBusca = normalizarBusca([
 
-    const descricao = p.desc ||
+                produto.nome,
 
-        'Imagem ilustrativa. Consulte os detalhes com a hamburgueria.';
+                ...(produto.opcoes || []).map(
+                    opcao => opcao.opcao
+                )
 
+            ].join(' '));
 
-    return `
+            return `
 
-        <article
-
-            class="card reveal"
-
-            data-cat="${esc(p.cat || '')}"
-
-            data-nome="${esc(
-
-                normalizarBusca([
-
-                    p.nome,
-
-                    ...(p.opcoes || []).map(
-                        o => o.opcao
-                    )
-
-                ].join(' '))
-
-            )}"
-
-            style="--d:${(i % 4) * .08}s"
-
-        >
-
-            <div class="foto">
-
-                <img
-
-                    src="${esc(p.img || IMG_PADRAO)}"
-
-                    alt="Imagem ilustrativa de ${esc(p.nome)}"
-
-                    loading="lazy"
-
-                    decoding="async"
-
+                <article
+                    class="card reveal"
+                    data-cat="${esc(produto.cat || '')}"
+                    data-nome="${esc(termosBusca)}"
+                    style="--d:${(indice % 4) * .08}s"
                 >
 
-            </div>
+                    <div class="foto">
 
+                        <img
+                            src="${esc(produto.img || IMG_PADRAO)}"
+                            alt="Imagem ilustrativa de ${esc(produto.nome)}"
+                            loading="lazy"
+                            decoding="async"
+                        >
 
-            <h3>${esc(p.nome)}</h3>
+                    </div>
 
+                    <h3>${esc(produto.nome)}</h3>
 
-            <p class="descricao">
+                    <p class="descricao">
+                        ${esc(descricao)}
+                    </p>
 
-                ${esc(descricao)}
+                    <div class="rodape-card">
 
-            </p>
+                        <div class="preco">
 
+                            ${
+                                produto.opcoes
+                                    ? '<small>A partir de </small>'
+                                    : ''
+                            }
 
-            <div class="rodape-card">
+                            ${formatarMoeda(precoInicial)}
 
+                        </div>
 
-                <div class="preco">
+                        <button
+                            type="button"
+                            class="adicionar-carrinho"
+                            data-id="${produto.id}"
+                            aria-label="Adicionar ${esc(produto.nome)} ao carrinho"
+                        >
 
-                    ${
-                        p.opcoes
+                            ${icone('cart')}
 
-                            ? '<small>A partir de </small>'
+                            Adicionar
 
-                            : ''
-                    }
+                        </button>
 
-                    ${formatarMoeda(precoInicial)}
+                    </div>
 
-                </div>
+                </article>
 
+            `;
 
-                <button
+        }
 
-                    type="button"
+    ).join('');
 
-                    class="adicionar-carrinho"
-
-                    data-id="${p.id}"
-
-                    aria-label="Adicionar ${esc(p.nome)} ao carrinho"
-
-                >
-
-                    ${icone('cart')}
-
-                    Adicionar
-
-                </button>
-
-
-            </div>
-
-
-        </article>
-
-    `;
-
-}).join('');
+}
 
 
 /* =========================================================
    07. CATEGORIAS DO CARDÁPIO
    ========================================================= */
 
-const cats = [
-
-    ...new Set(
-
-        CARDAPIO.map(
-            p => p.cat
-        ).filter(Boolean)
-
-    )
-
-];
-
-
 const icCat = {
-
     'Todos': 'star',
-
     'Hambúrgueres': 'burger',
-
     'Entradas': 'bolt',
-
     'Sanduíches': 'layers',
-
     'Bebidas': 'bolt',
-
     'Sucos': 'leaf',
-
     'Sobremesas': 'star',
-
     'Adicionais para hambúrgueres': 'layers',
-
     'Adicionais para sanduíches': 'layers'
-
 };
 
 
-let filtro = {
+function renderizarCategorias() {
 
-    cat: 'Todos',
+    const categorias = [
 
-    q: ''
+        ...new Set(
+            CARDAPIO.map(
+                produto => produto.cat
+            ).filter(Boolean)
+        )
 
-};
+    ];
 
+    $('#chips').innerHTML = categorias.length > 1
 
-$('#chips').innerHTML = cats.length > 1
+        ? ['Todos', ...categorias].map(categoria => `
 
-    ? ['Todos', ...cats].map(c => `
+            <button
+                type="button"
+                class="chip"
+                data-cat="${esc(categoria)}"
+                aria-pressed="${categoria === 'Todos'}"
+            >
 
-        <button
+                ${icone(icCat[categoria] || 'burger')}
 
-            class="chip"
+                ${esc(categoria)}
 
-            data-cat="${esc(c)}"
+            </button>
 
-            aria-pressed="${c === 'Todos'}"
+        `).join('')
 
-        >
+        : '';
 
-            ${icone(icCat[c] || 'burger')}
-
-            ${esc(c)}
-
-        </button>
-
-    `).join('')
-
-    : '';
+}
 
 
 /* =========================================================
-   08. FILTROS DO CARDÁPIO
+   08. FILTROS E BUSCA
    ========================================================= */
 
 function aplicarFiltro() {
 
-    let n = 0;
+    let quantidadeVisivel = 0;
 
+    document.querySelectorAll('#grid .card').forEach(card => {
 
-    document.querySelectorAll('.card').forEach(c => {
-
-        const ok = (
-
+        const categoriaValida =
             filtro.cat === 'Todos' ||
+            card.dataset.cat === filtro.cat;
 
-            c.dataset.cat === filtro.cat
+        const buscaValida =
+            card.dataset.nome.includes(filtro.q);
 
-        ) && c.dataset.nome.includes(filtro.q);
+        const visivel =
+            categoriaValida && buscaValida;
 
+        card.hidden = !visivel;
 
-        c.hidden = !ok;
+        if (visivel) {
 
+            quantidadeVisivel++;
 
-        if (ok) {
-
-            n++;
-
-            c.classList.add('vis');
+            card.classList.add('vis');
 
         }
 
     });
 
+    $('#nada').hidden = quantidadeVisivel > 0;
 
-    $('#nada').hidden = n > 0;
+}
+
+
+function rolarParaCardapio() {
+
+    const alturaCabecalho =
+        topo.getBoundingClientRect().height;
+
+    const posicao =
+        $('#cardapio').getBoundingClientRect().top +
+        window.scrollY -
+        alturaCabecalho -
+        8;
+
+    window.scrollTo({
+        top: Math.max(0, posicao),
+        behavior: reduz ? 'auto' : 'smooth'
+    });
 
 }
 
@@ -472,313 +475,174 @@ function aplicarFiltro() {
    09. NAVEGAÇÃO FIXA DAS CATEGORIAS
    ========================================================= */
 
-$('#chips').addEventListener('click', e => {
+function iniciarCategorias() {
 
-    const b = e.target.closest('.chip');
+    $('#chips').addEventListener('click', evento => {
 
+        const botao = evento.target.closest('.chip');
 
-    if (!b) {
-        return;
-    }
+        if (!botao) return;
 
+        const barra = $('.categorias-fixas');
 
-    filtro.cat = b.dataset.cat;
+        const alturaCabecalho =
+            topo.getBoundingClientRect().height;
 
+        const estavaFixa = barra &&
+            barra.getBoundingClientRect().top <=
+                alturaCabecalho + 2;
 
-    document.querySelectorAll('.chip').forEach(c => {
+        filtro.cat = botao.dataset.cat;
 
-        c.setAttribute(
-            'aria-pressed',
-            c === b
-        );
+        document.querySelectorAll('.chip').forEach(chip => {
 
-    });
-
-
-    aplicarFiltro();
-
-
-    const barra = $('.categorias-fixas');
-
-    const limite = $('#topo').getBoundingClientRect().height;
-
-
-    if (
-
-        barra.getBoundingClientRect().top <= limite + 2
-
-    ) {
-
-        const y =
-
-            $('#cardapio').getBoundingClientRect().top +
-
-            scrollY -
-
-            limite -
-
-            8;
-
-
-        window.scrollTo({
-
-            top: Math.max(0, y),
-
-            behavior: reduz ? 'auto' : 'smooth'
+            chip.setAttribute(
+                'aria-pressed',
+                String(chip === botao)
+            );
 
         });
 
-    }
+        aplicarFiltro();
 
-});
+        if (estavaFixa) {
+            rolarParaCardapio();
+        }
+
+    });
+
+}
 
 
 /* =========================================================
    10. SISTEMA DE BUSCA
    ========================================================= */
 
-$('#busca-btn').addEventListener('click', () => {
+function iniciarBusca() {
 
-    const box = $('#busca');
+    $('#busca-btn').addEventListener('click', () => {
 
-    const abrir = box.hidden;
+        const caixaBusca = $('#busca');
+        const abrir = caixaBusca.hidden;
 
+        caixaBusca.hidden = !abrir;
 
-    box.hidden = !abrir;
+        $('#busca-btn').setAttribute(
+            'aria-expanded',
+            String(abrir)
+        );
 
+        if (abrir) {
 
-    $('#busca-btn').setAttribute(
+            $('#busca-in').focus();
 
-        'aria-expanded',
+        } else {
 
-        abrir
+            $('#busca-in').value = '';
 
-    );
+            filtro.q = '';
 
+            aplicarFiltro();
 
-    if (abrir) {
+        }
 
-        $('#busca-in').focus();
+    });
 
-    } else {
+    $('#busca-in').addEventListener('input', evento => {
 
-        $('#busca-in').value = '';
-
-        filtro.q = '';
+        filtro.q = normalizarBusca(
+            evento.target.value.trim()
+        );
 
         aplicarFiltro();
 
-    }
+        if (filtro.q) {
+            rolarParaCardapio();
+        }
 
-});
-
-
-$('#busca-in').addEventListener('input', e => {
-
-    filtro.q = normalizarBusca(
-
-        e.target.value.trim()
-
-    );
-
-
-    aplicarFiltro();
-
-
-    if (filtro.q) {
-
-        $('#cardapio').scrollIntoView({
-
-            behavior: reduz ? 'auto' : 'smooth'
-
-        });
-
-    }
-
-});
-
-
-/* =========================================================
-   11. ANIMAÇÃO DE PULSO
-   ========================================================= */
-
-function pulsar(el) {
-
-    el.classList.remove('pulso');
-
-    void el.offsetWidth;
-
-    el.classList.add('pulso');
+    });
 
 }
 
 
 /* =========================================================
-   12. OPÇÕES DOS PRODUTOS NO CARRINHO
+   11. OPÇÕES AGRUPADAS — REFRIGERANTES E SUCOS
    ========================================================= */
 
-function opcoesDoItem(p, item, id) {
+function opcoesAgrupadas(produto, item, id) {
 
-    if (!p.opcoes) {
+    const grupos = [
 
-        return '';
-
-    }
-
-
-    /* -----------------------------------------------------
-       Refrigerantes e sucos agrupados
-       ----------------------------------------------------- */
-
-    if (p.agrupado) {
-
-        const grupos = [
-
-            ...new Set(
-
-                p.opcoes.map(o => o.grupo)
-
+        ...new Set(
+            produto.opcoes.map(
+                opcao => opcao.grupo
             )
+        )
 
-        ];
+    ];
 
-
-        const volumes = p.opcoes.filter(
-
-            o => o.grupo === item.grupo
-
-        );
-
-
-        return `
-
-            <label class="opcao-carrinho">
-
-                ${esc(p.rotulo)}
-
-
-                <select data-grupo-carrinho="${id}">
-
-
-                    <option value="">
-
-                        Selecione
-
-                    </option>
-
-
-                    ${grupos.map(g => `
-
-                        <option
-
-                            value="${esc(g)}"
-
-                            ${g === item.grupo ? 'selected' : ''}
-
-                        >
-
-                            ${esc(g)}
-
-                        </option>
-
-                    `).join('')}
-
-
-                </select>
-
-
-            </label>
-
-
-            <label class="opcao-carrinho">
-
-                Tamanho / volume
-
-
-                <select
-
-                    data-opcao-carrinho="${id}"
-
-                    ${volumes.length ? '' : 'disabled'}
-
-                >
-
-
-                    <option value="">
-
-                        Selecione
-
-                    </option>
-
-
-                    ${volumes.map(o => `
-
-                        <option
-
-                            value="${o.id}"
-
-                            ${o.id === item.opcaoId ? 'selected' : ''}
-
-                        >
-
-                            ${esc(o.volume)}
-
-                            —
-
-                            ${formatarMoeda(o.preco)}
-
-                        </option>
-
-                    `).join('')}
-
-
-                </select>
-
-
-            </label>
-
-        `;
-
-    }
-
-
-    /* -----------------------------------------------------
-       Porções, sanduíches e demais variações
-       ----------------------------------------------------- */
+    const volumes = produto.opcoes.filter(
+        opcao => opcao.grupo === item.grupo
+    );
 
     return `
 
         <label class="opcao-carrinho">
 
-            ${esc(p.rotulo)}
+            ${esc(produto.rotulo)}
 
+            <select data-grupo-carrinho="${id}">
 
-            <select data-opcao-carrinho="${id}">
+                <option value="">
+                    Selecione
+                </option>
 
-
-                ${p.opcoes.map(o => `
+                ${grupos.map(grupo => `
 
                     <option
-
-                        value="${o.id}"
-
-                        ${o.id === item.opcaoId ? 'selected' : ''}
-
+                        value="${esc(grupo)}"
+                        ${grupo === item.grupo ? 'selected' : ''}
                     >
 
-                        ${esc(o.opcao)}
-
-                        —
-
-                        ${formatarMoeda(o.preco)}
+                        ${esc(grupo)}
 
                     </option>
 
                 `).join('')}
 
-
             </select>
 
+        </label>
+
+        <label class="opcao-carrinho">
+
+            Tamanho / volume
+
+            <select
+                data-opcao-carrinho="${id}"
+                ${volumes.length ? '' : 'disabled'}
+            >
+
+                <option value="">
+                    Selecione
+                </option>
+
+                ${volumes.map(opcao => `
+
+                    <option
+                        value="${opcao.id}"
+                        ${opcao.id === item.opcaoId ? 'selected' : ''}
+                    >
+
+                        ${esc(opcao.volume)}
+                        —
+                        ${formatarMoeda(opcao.preco)}
+
+                    </option>
+
+                `).join('')}
+
+            </select>
 
         </label>
 
@@ -788,31 +652,113 @@ function opcoesDoItem(p, item, id) {
 
 
 /* =========================================================
-   13. CÁLCULO DO CARRINHO
+   12. OPÇÕES SIMPLES DOS PRODUTOS
+   ========================================================= */
+
+function opcoesSimples(produto, item, id) {
+
+    return `
+
+        <label class="opcao-carrinho">
+
+            ${esc(produto.rotulo)}
+
+            <select data-opcao-carrinho="${id}">
+
+                ${produto.opcoes.map(opcao => `
+
+                    <option
+                        value="${opcao.id}"
+                        ${opcao.id === item.opcaoId ? 'selected' : ''}
+                    >
+
+                        ${esc(opcao.opcao)}
+                        —
+                        ${formatarMoeda(opcao.preco)}
+
+                    </option>
+
+                `).join('')}
+
+            </select>
+
+        </label>
+
+    `;
+
+}
+
+
+function opcoesDoItem(produto, item, id) {
+
+    if (!produto.opcoes) {
+        return '';
+    }
+
+    return produto.agrupado
+
+        ? opcoesAgrupadas(produto, item, id)
+
+        : opcoesSimples(produto, item, id);
+
+}
+
+
+/* =========================================================
+   13. CAMPO DE OBSERVAÇÕES INDIVIDUAIS
+   ========================================================= */
+
+function campoObservacao(produto, item, id) {
+
+    if (!aceitaObservacao(produto)) {
+        return '';
+    }
+
+    return `
+
+        <label class="observacao-item">
+
+            Observações (opcional)
+
+            <textarea
+                rows="2"
+                maxlength="${LIMITE_OBSERVACAO}"
+                data-obs-item="${id}"
+                placeholder="${esc(exemploObservacao(produto))}"
+            >${esc(item.observacao)}</textarea>
+
+        </label>
+
+    `;
+
+}
+
+
+/* =========================================================
+   14. CÁLCULO DO CARRINHO
    ========================================================= */
 
 function resumoCarrinho() {
 
-    let total = 0;
-
+    let totalCentavos = 0;
     let qtd = 0;
-
     let pendente = false;
-
 
     for (const item of carrinho.values()) {
 
-        const p = porBase(item.produtoId);
+        const produto = porBase(item.produtoId);
 
-        const escolha = variante(p, item);
-
+        const escolha = variante(produto, item);
 
         qtd += item.quantidade;
 
-
         if (escolha) {
 
-            total += escolha.preco * item.quantidade;
+            const precoCentavos =
+                Math.round(escolha.preco * 100);
+
+            totalCentavos +=
+                precoCentavos * item.quantidade;
 
         } else {
 
@@ -822,220 +768,138 @@ function resumoCarrinho() {
 
     }
 
-
     return {
-
-        total,
-
+        total: totalCentavos / 100,
         qtd,
-
         pendente
-
     };
 
 }
 
 
 /* =========================================================
-   14. RENDERIZAÇÃO DO CARRINHO
+   15. RENDERIZAÇÃO DOS ITENS DO CARRINHO
+   ========================================================= */
+
+function renderizarItemCarrinho(id, item) {
+
+    const produto = porBase(item.produtoId);
+
+    if (!produto) return '';
+
+    const escolhido = variante(produto, item);
+
+    const subtotal = escolhido
+
+        ? formatarMoeda(
+            escolhido.preco * item.quantidade
+        )
+
+        : 'Selecione as opções';
+
+    return `
+
+        <li class="item" data-id="${id}">
+
+            <img
+                src="${esc(produto.img || IMG_PADRAO)}"
+                alt=""
+            >
+
+            <div class="item-info">
+
+                <b>${esc(produto.nome)}</b>
+
+                ${opcoesDoItem(produto, item, id)}
+
+                ${campoObservacao(produto, item, id)}
+
+                <small>
+                    Quantidade: ${item.quantidade}
+                </small>
+
+                <span class="vl ${escolhido ? '' : 'pendente'}">
+
+                    ${subtotal}
+
+                </span>
+
+            </div>
+
+            <div class="ctl">
+
+                <button
+                    type="button"
+                    data-menos="${id}"
+                    aria-label="Diminuir ${esc(produto.nome)}"
+                >
+                    −
+                </button>
+
+                <button
+                    type="button"
+                    data-mais="${id}"
+                    aria-label="Aumentar ${esc(produto.nome)}"
+                >
+                    +
+                </button>
+
+                <button
+                    type="button"
+                    class="remover-item"
+                    data-id="${id}"
+                    aria-label="Remover ${esc(produto.nome)}"
+                >
+
+                    ${icone('trash')}
+
+                </button>
+
+            </div>
+
+        </li>
+
+    `;
+
+}
+
+
+/* =========================================================
+   16. ATUALIZAÇÃO DO CARRINHO
    ========================================================= */
 
 function atualizarCarrinho() {
 
     const {
-
         total,
-
         qtd,
-
         pendente
-
     } = resumoCarrinho();
-
 
     $('#itens').innerHTML = [...carrinho].map(
 
-        ([id, item]) => {
-
-
-            const p = porBase(item.produtoId);
-
-            const escolhido = variante(p, item);
-
-
-            return `
-
-                <li class="item" data-id="${id}">
-
-
-                    <img
-
-                        src="${esc(p.img || IMG_PADRAO)}"
-
-                        alt=""
-
-                    >
-
-
-                    <div class="item-info">
-
-
-                        <b>${esc(p.nome)}</b>
-
-
-                        ${opcoesDoItem(p, item, id)}
-
-
-                        ${
-
-                            aceitaObservacao(p)
-
-                                ? `
-
-                                    <label class="observacao-item">
-
-                                        Observações (opcional)
-
-
-                                        <textarea
-
-                                            rows="2"
-
-                                            maxlength="500"
-
-                                            data-obs-item="${id}"
-
-                                            placeholder="${esc(
-
-                                                exemploObservacao(p)
-
-                                            )}"
-
-                                        >${esc(item.observacao)}</textarea>
-
-
-                                    </label>
-
-                                `
-
-                                : ''
-
-                        }
-
-
-                        <small>
-
-                            Quantidade: ${item.quantidade}
-
-                        </small>
-
-
-                        <span
-
-                            class="vl ${escolhido ? '' : 'pendente'}"
-
-                        >
-
-                            ${
-
-                                escolhido
-
-                                    ? formatarMoeda(
-
-                                        escolhido.preco *
-
-                                        item.quantidade
-
-                                    )
-
-                                    : 'Selecione as opções'
-
-                            }
-
-                        </span>
-
-
-                    </div>
-
-
-                    <div class="ctl">
-
-
-                        <button
-
-                            data-menos="${id}"
-
-                            aria-label="Diminuir ${esc(p.nome)}"
-
-                        >
-
-                            −
-
-                        </button>
-
-
-                        <button
-
-                            data-mais="${id}"
-
-                            aria-label="Aumentar ${esc(p.nome)}"
-
-                        >
-
-                            +
-
-                        </button>
-
-
-                        <button
-
-                            class="remover-item"
-
-                            data-id="${id}"
-
-                            aria-label="Remover ${esc(p.nome)}"
-
-                        >
-
-                            ${icone('trash')}
-
-                        </button>
-
-
-                    </div>
-
-
-                </li>
-
-            `;
-
-        }
+        ([id, item]) =>
+            renderizarItemCarrinho(id, item)
 
     ).join('');
 
 
-    /* Atualizar valores */
+    // Atualização dos valores.
 
     $('#total').textContent = formatarMoeda(total);
 
-
     $('#total').previousElementSibling.textContent =
-
-        pendente
-
-            ? 'Total parcial:'
-
-            : 'Total:';
+        pendente ? 'Total parcial:' : 'Total:';
 
 
-    /* Atualizar quantidade */
+    // Contadores.
 
     $('#badge').textContent = qtd;
 
     $('#cnt').textContent = qtd;
 
 
-    /* Estado do carrinho */
+    // Estado do carrinho.
 
     $('#vazio').hidden = qtd > 0;
 
@@ -1046,44 +910,34 @@ function atualizarCarrinho() {
     $('#limpar').disabled = qtd === 0;
 
 
-    /* Botão do WhatsApp */
+    // Finalização do pedido.
 
-    const wa = $('#finalizar');
+    const botaoFinalizar = $('#finalizar');
 
-
-    wa.disabled =
-
+    botaoFinalizar.disabled =
         MODO_DEMO ||
-
         qtd === 0 ||
-
         pendente;
 
-
-    wa.setAttribute(
-
+    botaoFinalizar.setAttribute(
         'aria-disabled',
-
-        String(wa.disabled)
-
+        String(botaoFinalizar.disabled)
     );
 
 
-    /* Mensagem de demonstração */
+    // Aviso de demonstração.
 
-    $('#demo').hidden =
+    const mensagemDemo = $('#demo');
 
+    mensagemDemo.hidden =
         !MODO_DEMO && !pendente;
 
-
-    $('#demo').textContent = pendente
+    mensagemDemo.textContent = pendente
 
         ? 'Selecione todas as opções das bebidas para concluir.' +
-
             (MODO_DEMO ? ' Modo demonstração.' : '')
 
         : 'Modo demonstração: pedidos reais ainda não são enviados.';
-
 
     salvarCarrinho();
 
@@ -1091,20 +945,42 @@ function atualizarCarrinho() {
 
 
 /* =========================================================
-   15. ADICIONAR PRODUTOS
+   17. ANIMAÇÃO DOS CONTADORES
+   ========================================================= */
+
+function pulsar(elemento) {
+
+    if (!elemento || reduz) return;
+
+    elemento.classList.remove('pulso');
+
+    void elemento.offsetWidth;
+
+    elemento.classList.add('pulso');
+
+}
+
+
+function atualizarComFeedback() {
+
+    atualizarCarrinho();
+
+    pulsar($('#badge'));
+
+    pulsar($('#total'));
+
+}
+
+
+/* =========================================================
+   18. ADICIONAR PRODUTOS
    ========================================================= */
 
 function adicionar(produtoId) {
 
-    const p = porBase(produtoId);
+    const produto = porBase(produtoId);
 
-
-    if (!p) {
-
-        return;
-
-    }
-
+    if (!produto) return;
 
     carrinho.set(proximoId++, {
 
@@ -1112,11 +988,11 @@ function adicionar(produtoId) {
 
         quantidade: 1,
 
-        opcaoId: p.agrupado
+        opcaoId: produto.agrupado
 
             ? null
 
-            : (p.opcoes?.[0].id ?? p.id),
+            : (produto.opcoes?.[0]?.id ?? produto.id),
 
         grupo: '',
 
@@ -1124,50 +1000,29 @@ function adicionar(produtoId) {
 
     });
 
-
-    atualizarCarrinho();
-
-    pulsar($('#badge'));
-
-    pulsar($('#total'));
+    atualizarComFeedback();
 
 }
 
 
 /* =========================================================
-   16. ALTERAR QUANTIDADE
+   19. ALTERAR QUANTIDADE
    ========================================================= */
 
 function mudar(id, delta) {
 
     const item = carrinho.get(id);
 
-
-    if (!item) {
-
-        return;
-
-    }
-
+    if (!item) return;
 
     const quantidade = Math.min(
-
-        99,
-
+        LIMITE_QUANTIDADE,
         item.quantidade + delta
-
     );
-
 
     if (quantidade > 0) {
 
-        carrinho.set(id, {
-
-            ...item,
-
-            quantidade
-
-        });
+        item.quantidade = quantidade;
 
     } else {
 
@@ -1175,72 +1030,60 @@ function mudar(id, delta) {
 
     }
 
-
     if (!carrinho.size) {
 
         observacaoPedido = '';
 
     }
 
-
-    atualizarCarrinho();
-
-    pulsar($('#badge'));
-
-    pulsar($('#total'));
+    atualizarComFeedback();
 
 }
 
 
 /* =========================================================
-   17. REMOVER PRODUTOS
+   20. REMOVER E LIMPAR PRODUTOS
    ========================================================= */
 
 function remover(id) {
 
     carrinho.delete(id);
 
-
     if (!carrinho.size) {
-
         observacaoPedido = '';
-
     }
 
+    atualizarComFeedback();
 
-    atualizarCarrinho();
+}
 
-    pulsar($('#total'));
+
+function limparCarrinho() {
+
+    carrinho.clear();
+
+    observacaoPedido = '';
+
+    atualizarComFeedback();
 
 }
 
 
 /* =========================================================
-   18. ALTERAR SABORES, MARCAS E TAMANHOS
+   21. ALTERAR MARCA, SABOR E TAMANHO
    ========================================================= */
 
-$('#itens').addEventListener('change', e => {
+function alterarOpcao(evento) {
 
-    const grupo = e.target.closest(
-
+    const grupo = evento.target.closest(
         '[data-grupo-carrinho]'
-
     );
 
-
-    const select = e.target.closest(
-
+    const select = evento.target.closest(
         '[data-opcao-carrinho]'
-
     );
 
-
-    if (!grupo && !select) {
-
-        return;
-
-    }
-
+    if (!grupo && !select) return;
 
     const id = Number(
 
@@ -1252,87 +1095,61 @@ $('#itens').addEventListener('change', e => {
 
     );
 
-
     const item = carrinho.get(id);
 
+    if (!item) return;
 
-    if (!item) {
+    const produto = porBase(item.produtoId);
 
-        return;
-
-    }
-
-
-    const p = porBase(item.produtoId);
+    if (!produto?.opcoes) return;
 
 
-    /* Alteração de sabor ou marca */
+    // Alteração de marca ou sabor.
 
     if (grupo) {
 
+        const grupoValido =
+            !grupo.value ||
 
-        if (
+            produto.opcoes.some(
+                opcao => opcao.grupo === grupo.value
+            );
 
-            grupo.value &&
-
-            !p.opcoes.some(
-
-                o => o.grupo === grupo.value
-
-            )
-
-        ) {
-
-            return;
-
-        }
-
+        if (!grupoValido) return;
 
         item.grupo = grupo.value;
 
         item.opcaoId = null;
 
-
     } else {
 
+        // Alteração de tamanho, porção ou pão.
 
-        /* Alteração de volume ou tamanho */
+        const opcao = produto.opcoes.find(
 
-        const opcao = p.opcoes.find(
-
-            o =>
-
-                o.id === Number(select.value) &&
+            opcao =>
+                opcao.id === Number(select.value) &&
 
                 (
-
-                    !p.agrupado ||
-
-                    o.grupo === item.grupo
-
+                    !produto.agrupado ||
+                    opcao.grupo === item.grupo
                 )
 
         );
 
-
-        if (!opcao && !p.agrupado) {
-
+        if (!opcao && !produto.agrupado) {
             return;
-
         }
-
 
         item.opcaoId = opcao?.id ?? null;
 
     }
 
-
     atualizarCarrinho();
 
     pulsar($('#total'));
 
-
-    /* Preservar foco após atualizar a interface */
+    // Preserva o foco após renderizar.
 
     const atributo = grupo
 
@@ -1340,119 +1157,84 @@ $('#itens').addEventListener('change', e => {
 
         : 'data-opcao-carrinho';
 
-
     $(`[${atributo}="${id}"]`)?.focus({
-
         preventScroll: true
-
     });
 
-});
+}
 
 
 /* =========================================================
-   19. OBSERVAÇÕES INDIVIDUAIS
+   22. OBSERVAÇÕES INDIVIDUAIS
    ========================================================= */
 
-$('#itens').addEventListener('input', e => {
+function alterarObservacao(evento) {
 
-    const campo = e.target.closest(
-
+    const campo = evento.target.closest(
         '[data-obs-item]'
-
     );
 
+    if (!campo) return;
 
-    if (!campo) {
+    const id = Number(campo.dataset.obsItem);
 
+    const item = carrinho.get(id);
+
+    if (!item) return;
+
+    const produto = porBase(item.produtoId);
+
+    if (!produto || !aceitaObservacao(produto)) {
         return;
-
     }
-
-
-    const item = carrinho.get(
-
-        Number(campo.dataset.obsItem)
-
-    );
-
-
-    if (
-
-        !item ||
-
-        !aceitaObservacao(
-
-            porBase(item.produtoId)
-
-        )
-
-    ) {
-
-        return;
-
-    }
-
 
     item.observacao = campo.value.slice(
-
         0,
-
-        500
-
+        LIMITE_OBSERVACAO
     );
-
 
     salvarCarrinho();
 
-});
+}
 
 
 /* =========================================================
-   20. OBSERVAÇÕES GERAIS DO PEDIDO
+   23. OBSERVAÇÕES GERAIS
    ========================================================= */
 
-$('#obs-pedido').addEventListener('input', e => {
+function alterarObservacaoGeral(evento) {
 
-    observacaoPedido = e.target.value.slice(
-
+    observacaoPedido = evento.target.value.slice(
         0,
-
-        500
-
+        LIMITE_OBSERVACAO
     );
-
 
     salvarCarrinho();
 
-});
+}
 
 
 /* =========================================================
-   21. NOTIFICAÇÕES COM O MASCOTE ORBI
+   24. NOTIFICAÇÕES COM O MASCOTE ORBI
    ========================================================= */
 
-function aviso(msg) {
+function aviso(mensagem) {
 
-    const t = $('#toast');
+    const toast = $('#toast');
 
+    $('#toast-txt').textContent = mensagem;
 
-    $('#toast-txt').textContent = msg;
+    toast.classList.remove('on');
 
+    void toast.offsetWidth;
 
-    t.classList.remove('on');
+    toast.classList.add('on');
 
-    void t.offsetWidth;
+    clearTimeout(aviso.timer);
 
-    t.classList.add('on');
+    aviso.timer = setTimeout(
 
-
-    clearTimeout(aviso.t);
-
-
-    aviso.t = setTimeout(
-
-        () => t.classList.remove('on'),
+        () => toast.classList.remove('on'),
 
         1500
 
@@ -1462,123 +1244,120 @@ function aviso(msg) {
 
 
 /* =========================================================
-   22. ANIMAÇÃO AO ADICIONAR PRODUTOS
+   25. ANIMAÇÃO AO ADICIONAR PRODUTOS
    ========================================================= */
 
-function feedbackAdd(btn) {
+function feedbackAdd(botao) {
 
-    btn.classList.add('ok');
+    botao.classList.add('ok');
 
-
-    const texto = [...btn.childNodes].find(
-
-        n => n.nodeType === Node.TEXT_NODE
-
+    const texto = [...botao.childNodes].find(
+        elemento => elemento.nodeType === Node.TEXT_NODE
     );
 
-
     if (texto) {
-
         texto.textContent = '✓ Adicionado';
-
     }
 
+    clearTimeout(botao.feedbackTimer);
 
-    setTimeout(() => {
+    botao.feedbackTimer = setTimeout(() => {
 
-        btn.classList.remove('ok');
-
+        botao.classList.remove('ok');
 
         if (texto) {
-
             texto.textContent = 'Adicionar';
-
         }
 
     }, 1100);
 
-
     aviso('Missão cumprida! Produto adicionado.');
 
+    if (!reduz) {
 
-    if (reduz) {
+        animarProduto(botao);
+
+    }
+
+}
+
+
+function animarProduto(botao) {
+
+    const origem =
+        botao.getBoundingClientRect();
+
+    const destino =
+        $('#abrir-carrinho').getBoundingClientRect();
+
+    const ponto = document.createElement('i');
+
+    ponto.className = 'fly';
+
+    document.body.appendChild(ponto);
+
+    if (typeof ponto.animate !== 'function') {
+
+        ponto.remove();
 
         return;
 
     }
 
+    const x0 = origem.left + origem.width / 2;
 
-    const a = btn.getBoundingClientRect();
+    const y0 = origem.top + origem.height / 2;
 
+    const x1 = destino.left + destino.width / 2;
 
-    const c = $('#abrir-carrinho').getBoundingClientRect();
+    const y1 = destino.top + destino.height / 2;
 
+    const meioX = (x0 + x1) / 2;
 
-    const dot = document.createElement('i');
+    const meioY = Math.min(y0, y1) - 80;
 
-
-    dot.className = 'fly';
-
-
-    document.body.appendChild(dot);
-
-
-    const x0 = a.left + a.width / 2;
-
-    const y0 = a.top + a.height / 2;
-
-    const x1 = c.left + c.width / 2;
-
-    const y1 = c.top + c.height / 2;
-
-
-    dot.animate(
+    const animacao = ponto.animate(
 
         [
 
             {
-
-                transform:
-
-                    `translate(${x0}px,${y0}px)`
-
+                transform: `translate(${x0}px, ${y0}px)`
             },
 
             {
-
                 transform:
-
-                    `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 80}px) scale(1.2)`,
+                    `translate(${meioX}px, ${meioY}px) scale(1.2)`,
 
                 offset: .5
-
             },
 
             {
-
                 transform:
-
-                    `translate(${x1}px,${y1}px) scale(.3)`,
+                    `translate(${x1}px, ${y1}px) scale(.3)`,
 
                 opacity: .4
-
             }
 
         ],
 
         {
-
             duration: 650,
-
             easing: 'cubic-bezier(.5,0,.3,1)'
-
         }
 
-    ).onfinish = () => {
+    );
 
-        dot.remove();
+    animacao.onfinish = () => {
+
+        ponto.remove();
 
         pulsar($('#badge'));
+
+    };
+
+    animacao.oncancel = () => {
+
+        ponto.remove();
 
     };
 
@@ -1586,582 +1365,666 @@ function feedbackAdd(btn) {
 
 
 /* =========================================================
-   23. EVENTOS DOS BOTÕES
+   26. EVENTOS DOS BOTÕES DO CARRINHO
    ========================================================= */
 
-document.addEventListener('click', e => {
+function iniciarEventosCarrinho() {
 
-    const b = e.target.closest('button');
+    document.addEventListener('click', evento => {
 
+        const botao = evento.target.closest('button');
 
-    if (!b) {
+        if (!botao) return;
 
-        return;
+        // Adicionar produto.
 
-    }
+        if (botao.classList.contains('adicionar-carrinho')) {
 
+            adicionar(Number(botao.dataset.id));
 
-    /* Adicionar produto */
+            feedbackAdd(botao);
 
-    if (b.classList.contains('adicionar-carrinho')) {
-
-        adicionar(+b.dataset.id);
-
-        feedbackAdd(b);
-
-    }
-
-
-    /* Remover produto */
-
-    else if (b.classList.contains('remover-item')) {
-
-        remover(+b.dataset.id);
-
-    }
-
-
-    /* Aumentar quantidade */
-
-    else if (b.dataset.mais) {
-
-        mudar(+b.dataset.mais, 1);
-
-    }
-
-
-    /* Diminuir quantidade */
-
-    else if (b.dataset.menos) {
-
-        if (
-
-            carrinho.get(+b.dataset.menos)?.quantidade === 1
-
-        ) {
-
-            remover(+b.dataset.menos);
-
-        } else {
-
-            mudar(+b.dataset.menos, -1);
+            return;
 
         }
 
-    }
+        // Remover produto.
 
-});
+        if (botao.classList.contains('remover-item')) {
 
+            remover(Number(botao.dataset.id));
 
-/* =========================================================
-   24. LIMPAR CARRINHO
-   ========================================================= */
+            return;
 
-$('#limpar').classList.add('limpar-carrinho');
+        }
 
+        // Aumentar quantidade.
 
-document.querySelector(
+        if (botao.dataset.mais) {
 
-    '.limpar-carrinho'
+            mudar(Number(botao.dataset.mais), 1);
 
-).addEventListener('click', () => {
+            return;
 
-    carrinho.clear();
+        }
 
-    observacaoPedido = '';
+        // Diminuir quantidade.
 
-    atualizarCarrinho();
+        if (botao.dataset.menos) {
 
-});
+            mudar(Number(botao.dataset.menos), -1);
 
+        }
 
-/* =========================================================
-   25. WHATSAPP — BOTÃO DA PÁGINA INICIAL
-   ========================================================= */
+    });
 
-$('#pedir-hero').addEventListener('click', () => {
-
-    aviso(
-
-        'Modo demonstração: pedidos reais ainda não são enviados.'
-
+    $('#limpar').addEventListener(
+        'click',
+        limparCarrinho
     );
 
-});
+    $('#itens').addEventListener(
+        'change',
+        alterarOpcao
+    );
+
+    $('#itens').addEventListener(
+        'input',
+        alterarObservacao
+    );
+
+    $('#obs-pedido').addEventListener(
+        'input',
+        alterarObservacaoGeral
+    );
+
+}
 
 
 /* =========================================================
-   26. GERAR MENSAGEM DO PEDIDO
+   27. GERAR MENSAGEM DO WHATSAPP
    ========================================================= */
 
 function mensagemPedido() {
 
     const {
-
         total,
-
         qtd,
-
         pendente
-
     } = resumoCarrinho();
 
-
-    if (!qtd || pendente) {
-
-        return null;
-
-    }
-
+    if (!qtd || pendente) return null;
 
     const linhas = [...carrinho.values()].map(item => {
 
+        const produto = porBase(item.produtoId);
 
-        const p = porBase(item.produtoId);
+        const escolha = variante(produto, item);
 
-
-        const escolha = variante(p, item);
-
-
-        const detalhe = p.opcoes
+        const detalhe = produto.opcoes
 
             ? ` (${escolha.opcao})`
 
             : '';
 
+        const subtotal = formatarMoeda(
+            escolha.preco * item.quantidade
+        );
 
-        return `${item.quantidade}x ${p.nome}${detalhe} - ${
+        let linha =
+            `${item.quantidade}x ${produto.nome}${detalhe} - ${subtotal}`;
 
-            formatarMoeda(
+        if (
+            aceitaObservacao(produto) &&
+            item.observacao.trim()
+        ) {
 
-                escolha.preco * item.quantidade
+            linha += '\n  Obs.: ' +
+                item.observacao.trim();
 
-            )
+        }
 
-        }${
-
-            aceitaObservacao(p) && item.observacao.trim()
-
-                ? '\n  Obs.: ' + item.observacao.trim()
-
-                : ''
-
-        }`;
+        return linha;
 
     });
 
+    const mensagem = [
+        'Olá! Quero fazer um pedido:',
+        '',
+        ...linhas
+    ];
 
-    return `Olá! Quero fazer um pedido:\n${
+    if (observacaoPedido.trim()) {
 
-        linhas.join('\n')
+        mensagem.push(
+            '',
+            `Observações gerais: ${observacaoPedido.trim()}`
+        );
 
-    }${
+    }
 
-        observacaoPedido.trim()
+    mensagem.push(
+        '',
+        `Total: ${formatarMoeda(total)}`
+    );
 
-            ? '\n\nObservações gerais: ' +
-
-                observacaoPedido.trim()
-
-            : ''
-
-    }\nTotal: ${
-
-        formatarMoeda(total)
-
-    }${
+    const possuiObservacoes =
 
         [...carrinho.values()].some(
-
-            i => i.observacao.trim()
-
+            item => item.observacao.trim()
         ) ||
 
-        observacaoPedido.trim()
+        observacaoPedido.trim();
 
-            ? '\nAdicionais solicitados nas observações sujeitos à confirmação.'
+    if (possuiObservacoes) {
 
-            : ''
+        mensagem.push(
+            '',
+            'Adicionais solicitados nas observações sujeitos à confirmação.'
+        );
 
-    }`;
+    }
+
+    return mensagem.join('\n');
 
 }
 
 
 /* =========================================================
-   27. FINALIZAR PEDIDO
+   28. WHATSAPP E FINALIZAÇÃO
    ========================================================= */
 
-$('#finalizar').addEventListener('click', () => {
+function iniciarWhatsApp() {
 
-    const mensagem = mensagemPedido();
+    $('#finalizar').addEventListener('click', () => {
 
+        if (MODO_DEMO) return;
 
-    if (MODO_DEMO || !mensagem) {
+        const mensagem = mensagemPedido();
 
-        return;
+        if (!mensagem) return;
 
-    }
+        const url =
+            `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
 
+        window.open(
+            url,
+            '_blank',
+            'noopener'
+        );
 
-    window.open(
+    });
 
-        `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem)}`,
 
-        '_blank',
+    $('#pedir-hero').addEventListener('click', () => {
 
-        'noopener'
+        if (MODO_DEMO) {
 
-    );
+            aviso(
+                'Modo demonstração: pedidos reais ainda não são enviados.'
+            );
 
-});
-
-
-/* =========================================================
-   28. GAVETA DO CARRINHO MOBILE
-   ========================================================= */
-
-const gaveta = (abrir) => {
-
-    $('#carrinho').classList.toggle(
-
-        'aberto',
-
-        abrir
-
-    );
-
-
-    $('#overlay').hidden = !abrir;
-
-
-    $('#abrir-carrinho').setAttribute(
-
-        'aria-expanded',
-
-        abrir
-
-    );
-
-};
-
-
-$('#abrir-carrinho').addEventListener('click', () => {
-
-    if (matchMedia('(max-width:1100px)').matches) {
-
-        gaveta(true);
-
-    } else {
-
-        $('#carrinho').scrollIntoView({
-
-            behavior: reduz ? 'auto' : 'smooth',
-
-            block: 'center'
-
-        });
-
-    }
-
-});
-
-
-$('#fechar-carrinho').addEventListener('click', () => {
-
-    gaveta(false);
-
-});
-
-
-$('#overlay').addEventListener('click', () => {
-
-    gaveta(false);
-
-});
-
-
-/* =========================================================
-   29. MENU MOBILE
-   ========================================================= */
-
-const menu = (abrir) => {
-
-    $('#nav').classList.toggle(
-
-        'aberto',
-
-        abrir
-
-    );
-
-
-    $('#menu-btn').setAttribute(
-
-        'aria-expanded',
-
-        abrir
-
-    );
-
-};
-
-
-$('#menu-btn').addEventListener('click', () => {
-
-    menu(
-
-        !$('#nav').classList.contains('aberto')
-
-    );
-
-});
-
-
-$('#nav').addEventListener('click', e => {
-
-    if (e.target.closest('a')) {
-
-        menu(false);
-
-    }
-
-});
-
-
-/* =========================================================
-   30. FECHAR COM A TECLA ESC
-   ========================================================= */
-
-document.addEventListener('keydown', e => {
-
-    if (e.key === 'Escape') {
-
-        gaveta(false);
-
-        menu(false);
-
-    }
-
-});
-
-
-/* =========================================================
-   31. ANIMAÇÕES DURANTE A ROLAGEM
-   ========================================================= */
-
-const io = new IntersectionObserver(
-
-    es => es.forEach(e => {
-
-        if (e.isIntersecting) {
-
-            e.target.classList.add('vis');
-
-            io.unobserve(e.target);
+            return;
 
         }
 
-    }),
+        const mensagem =
+            'Olá! Gostaria de fazer um pedido na Órbita 088.';
 
-    {
+        window.open(
 
-        threshold: 0.12
+            `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensagem)}`,
 
-    }
+            '_blank',
 
-);
+            'noopener'
 
+        );
 
-document.querySelectorAll('.reveal').forEach(el => {
+    });
 
-    io.observe(el);
-
-});
+}
 
 
 /* =========================================================
-   32. LINK ATIVO DO MENU
+   29. BOTÃO FLUTUANTE VOLTAR AO TOPO
    ========================================================= */
 
-const links = [
+// Verifica a posição da página e o estado do carrinho.
 
-    ...document.querySelectorAll('.nav a')
+function atualizarBotaoTopo() {
 
-];
+    if (!botaoVoltarTopo) return;
+
+    const carrinhoAberto =
+
+        mediaCarrinho.matches &&
+
+        $('#carrinho').classList.contains('aberto');
+
+    const exibir =
+
+        window.scrollY > 400 &&
+
+        !carrinhoAberto;
+
+    botaoVoltarTopo.hidden = !exibir;
+
+}
 
 
-const so = new IntersectionObserver(
+// Configura o clique do botão flutuante.
 
-    es => es.forEach(e => {
+function iniciarBotaoTopo() {
 
-        if (e.isIntersecting) {
+    if (!botaoVoltarTopo) return;
 
-            links.forEach(a => {
+    botaoVoltarTopo.addEventListener('click', () => {
 
-                a.classList.toggle(
+        window.scrollTo({
 
-                    'ativo',
+            top: 0,
 
-                    a.hash === '#' + e.target.id
+            left: 0,
 
-                );
+            behavior: reduz ? 'auto' : 'smooth'
+
+        });
+
+    });
+
+    atualizarBotaoTopo();
+
+}
+
+
+/* =========================================================
+   30. GAVETA DO CARRINHO MOBILE
+   ========================================================= */
+
+function gaveta(abrir) {
+
+    const aberto = abrir && mediaCarrinho.matches;
+
+    $('#carrinho').classList.toggle(
+        'aberto',
+        aberto
+    );
+
+    $('#overlay').hidden = !aberto;
+
+    $('#abrir-carrinho').setAttribute(
+        'aria-expanded',
+        String(aberto)
+    );
+
+    // Atualiza o botão flutuante sempre que
+    // o carrinho abrir ou fechar.
+
+    atualizarBotaoTopo();
+
+}
+
+
+function iniciarGaveta() {
+
+    $('#abrir-carrinho').addEventListener('click', () => {
+
+        if (mediaCarrinho.matches) {
+
+            gaveta(true);
+
+        } else {
+
+            $('#carrinho').scrollIntoView({
+
+                behavior: reduz ? 'auto' : 'smooth',
+
+                block: 'center'
 
             });
 
         }
 
-    }),
+    });
 
-    {
+    $('#fechar-carrinho').addEventListener(
+        'click',
+        () => gaveta(false)
+    );
 
-        rootMargin: '-45% 0px -50% 0px'
+    $('#overlay').addEventListener(
+        'click',
+        () => gaveta(false)
+    );
+
+    const verificarTela = evento => {
+
+        if (!evento.matches) {
+
+            gaveta(false);
+
+        }
+
+        atualizarBotaoTopo();
+
+    };
+
+    if (typeof mediaCarrinho.addEventListener === 'function') {
+
+        mediaCarrinho.addEventListener(
+            'change',
+            verificarTela
+        );
+
+    } else {
+
+        mediaCarrinho.addListener(verificarTela);
 
     }
 
-);
-
-
-[
-
-    'inicio',
-
-    'cardapio',
-
-    'sobre',
-
-    'contato'
-
-].forEach(id => {
-
-    so.observe(
-
-        document.getElementById(id)
-
-    );
-
-});
+}
 
 
 /* =========================================================
-   33. ALTURA DINÂMICA DO CABEÇALHO
+   31. MENU MOBILE
    ========================================================= */
 
-const topo = $('#topo');
+function menu(abrir) {
 
-const hero = $('#inicio');
+    $('#nav').classList.toggle(
+        'aberto',
+        abrir
+    );
 
-
-function atualizarAlturaCabecalho() {
-
-    document.documentElement.style.setProperty(
-
-        '--altura-cabecalho',
-
-        `${topo.getBoundingClientRect().height}px`
-
+    $('#menu-btn').setAttribute(
+        'aria-expanded',
+        String(abrir)
     );
 
 }
 
 
-new ResizeObserver(
+function iniciarMenu() {
 
-    atualizarAlturaCabecalho
+    $('#menu-btn').addEventListener('click', () => {
 
-).observe(topo);
+        const aberto =
+            $('#nav').classList.contains('aberto');
 
+        menu(!aberto);
 
-atualizarAlturaCabecalho();
+    });
+
+    $('#nav').addEventListener('click', evento => {
+
+        if (evento.target.closest('a')) {
+
+            menu(false);
+
+        }
+
+    });
+
+    document.addEventListener('keydown', evento => {
+
+        if (evento.key === 'Escape') {
+
+            gaveta(false);
+
+            menu(false);
+
+        }
+
+    });
+
+}
 
 
 /* =========================================================
-   34. CABEÇALHO DURANTE A ROLAGEM
+   32. ANIMAÇÕES DURANTE A ROLAGEM
    ========================================================= */
 
-let ticking = false;
+function iniciarAnimacoes() {
 
+    const elementos =
+        document.querySelectorAll('.reveal');
 
-const onScroll = () => {
+    if (
+        reduz ||
+        typeof IntersectionObserver === 'undefined'
+    ) {
 
-    if (ticking) {
+        elementos.forEach(
+
+            elemento =>
+                elemento.classList.add('vis')
+
+        );
 
         return;
 
     }
 
+    const observador = new IntersectionObserver(
 
-    ticking = true;
+        registros => {
+
+            registros.forEach(registro => {
+
+                if (!registro.isIntersecting) return;
+
+                registro.target.classList.add('vis');
+
+                observador.unobserve(registro.target);
+
+            });
+
+        },
+
+        {
+            threshold: 0.12
+        }
+
+    );
+
+    elementos.forEach(
+
+        elemento =>
+            observador.observe(elemento)
+
+    );
+
+}
 
 
-    requestAnimationFrame(() => {
+/* =========================================================
+   33. LINK ATIVO DO MENU
+   ========================================================= */
 
-        topo.classList.toggle(
+function iniciarNavegacaoAtiva() {
 
-            'rolou',
+    if (typeof IntersectionObserver === 'undefined') {
+        return;
+    }
 
-            scrollY > 20
+    const links = [
+
+        ...document.querySelectorAll('.nav a')
+
+    ];
+
+    const observador = new IntersectionObserver(
+
+        registros => {
+
+            registros.forEach(registro => {
+
+                if (!registro.isIntersecting) return;
+
+                links.forEach(link => {
+
+                    link.classList.toggle(
+
+                        'ativo',
+
+                        link.hash === '#' + registro.target.id
+
+                    );
+
+                });
+
+            });
+
+        },
+
+        {
+            rootMargin: '-45% 0px -50% 0px'
+        }
+
+    );
+
+    const secoes = [
+        'inicio',
+        'cardapio',
+        'sobre',
+        'contato'
+    ];
+
+    secoes.forEach(id => {
+
+        const secao = document.getElementById(id);
+
+        if (secao) {
+
+            observador.observe(secao);
+
+        }
+
+    });
+
+}
+
+
+/* =========================================================
+   34. ALTURA DINÂMICA DO CABEÇALHO
+   ========================================================= */
+
+function atualizarAlturaCabecalho() {
+
+    const altura =
+        topo.getBoundingClientRect().height;
+
+    document.documentElement.style.setProperty(
+
+        '--altura-cabecalho',
+
+        `${altura}px`
+
+    );
+
+}
+
+
+function iniciarAlturaCabecalho() {
+
+    if (typeof ResizeObserver !== 'undefined') {
+
+        const observador = new ResizeObserver(
+            atualizarAlturaCabecalho
+        );
+
+        observador.observe(topo);
+
+    } else {
+
+        window.addEventListener(
+
+            'resize',
+
+            atualizarAlturaCabecalho
 
         );
 
+    }
 
-        if (!reduz && scrollY < innerHeight) {
+    atualizarAlturaCabecalho();
+
+}
+
+
+/* =========================================================
+   35. CONTROLE PRINCIPAL DA ROLAGEM
+   ========================================================= */
+
+let ticking = false;
+
+
+function onScroll() {
+
+    if (ticking) return;
+
+    ticking = true;
+
+    requestAnimationFrame(() => {
+
+        const posicao = window.scrollY;
+
+        // Aparência do cabeçalho.
+
+        topo.classList.toggle(
+            'rolou',
+            posicao > 20
+        );
+
+        // Efeito de profundidade do Hero.
+
+        if (!reduz && posicao < innerHeight) {
 
             hero.style.setProperty(
-
                 '--sy',
-
-                scrollY
-
+                posicao
             );
 
         }
 
+        // Atualiza a visibilidade do botão flutuante.
+
+        atualizarBotaoTopo();
 
         ticking = false;
 
     });
 
-};
-
-
-addEventListener(
-
-    'scroll',
-
-    onScroll,
-
-    {
-
-        passive: true
-
-    }
-
-);
-
-
-onScroll();
+}
 
 
 /* =========================================================
-   35. EFEITO PARALLAX
+   36. EFEITO PARALLAX
    ========================================================= */
 
-if (
+function iniciarParallax() {
 
-    !reduz &&
+    if (
+        reduz ||
+        !matchMedia('(hover: hover)').matches
+    ) {
 
-    matchMedia('(hover:hover)').matches
+        return;
 
-) {
+    }
 
-    hero.addEventListener('pointermove', e => {
+    hero.addEventListener('pointermove', evento => {
+
+        const posicao =
+
+            (evento.clientX / innerWidth - .5).toFixed(3);
 
         hero.style.setProperty(
 
             '--px',
 
-            (e.clientX / innerWidth - .5).toFixed(3)
+            posicao
 
         );
 
@@ -2171,12 +2034,104 @@ if (
 
 
 /* =========================================================
-   36. INICIALIZAÇÃO DO SISTEMA
+   37. INICIALIZAÇÃO DO SISTEMA
    ========================================================= */
 
-atualizarCarrinho();
+function iniciarSistema() {
+
+    // Inicializa o botão independentemente do cardápio.
+
+    iniciarBotaoTopo();
+
+    window.addEventListener(
+
+        'scroll',
+
+        atualizarBotaoTopo,
+
+        { passive: true }
+
+    );
+
+
+    // Recupera os pedidos armazenados.
+
+    restaurarCarrinho();
+
+
+    // Renderiza os produtos e as categorias.
+
+    renderizarCardapio();
+
+    renderizarCategorias();
+
+    atualizarCarrinho();
+
+
+    // Inicializa as funcionalidades.
+
+    iniciarCategorias();
+
+    iniciarBusca();
+
+    iniciarEventosCarrinho();
+
+    iniciarWhatsApp();
+
+    iniciarGaveta();
+
+    iniciarMenu();
+
+
+    // Inicializa os elementos visuais.
+
+    iniciarAnimacoes();
+
+    iniciarNavegacaoAtiva();
+
+    iniciarAlturaCabecalho();
+
+    iniciarParallax();
+
+
+    // Acompanhamento da rolagem.
+
+    window.addEventListener(
+
+        'scroll',
+
+        onScroll,
+
+        { passive: true }
+
+    );
+
+    onScroll();
+
+}
+
+
+// Aguarda a estrutura HTML estar disponível.
+
+if (document.readyState === 'loading') {
+
+    document.addEventListener(
+
+        'DOMContentLoaded',
+
+        iniciarSistema,
+
+        { once: true }
+
+    );
+
+} else {
+
+    iniciarSistema();
+
+}
 
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.2
+   FIM DO SCRIPT — ÓRBITA 088 V8.3.2
    ========================================================= */
