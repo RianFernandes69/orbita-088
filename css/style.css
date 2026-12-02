@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11.1 | RF.dev
+   ÓRBITA 088 — V8.11.2 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -1963,18 +1963,20 @@ em {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
     min-height: 44px;
-    margin-bottom: 10px;
-    padding: 4px 8px;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
+    margin: 0 auto 10px;
+    padding: 4px 16px;
+    border: 1px solid #794046;
+    border-radius: 10px;
+    background: #281b1c;
+    color: #ed8990;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.35;
     text-align: center;
-    transition: color 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .limpar-carrinho .ic {
@@ -1985,7 +1987,7 @@ em {
 
 @media (hover: hover) {
     .limpar-carrinho:hover {
-        color: var(--text);
+        background-color: #342223;
     }
 }
 
@@ -3752,5 +3754,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.11.1 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.11.2 | RF.dev
    ========================================================= */

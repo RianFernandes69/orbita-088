@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11.1** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11.2** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -109,6 +109,8 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.11.2, o Playwright verificou o botão em 320, 375, 390, 430, 768, 1024 e 1440 px. O botão permaneceu centralizado, com texto em uma linha, área de toque de 44 px e contraste de 6,79:1. O foco por teclado e a limpeza do formulário, do IndexedDB e do localStorage também passaram.
+
 Na V8.11.1, o Playwright validou o botão de limpeza em 320, 375, 390, 430, 768, 1024 e 1440 px. O texto coube em uma linha, o contraste medido foi de pelo menos 8,46:1 e o foco permaneceu visível. A ativação por teclado limpou o formulário e os itens no IndexedDB e no localStorage.
 
 ### Comparativo V8.10 → V8.11
@@ -155,22 +157,23 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 ## Histórico de versões
 
-| Versão                                                                 | Mudanças                                                                                                                                 |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11.1                                                                | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
-| [V8.11](https://github.com/RianFernandes69/orbita-088/commit/805781b)  | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
-| [V8.10](https://github.com/RianFernandes69/orbita-088/commit/1844da1)  | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |
-| [V8.9.3](https://github.com/RianFernandes69/orbita-088/commit/b8b02fa) | Restrição da digitação do troco aos dígitos de 0 a 9, rejeição de colagens inválidas e validação final do formato.                       |
-| [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7) | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
-| [V8.9.1](https://github.com/RianFernandes69/orbita-088/commit/edbf591) | Limite configurável para o valor em dinheiro, mensagem específica acima do limite e formatação brasileira ao sair do campo.              |
-| [V8.9](https://github.com/RianFernandes69/orbita-088/commit/73fc58d)   | Entrada monetária, sincronização entre abas, recuperação do carrinho e alternativas para abrir ou copiar o pedido do WhatsApp.           |
-| [V8.8.2](https://github.com/RianFernandes69/orbita-088/commit/8df0dd0) | Agrupamento por produto e variação, personalização e remoção por unidade, migração do carrinho e identificação das unidades no WhatsApp. |
-| [V8.8.1](https://github.com/RianFernandes69/orbita-088/commit/9daeb0c) | Redesign dos adicionais, resumo por item, refinamento da barra flutuante e reescrita da documentação.                                    |
-| [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)   | Integração dos adicionais ao carrinho e introdução da barra de finalização mobile.                                                       |
-| [V8.7.2](https://github.com/RianFernandes69/orbita-088/commit/32f2d50) | Melhorias no checkout, nas validações e no rodapé RF.dev.                                                                                |
-| [V8.6.1](https://github.com/RianFernandes69/orbita-088/commit/ce77d01) | Entrega, retirada e validação da cidade.                                                                                                 |
-| [V8.5.1](https://github.com/RianFernandes69/orbita-088/commit/20c0044) | Controle de horário de funcionamento e organização do código.                                                                            |
-| [V8.4.1](https://github.com/RianFernandes69/orbita-088/commit/1b5b1e9) | Melhorias no carrinho, agrupamento, observações e responsividade.                                                                        |
+| Versão                                                                  | Mudanças                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| V8.11.2                                                                 | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |
+| [V8.11.1](https://github.com/RianFernandes69/orbita-088/commit/2b7d822) | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
+| [V8.11](https://github.com/RianFernandes69/orbita-088/commit/805781b)   | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
+| [V8.10](https://github.com/RianFernandes69/orbita-088/commit/1844da1)   | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |
+| [V8.9.3](https://github.com/RianFernandes69/orbita-088/commit/b8b02fa)  | Restrição da digitação do troco aos dígitos de 0 a 9, rejeição de colagens inválidas e validação final do formato.                       |
+| [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7)  | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
+| [V8.9.1](https://github.com/RianFernandes69/orbita-088/commit/edbf591)  | Limite configurável para o valor em dinheiro, mensagem específica acima do limite e formatação brasileira ao sair do campo.              |
+| [V8.9](https://github.com/RianFernandes69/orbita-088/commit/73fc58d)    | Entrada monetária, sincronização entre abas, recuperação do carrinho e alternativas para abrir ou copiar o pedido do WhatsApp.           |
+| [V8.8.2](https://github.com/RianFernandes69/orbita-088/commit/8df0dd0)  | Agrupamento por produto e variação, personalização e remoção por unidade, migração do carrinho e identificação das unidades no WhatsApp. |
+| [V8.8.1](https://github.com/RianFernandes69/orbita-088/commit/9daeb0c)  | Redesign dos adicionais, resumo por item, refinamento da barra flutuante e reescrita da documentação.                                    |
+| [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)    | Integração dos adicionais ao carrinho e introdução da barra de finalização mobile.                                                       |
+| [V8.7.2](https://github.com/RianFernandes69/orbita-088/commit/32f2d50)  | Melhorias no checkout, nas validações e no rodapé RF.dev.                                                                                |
+| [V8.6.1](https://github.com/RianFernandes69/orbita-088/commit/ce77d01)  | Entrega, retirada e validação da cidade.                                                                                                 |
+| [V8.5.1](https://github.com/RianFernandes69/orbita-088/commit/20c0044)  | Controle de horário de funcionamento e organização do código.                                                                            |
+| [V8.4.1](https://github.com/RianFernandes69/orbita-088/commit/1b5b1e9)  | Melhorias no carrinho, agrupamento, observações e responsividade.                                                                        |
 
 ## Roadmap
 
