@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.7.2 | RF.dev
+   ÓRBITA 088 — V8.8 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -2525,6 +2525,7 @@ body.carrinho-aberto #voltar-topo {
     .cart.aberto {
         transform: none;
         visibility: visible;
+        transition: transform 0.45s var(--ease);
     }
     .fechar {
         display: block;
@@ -3133,6 +3134,184 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.8 */
+
+.alternar-adicionais {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--line2);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--gold);
+    font-size: 0.76rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.alternar-adicionais span {
+    transition: transform 0.3s var(--ease);
+}
+
+.alternar-adicionais[aria-expanded='true'] span {
+    transform: rotate(180deg);
+}
+
+.painel-adicionais {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+        grid-template-rows 0.45s var(--ease),
+        opacity 0.35s var(--ease);
+}
+
+.painel-adicionais[inert] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+.painel-adicionais-conteudo {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.painel-adicionais fieldset {
+    min-width: 0;
+    margin-block: 8px;
+    padding: 4px 7px;
+    border: 1px solid var(--line2);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+.adicional-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    cursor: pointer;
+}
+
+.adicional-item input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--gold);
+}
+
+.adicional-item span:last-child {
+    color: var(--gold);
+    white-space: nowrap;
+}
+
+.finalizacao-mobile {
+    display: none;
+}
+
+@media (max-width: 860px) {
+    .finalizacao-mobile {
+        position: fixed;
+        z-index: 52;
+        inset: auto 0 0;
+        display: block;
+        padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+            max(12px, env(safe-area-inset-left));
+        border-top: 1px solid var(--line2);
+        background: var(--bg);
+        box-shadow: 0 -6px 24px rgb(0 0 0 / 32%);
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(100%);
+        transition:
+            transform 0.45s var(--ease),
+            opacity 0.45s var(--ease),
+            visibility 0s 0.45s;
+    }
+
+    .finalizacao-mobile.visivel {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+        transition-delay: 0s;
+    }
+
+    .finalizacao-mobile-conteudo {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 10px;
+        align-items: center;
+        max-width: 580px;
+        margin-inline: auto;
+    }
+
+    .finalizacao-mobile-resumo {
+        display: grid;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .finalizacao-mobile-resumo small,
+    #finalizacao-aviso {
+        color: var(--muted);
+        font-size: 0.73rem;
+    }
+
+    .finalizacao-mobile-resumo strong {
+        color: var(--gold);
+        font-size: 0.94rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    #finalizar-mobile {
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1px solid var(--gold);
+        border-radius: 10px;
+        background: var(--gold);
+        color: var(--bg);
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    #finalizar-mobile[aria-disabled='true'] {
+        border-color: var(--line2);
+        background: var(--card);
+        color: var(--muted);
+        cursor: not-allowed;
+    }
+
+    #finalizacao-aviso {
+        grid-column: 1 / -1;
+    }
+
+    body.com-finalizacao-mobile {
+        padding-bottom: var(--altura-finalizacao, 64px);
+    }
+
+    body.com-finalizacao-mobile #voltar-topo,
+    body.com-finalizacao-mobile .toast {
+        bottom: calc(16px + var(--altura-finalizacao, 64px));
+    }
+
+    #voltar-topo {
+        transition:
+            background 0.3s,
+            color 0.3s,
+            box-shadow 0.3s,
+            scale 0.2s,
+            bottom 0.45s var(--ease);
+    }
+
+    #titulo-dados-pedido {
+        scroll-margin-top: 12px;
+    }
+}
+
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
@@ -3198,5 +3377,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.7.2 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.8 | RF.dev
    ========================================================= */

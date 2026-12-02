@@ -2,7 +2,7 @@
 <html lang="pt-BR">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta
             name="description"
             content="Sabor de outra dimensão. Hambúrgueres artesanais da Órbita 088, em Tianguá, Ceará."
@@ -17,7 +17,7 @@
             href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/style.css?v=8.7.2" />
+        <link rel="stylesheet" href="css/style.css?v=8.8" />
     </head>
 
     <body>
@@ -443,7 +443,7 @@
                     <!-- 05.1. DADOS DO CLIENTE -->
 
                     <section class="dados-pedido" id="dados-pedido" aria-labelledby="titulo-dados-pedido" hidden>
-                        <h3 id="titulo-dados-pedido">
+                        <h3 id="titulo-dados-pedido" tabindex="-1">
                             <svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>
                             Dados do pedido
                         </h3>
@@ -885,6 +885,24 @@
             </div>
         </footer>
 
+        <section class="finalizacao-mobile" id="finalizacao-mobile" aria-label="Resumo do carrinho" inert>
+            <div class="finalizacao-mobile-conteudo">
+                <div class="finalizacao-mobile-resumo" role="status">
+                    <small id="finalizacao-quantidade"></small>
+                    <strong id="finalizacao-subtotal"></strong>
+                </div>
+                <button
+                    type="button"
+                    id="finalizar-mobile"
+                    aria-controls="carrinho"
+                    aria-describedby="finalizacao-aviso"
+                >
+                    Finalizar pedido <span aria-hidden="true">→</span>
+                </button>
+                <small id="finalizacao-aviso" role="status" hidden>Loja fechada. Pedidos das 18h às 02h.</small>
+            </div>
+        </section>
+
         <!-- 08. VOLTAR AO TOPO -->
 
         <button
@@ -915,9 +933,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.5"></script>
-        <script src="js/script.js?v=8.7.1"></script>
+        <script src="js/produtos.js?v=8.8"></script>
+        <script src="js/script.js?v=8.8"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.7.2 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.8 | Desenvolvido por RF.dev -->
