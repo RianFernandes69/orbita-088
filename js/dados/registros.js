@@ -1,0 +1,81 @@
+import { LIMITE_ID_CARRINHO, LIMITE_OBSERVACAO } from '../config.js';
+import { aceitaObservacao, adicionaisSelecionados, produtoDoItem } from '../catalogo.js';
+import { precoValido } from '../monetario.js';
+import { quantidadeValida } from '../carrinho.js';
+
+/** Migra as unidades legadas, preservando IDs e somente os campos permitidos. */
+export function normalizarRegistros(dados) {
+    if (!Array.isArray(dados?.itens)) return null;
+    const restaurados = new Map();
+    let houveAjustes = false;
+    let seguinte =
+        Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 && dados.proximoId < LIMITE_ID_CARRINHO
+            ? dados.proximoId
+            : 1;
+    for (const registro of dados.itens) {
+        if (!Array.isArray(registro)) {
+            houveAjustes = true;
+            continue;
+        }
+        const [id, item] = registro;
+        const produtoId = item?.produtoId;
+        const idProduto = typeof produtoId === 'string' && /^\d+$/.test(produtoId) ? Number(produtoId) : produtoId;
+        const p = Number.isSafeInteger(idProduto) ? produtoDoItem({ produtoId: idProduto }) : null;
+        if (
+            !p ||
+            !Number.isSafeInteger(id) ||
+            id < 1 ||
+            id >= LIMITE_ID_CARRINHO ||
+            restaurados.has(id) ||
+            !quantidadeValida(item.quantidade)
+        ) {
+            houveAjustes = true;
+            continue;
+        }
+
+        const grupo = p.agrupado && p.opcoes.some((o) => o.grupo === item.grupo) ? item.grupo : '';
+        const opcaoId = p.opcoes
+            ? (p.opcoes.find((o) => o.id === item.opcaoId && precoValido(o.preco) && (!p.agrupado || o.grupo === grupo))
+                  ?.id ?? null)
+            : p.id;
+        const adicionais = adicionaisSelecionados(p, item.adicionais).map((adicional) => adicional.id);
+        const observacao =
+            aceitaObservacao(p) && typeof item.observacao === 'string'
+                ? item.observacao.slice(0, LIMITE_OBSERVACAO)
+                : '';
+
+        if (
+            (item.adicionais != null &&
+                (!Array.isArray(item.adicionais) || item.adicionais.length !== adicionais.length)) ||
+            (item.opcaoId != null && opcaoId !== item.opcaoId) ||
+            (item.grupo && item.grupo !== grupo) ||
+            (item.observacao && item.observacao !== observacao)
+        )
+            houveAjustes = true;
+
+        restaurados.set(id, { produtoId: p.id, quantidade: item.quantidade, opcaoId, grupo, adicionais, observacao });
+        seguinte = Math.max(seguinte, id + 1);
+    }
+
+    const carrinho = new Map();
+    let proximoId = seguinte;
+    for (const [id, item] of restaurados) {
+        carrinho.set(id, item);
+        if (!aceitaObservacao(produtoDoItem(item))) continue;
+
+        // A personalização de uma linha antiga se aplicava a todas as suas unidades.
+        const quantidade = item.quantidade;
+        item.quantidade = 1;
+        for (let i = 1; i < quantidade; i++) {
+            carrinho.set(proximoId++, { ...item, adicionais: [...item.adicionais] });
+        }
+    }
+    return { itens: carrinho, proximoId, houveAjustes };
+}
+export function serializarCarrinho({ itens: carrinho, proximoId }, revisao) {
+    const itens = [...carrinho].map(([id, { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }]) => [
+        id,
+        { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }
+    ]);
+    return JSON.stringify({ itens, proximoId, revisao });
+}

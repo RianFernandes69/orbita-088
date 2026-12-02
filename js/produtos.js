@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11
+   ÓRBITA 088 — V8.12
    CATÁLOGO DE PRODUTOS
    ========================================================= */
 
@@ -475,10 +475,6 @@ const ADICIONAIS_POR_CATEGORIA = Object.freeze({
 // Compatibilidade com os adicionais avulsos de carrinhos anteriores.
 const ADICIONAIS_AVULSOS = [...CARDAPIO_ADICIONAIS_HAMBURGUER, ...CARDAPIO_ADICIONAIS_SANDUICHE];
 
-/* 14. LISTA EXPANDIDA DE PRODUTOS */
-
-const PRODUTOS = [...CARDAPIO, ...ADICIONAIS_AVULSOS].flatMap((produto) => produto.opcoes || [produto]);
-
 /* Variantes WebP dos mesmos arquivos do catálogo. */
 const IMAGENS_OTIMIZADAS = Object.freeze({
     'images/categorias/hamburgueres.jpg': [
@@ -537,4 +533,6 @@ const IMAGENS_OTIMIZADAS = Object.freeze({
     'images/produto-provisorio.png': [['images/v811/produto-provisorio-196.webp', 196, 126]]
 });
 
-/* FIM DO CATÁLOGO — ÓRBITA 088 V8.11 */
+/* FIM DO CATÁLOGO — ÓRBITA 088 V8.12 */
+
+export { CARDAPIO, ADICIONAIS_AVULSOS, ADICIONAIS_POR_CATEGORIA, IMG_PADRAO, IMAGENS_OTIMIZADAS };

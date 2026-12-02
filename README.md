@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11.5** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.12** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -32,6 +32,8 @@ HTML5 e SVG estruturam a página e os ícones. CSS3 define o layout, os estados 
 ```text
 orbita-088/
 ├── css/
+│   ├── base.css
+│   ├── checkout.css
 │   └── style.css
 ├── images/
 │   ├── categorias/           # Imagens de navegação
@@ -44,8 +46,16 @@ orbita-088/
 ├── fonts/
 │   └── v811/                  # Montserrat WOFF2 e licença
 ├── js/
+│   ├── dados/
+│   ├── interface/
 │   ├── produtos.js
 │   └── script.js
+├── docs/
+├── tests/
+├── tools/
+├── .github/workflows/
+├── package.json
+├── package-lock.json
 ├── .gitignore
 ├── .prettierrc
 ├── index.html
@@ -70,12 +80,14 @@ Se o armazenamento falhar, o carrinho continua funcionando em memória na aba at
 
 A aplicação é estática e roda diretamente no navegador, sem etapa de build ou servidor de aplicação.
 
+A V8.12 organiza o JavaScript em módulos ES nativos, com regras, dados e interface separados. `js/script.js` conecta os controladores. A [documentação de arquitetura](docs/arquitetura.md) descreve o grafo de responsabilidades, os registros de dados, as decisões de migração e os pontos de integração com FastAPI e PostgreSQL.
+
 ## Instalação e execução
 
 ```bash
 git clone https://github.com/RianFernandes69/orbita-088.git
 cd orbita-088
-git switch feature/desempenho-acessibilidade-seo
+git switch feature/arquitetura-testes
 ```
 
 **Com Live Server no VS Code** · Abra a pasta do projeto, instale a extensão Live Server e selecione **Open with Live Server** no menu de contexto de `index.html`.
@@ -91,6 +103,31 @@ A integração aceita somente um número brasileiro validado em um destino fixo 
 As observações são inseridas por `value` e `textContent`. Os demais fragmentos HTML são gerados pelo aplicativo com conteúdo textual escapado, IDs validados e imagens limitadas a caminhos locais. As validações do navegador ajudam a recuperar dados e evitar erros de uso. O preço e o pedido precisarão ser validados por um futuro back-end para resistir a adulterações deliberadas.
 
 O `vercel.json` declara CSP restritiva com scripts, estilos e fontes da própria origem. Também configura bloqueio de iframe, `nosniff`, política de referenciador, permissões do navegador e HSTS de um ano para HTTPS. A política autoriza imagens locais e os SVGs embutidos usados pelos controles. A verificação foi feita com as mesmas regras num servidor local. A aplicação desses cabeçalhos na Vercel precisa ser verificada em um deploy de homologação autorizado.
+
+### Comandos de desenvolvimento
+
+Com Node.js 24 e npm:
+
+```bash
+npm ci
+npx playwright install chromium
+npm run dev
+```
+
+O servidor de desenvolvimento abre em `http://127.0.0.1:4173` e reproduz os cabeçalhos locais do `vercel.json`. Os módulos ES precisam de HTTP. Live Server e outros servidores estáticos podem servir os arquivos diretamente.
+
+| Comando                    | Verificação                                                |
+| -------------------------- | ---------------------------------------------------------- |
+| `npm run syntax`           | Sintaxe dos módulos, ferramentas e testes                  |
+| `npm run lint`             | ESLint                                                     |
+| `npm run format:check`     | Prettier                                                   |
+| `npm run test:unit`        | Testes de domínio com `node:test`                          |
+| `npm run test:integration` | Persistência, recuperação, concorrência e cópia            |
+| `npm run test:e2e`         | Fluxos em Chromium e auditorias com axe-core               |
+| `npm run test:visual`      | Comparação com o commit `b2f20ce`, disponível no Git local |
+| `npm test`                 | Testes unitários e projetos Playwright                     |
+
+O workflow **Validação** roda em pushes e pull requests nas branches indicadas, usa Node 24, instala por `npm ci` e executa as verificações e os testes. Em caso de falha, guarda relatórios Playwright por sete dias. O workflow usa permissão de leitura e encerra execuções supersedidas.
 
 ## Imagens, carregamento e SEO
 
@@ -108,6 +145,28 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 ## Qualidade e testes
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
+
+### Resultados V8.11.5 → V8.12
+
+A execução local aprovou 40 testes, com 13 unitários, 7 de integração, 18 E2E e 2 de comparação visual. O Playwright cobriu 320, 375, 390, 430, 768, 1024 e 1440 px. Os 20 quadros comparados em 390 e 1440 px ficaram dentro da tolerância, e o axe-core apontou zero violações nos cenários avaliados. A suíte interceptou as navegações para o WhatsApp. A cobertura de código não foi medida.
+
+Medianas de três execuções intercaladas por versão, com Lighthouse 13.6.0, Chromium 156, perfil mobile, cache frio, gzip local, CPU simulada 4× mais lenta, RTT de 150 ms e vazão de 1,6 Mbit/s.
+
+| Métrica              |  V8.11.5 |    V8.12 |
+| -------------------- | -------: | -------: |
+| Desempenho           |       99 |       97 |
+| Acessibilidade       |      100 |      100 |
+| Boas práticas        |      100 |      100 |
+| SEO com noindex      |       66 |       66 |
+| LCP                  |   2,03 s |   2,48 s |
+| FCP                  |   1,17 s |   1,34 s |
+| CLS                  |  0,00004 |  0,00023 |
+| TBT                  |    92 ms |    63 ms |
+| Imagens transferidas |  75,7 kB |  75,7 kB |
+| Total transferido    | 214,5 kB | 237,8 kB |
+| Requisições          |       10 |       29 |
+
+O TBT mediano caiu 29 ms. As tarefas atribuídas ao script monolítico duraram de 96 a 159 ms na referência. Na V8.12, o relatório registrou tarefas menores distribuídas entre documento, catálogo e persistência. A atribuição do Lighthouse indica onde investigar e não estabelece causalidade. O LCP aumentou 0,45 s com a estrutura modular no laboratório e ficou abaixo de 2,5 s. A prioridade baixa do JavaScript e a concatenação experimental do CSS foram avaliadas sem adoção. Não há INP de campo nem medição na Vercel.
 
 Na V8.11.5, o Playwright validou **Prefiro copiar meu pedido** em 320, 375, 390, 430, 768, 1024 e 1440 px. A ação manteve semântica de botão, foco visível, área de toque de 44 px e contraste mínimo de 8,46:1 quando habilitada. Foram testados o preparo por teclado, a cópia manual após falha da área de transferência e a abertura do WhatsApp sem texto na URL. O axe-core não apontou violações nos cenários verificados em 390 e 1440 px.
 
@@ -169,7 +228,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                  | Mudanças                                                                                                                                 |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11.5                                                                 | Ação secundária de cópia com aparência de link e área de toque de 44 px.                                                                 |
+| V8.12                                                                   | Módulos ES, divisão do CSS, testes permanentes e integração contínua.                                                                    |
+| [V8.11.5](https://github.com/RianFernandes69/orbita-088/commit/b2f20ce) | Ação secundária de cópia com aparência de link e área de toque de 44 px.                                                                 |
 | [V8.11.4](https://github.com/RianFernandes69/orbita-088/commit/e1b3737) | Miniaturas maiores no carrinho, ações finais alinhadas e avisos de pagamento e confirmação consolidados.                                 |
 | [V8.11.3](https://github.com/RianFernandes69/orbita-088/commit/026074b) | Checkout mais compacto, com retirada em linha e orientação específica por modalidade de pagamento.                                       |
 | [V8.11.2](https://github.com/RianFernandes69/orbita-088/commit/af99a48) | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |

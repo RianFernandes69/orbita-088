@@ -1,0 +1,688 @@
+import { criarMascaraDinheiro } from './mascara.js';
+import { $, $$, definirOculto, definirTexto, icone, valorCampo } from './dom.js';
+import { CIDADES_ATENDIDAS, FORMAS_PAGAMENTO, MODO_DEMO, ORIENTACOES_PAGAMENTO, REGRAS_CAMPOS } from '../config.js';
+import { aviso, pulsar } from './feedback.js';
+import {
+    calcularFinanceiro,
+    calcularPagamento,
+    erroFormaPagamento,
+    errosPedido,
+    erroValorCampo,
+    lojaAberta,
+    taxaEntrega
+} from '../regras.js';
+import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido.js';
+import { formatarMoeda } from '../monetario.js';
+import { normalizarCampo, possuiChave } from '../util.js';
+import { registrarFalha } from '../diagnostico.js';
+import { resumoCarrinho } from '../carrinho.js';
+import { rolarParaCardapio } from './catalogo.js';
+
+export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMobile }) {
+    const { iniciarMascaraDinheiro, limparValorTroco } = criarMascaraDinheiro(() => {
+        atualizarResumoPagamento();
+        atualizarFuncionamento();
+    });
+
+    /* 10. CIDADE, ENTREGA E RETIRADA */
+
+    const obterModalidade = () =>
+        $('input[name="modalidade"]:checked')?.value === 'retirada' ? 'retirada' : 'entrega';
+
+    const obterCidade = () => valorCampo('#cliente-cidade');
+    const cidadeAtendida = () => possuiChave(CIDADES_ATENDIDAS, obterCidade());
+
+    const cidadeNaoAtendida = () => obterModalidade() === 'entrega' && obterCidade() !== '' && !cidadeAtendida();
+
+    function obterTaxaEntrega() {
+        return taxaEntrega(obterModalidade(), obterCidade(), valorCampo('#regiao-entrega'));
+    }
+
+    function obterDadosPedido() {
+        const nome = normalizarCampo(valorCampo('#cliente-nome'));
+        const modalidade = obterModalidade();
+        if (modalidade === 'retirada') return { nome, modalidade, taxa: 0 };
+
+        return {
+            nome,
+            modalidade,
+            cidade: obterCidade(),
+            regiao: valorCampo('#regiao-entrega'),
+            rua: normalizarCampo(valorCampo('#cliente-rua')),
+            numero: normalizarCampo(valorCampo('#cliente-numero')).toUpperCase(),
+            bairro: normalizarCampo(valorCampo('#cliente-bairro')),
+            referencia: normalizarCampo(valorCampo('#cliente-referencia')),
+            taxa: obterTaxaEntrega()
+        };
+    }
+
+    /* 11. VALIDAÇÃO DOS CAMPOS — V8.7.1 */
+
+    function erroCampo(id) {
+        const campo = document.getElementById(id);
+        return campo ? erroValorCampo(id, campo.value) : 'Campo indisponível. Atualize a página.';
+    }
+
+    function exibirErroCampo(id, erro = '') {
+        const campo = document.getElementById(id);
+        if (!campo) return;
+
+        const label = campo.closest('.campo-pedido');
+        if (!label) return;
+
+        let mensagem = document.getElementById(`${id}-erro`);
+
+        if (!mensagem && erro) {
+            mensagem = document.createElement('small');
+            mensagem.id = `${id}-erro`;
+            mensagem.className = 'erro-campo';
+            mensagem.setAttribute('aria-live', 'polite');
+            label.appendChild(mensagem);
+
+            const descricoes = (campo.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+
+            campo.setAttribute('aria-describedby', [...new Set([...descricoes, mensagem.id])].join(' '));
+        }
+
+        if (mensagem) {
+            if (mensagem.textContent !== erro) mensagem.textContent = erro;
+            mensagem.hidden = !erro;
+        }
+
+        if (erro) campo.setAttribute('aria-invalid', 'true');
+        else campo.removeAttribute('aria-invalid');
+    }
+
+    function validarDadosPedido(exibirAviso = false) {
+        const erros = errosPedido(obterDadosPedido(), erroCampo);
+
+        if (erros.length && exibirAviso) {
+            erros.forEach(([id, erro]) => exibirErroCampo(id, erro));
+            const [id, mensagem] = erros[0];
+            aviso(mensagem);
+            document.getElementById(id)?.focus();
+        }
+
+        return erros.length === 0;
+    }
+
+    function iniciarValidacaoCampos() {
+        Object.keys(REGRAS_CAMPOS).forEach((id) => {
+            const campo = document.getElementById(id);
+            if (!campo) return;
+
+            campo.addEventListener('input', (e) => {
+                if (campo.disabled || e.isComposing) return;
+                exibirErroCampo(id, erroCampo(id));
+                atualizarFuncionamento();
+            });
+
+            campo.addEventListener('compositionend', () => {
+                if (campo.disabled) return;
+                exibirErroCampo(id, erroCampo(id));
+                atualizarFuncionamento();
+            });
+
+            campo.addEventListener('blur', () => {
+                if (campo.disabled || !carrinho.size) return;
+
+                campo.value = normalizarCampo(campo.value);
+
+                if (id === 'cliente-numero') campo.value = campo.value.toUpperCase();
+
+                exibirErroCampo(id, erroCampo(id));
+                atualizarFuncionamento();
+            });
+        });
+    }
+
+    /* 12. CONTROLE DO ENDEREÇO */
+
+    function atualizarCidade() {
+        const entrega = obterModalidade() === 'entrega';
+        const atendida = entrega && cidadeAtendida();
+        const invalida = cidadeNaoAtendida();
+
+        definirOculto('#status-cidade', !atendida);
+        definirOculto('#aviso-cidade', !invalida);
+        definirOculto('#campos-endereco', !atendida);
+
+        const cidade = $('#cliente-cidade');
+
+        if (cidade) {
+            cidade.disabled = !entrega;
+            cidade.required = entrega;
+            cidade.setAttribute('aria-invalid', String(invalida));
+        }
+
+        $$('#campos-endereco input, #campos-endereco select').forEach((campo) => {
+            campo.disabled = !atendida;
+            campo.required = atendida && campo.id !== 'cliente-referencia';
+
+            if (!atendida) exibirErroCampo(campo.id);
+            else if (campo.value.trim() && possuiChave(REGRAS_CAMPOS, campo.id))
+                exibirErroCampo(campo.id, erroCampo(campo.id));
+        });
+
+        atualizarResumoPedido();
+        atualizarFuncionamento();
+    }
+
+    function atualizarModalidade() {
+        const entrega = obterModalidade() === 'entrega';
+        definirOculto('#dados-entrega', !entrega);
+        definirOculto('#dados-retirada', entrega);
+
+        if (!entrega) {
+            const cidade = $('#cliente-cidade');
+            if (cidade) cidade.value = '';
+            limparEndereco();
+            exibirErroCampo('cliente-cidade');
+        }
+
+        atualizarCidade();
+    }
+
+    function escolherRetirada() {
+        const retirada = $('input[name="modalidade"][value="retirada"]');
+        if (!retirada) return;
+
+        retirada.checked = true;
+        atualizarModalidade();
+        retirada.focus({ preventScroll: true });
+        pulsar($('#total'));
+        aviso('Retirada no estabelecimento selecionada.');
+    }
+
+    function limparEndereco() {
+        $$('#campos-endereco input, #campos-endereco select').forEach((campo) => {
+            campo.value = '';
+            exibirErroCampo(campo.id);
+        });
+    }
+
+    /* 13. DADOS FINANCEIROS */
+
+    function obterFinanceiro() {
+        return calcularFinanceiro(resumoCarrinho(carrinho), obterTaxaEntrega());
+    }
+
+    function atualizarResumoPedido() {
+        const f = obterFinanceiro();
+        const retirada = obterModalidade() === 'retirada';
+        const invalida = cidadeNaoAtendida();
+
+        definirOculto('#dados-pedido', !f.qtd);
+        definirOculto('#resumo-pedido', !f.qtd);
+        definirTexto('#subtotal-produtos', formatarMoeda(f.subtotalCentavos / 100));
+
+        const textoTaxa = retirada
+            ? 'Grátis'
+            : invalida
+              ? 'Indisponível'
+              : f.taxa === null
+                ? 'A consultar'
+                : f.taxaConhecida
+                  ? formatarMoeda(f.taxa)
+                  : 'A selecionar';
+
+        definirTexto('#taxa-entrega', textoTaxa);
+
+        const taxa = $('#taxa-entrega');
+        taxa?.classList.toggle('indisponivel', invalida);
+        taxa?.classList.toggle('consultar', f.taxa === null);
+        taxa?.classList.toggle('gratis', retirada);
+
+        let rotulo = 'Total:';
+        let valor = formatarMoeda(f.qtd ? f.totalCentavos / 100 : 0);
+
+        if (f.qtd && invalida) valor = '—';
+        else if (f.pendente) rotulo = 'Total parcial:';
+        else if (f.qtd && !retirada) rotulo = f.taxaConhecida ? 'Total estimado:' : 'Total sem entrega:';
+
+        definirTexto('#rotulo-total', rotulo);
+        definirTexto('#total', valor);
+        $('#total')?.classList.toggle('indisponivel', f.qtd > 0 && invalida);
+
+        atualizarResumoPagamento();
+        atualizarFinalizacaoMobile();
+    }
+
+    /* 14. FORMATAÇÃO MONETÁRIA — V8.11 */
+
+    /* 15. FORMAS DE PAGAMENTO */
+
+    const obterPagamento = () => $('input[name="pagamento"]:checked')?.value || '';
+    const obterOpcaoTroco = () => $('input[name="precisa-troco"]:checked')?.value || '';
+
+    function obterDadosPagamento() {
+        return calcularPagamento(
+            obterPagamento(),
+            obterOpcaoTroco(),
+            $('#valor-troco')?.value || '',
+            obterFinanceiro()
+        );
+    }
+
+    function validarPagamento(exibirAviso = false) {
+        const erro = erroFormaPagamento(obterDadosPagamento());
+        if (erro && exibirAviso) aviso(erro);
+        return !erro;
+    }
+
+    /* 16. DEMONSTRATIVO DO TROCO — V8.11 */
+
+    function atualizarResumoPagamento() {
+        const d = obterDadosPagamento(),
+            f = d.financeiro;
+        const campo = $('#valor-troco');
+        const ativo = f.qtd > 0 && d.forma === 'dinheiro' && d.precisaTroco === 'sim';
+
+        definirOculto('#dados-pagamento', !f.qtd);
+        definirOculto('#resumo-pagamento', !f.qtd || !d.forma);
+        definirTexto('#pagamento-selecionado', FORMAS_PAGAMENTO[d.forma] || 'A selecionar');
+        definirOculto('#erro-forma-pagamento', !f.qtd || possuiChave(FORMAS_PAGAMENTO, d.forma));
+        definirOculto('#erro-opcao-troco', !f.qtd || d.forma !== 'dinheiro' || ['sim', 'nao'].includes(d.precisaTroco));
+
+        let erro = '',
+            mostrarTroco = false,
+            mostrarAviso = false;
+
+        if (ativo) {
+            if (d.erroValor) {
+                erro = d.erroValor;
+            } else if (d.valor < f.totalCentavos) {
+                erro = `Valor insuficiente. Faltam ${formatarMoeda((f.totalCentavos - d.valor) / 100)}.`;
+            } else if (!f.taxaConhecida || f.pendente) {
+                mostrarAviso = true;
+            } else {
+                mostrarTroco = true;
+                definirTexto('#troco-valor-entregue', formatarMoeda(d.valor / 100));
+                definirTexto('#troco-valor-pedido', formatarMoeda(f.totalCentavos / 100));
+                definirTexto('#troco-calculado', formatarMoeda(d.troco / 100));
+            }
+        }
+
+        definirOculto('#resultado-troco', !mostrarTroco);
+        definirOculto('#erro-troco', !erro);
+        definirOculto('#aviso-troco', !mostrarAviso);
+        definirTexto('#erro-troco-texto', erro);
+        campo?.setAttribute('aria-invalid', String(Boolean(erro)));
+    }
+
+    function atualizarPagamento() {
+        const forma = obterPagamento();
+        const dinheiro = forma === 'dinheiro';
+        const troco = dinheiro && obterOpcaoTroco() === 'sim';
+
+        const orientacao = possuiChave(ORIENTACOES_PAGAMENTO, forma) ? ORIENTACOES_PAGAMENTO[forma] : '';
+        definirOculto('#info-pagamento', !orientacao);
+        definirTexto('#info-pagamento', orientacao);
+        definirOculto('#dados-dinheiro', !dinheiro);
+        definirOculto('#campos-troco', !troco);
+
+        $$('input[name="precisa-troco"]').forEach((campo) => {
+            campo.disabled = !dinheiro;
+            campo.required = dinheiro;
+        });
+
+        const valor = $('#valor-troco');
+
+        if (valor) {
+            valor.disabled = !troco;
+            valor.required = troco;
+        }
+
+        atualizarResumoPagamento();
+        atualizarFuncionamento();
+    }
+
+    function limparPagamento() {
+        $$('input[name="pagamento"], input[name="precisa-troco"]').forEach((campo) => (campo.checked = false));
+
+        limparValorTroco();
+
+        atualizarPagamento();
+    }
+
+    /* 17. EVENTOS DE PAGAMENTO */
+
+    function iniciarPagamento() {
+        $$('input[name="pagamento"]').forEach((campo) => {
+            campo.addEventListener('change', () => {
+                if (obterPagamento() !== 'dinheiro') {
+                    $$('input[name="precisa-troco"]').forEach((r) => (r.checked = false));
+                    limparValorTroco();
+                }
+                atualizarPagamento();
+            });
+        });
+
+        $$('input[name="precisa-troco"]').forEach((campo) => {
+            campo.addEventListener('change', () => {
+                if (obterOpcaoTroco() === 'nao') limparValorTroco();
+
+                atualizarPagamento();
+            });
+        });
+
+        const campo = $('#valor-troco');
+        if (campo) iniciarMascaraDinheiro(campo);
+
+        atualizarPagamento();
+    }
+
+    /* 18. EVENTOS E LIMPEZA DOS DADOS */
+
+    function limparDadosPedido() {
+        $$('#dados-pedido input[type="text"], #dados-pedido select').forEach((campo) => {
+            campo.value = '';
+            exibirErroCampo(campo.id);
+        });
+
+        const entrega = $('input[name="modalidade"][value="entrega"]');
+        if (entrega) entrega.checked = true;
+
+        limparPagamento();
+        atualizarModalidade();
+    }
+
+    function iniciarDadosPedido() {
+        $$('input[name="modalidade"]').forEach((campo) => {
+            campo.addEventListener('change', () => {
+                atualizarModalidade();
+                pulsar($('#total'));
+            });
+        });
+
+        $('#cliente-cidade')?.addEventListener('change', () => {
+            limparEndereco();
+            exibirErroCampo('cliente-cidade');
+            atualizarCidade();
+            exibirErroCampo('cliente-cidade', erroCampo('cliente-cidade'));
+            pulsar($('#total'));
+        });
+
+        $('#regiao-entrega')?.addEventListener('change', () => {
+            exibirErroCampo('regiao-entrega', erroCampo('regiao-entrega'));
+            atualizarResumoPedido();
+            atualizarFuncionamento();
+            pulsar($('#total'));
+        });
+
+        for (const id of ['cliente-cidade', 'regiao-entrega']) {
+            document.getElementById(id)?.addEventListener('blur', (e) => {
+                if (!e.target.disabled && carrinho.size) exibirErroCampo(id, erroCampo(id));
+            });
+        }
+
+        $('#alternar-retirada')?.addEventListener('click', escolherRetirada);
+
+        iniciarValidacaoCampos();
+        atualizarModalidade();
+    }
+    function atualizarFuncionamento() {
+        const aberto = lojaAberta();
+        const { qtd, pendente, invalido } = resumoCarrinho(carrinho);
+
+        const entrega = obterModalidade() === 'entrega';
+        const cidadeValida = !entrega || cidadeAtendida();
+        const invalida = cidadeNaoAtendida();
+        const dadosValidos = qtd > 0 && validarDadosPedido();
+        const pagamentoValido = qtd > 0 && validarPagamento();
+
+        const status = $('#status-funcionamento');
+        const finalizar = $('#finalizar'),
+            pedirHero = $('#pedir-hero');
+
+        status?.classList.toggle('aberto', aberto);
+        status?.classList.toggle('fechado', !aberto);
+
+        definirTexto('#status-texto', aberto ? 'Aberto agora' : 'Fechado');
+        definirTexto('#status-horario', aberto ? 'Até às 02h' : 'Abre às 18h');
+
+        document.body.classList.toggle('loja-fechada', !aberto);
+        definirOculto('#aviso-funcionamento', aberto);
+        const finalizarMobile = $('#finalizar-mobile');
+        if (finalizarMobile?.getAttribute('aria-disabled') !== String(!aberto)) {
+            finalizarMobile?.setAttribute('aria-disabled', String(!aberto));
+        }
+        definirOculto('#finalizacao-aviso', aberto);
+
+        if (finalizar) {
+            finalizar.disabled =
+                !aberto ||
+                MODO_DEMO ||
+                !whatsappConfigurado() ||
+                !qtd ||
+                pendente ||
+                invalido ||
+                !cidadeValida ||
+                !dadosValidos ||
+                !pagamentoValido;
+
+            finalizar.classList.toggle('fechado', !aberto);
+            finalizar.classList.toggle('cidade-invalida', qtd > 0 && invalida);
+            finalizar.classList.toggle('pagamento-invalido', dadosValidos && !pagamentoValido);
+            finalizar.setAttribute('aria-disabled', String(finalizar.disabled));
+            $('#preparar-sem-url').disabled = finalizar.disabled;
+
+            const estado = !aberto ? 'fechado' : qtd && invalida ? 'cidade-invalida' : 'aberto';
+
+            if (finalizar.dataset.estado !== estado) {
+                finalizar.innerHTML =
+                    estado === 'fechado'
+                        ? `${icone('clock')} Pedidos indisponíveis`
+                        : estado === 'cidade-invalida'
+                          ? `${icone('alert')} Entrega indisponível`
+                          : `${icone('wa')} Finalizar pedido no WhatsApp`;
+
+                finalizar.dataset.estado = estado;
+            }
+        }
+
+        if (pedirHero) {
+            pedirHero.disabled = !aberto || MODO_DEMO || !whatsappConfigurado();
+
+            const estado = aberto ? 'aberto' : 'fechado';
+
+            if (pedirHero.dataset.estado !== estado) {
+                pedirHero.innerHTML = aberto
+                    ? `${icone('wa')} Pedir pelo WhatsApp`
+                    : `${icone('clock')} Fechado no momento`;
+
+                pedirHero.dataset.estado = estado;
+            }
+        }
+
+        let mensagem = '';
+
+        if (MODO_DEMO) mensagem = 'Modo demonstração: envio desativado.';
+        else if (!whatsappConfigurado()) mensagem = 'Número de WhatsApp não configurado.';
+        else if (qtd && invalida) mensagem = 'Escolha retirada ou uma cidade atendida.';
+        else if (invalido) mensagem = 'Revise os itens indisponíveis ou inválidos no carrinho.';
+        else if (pendente) mensagem = 'Selecione todas as opções dos produtos.';
+        else if (aberto && qtd && entrega && !obterCidade()) mensagem = 'Selecione sua cidade para continuar.';
+        else if (aberto && qtd && !dadosValidos) mensagem = 'Preencha ou corrija os dados do pedido.';
+
+        definirOculto('#demo', !mensagem);
+        definirTexto('#demo', mensagem);
+        if (mensagemPreparada && (!aberto || prepararMensagemPedido() !== mensagemPreparada)) limparPedidoPreparado();
+    }
+
+    function iniciarFuncionamento() {
+        atualizarFuncionamento();
+        setInterval(() => {
+            if (document.body.classList.contains('loja-fechada') === lojaAberta()) atualizarFuncionamento();
+        }, 1000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) atualizarFuncionamento();
+        });
+
+        window.addEventListener('focus', atualizarFuncionamento);
+    }
+    /* 28. ENVIO PELO WHATSAPP */
+
+    function prepararMensagemPedido() {
+        try {
+            return mensagemPedido(carrinho, obterDadosPedido(), obterDadosPagamento()) || '';
+        } catch {
+            registrarFalha('preparacao-pedido');
+            return '';
+        }
+    }
+
+    let mensagemPreparada = '';
+
+    function limparPedidoPreparado() {
+        mensagemPreparada = '';
+        $('#texto-pedido').value = '';
+        definirTexto('#estado-copia', '');
+        $('#estado-copia')?.removeAttribute('data-resultado');
+        definirOculto('#copia-manual', true);
+        definirOculto('#pedido-preparado', true);
+    }
+
+    function abrirWhatsApp(mensagem) {
+        let janela;
+        try {
+            const destino = criarUrlWhatsApp(mensagem);
+            if (!destino) return false;
+
+            janela = window.open('about:blank', '_blank');
+            if (!janela || janela.closed) return false;
+
+            // Desvincula a janela antes de navegar para o serviço externo.
+            janela.opener = null;
+            janela.location.replace(destino);
+            return true;
+        } catch {
+            registrarFalha('abertura-whatsapp');
+            try {
+                janela?.close();
+            } catch {
+                registrarFalha('fechamento-janela-whatsapp');
+            }
+            return false;
+        }
+    }
+
+    function pedidoAtual() {
+        if (persistencia.ocupado) {
+            aviso('Aguarde a atualização do carrinho e tente novamente.');
+            return '';
+        }
+
+        persistencia.sincronizarCarrinho(persistencia.lerCarrinhoSalvo());
+        if (!lojaAberta() || MODO_DEMO || !whatsappConfigurado()) {
+            aviso('Revise o carrinho e a disponibilidade da loja antes de preparar o pedido.');
+            return '';
+        }
+        if (!validarDadosPedido(true) || !validarPagamento(true)) return '';
+
+        const mensagem = prepararMensagemPedido();
+        if (!mensagem) aviso('Não foi possível preparar o pedido. Revise os itens e tente novamente.');
+        return mensagem;
+    }
+
+    function pedidoPreparadoAtual() {
+        const preparada = mensagemPreparada;
+        if (!preparada) return '';
+        if (preparada === pedidoAtual()) return preparada;
+
+        limparPedidoPreparado();
+        $('#finalizar')?.focus();
+        aviso('O pedido mudou. Revise os dados e prepare a mensagem novamente.');
+        return '';
+    }
+
+    function tentarAbrirWhatsApp(mensagem) {
+        const abriu = abrirWhatsApp(mensagem);
+        definirTexto(
+            '#estado-pedido',
+            abriu
+                ? 'Pedido preparado. A abertura no WhatsApp foi solicitada. Envie a mensagem na conversa para pedir a confirmação.'
+                : 'Pedido preparado. Não foi possível abrir o WhatsApp. Tente novamente ou copie o pedido.'
+        );
+    }
+
+    function iniciarWhatsApp() {
+        const preparar = (preencher) => {
+            const mensagem = pedidoAtual();
+            if (!mensagem) return;
+
+            limparPedidoPreparado();
+            mensagemPreparada = mensagem;
+            definirOculto('#pedido-preparado', false);
+            definirOculto('#reabrir-whatsapp', !preencher);
+            if (preencher) tentarAbrirWhatsApp(mensagem);
+            else definirTexto('#estado-pedido', 'Pedido preparado. Copie o texto e abra a conversa sem preencher.');
+            $('#estado-pedido').focus();
+        };
+        $('#finalizar')?.addEventListener('click', () => preparar(true));
+        $('#preparar-sem-url')?.addEventListener('click', () => preparar(false));
+        $('#whatsapp-sem-texto')?.addEventListener('click', () => {
+            if (!pedidoPreparadoAtual()) return;
+            definirTexto(
+                '#estado-pedido',
+                abrirWhatsApp('')
+                    ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
+                    : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+            );
+        });
+
+        $('#reabrir-whatsapp')?.addEventListener('click', () => {
+            const mensagem = pedidoPreparadoAtual();
+            if (mensagem) tentarAbrirWhatsApp(mensagem);
+        });
+
+        $('#copiar-pedido')?.addEventListener('click', async () => {
+            const mensagem = pedidoPreparadoAtual();
+            if (!mensagem) return;
+
+            try {
+                await navigator.clipboard.writeText(mensagem);
+                if (mensagem !== mensagemPreparada) return;
+                $('#estado-copia').dataset.resultado = 'sucesso';
+                definirTexto('#estado-copia', 'Pedido copiado.');
+                definirOculto('#copia-manual', true);
+                $('#texto-pedido').value = '';
+            } catch {
+                registrarFalha('copia-pedido');
+                if (mensagem !== mensagemPreparada) return;
+                $('#estado-copia').dataset.resultado = 'aviso';
+                definirTexto(
+                    '#estado-copia',
+                    'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.'
+                );
+                const campo = $('#texto-pedido');
+                campo.value = mensagem;
+                definirOculto('#copia-manual', false);
+                campo.focus();
+                campo.select();
+            }
+        });
+
+        $('#pedir-hero')?.addEventListener('click', () => {
+            if (!lojaAberta()) atualizarFuncionamento();
+            else rolarParaCardapio();
+        });
+    }
+
+    function revalidarPedidoPreparado() {
+        if (mensagemPreparada && prepararMensagemPedido() !== mensagemPreparada) limparPedidoPreparado();
+    }
+
+    return {
+        atualizarResumoPedido,
+        atualizarFuncionamento,
+        limparDadosPedido,
+        limparPedidoPreparado,
+        revalidarPedidoPreparado,
+        iniciarWhatsApp,
+        iniciarDadosPedido,
+        iniciarPagamento,
+        iniciarFuncionamento
+    };
+}

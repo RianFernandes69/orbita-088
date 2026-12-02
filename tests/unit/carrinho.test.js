@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { adicionaisDisponiveis, adicionaisSelecionados, catalogo } from '../../js/catalogo.js';
+import {
+    gruposCarrinho,
+    personalizacoesDiferentes,
+    precoUnidade,
+    quantidadeValida,
+    resumoCarrinho
+} from '../../js/carrinho.js';
+import { serializarCarrinho, normalizarRegistros } from '../../js/dados/registros.js';
+import { criarUrlWhatsApp, mensagemPedido } from '../../js/pedido.js';
+import { calcularFinanceiro, calcularPagamento } from '../../js/regras.js';
+
+const p = catalogo.find((x) => adicionaisDisponiveis(x).length);
+const extra = adicionaisDisponiveis(p)[0];
+const item = { produtoId: p.id, quantidade: 1, opcaoId: p.id, grupo: '', adicionais: [], observacao: '' };
+
+test('adicionais válidos são únicos, próprios da categoria e somados ao preço', () => {
+    assert.deepEqual(adicionaisSelecionados(p, [extra.id, extra.id, -1]), [extra]);
+    assert.equal(precoUnidade(p, { ...item, adicionais: [extra.id] }, p), Math.round((p.preco + extra.preco) * 100));
+});
+
+test('quantidades aceitam somente inteiros de 1 a 99', () => {
+    assert([1, 99].every(quantidadeValida));
+    assert([0, -1, 100, 1.1, '1', Infinity].every((v) => !quantidadeValida(v)));
+});
+
+test('agrupa produtos e variantes iguais preservando a personalização individual', () => {
+    const c = new Map([
+        [1, item],
+        [2, { ...item, observacao: 'Sem cebola', adicionais: [extra.id] }],
+        [3, { ...item, opcaoId: -1 }]
+    ]);
+    const grupos = [...gruposCarrinho(c).values()];
+    assert.deepEqual(
+        grupos.map((g) => g.map(([id]) => id)),
+        [[1, 2], [3]]
+    );
+    assert(personalizacoesDiferentes(grupos[0]));
+    assert.equal(resumoCarrinho(c).qtd, 3);
+});
+
+test('hidratação migra quantidade antiga e descarta adulterações sem perder registros válidos', () => {
+    assert.equal(normalizarRegistros({ itens: 'inválido' }), null);
+    const dados = normalizarRegistros({
+        itens: [
+            [
+                1,
+                {
+                    ...item,
+                    quantidade: 2,
+                    observacao: 'Sem cebola',
+                    adicionais: [extra.id, -1],
+                    nome: 'Não guardar',
+                    preco: 0
+                }
+            ],
+            [1, item],
+            [9, { ...item, quantidade: 0 }],
+            [10, { ...item, produtoId: -9 }]
+        ]
+    });
+    assert.equal(dados.itens.size, 2);
+    assert(dados.houveAjustes);
+    for (const unidade of dados.itens.values()) {
+        assert.equal(unidade.quantidade, 1);
+        assert.deepEqual(unidade.adicionais, [extra.id]);
+    }
+    assert.equal(dados.itens.get(1).observacao, 'Sem cebola');
+    const salvo = serializarCarrinho(dados, 4);
+    assert(!/Não guardar|"preco"/.test(salvo));
+    assert.equal(JSON.parse(salvo).revisao, 4);
+    const bebida = catalogo.find((x) => x.agrupado);
+    const pendente = normalizarRegistros({
+        itens: [[1, { ...item, produtoId: bebida.id, grupo: 'falso', opcaoId: -1 }]]
+    });
+    assert.equal(pendente.itens.get(1).opcaoId, null);
+    assert.equal(resumoCarrinho(pendente.itens).pendente, true);
+});
+
+test('mensagem de retirada preserva itens e pagamento sem dados de endereço', () => {
+    const c = new Map([
+        [1, item],
+        [2, { ...item, observacao: 'Sem cebola', adicionais: [extra.id] }]
+    ]);
+    const pagamento = calcularPagamento('dinheiro', 'sim', '100,00', calcularFinanceiro(resumoCarrinho(c), 0));
+    const pedido = { nome: 'Cliente Teste', modalidade: 'retirada', taxa: 0, rua: 'Não compartilhar' };
+    const mensagem = mensagemPedido(c, pedido, pagamento);
+    assert.match(mensagem, /Sem cebola/);
+    assert.match(mensagem, /Troco estimado/);
+    assert(!mensagem.includes('Não compartilhar'));
+    assert.equal(new URL(criarUrlWhatsApp(mensagem)).searchParams.get('text'), mensagem);
+    assert.equal(new URL(criarUrlWhatsApp()).search, '');
+    assert.equal(criarUrlWhatsApp({}), null);
+    assert.equal(mensagemPedido(c, { ...pedido, nome: '' }, pagamento), null);
+});
