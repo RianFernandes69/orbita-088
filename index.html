@@ -10,6 +10,7 @@
         <meta name="theme-color" content="#090909" />
 
         <title>Órbita 088 Hamburgueria | Tianguá, CE</title>
+        <link rel="icon" type="image/svg+xml" href="images/mascote-orbi.svg" />
 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +18,7 @@
             href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/style.css?v=8.8" />
+        <link rel="stylesheet" href="css/style.css?v=8.8.1" />
     </head>
 
     <body>
@@ -888,7 +889,10 @@
         <section class="finalizacao-mobile" id="finalizacao-mobile" aria-label="Resumo do carrinho" inert>
             <div class="finalizacao-mobile-conteudo">
                 <div class="finalizacao-mobile-resumo" role="status">
-                    <small id="finalizacao-quantidade"></small>
+                    <small class="finalizacao-mobile-quantidade">
+                        <svg class="ic" aria-hidden="true"><use href="#i-cart"></use></svg>
+                        <span id="finalizacao-quantidade"></span>
+                    </small>
                     <strong id="finalizacao-subtotal"></strong>
                 </div>
                 <button
@@ -933,9 +937,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.8"></script>
-        <script src="js/script.js?v=8.8"></script>
+        <script src="js/produtos.js?v=8.8.1"></script>
+        <script src="js/script.js?v=8.8.1"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.8 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.8.1 | Desenvolvido por RF.dev -->

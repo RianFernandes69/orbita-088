@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.8 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.8.1 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -493,9 +493,22 @@ function campoObservacao(p, item, id) {
         </label>`;
 }
 
+function resumoAdicionais(p, item) {
+    return adicionaisSelecionados(p, item.adicionais)
+        .map((adicional) => adicional.nome)
+        .join(', ');
+}
+
+function dadosAdicionais(p, item) {
+    const qtd = item.adicionais.length;
+    return `${qtd} ${qtd === 1 ? 'selecionado' : 'selecionados'} · ${formatarMoeda(adicionaisCentavos(p, item) / 100)} por unidade`;
+}
+
 function opcoesAdicionais(p, item, id, expandido) {
     const adicionais = adicionaisDisponiveis(p);
     if (!adicionais.length) return '';
+
+    const resumo = resumoAdicionais(p, item);
 
     return `
         <div class="adicionais-item">
@@ -507,20 +520,32 @@ function opcoesAdicionais(p, item, id, expandido) {
                 <div class="painel-adicionais-conteudo">
                     <fieldset>
                         <legend>Adicionais por unidade</legend>
-                        ${adicionais
-                            .map(
-                                ({ id: adicionalId, nome, preco }) => `
-                            <label class="adicional-item">
-                                <input type="checkbox" data-item-adicional="${id}" value="${adicionalId}"
-                                       ${item.adicionais.includes(adicionalId) ? 'checked' : ''}>
-                                <span>${esc(nome)}</span>
-                                <span>${formatarMoeda(preco)}</span>
-                            </label>`
-                            )
-                            .join('')}
+                        <p class="adicionais-dica" id="adicionais-dica-${id}">Deslize para ver mais adicionais</p>
+                        <div class="adicionais-lista" role="group" tabindex="0" aria-label="Lista de adicionais"
+                             aria-describedby="adicionais-dica-${id}">
+                            ${adicionais
+                                .map(
+                                    ({ id: adicionalId, nome, preco }) => `
+                                <label class="adicional-item">
+                                    <input type="checkbox" data-item-adicional="${id}" value="${adicionalId}"
+                                           ${item.adicionais.includes(adicionalId) ? 'checked' : ''}>
+                                    <span class="adicional-controle" aria-hidden="true"></span>
+                                    <span>${esc(nome)}</span>
+                                    <span class="adicional-preco">+ ${formatarMoeda(preco)}</span>
+                                </label>`
+                                )
+                                .join('')}
+                        </div>
                     </fieldset>
+                    <div class="adicionais-rodape">
+                        <p class="adicionais-total" role="status">${dadosAdicionais(p, item)}</p>
+                        <button type="button" class="confirmar-adicionais" data-confirmar-adicionais>
+                            Confirmar adicionais
+                        </button>
+                    </div>
                 </div>
             </div>
+            <p class="adicionais-resumo" ${resumo ? '' : 'hidden'}>Adicionais: <span>${esc(resumo)}</span></p>
         </div>`;
 }
 
@@ -1044,27 +1069,28 @@ function iniciarDadosPedido() {
 
 /* 19. RENDERIZAÇÃO DO CARRINHO */
 
+function subtotalItem(p, item, escolha) {
+    if (!escolha) return 'Selecione as opções';
+
+    const unitario = emCentavos(escolha.preco) + adicionaisCentavos(p, item);
+    return formatarMoeda((unitario * item.quantidade) / 100);
+}
+
 function renderizarItemCarrinho(id, item, expandido) {
     const p = produtoDoItem(item);
     if (!p) return '';
 
     const escolha = variante(p, item),
         nome = nomeProdutoCompleto(p);
-    const extras = adicionaisCentavos(p, item);
-    const subtotal = escolha
-        ? formatarMoeda(((emCentavos(escolha.preco) + extras) * item.quantidade) / 100)
-        : 'Selecione as opções';
-
     return `
         <li class="item" data-id="${id}">
             <img src="${esc(p.img || IMG_PADRAO)}" alt="">
             <div class="item-info">
                 <b>${esc(nome)}</b>
                 ${opcoesDoItem(p, item, id)}
-                ${opcoesAdicionais(p, item, id, expandido)}
                 ${campoObservacao(p, item, id)}
                 <small>Quantidade: ${item.quantidade}</small>
-                <span class="vl ${escolha ? '' : 'pendente'}">${subtotal}</span>
+                <span class="vl ${escolha ? '' : 'pendente'}">${subtotalItem(p, item, escolha)}</span>
             </div>
             <div class="ctl">
                 <button type="button" data-menos="${id}"
@@ -1074,6 +1100,7 @@ function renderizarItemCarrinho(id, item, expandido) {
                 <button type="button" class="remover-item" data-id="${id}"
                         aria-label="Remover ${esc(nome)}">${icone('trash')}</button>
             </div>
+            ${opcoesAdicionais(p, item, id, expandido)}
         </li>`;
 }
 
@@ -1384,10 +1411,14 @@ function iniciarEventosCarrinho() {
 
     $('#limpar')?.addEventListener('click', limparCarrinho);
     $('#itens')?.addEventListener('click', (e) => {
-        const botao = e.target.closest('[data-alternar-adicionais]');
+        const confirmar = e.target.closest('[data-confirmar-adicionais]');
+        const botao = confirmar
+            ? confirmar.closest('.adicionais-item').querySelector('[data-alternar-adicionais]')
+            : e.target.closest('[data-alternar-adicionais]');
         if (!botao) return;
 
-        const expandido = botao.getAttribute('aria-expanded') !== 'true';
+        const expandido = !confirmar && botao.getAttribute('aria-expanded') !== 'true';
+        if (confirmar) botao.focus();
         botao.setAttribute('aria-expanded', String(expandido));
         document.getElementById(botao.getAttribute('aria-controls')).inert = !expandido;
     });
@@ -1406,7 +1437,19 @@ function iniciarEventosCarrinho() {
         item.adicionais = campo.checked
             ? [...new Set([...item.adicionais, adicionalId])]
             : item.adicionais.filter((id) => id !== adicionalId);
-        atualizarComFeedback();
+
+        const p = produtoDoItem(item);
+        const linha = campo.closest('.item');
+        const resumo = linha.querySelector('.adicionais-resumo');
+        const nomes = resumoAdicionais(p, item);
+        resumo.querySelector('span').textContent = nomes;
+        resumo.hidden = !nomes;
+        linha.querySelector('.adicionais-total').textContent = dadosAdicionais(p, item);
+        linha.querySelector('.vl').textContent = subtotalItem(p, item, variante(p, item));
+        atualizarResumoPedido();
+        atualizarFuncionamento();
+        salvarCarrinho();
+        pulsar($('#total'));
     });
     $('#itens')?.addEventListener('input', alterarObservacao);
 }
@@ -2071,7 +2114,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.8 — Sistema inicializado.');
+    console.info('Órbita 088 V8.8.1 — Sistema inicializado.');
 }
 
 /* 39. BOOT */

@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.8 | RF.dev
+   ÓRBITA 088 — V8.8.1 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -3134,10 +3134,17 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.8 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.8.1 */
+
+.adicionais-item {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
 
 .alternar-adicionais {
-    display: inline-flex;
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
     align-items: center;
     gap: 8px;
     min-height: 36px;
@@ -3180,32 +3187,161 @@ body.carrinho-aberto #voltar-topo {
 
 .painel-adicionais fieldset {
     min-width: 0;
-    margin-block: 8px;
-    padding: 4px 7px;
-    border: 1px solid var(--line2);
-    border-radius: 8px;
+    margin-top: 10px;
+    border: 0;
+}
+
+.painel-adicionais legend {
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.adicionais-dica,
+.adicionais-resumo {
     color: var(--muted);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.adicionais-dica {
+    margin: 2px 0 6px;
+}
+
+.adicionais-resumo {
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.adicionais-resumo span {
+    color: var(--text);
+}
+
+.adicionais-lista {
+    display: grid;
+    gap: 3px;
+    max-height: 244px;
+    padding: 3px 6px 3px 3px;
+    overflow: auto;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #776047 var(--card);
+    background: var(--bg);
+    border-radius: 8px;
 }
 
 .adicional-item {
+    position: relative;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 6px;
-    min-height: 36px;
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.85rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
     cursor: pointer;
 }
 
-.adicional-item input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--gold);
+.adicional-item:hover {
+    background: var(--card);
 }
 
-.adicional-item span:last-child {
+.adicional-item:has(input:checked) {
+    background: rgb(255 138 36 / 9%);
+}
+
+.adicional-item input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.adicional-controle {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--muted);
+}
+
+.adicional-controle::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    background:
+        linear-gradient(currentColor, currentColor) center / 11px 1px no-repeat,
+        linear-gradient(currentColor, currentColor) center / 1px 11px no-repeat;
+}
+
+.adicional-item input:checked + .adicional-controle {
+    color: var(--orange);
+}
+
+.adicional-item input:checked + .adicional-controle::before {
+    width: 10px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    background: none;
+    transform: translateY(-1px) rotate(-45deg);
+}
+
+.adicional-item input:focus-visible + .adicional-controle,
+.adicionais-lista:focus-visible,
+.alternar-adicionais:focus-visible,
+.confirmar-adicionais:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.adicionais-lista:focus-visible {
+    outline-offset: -2px;
+}
+
+.adicional-preco {
     color: var(--gold);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.adicionais-rodape {
+    display: grid;
+    gap: 7px;
+    margin-top: 8px;
+}
+
+.adicionais-total {
+    color: var(--gold);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.confirmar-adicionais {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--gold);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.confirmar-adicionais:hover {
+    border-color: var(--orange);
 }
 
 .finalizacao-mobile {
@@ -3218,9 +3354,9 @@ body.carrinho-aberto #voltar-topo {
         z-index: 52;
         inset: auto 0 0;
         display: block;
-        padding: 8px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
-            max(12px, env(safe-area-inset-left));
-        border-top: 1px solid var(--line2);
+        padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
+            max(14px, env(safe-area-inset-left));
+        border-top: 1px solid var(--line);
         background: var(--bg);
         box-shadow: 0 -6px 24px rgb(0 0 0 / 32%);
         visibility: hidden;
@@ -3242,7 +3378,7 @@ body.carrinho-aberto #voltar-topo {
     .finalizacao-mobile-conteudo {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 4px 10px;
+        gap: 4px 12px;
         align-items: center;
         max-width: 580px;
         margin-inline: auto;
@@ -3260,9 +3396,21 @@ body.carrinho-aberto #voltar-topo {
         font-size: 0.73rem;
     }
 
+    .finalizacao-mobile-quantidade {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .finalizacao-mobile-quantidade .ic {
+        width: 14px;
+        height: 14px;
+        flex: none;
+    }
+
     .finalizacao-mobile-resumo strong {
         color: var(--gold);
-        font-size: 0.94rem;
+        font-size: 1.05rem;
         font-variant-numeric: tabular-nums;
     }
 
@@ -3315,7 +3463,8 @@ body.carrinho-aberto #voltar-topo {
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
-    html {
+    html,
+    .adicionais-lista {
         scroll-behavior: auto;
     }
 
@@ -3377,5 +3526,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.8 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.8.1 | RF.dev
    ========================================================= */
