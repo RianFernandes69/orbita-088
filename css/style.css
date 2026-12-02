@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.8.1 | RF.dev
+   ÓRBITA 088 — V8.8.2 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -3134,11 +3134,72 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.8.1 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.8.2 */
 
 .adicionais-item {
     grid-column: 1 / -1;
     min-width: 0;
+}
+
+.unidades-item,
+.remocao-unidade {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.unidades-lista > .adicionais-item {
+    margin-top: 7px;
+    padding: 7px;
+    border: 1px solid var(--line2);
+    border-radius: 8px;
+}
+
+.unidades-lista .alternar-adicionais {
+    min-height: 44px;
+}
+
+.unidade-resumo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+}
+
+.unidade-resumo [data-resumo-unidade] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.unidade-resumo strong {
+    color: var(--gold);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.remocao-unidade {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.remocao-unidade[hidden] {
+    display: none;
+}
+
+.remocao-unidade label {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.remocao-unidade button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .alternar-adicionais {
@@ -3526,5 +3587,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.8.1 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.8.2 | RF.dev
    ========================================================= */

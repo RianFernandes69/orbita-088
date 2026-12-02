@@ -8,13 +8,14 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.8.1** · Em desenvolvimento e homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.8.2** · Em desenvolvimento e homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
 - **Cardápio responsivo** com navegação por categorias fixa durante a rolagem, pesquisa de produtos e botão de voltar ao topo.
 - **Carrinho persistente** no navegador, com ajuste de quantidades, remoção de itens e limpeza do pedido.
-- **Personalização por item** com variações de produtos, observações individuais e 42 adicionais cadastrados para hambúrgueres e sanduíches. Cada lanche pode ter escolhas próprias. A lista de adicionais inicia recolhida, tem rolagem interna e mostra o total por unidade, a quantidade selecionada e um resumo das escolhas.
+- **Agrupamento por produto e variação** com uma foto, um controle de quantidade e um subtotal por card. Unidades do mesmo grupo podem ter preços e observações diferentes. Ao reduzir um grupo com personalizações diferentes, o carrinho pede que o cliente escolha qual unidade remover.
+- **Personalização por unidade** com observações individuais e 42 adicionais cadastrados para hambúrgueres e sanduíches. Para grupos com mais de um lanche, **Personalizar unidades** abre os resumos e preços individuais. Uma lista de adicionais fica aberta por vez. Novas unidades começam sem adicionais nem observações.
 - **Barra flutuante mobile** com quantidade, subtotal e atalho para o checkout. A barra aparece quando há itens e a gaveta está fechada, com transições de entrada e saída e ajuste da posição do botão de voltar ao topo.
 - **Horário de funcionamento** das 18h às 02h no fuso de Fortaleza, com bloqueio da finalização enquanto a loja está fechada.
 - **Entrega e retirada** com entrega restrita a Tianguá, validação dos campos de endereço e taxa estimada por região ou sob consulta. A retirada é isenta de taxa.
@@ -49,14 +50,14 @@ orbita-088/
 
 ## Arquitetura
 
-| Camada            | Responsabilidade                                                                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Interface         | `index.html` fornece a estrutura do cardápio, do carrinho e do checkout. `js/script.js` renderiza os dados e conecta os controles aos eventos.               |
-| Estilos           | `css/style.css` define o layout responsivo e a paleta de preto `#090909`, grafite `#1B1918`, dourado `#F3D58A`, laranja `#FF8A24` e branco quente `#F7F3EB`. |
-| Catálogo          | `js/produtos.js` concentra produtos, categorias, imagens, preços, variações e adicionais.                                                                    |
-| Regras de negócio | `js/script.js` controla itens e quantidades, valida dados, aplica as regras de horário e entrega e calcula subtotais, taxas e troco.                         |
-| Armazenamento     | O estado dos itens, incluindo personalizações e observações, é gravado em `localStorage` e restaurado ao recarregar a página na mesma origem.                |
-| Integração        | O checkout monta a mensagem do pedido e abre um link `wa.me` com o texto codificado.                                                                         |
+| Camada            | Responsabilidade                                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interface         | `index.html` fornece a estrutura do cardápio, do carrinho e do checkout. `js/script.js` renderiza os dados e conecta os controles aos eventos.                                      |
+| Estilos           | `css/style.css` define o layout responsivo e a paleta de preto `#090909`, grafite `#1B1918`, dourado `#F3D58A`, laranja `#FF8A24` e branco quente `#F7F3EB`.                        |
+| Catálogo          | `js/produtos.js` concentra produtos, categorias, imagens, preços, variações e adicionais.                                                                                           |
+| Regras de negócio | `js/script.js` controla itens e quantidades, valida dados, aplica as regras de horário e entrega e calcula subtotais, taxas e troco.                                                |
+| Armazenamento     | O estado dos itens é gravado em `localStorage` e restaurado na mesma origem. Na migração da V8.8.1, cada unidade recebe os adicionais e observações aplicados à sua linha original. |
+| Integração        | O checkout monta a mensagem do pedido, identifica as unidades e reúne as que têm os mesmos adicionais e observações. A mensagem é codificada em um link `wa.me`.                    |
 
 A aplicação é estática e roda diretamente no navegador, sem etapa de build ou servidor de aplicação.
 
@@ -76,23 +77,24 @@ git switch feature/adicionais-carrinho
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
-Na homologação da V8.8.1, foram executadas as seguintes verificações:
+Na homologação da V8.8.2, foram executadas as seguintes verificações:
 
-- Chromium com Playwright em 320, 375, 390, 430, 768, 1024 e 1440 px. As verificações cobriram largura da página, rolagem interna, alinhamento de nomes e preços, navegação por teclado, expansão, confirmação, remoção, persistência e atualização de valores.
-- Barra mobile, botão de voltar ao topo e bloqueio com a loja fechada, com horário controlado durante os testes. A preferência por movimento reduzido foi verificada em 390 e 1440 px.
-- Busca, variação de preço, validação de cidade, entrega, retirada e troco. A abertura do WhatsApp foi interceptada para validar o link e a mensagem gerada, sem envio de pedido.
-- Console do navegador, sintaxe dos dois arquivos JavaScript, formatação com Prettier e espaços em branco com `git diff --check`.
+- Chromium com Playwright em 320, 375, 390, 430, 768, 1024 e 1440 px. Os testes cobriram grupos com 1, 3, 5 e 10 unidades, preços individuais, personalizações diferentes, remoção seletiva, navegação por teclado, rolagem interna e persistência.
+- Migração de linhas da V8.8.1, inclusive linhas com quantidade acima de um, seguida de novo carregamento para verificar o subtotal e as escolhas.
+- Busca, variações, entrega, retirada, troco e mensagem do WhatsApp. A abertura do WhatsApp foi interceptada para validar o link, sem envio de pedido.
+- Console do navegador, sintaxe dos arquivos JavaScript, Prettier nos arquivos modificados e `git diff --check`.
 
 ## Histórico de versões
 
-| Versão                                                                 | Mudanças                                                                                              |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| V8.8.1                                                                 | Redesign dos adicionais, resumo por item, refinamento da barra flutuante e reescrita da documentação. |
-| [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)   | Integração dos adicionais ao carrinho e introdução da barra de finalização mobile.                    |
-| [V8.7.2](https://github.com/RianFernandes69/orbita-088/commit/32f2d50) | Melhorias no checkout, nas validações e no rodapé RF.dev.                                             |
-| [V8.6.1](https://github.com/RianFernandes69/orbita-088/commit/ce77d01) | Entrega, retirada e validação da cidade.                                                              |
-| [V8.5.1](https://github.com/RianFernandes69/orbita-088/commit/20c0044) | Controle de horário de funcionamento e organização do código.                                         |
-| [V8.4.1](https://github.com/RianFernandes69/orbita-088/commit/1b5b1e9) | Melhorias no carrinho, agrupamento, observações e responsividade.                                     |
+| Versão                                                                 | Mudanças                                                                                                                                 |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| V8.8.2                                                                 | Agrupamento por produto e variação, personalização e remoção por unidade, migração do carrinho e identificação das unidades no WhatsApp. |
+| [V8.8.1](https://github.com/RianFernandes69/orbita-088/commit/9daeb0c) | Redesign dos adicionais, resumo por item, refinamento da barra flutuante e reescrita da documentação.                                    |
+| [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)   | Integração dos adicionais ao carrinho e introdução da barra de finalização mobile.                                                       |
+| [V8.7.2](https://github.com/RianFernandes69/orbita-088/commit/32f2d50) | Melhorias no checkout, nas validações e no rodapé RF.dev.                                                                                |
+| [V8.6.1](https://github.com/RianFernandes69/orbita-088/commit/ce77d01) | Entrega, retirada e validação da cidade.                                                                                                 |
+| [V8.5.1](https://github.com/RianFernandes69/orbita-088/commit/20c0044) | Controle de horário de funcionamento e organização do código.                                                                            |
+| [V8.4.1](https://github.com/RianFernandes69/orbita-088/commit/1b5b1e9) | Melhorias no carrinho, agrupamento, observações e responsividade.                                                                        |
 
 ## Roadmap
 
