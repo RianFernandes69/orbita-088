@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11.4 | RF.dev
+   ÓRBITA 088 — V8.11.5 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -1989,8 +1989,7 @@ body.loja-fechada .btn-wa {
     cursor: not-allowed;
 }
 
-#finalizar,
-#preparar-sem-url {
+#finalizar {
     gap: 6px;
     padding: 6px 8px;
     border-radius: 12px;
@@ -2019,15 +2018,42 @@ body.loja-fechada .btn-wa {
 }
 
 #preparar-sem-url {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
     min-height: 44px;
-    border-color: var(--muted);
-    background: transparent;
+    margin: 0 auto 10px;
+    padding: 4px 8px;
+    color: var(--muted);
+    font-size: 0.8125rem;
     font-weight: 500;
+    text-align: center;
+    transition: color 0.2s ease;
 }
 
-#preparar-sem-url:hover:not(:disabled) {
-    border-color: var(--orange);
-    box-shadow: none;
+#preparar-sem-url > .ic {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+#preparar-sem-url > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+#preparar-sem-url:disabled {
+    color: #938b81;
+}
+
+@media (hover: hover) {
+    #preparar-sem-url:hover:not(:disabled) {
+        color: var(--text);
+    }
 }
 
 .demo {
@@ -3756,5 +3782,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.11.4 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.11.5 | RF.dev
    ========================================================= */

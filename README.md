@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11.4** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11.5** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -86,7 +86,7 @@ git switch feature/desempenho-acessibilidade-seo
 
 O [aviso de privacidade](privacidade.html) explica quais dados são usados, como solicitar acesso, correção ou exclusão, o canal de teste e as pendências jurídicas. A retirada dispensa endereço. Observações são armazenadas com o item e devem conter apenas instruções de preparo. Os diagnósticos usam códigos fixos e dispensam dados do cliente.
 
-A integração aceita somente um número brasileiro validado em um destino fixo HTTPS de `wa.me`. A finalização convencional inclui o texto codificado em um parâmetro da URL, que pode ficar no histórico ou nos registros de terceiros. **Preparar pedido para copiar** permite abrir a conversa sem o parâmetro e colar a mensagem diretamente. O envio e a confirmação ocorrem na conversa.
+A integração aceita somente um número brasileiro validado em um destino fixo HTTPS de `wa.me`. A finalização convencional inclui o texto codificado em um parâmetro da URL, que pode ficar no histórico ou nos registros de terceiros. **Prefiro copiar meu pedido** permite abrir a conversa sem o parâmetro e colar a mensagem diretamente. O envio e a confirmação ocorrem na conversa.
 
 As observações são inseridas por `value` e `textContent`. Os demais fragmentos HTML são gerados pelo aplicativo com conteúdo textual escapado, IDs validados e imagens limitadas a caminhos locais. As validações do navegador ajudam a recuperar dados e evitar erros de uso. O preço e o pedido precisarão ser validados por um futuro back-end para resistir a adulterações deliberadas.
 
@@ -108,6 +108,8 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 ## Qualidade e testes
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
+
+Na V8.11.5, o Playwright validou **Prefiro copiar meu pedido** em 320, 375, 390, 430, 768, 1024 e 1440 px. A ação manteve semântica de botão, foco visível, área de toque de 44 px e contraste mínimo de 8,46:1 quando habilitada. Foram testados o preparo por teclado, a cópia manual após falha da área de transferência e a abertura do WhatsApp sem texto na URL. O axe-core não apontou violações nos cenários verificados em 390 e 1440 px.
 
 Na V8.11.4, o Playwright verificou o carrinho e o checkout em 320, 375, 390, 430, 768, 1024 e 1440 px. As miniaturas passaram de 42 × 42 para 72 × 72 px e continuam usando os WebP do catálogo. O botão do WhatsApp passou de 46–49 para 48 px de altura e o botão de cópia de 47–51 para 44 px. Ambos mantiveram a largura disponível e ficaram separados por 8 px. O texto coube em uma linha nas sete larguras e quebrou com ampliação do texto a 200% em 320 px. Foram verificados foco por teclado, contraste, estados desabilitados, mensagens e limpeza.
 
@@ -167,7 +169,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                  | Mudanças                                                                                                                                 |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11.4                                                                 | Miniaturas maiores no carrinho, ações finais alinhadas e avisos de pagamento e confirmação consolidados.                                 |
+| V8.11.5                                                                 | Ação secundária de cópia com aparência de link e área de toque de 44 px.                                                                 |
+| [V8.11.4](https://github.com/RianFernandes69/orbita-088/commit/e1b3737) | Miniaturas maiores no carrinho, ações finais alinhadas e avisos de pagamento e confirmação consolidados.                                 |
 | [V8.11.3](https://github.com/RianFernandes69/orbita-088/commit/026074b) | Checkout mais compacto, com retirada em linha e orientação específica por modalidade de pagamento.                                       |
 | [V8.11.2](https://github.com/RianFernandes69/orbita-088/commit/af99a48) | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |
 | [V8.11.1](https://github.com/RianFernandes69/orbita-088/commit/2b7d822) | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
