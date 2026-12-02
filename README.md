@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11.1** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -109,6 +109,8 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.11.1, o Playwright validou o botão de limpeza em 320, 375, 390, 430, 768, 1024 e 1440 px. O texto coube em uma linha, o contraste medido foi de pelo menos 8,46:1 e o foco permaneceu visível. A ativação por teclado limpou o formulário e os itens no IndexedDB e no localStorage.
+
 ### Comparativo V8.10 → V8.11
 
 Mediana de três navegações por versão no Lighthouse 13.6.0 com Chromium 156, preset mobile de 412 × 823, DPR 1,75 e cache frio. O Lighthouse simulou RTT de 150 ms, vazão de 1,6 Mbit/s e CPU 4× mais lenta. Ambas as versões rodaram no mesmo ambiente local, com gzip para HTML, CSS, JS e SVG.
@@ -155,7 +157,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                 | Mudanças                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11                                                                  | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
+| V8.11.1                                                                | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
+| [V8.11](https://github.com/RianFernandes69/orbita-088/commit/805781b)  | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
 | [V8.10](https://github.com/RianFernandes69/orbita-088/commit/1844da1)  | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |
 | [V8.9.3](https://github.com/RianFernandes69/orbita-088/commit/b8b02fa) | Restrição da digitação do troco aos dígitos de 0 a 9, rejeição de colagens inválidas e validação final do formato.                       |
 | [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7) | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
