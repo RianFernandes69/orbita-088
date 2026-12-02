@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.2 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.9.3 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -1035,7 +1035,7 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.9.2 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.9.3 */
 
 function extrairCentavosDinheiro(valor) {
     const texto = valor.trim().replace(/^R\$\s*/i, '');
@@ -1051,8 +1051,12 @@ function validarValorDinheiro(valor) {
     if (!valor.trim()) return { valor: null, erro: 'Informe quanto vai entregar em dinheiro.' };
 
     const digitos = extrairCentavosDinheiro(valor);
-    const centavos = Number(digitos);
     const erroFormato = 'Informe um valor válido em dinheiro.';
+    if (digitos === null || formatarCentavosDigitados(digitos) !== valor) {
+        return { valor: null, erro: erroFormato };
+    }
+
+    const centavos = Number(digitos);
     if (centavos > LIMITE_DINHEIRO_CENTAVOS) {
         return {
             valor: null,
@@ -1105,19 +1109,37 @@ function editarMascaraDinheiro(campo, insercao, tipo) {
     return true;
 }
 
+let textoTrocoAceito = '';
+
+function limparValorTroco() {
+    textoTrocoAceito = '';
+    const campo = $('#valor-troco');
+    if (campo) campo.value = '';
+}
+
 function iniciarMascaraDinheiro(campo) {
+    let selecaoNativa;
+
     const atualizar = () => {
+        textoTrocoAceito = campo.value;
         atualizarResumoPagamento();
         atualizarFuncionamento();
     };
 
     campo.addEventListener('beforeinput', (e) => {
+        selecaoNativa = [campo.selectionStart, campo.selectionEnd];
         if (!e.cancelable || e.isComposing) return;
 
         const digitando = /^\d+$/.test(e.data || '');
         const apagando = ['deleteContentBackward', 'deleteContentForward', 'deleteByCut'].includes(e.inputType);
-        if (!digitando && !apagando) return;
-        if (editarMascaraDinheiro(campo, digitando ? e.data : '', e.inputType)) {
+        if (e.inputType.startsWith('insert') && e.data !== null && !digitando) {
+            selecaoNativa = undefined;
+            e.preventDefault();
+            return;
+        }
+
+        if ((digitando || apagando) && editarMascaraDinheiro(campo, digitando ? e.data : '', e.inputType)) {
+            selecaoNativa = undefined;
             e.preventDefault();
             atualizar();
         }
@@ -1125,29 +1147,60 @@ function iniciarMascaraDinheiro(campo) {
 
     campo.addEventListener('paste', (e) => {
         if (!e.clipboardData) return;
-
-        const texto = e.clipboardData.getData('text');
-        if (!texto) return;
-
         e.preventDefault();
-        const numerico = /^\d+$/.test(texto.trim());
-        if (numerico && editarMascaraDinheiro(campo, texto.trim(), 'insertFromPaste')) {
-            atualizar();
+
+        const texto = e.clipboardData.getData('text').trim();
+        if (!texto) return;
+        const numerico = /^\d+$/.test(texto);
+        const digitos = numerico ? texto : extrairCentavosDinheiro(texto);
+        if (digitos === null) {
+            aviso('Cole um valor válido em dinheiro.');
             return;
         }
 
-        const digitos = numerico ? texto.trim() : extrairCentavosDinheiro(texto);
-        campo.value = digitos === null ? texto : formatarCentavosDigitados(digitos);
+        if (!numerico || !editarMascaraDinheiro(campo, digitos, 'insertFromPaste')) {
+            campo.value = formatarCentavosDigitados(digitos);
+        }
         atualizar();
     });
 
-    const atualizarEntradaNativa = (e) => {
-        if (e.isComposing) return;
-        if (/^\d+$/.test(campo.value)) campo.value = formatarCentavosDigitados(campo.value);
+    const validarEdicaoNativa = (e) => {
+        const anterior = textoTrocoAceito;
+        const atual = campo.value;
+        const selecao = selecaoNativa;
+        selecaoNativa = undefined;
+        if (atual === anterior) return;
+
+        // Compara antes e depois quando o navegador não permite cancelar a edição.
+        let inicio = 0;
+        while (inicio < anterior.length && inicio < atual.length && anterior[inicio] === atual[inicio]) inicio++;
+
+        let fimAntes = anterior.length;
+        let fimDepois = atual.length;
+        while (fimAntes > inicio && fimDepois > inicio && anterior[fimAntes - 1] === atual[fimDepois - 1]) {
+            fimAntes--;
+            fimDepois--;
+        }
+
+        const insercao = atual.slice(inicio, fimDepois);
+        campo.value = anterior;
+        if (/^\d*$/.test(insercao) && (e.data == null || /^\d+$/.test(e.data))) {
+            const tipo = e.inputType || (insercao ? 'insertText' : 'deleteContentBackward');
+            const apagarComCursor =
+                !insercao &&
+                selecao &&
+                selecao[0] === selecao[1] &&
+                ['deleteContentBackward', 'deleteContentForward'].includes(tipo);
+            campo.setSelectionRange(...(apagarComCursor ? selecao : [inicio, fimAntes]));
+            editarMascaraDinheiro(campo, insercao, tipo);
+        } else {
+            campo.setSelectionRange(...(selecao || [inicio, inicio]));
+        }
         atualizar();
     };
-    campo.addEventListener('input', atualizarEntradaNativa);
-    campo.addEventListener('compositionend', atualizarEntradaNativa);
+
+    campo.addEventListener('input', validarEdicaoNativa);
+    campo.addEventListener('compositionend', validarEdicaoNativa);
 }
 
 /* 15. FORMAS DE PAGAMENTO */
@@ -1158,7 +1211,7 @@ const obterOpcaoTroco = () => $('input[name="precisa-troco"]:checked')?.value ||
 function obterDadosPagamento() {
     const forma = obterPagamento(),
         precisaTroco = obterOpcaoTroco();
-    const { valor, erro: erroValor } = validarValorDinheiro(valorCampo('#valor-troco'));
+    const { valor, erro: erroValor } = validarValorDinheiro($('#valor-troco')?.value || '');
     const financeiro = obterFinanceiro();
 
     const troco =
@@ -1191,7 +1244,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.9.2 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.9.3 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -1260,7 +1313,7 @@ function atualizarPagamento() {
 function limparPagamento() {
     $$('input[name="pagamento"], input[name="precisa-troco"]').forEach((campo) => (campo.checked = false));
 
-    if ($('#valor-troco')) $('#valor-troco').value = '';
+    limparValorTroco();
 
     atualizarPagamento();
 }
@@ -1272,7 +1325,7 @@ function iniciarPagamento() {
         campo.addEventListener('change', () => {
             if (obterPagamento() !== 'dinheiro') {
                 $$('input[name="precisa-troco"]').forEach((r) => (r.checked = false));
-                if ($('#valor-troco')) $('#valor-troco').value = '';
+                limparValorTroco();
             }
             atualizarPagamento();
         });
@@ -1280,7 +1333,7 @@ function iniciarPagamento() {
 
     $$('input[name="precisa-troco"]').forEach((campo) => {
         campo.addEventListener('change', () => {
-            if (obterOpcaoTroco() === 'nao' && $('#valor-troco')) $('#valor-troco').value = '';
+            if (obterOpcaoTroco() === 'nao') limparValorTroco();
 
             atualizarPagamento();
         });
@@ -2688,7 +2741,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.9.2 — Sistema inicializado.');
+    console.info('Órbita 088 V8.9.3 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2697,5 +2750,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.9.2 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.9.3 | RF.dev
    ========================================================= */

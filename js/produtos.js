@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.2
+   ÓRBITA 088 — V8.9.3
    CATÁLOGO DE PRODUTOS
    ========================================================= */
 
@@ -479,4 +479,4 @@ const ADICIONAIS_AVULSOS = [...CARDAPIO_ADICIONAIS_HAMBURGUER, ...CARDAPIO_ADICI
 
 const PRODUTOS = [...CARDAPIO, ...ADICIONAIS_AVULSOS].flatMap((produto) => produto.opcoes || [produto]);
 
-/* FIM DO CATÁLOGO — ÓRBITA 088 V8.9.2 */
+/* FIM DO CATÁLOGO — ÓRBITA 088 V8.9.3 */

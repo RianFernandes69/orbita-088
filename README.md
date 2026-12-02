@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.9.2** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.9.3** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -19,7 +19,7 @@ A aplicação permite consultar o cardápio, personalizar lanches e montar um pe
 - **Barra flutuante mobile** com quantidade, subtotal e atalho para o checkout. A barra aparece quando há itens e a gaveta está fechada, com transições de entrada e saída e ajuste da posição do botão de voltar ao topo.
 - **Horário de funcionamento** das 18h às 02h no fuso de Fortaleza, com bloqueio da finalização enquanto a loja está fechada.
 - **Entrega e retirada** com entrega restrita a Tianguá, validação dos campos de endereço e taxa estimada por região ou sob consulta. A retirada é isenta de taxa.
-- **Pagamento** por Pix, cartão de crédito, cartão de débito ou dinheiro. No campo de troco, os números digitados representam centavos. Por exemplo, `5000` aparece como `R$ 50,00` imediatamente. Textos monetários colados, como `R$ 50,00` e `50.00`, preservam o valor indicado. Ao colar somente dígitos, aplica-se a regra de centavos. O limite de R$ 1.000,00 é configurado pela constante `LIMITE_DINHEIRO_CENTAVOS`. O campo sinaliza valores inválidos, insuficientes ou acima do limite, inclusive quando a taxa de entrega está sob consulta.
+- **Pagamento** por Pix, cartão de crédito, cartão de débito ou dinheiro. No campo de troco, a digitação aceita somente os dígitos de 0 a 9, que representam centavos. Os separadores são inseridos pela máscara. Por exemplo, `5000` aparece como `R$ 50,00` imediatamente. Textos monetários colados, como `R$ 50,00` e `50.00`, preservam o valor indicado. Ao colar somente dígitos, aplica-se a regra de centavos. Uma colagem inválida é rejeitada e o valor anterior permanece no campo. O limite de R$ 1.000,00 é configurado pela constante `LIMITE_DINHEIRO_CENTAVOS`. O campo sinaliza valores inválidos, insuficientes ou acima do limite, inclusive quando a taxa de entrega está sob consulta.
 - **WhatsApp** com mensagem preenchida com itens, variações, adicionais, observações, valores e dados do pedido. O cliente pode reabrir o WhatsApp ou copiar o pedido. Se a cópia automática falhar, o texto fica disponível para seleção manual. A confirmação do pedido cabe à hamburgueria após o envio da mensagem.
 
 ## Tecnologias
@@ -79,6 +79,8 @@ git switch feature/confiabilidade-checkout
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.9.3, o Playwright verificou digitação por teclas, inserção de texto sem eventos de tecla, substituições com e sem `beforeinput` cancelável, colagem válida e inválida, atalhos, exclusão e validação final com valores inseridos diretamente no campo.
+
 Na V8.9.2, os testes com Playwright cobriram digitação progressiva, atributo de teclado numérico em emulação mobile, seleção, exclusão, colagem nativa, limites monetários e cálculo do troco entre 320 e 1440 px. Também foram testados campos obrigatórios, endereço inválido, opções indisponíveis, recuperação de carrinho, concorrência entre abas, catálogo indisponível e falhas na abertura do WhatsApp e na cópia do pedido. Os diagnósticos técnicos usam códigos fixos, sem registrar dados pessoais ou o conteúdo do pedido.
 
 Na V8.9.1, o Playwright verificou a edição e a colagem no campo de troco, a formatação ao perder o foco e os valores abaixo, no e acima do limite, incluindo `999,99`, `1.000,00`, `1.000,01` e `50000000`. Também foram verificados valores inválidos e insuficientes com taxa de entrega sob consulta.
@@ -97,7 +99,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                 | Mudanças                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.9.2                                                                 | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
+| V8.9.3                                                                 | Restrição da digitação do troco aos dígitos de 0 a 9, rejeição de colagens inválidas e validação final do formato.                       |
+| [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7) | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
 | [V8.9.1](https://github.com/RianFernandes69/orbita-088/commit/edbf591) | Limite configurável para o valor em dinheiro, mensagem específica acima do limite e formatação brasileira ao sair do campo.              |
 | [V8.9](https://github.com/RianFernandes69/orbita-088/commit/73fc58d)   | Entrada monetária, sincronização entre abas, recuperação do carrinho e alternativas para abrir ou copiar o pedido do WhatsApp.           |
 | [V8.8.2](https://github.com/RianFernandes69/orbita-088/commit/8df0dd0) | Agrupamento por produto e variação, personalização e remoção por unidade, migração do carrinho e identificação das unidades no WhatsApp. |
