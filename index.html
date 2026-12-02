@@ -18,7 +18,7 @@
             href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/style.css?v=8.8.2" />
+        <link rel="stylesheet" href="css/style.css?v=8.9" />
     </head>
 
     <body>
@@ -433,6 +433,18 @@
                         </button>
                     </div>
 
+                    <p class="demo estado-armazenamento" id="estado-armazenamento" role="status" hidden></p>
+                    <div class="apoio-checkout" id="conflito-observacao" hidden>
+                        <p role="status">
+                            Uma observação mudou em outra aba. Guarde o rascunho abaixo e revise o carrinho.
+                        </p>
+                        <label class="observacao-item">
+                            Rascunho da observação
+                            <textarea id="observacao-conflito" rows="2" readonly></textarea>
+                        </label>
+                        <button type="button" class="btn-out" id="dispensar-conflito">Dispensar rascunho</button>
+                    </div>
+
                     <ul class="itens" id="itens" aria-live="polite"></ul>
 
                     <div class="vazio" id="vazio">
@@ -689,10 +701,9 @@
                                         <input
                                             type="text"
                                             id="valor-troco"
-                                            inputmode="numeric"
+                                            inputmode="decimal"
                                             autocomplete="off"
                                             placeholder="0,00"
-                                            maxlength="15"
                                             aria-describedby="troco-ajuda erro-troco aviso-troco"
                                             disabled
                                         />
@@ -700,7 +711,7 @@
                                 </label>
 
                                 <small class="taxa-aviso" id="troco-ajuda">
-                                    Informe o valor em dinheiro que será entregue.
+                                    Informe o valor em reais. Ex.: 50 ou 50,00.
                                 </small>
 
                                 <div class="resultado-troco" id="resultado-troco" role="status" hidden>
@@ -786,6 +797,20 @@
                     </button>
 
                     <p class="demo" id="demo" aria-live="polite" hidden></p>
+                    <p class="confirmacao-atendimento" id="confirmacao-atendimento" hidden>
+                        Seu pedido será confirmado pela hamburgueria após o envio da mensagem pelo WhatsApp. Aguarde a
+                        confirmação do atendimento.
+                    </p>
+                    <div class="apoio-checkout" id="pedido-preparado" hidden>
+                        <p id="estado-pedido" role="status" tabindex="-1"></p>
+                        <button type="button" class="btn-out" id="reabrir-whatsapp">Abrir WhatsApp novamente</button>
+                        <button type="button" class="btn-out" id="copiar-pedido">Copiar pedido</button>
+                        <p class="taxa-aviso" id="estado-copia" role="status"></p>
+                        <label class="observacao-item" id="copia-manual" hidden>
+                            Texto do pedido para copiar
+                            <textarea id="texto-pedido" rows="4" readonly aria-describedby="estado-copia"></textarea>
+                        </label>
+                    </div>
                 </aside>
             </div>
 
@@ -937,9 +962,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.8.2"></script>
-        <script src="js/script.js?v=8.8.2"></script>
+        <script src="js/produtos.js?v=8.9"></script>
+        <script src="js/script.js?v=8.9"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.8.2 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.9 | Desenvolvido por RF.dev -->

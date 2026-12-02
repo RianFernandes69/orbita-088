@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.8.2 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.9 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -211,79 +211,227 @@ const icCat = {
 
 /* 05. PERSISTÊNCIA DO CARRINHO */
 
-function salvarCarrinho() {
+const CHAVE_RECUPERACAO = `${CHAVE_CARRINHO}-recuperacao`;
+let ultimoCarrinhoLido;
+let carrinhoEmMemoria = false;
+let precisaBackup = false;
+let revisaoCarrinho = 0;
+let filaCarrinho = Promise.resolve();
+let acoesPendentes = 0;
+let bancoCarrinho;
+
+function avisarArmazenamento(mensagem) {
+    definirTexto('#estado-armazenamento', mensagem);
+    definirOculto('#estado-armazenamento', false);
+}
+
+function usarCarrinhoEmMemoria() {
+    carrinhoEmMemoria = true;
+    avisarArmazenamento('Carrinho disponível nesta aba. As alterações poderão ser perdidas ao atualizar a página.');
+}
+
+function lerCarrinhoSalvo() {
     try {
-        localStorage.setItem(CHAVE_CARRINHO, JSON.stringify({ itens: [...carrinho] }));
-    } catch (erro) {
-        console.warn('Erro ao salvar o carrinho.', erro);
+        return localStorage.getItem(CHAVE_CARRINHO);
+    } catch {
+        usarCarrinhoEmMemoria();
+        return undefined;
     }
 }
 
-function restaurarCarrinho() {
-    carrinho.clear();
-    proximoId = 1;
+function restaurarCarrinho(bruto) {
+    if (carrinhoEmMemoria || bruto === undefined) return false;
 
+    if (bruto === ultimoCarrinhoLido) return false;
+
+    let dados;
     try {
-        const dados = JSON.parse(localStorage.getItem(CHAVE_CARRINHO) || '{}') || {};
-        const registros = Array.isArray(dados.itens) ? dados.itens : [];
-
-        for (const registro of registros) {
-            if (!Array.isArray(registro)) continue;
-
-            const [id, item] = registro;
-            if (!item) continue;
-
-            const p = produtosCarrinho.get(Number(item.produtoId));
-
-            if (
-                !p ||
-                !Number.isSafeInteger(id) ||
-                id < 1 ||
-                !Number.isSafeInteger(item.quantidade) ||
-                item.quantidade < 1 ||
-                item.quantidade > LIMITE_QUANTIDADE
-            )
-                continue;
-
-            let grupo = '',
-                opcaoId = p.id;
-
-            if (p.agrupado) {
-                grupo = p.opcoes.some((o) => o.grupo === item.grupo) ? item.grupo : '';
-                opcaoId = p.opcoes.find((o) => o.id === item.opcaoId && o.grupo === grupo)?.id ?? null;
-            } else if (p.opcoes) {
-                opcaoId = p.opcoes.find((o) => o.id === item.opcaoId)?.id ?? null;
-            }
-
-            carrinho.set(id, {
-                produtoId: p.id,
-                quantidade: item.quantidade,
-                opcaoId,
-                grupo,
-                adicionais: adicionaisSelecionados(p, item.adicionais).map((adicional) => adicional.id),
-                observacao: aceitaObservacao(p) ? String(item.observacao || '').slice(0, LIMITE_OBSERVACAO) : ''
-            });
-
-            proximoId = Math.max(proximoId, id + 1);
-        }
-
-        // Cada unidade herda a personalização que se aplicava à linha antiga inteira.
-        const restaurados = [...carrinho];
-        carrinho.clear();
-        for (const [id, item] of restaurados) {
-            carrinho.set(id, item);
-            if (!aceitaObservacao(produtoDoItem(item))) continue;
-            const quantidade = item.quantidade;
-            item.quantidade = 1;
-            for (let i = 1; i < quantidade; i++) {
-                carrinho.set(proximoId++, { ...item, adicionais: [...item.adicionais] });
-            }
-        }
-    } catch (erro) {
-        console.warn('Erro ao restaurar o carrinho.', erro);
-        carrinho.clear();
-        proximoId = 1;
+        dados = bruto === null ? { itens: [] } : JSON.parse(bruto);
+    } catch {
+        dados = null;
     }
+
+    const revisao = Number.isSafeInteger(dados?.revisao) && dados.revisao >= 0 ? dados.revisao : 0;
+    if (Array.isArray(dados?.itens) && revisao < revisaoCarrinho) return false;
+
+    ultimoCarrinhoLido = bruto;
+    precisaBackup = !Array.isArray(dados?.itens);
+    if (precisaBackup) {
+        avisarArmazenamento('O carrinho salvo está ilegível. Uma cópia será preservada ao salvar um novo carrinho.');
+        return false;
+    }
+
+    revisaoCarrinho = revisao;
+    const restaurados = new Map();
+    let seguinte = Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 ? dados.proximoId : 1;
+    for (const registro of dados.itens) {
+        if (!Array.isArray(registro)) {
+            precisaBackup = true;
+            continue;
+        }
+        const [id, item] = registro;
+        const p = produtosCarrinho.get(Number(item?.produtoId));
+        if (
+            !p ||
+            !Number.isSafeInteger(id) ||
+            id < 1 ||
+            id >= Number.MAX_SAFE_INTEGER ||
+            restaurados.has(id) ||
+            !Number.isSafeInteger(item.quantidade) ||
+            item.quantidade < 1 ||
+            item.quantidade > LIMITE_QUANTIDADE
+        ) {
+            precisaBackup = true;
+            continue;
+        }
+
+        const grupo = p.agrupado && p.opcoes.some((o) => o.grupo === item.grupo) ? item.grupo : '';
+        const opcaoId = p.opcoes
+            ? (p.opcoes.find((o) => o.id === item.opcaoId && (!p.agrupado || o.grupo === grupo))?.id ?? null)
+            : p.id;
+        const adicionais = adicionaisSelecionados(p, item.adicionais).map((adicional) => adicional.id);
+        const observacao =
+            aceitaObservacao(p) && typeof item.observacao === 'string'
+                ? item.observacao.slice(0, LIMITE_OBSERVACAO)
+                : '';
+
+        if (
+            (item.adicionais != null &&
+                (!Array.isArray(item.adicionais) || item.adicionais.length !== adicionais.length)) ||
+            (item.opcaoId != null && opcaoId !== item.opcaoId) ||
+            (item.grupo && item.grupo !== grupo) ||
+            (item.observacao && item.observacao !== observacao)
+        )
+            precisaBackup = true;
+
+        restaurados.set(id, { produtoId: p.id, quantidade: item.quantidade, opcaoId, grupo, adicionais, observacao });
+        seguinte = Math.max(seguinte, id + 1);
+    }
+
+    carrinho.clear();
+    proximoId = seguinte;
+    for (const [id, item] of restaurados) {
+        carrinho.set(id, item);
+        if (!aceitaObservacao(produtoDoItem(item))) continue;
+
+        // A personalização de uma linha antiga se aplicava a todas as suas unidades.
+        const quantidade = item.quantidade;
+        item.quantidade = 1;
+        for (let i = 1; i < quantidade; i++) {
+            carrinho.set(proximoId++, { ...item, adicionais: [...item.adicionais] });
+        }
+    }
+
+    if (precisaBackup)
+        avisarArmazenamento(
+            'Alguns dados salvos estão inválidos ou indisponíveis. Os itens válidos foram recuperados.'
+        );
+    return true;
+}
+
+function salvarCarrinho(backupLocal) {
+    if (carrinhoEmMemoria) return;
+    try {
+        const brutoInvalido = backupLocal ?? (precisaBackup ? ultimoCarrinhoLido : undefined);
+        if (brutoInvalido !== undefined) {
+            const anterior = localStorage.getItem(CHAVE_RECUPERACAO);
+            const copias = anterior ? JSON.parse(anterior) : [];
+            if (!Array.isArray(copias)) throw new Error('Cópia de recuperação incompatível.');
+            if (!copias.includes(brutoInvalido)) {
+                localStorage.setItem(CHAVE_RECUPERACAO, JSON.stringify([...copias, brutoInvalido]));
+            }
+        }
+        const bruto = JSON.stringify({ itens: [...carrinho], proximoId, revisao: revisaoCarrinho + 1 });
+        localStorage.setItem(CHAVE_CARRINHO, bruto);
+        ultimoCarrinhoLido = bruto;
+        precisaBackup = false;
+        revisaoCarrinho++;
+        return bruto;
+    } catch {
+        usarCarrinhoEmMemoria();
+    }
+}
+
+function abrirBancoCarrinho() {
+    bancoCarrinho ??= new Promise((resolve, reject) => {
+        const pedido = indexedDB.open(CHAVE_CARRINHO, 1);
+        pedido.onupgradeneeded = () => pedido.result.createObjectStore('estado');
+        pedido.onsuccess = () => resolve(pedido.result);
+        pedido.onerror = () => reject(pedido.error);
+        pedido.onblocked = () => reject(new Error('Armazenamento do carrinho bloqueado.'));
+    });
+    return bancoCarrinho;
+}
+
+// A leitura e a gravação da revisão acontecem na mesma transação, inclusive entre abas.
+async function transacaoCarrinho(executar) {
+    const banco = await abrirBancoCarrinho();
+    return new Promise((resolve, reject) => {
+        const transacao = banco.transaction('estado', executar ? 'readwrite' : 'readonly');
+        const estado = transacao.objectStore('estado');
+        const leitura = estado.get(CHAVE_CARRINHO);
+        leitura.onsuccess = () => {
+            const local = lerCarrinhoSalvo();
+            try {
+                if (carrinhoEmMemoria) {
+                    executar?.();
+                    return;
+                }
+
+                const precisaRenderizar = restaurarCarrinho(local);
+                const backupLocal = precisaBackup ? ultimoCarrinhoLido : undefined;
+                const bancoAtualizado = restaurarCarrinho(leitura.result);
+                if (precisaRenderizar || bancoAtualizado) atualizarCarrinho();
+
+                if (executar && executar() !== false) {
+                    const salvo = salvarCarrinho(backupLocal);
+                    if (salvo) estado.put(salvo, CHAVE_CARRINHO);
+                }
+            } catch (erro) {
+                reject(erro);
+                transacao.abort();
+            }
+        };
+        transacao.oncomplete = resolve;
+        transacao.onabort = () => reject(transacao.error);
+    });
+}
+
+function alterarCarrinho(operacao) {
+    acoesPendentes++;
+    filaCarrinho = filaCarrinho
+        .then(async () => {
+            if (carrinhoEmMemoria) {
+                operacao();
+                return;
+            }
+
+            let executou = false;
+            try {
+                await transacaoCarrinho(() => {
+                    executou = true;
+                    return operacao();
+                });
+            } catch {
+                usarCarrinhoEmMemoria();
+                if (!executou) operacao();
+            }
+        })
+        .catch(() => {
+            atualizarCarrinho();
+            aviso('Não foi possível aplicar a alteração do carrinho. Tente novamente.');
+        })
+        .finally(() => acoesPendentes--);
+}
+
+function sincronizarCarrinho(bruto) {
+    if (restaurarCarrinho(bruto)) atualizarCarrinho();
+}
+
+function conflitoCarrinho() {
+    atualizarCarrinho();
+    aviso('O carrinho mudou em outra aba. Revise a alteração e tente novamente.');
+    return false;
 }
 
 /* 06. RENDERIZAÇÃO DO CARDÁPIO */
@@ -852,37 +1000,21 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.7.1 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.9 */
 
 function converterDinheiro(valor) {
-    const texto = String(valor || '').trim();
+    const texto = String(valor ?? '')
+        .trim()
+        .replace(/^R\$\s*/i, '');
+    const brasileiro = /^(\d+|\d{1,3}(?:\.\d{3})+),(\d{1,2})$/.exec(texto);
+    const simples = /^(\d+)(?:\.(\d{1,2}))?$/.exec(texto);
+    const partes = brasileiro || simples;
+    if (!partes) return null;
 
-    if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/.test(texto)) return null;
-
-    const [reais, fracao] = texto.replace(/\./g, '').split(',');
-    const centavos = Number(reais) * 100 + Number(fracao);
-
-    return Number.isSafeInteger(centavos) && centavos > 0 ? centavos : null;
-}
-
-function formatarCampoDinheiro(campo) {
-    const texto = campo.value;
-
-    if (/[^\d.,]/.test(texto)) {
-        return false;
-    }
-
-    const digitos = texto.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-
-    if (digitos.length > 10) return false;
-
-    campo.value = digitos ? formatadorDinheiro.format(Number(digitos) / 100) : '';
-
-    try {
-        campo.setSelectionRange(campo.value.length, campo.value.length);
-    } catch {}
-
-    return true;
+    const reais = Number(partes[1].replace(/\./g, ''));
+    const fracao = Number((partes[2] || '').padEnd(2, '0'));
+    const centavos = reais * 100 + fracao;
+    return Number.isSafeInteger(centavos) && centavos > 0 && centavos <= 9999999999 ? centavos : null;
 }
 
 /* 15. FORMAS DE PAGAMENTO */
@@ -926,7 +1058,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.7.1 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.9 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -961,6 +1093,7 @@ function atualizarResumoPagamento() {
     definirOculto('#erro-troco', !erro);
     definirOculto('#aviso-troco', !mostrarAviso);
     definirTexto('#erro-troco-texto', erro);
+    campo?.setAttribute('aria-invalid', String(Boolean(erro)));
 
     if (campo) {
         if (erro) campo.setAttribute('aria-invalid', 'true');
@@ -1026,25 +1159,18 @@ function iniciarPagamento() {
     const campo = $('#valor-troco');
 
     if (campo) {
-        campo.addEventListener('beforeinput', (e) => {
-            if (e.data && /[^\d.,]/.test(e.data) && e.cancelable) {
-                e.preventDefault();
-                aviso('Digite apenas números para informar o troco.');
-            }
-        });
-
+        const atualizar = () => {
+            atualizarResumoPagamento();
+            atualizarFuncionamento();
+        };
         campo.addEventListener('input', (e) => {
-            if (e.isComposing) return;
-
-            formatarCampoDinheiro(campo);
-            atualizarResumoPagamento();
-            atualizarFuncionamento();
+            if (!e.isComposing) atualizar();
         });
-
-        campo.addEventListener('compositionend', () => {
-            formatarCampoDinheiro(campo);
-            atualizarResumoPagamento();
-            atualizarFuncionamento();
+        campo.addEventListener('compositionend', atualizar);
+        campo.addEventListener('blur', () => {
+            const centavos = converterDinheiro(campo.value);
+            if (centavos !== null) campo.value = formatadorDinheiro.format(centavos / 100);
+            atualizar();
         });
     }
 
@@ -1224,6 +1350,7 @@ function atualizarCarrinho() {
         }
     }
 
+    definirOculto('#confirmacao-atendimento', !qtd);
     definirTexto('#badge', qtd);
     definirTexto('#cnt', qtd);
     definirOculto('#vazio', qtd > 0);
@@ -1232,7 +1359,6 @@ function atualizarCarrinho() {
 
     atualizarResumoPedido();
     atualizarFuncionamento();
-    salvarCarrinho();
 }
 
 /* 20. AGRUPAMENTO DOS ITENS */
@@ -1257,7 +1383,7 @@ function adicionarUnidade(item) {
     const registros = gruposCarrinho().get(chaveGrupo(item)) || [];
     if (quantidadeGrupo(registros) >= LIMITE_QUANTIDADE) {
         aviso('Limite de quantidade atingido.');
-        return;
+        return false;
     }
 
     const existente = !aceitaObservacao(produtoDoItem(item)) && registros[0]?.[1];
@@ -1271,9 +1397,9 @@ function adicionarUnidade(item) {
 
 function adicionar(produtoId) {
     const p = porBase(produtoId);
-    if (!p) return;
+    if (!p) return false;
 
-    adicionarUnidade({ produtoId: p.id, opcaoId: p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id), grupo: '' });
+    return adicionarUnidade({ produtoId: p.id, opcaoId: p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id), grupo: '' });
 }
 
 function encerrarRemocao() {
@@ -1285,14 +1411,13 @@ function mudar(id, delta, botao) {
     const item = carrinho.get(Number(id));
     if (!item) return;
     if (delta > 0) {
-        adicionarUnidade(item);
-        return;
+        return adicionarUnidade(item);
     }
 
     const registros = gruposCarrinho().get(chaveGrupo(item));
     if (personalizacoesDiferentes(registros)) {
         abrirRemocao(botao);
-        return;
+        return false;
     }
 
     const [chave, ultimo] = registros.at(-1);
@@ -1327,7 +1452,7 @@ function remover(id, botao) {
     const registros = gruposCarrinho().get(chaveGrupo(item));
     if (personalizacoesDiferentes(registros)) {
         abrirRemocao(botao);
-        return;
+        return false;
     }
 
     for (const [chave] of registros) carrinho.delete(chave);
@@ -1337,7 +1462,6 @@ function remover(id, botao) {
 
 function limparCarrinho() {
     carrinho.clear();
-    proximoId = 1;
 
     limparDadosPedido();
     atualizarComFeedback();
@@ -1346,9 +1470,7 @@ function limparCarrinho() {
 
 /* 22. VARIAÇÕES E OBSERVAÇÕES */
 
-function alterarOpcao(e) {
-    const grupo = e.target.closest('[data-grupo-carrinho]');
-    const select = e.target.closest('[data-opcao-carrinho]');
+function alterarOpcao(grupo, select, valor) {
     if (!grupo && !select) return;
 
     const id = Number(grupo ? grupo.dataset.grupoCarrinho : select.dataset.opcaoCarrinho);
@@ -1362,11 +1484,11 @@ function alterarOpcao(e) {
     let dados;
 
     if (grupo) {
-        if (!p.agrupado || (grupo.value && !p.opcoes.some((o) => o.grupo === grupo.value))) return;
-        dados = { grupo: grupo.value, opcaoId: null };
+        if (!p.agrupado || (valor && !p.opcoes.some((o) => o.grupo === valor))) return;
+        dados = { grupo: valor, opcaoId: null };
     } else {
         const escolha = p.opcoes.find(
-            (o) => select.value !== '' && o.id === Number(select.value) && (!p.agrupado || o.grupo === item.grupo)
+            (o) => valor !== '' && o.id === Number(valor) && (!p.agrupado || o.grupo === item.grupo)
         );
         if (!escolha && !p.agrupado) return;
         dados = { opcaoId: escolha?.id ?? null };
@@ -1387,17 +1509,40 @@ function alterarOpcao(e) {
     $(`[${atributo}="${id}"]`)?.focus({ preventScroll: true });
 }
 
+const observacoesPendentes = new WeakMap();
+const rascunhosEmConflito = new Map();
+
 function alterarObservacao(e) {
     const campo = e.target.closest('[data-obs-item]');
     if (!campo) return;
 
-    const item = carrinho.get(Number(campo.dataset.obsItem));
-    if (!item || !aceitaObservacao(produtoDoItem(item))) return;
+    const id = Number(campo.dataset.obsItem);
+    const anterior = observacoesPendentes.get(campo) ?? carrinho.get(id)?.observacao;
+    const texto = campo.value.slice(0, LIMITE_OBSERVACAO);
+    observacoesPendentes.set(campo, texto);
+    alterarCarrinho(() => {
+        const item = carrinho.get(id);
+        if (
+            !item ||
+            !aceitaObservacao(produtoDoItem(item)) ||
+            (item.observacao !== anterior && item.observacao !== texto)
+        ) {
+            conflitoCarrinho();
+            // Exibe o rascunho em conflito para o usuário poder recuperá-lo.
+            rascunhosEmConflito.set(id, texto);
+            $('#observacao-conflito').value = [...rascunhosEmConflito.values()].join('\n\n');
+            definirOculto('#conflito-observacao', false);
+            return false;
+        }
 
-    item.observacao = campo.value.slice(0, LIMITE_OBSERVACAO);
-    const resumo = campo.closest('.adicionais-item')?.querySelector('[data-resumo-unidade]');
-    if (resumo) resumo.textContent = descreverUnidade(produtoDoItem(item), item);
-    salvarCarrinho();
+        item.observacao = texto;
+        if (mensagemPreparada && mensagemPedido() !== mensagemPreparada) limparPedidoPreparado();
+        const atual = $(`[data-obs-item="${id}"]`);
+        if (atual && atual !== campo && !observacoesPendentes.has(atual)) atual.value = texto;
+        const resumo = atual?.closest('.adicionais-item')?.querySelector('[data-resumo-unidade]');
+        if (resumo) resumo.textContent = descreverUnidade(produtoDoItem(item), item);
+        return true;
+    });
 }
 
 /* 23. FEEDBACK VISUAL */
@@ -1495,32 +1640,58 @@ function alternarPainel(botao, expandido) {
     document.getElementById(botao.getAttribute('aria-controls')).inert = !expandido;
 }
 
+function estadoGrupo(id) {
+    const item = carrinho.get(id);
+    return item ? JSON.stringify(gruposCarrinho().get(chaveGrupo(item))) : null;
+}
+
 function iniciarEventosCarrinho() {
+    window.addEventListener('storage', (e) => {
+        if (!carrinhoEmMemoria && e.key === CHAVE_CARRINHO) sincronizarCarrinho(e.newValue);
+    });
+
     document.addEventListener('click', (e) => {
         const botao = e.target.closest('button');
         if (!botao || botao.disabled) return;
 
         if (botao.classList.contains('adicionar-carrinho')) {
-            const p = porBase(botao.dataset.id);
-            if (!p) return;
-
-            const anterior = resumoCarrinho().qtd;
-            adicionar(p.id);
-
-            if (resumoCarrinho().qtd > anterior) {
+            const id = Number(botao.dataset.id);
+            alterarCarrinho(() => {
+                if (adicionar(id) === false) return false;
                 feedbackAdd(botao);
                 pulsar($('.finalizacao-mobile-conteudo'));
-            }
-        } else if (botao.classList.contains('remover-item')) {
-            remover(botao.dataset.id, botao);
-        } else if (botao.hasAttribute('data-mais')) {
-            mudar(botao.dataset.mais, 1);
-        } else if (botao.hasAttribute('data-menos')) {
-            mudar(botao.dataset.menos, -1, botao);
+            });
+            return;
         }
+
+        const { mais, menos } = botao.dataset;
+        const removerGrupo = botao.classList.contains('remover-item');
+        if (!removerGrupo && mais === undefined && menos === undefined) return;
+
+        const id = Number(mais ?? menos ?? botao.dataset.id);
+        const estado = estadoGrupo(id);
+        const chave = carrinho.has(id) ? chaveGrupo(carrinho.get(id)) : null;
+        alterarCarrinho(() => {
+            const atual = carrinho.get(id);
+            if (!atual || (mais === undefined ? estado !== estadoGrupo(id) : chave !== chaveGrupo(atual))) {
+                return conflitoCarrinho();
+            }
+            const controle = botao.isConnected
+                ? botao
+                : $(removerGrupo ? `.remover-item[data-id="${id}"]` : `[data-menos="${id}"]`);
+            return removerGrupo ? remover(id, controle) : mudar(id, mais === undefined ? -1 : 1, controle);
+        });
     });
 
-    $('#limpar')?.addEventListener('click', limparCarrinho);
+    $('#limpar')?.addEventListener('click', () => {
+        const anterior = JSON.stringify([...carrinho]);
+        alterarCarrinho(() => (anterior === JSON.stringify([...carrinho]) ? limparCarrinho() : conflitoCarrinho()));
+    });
+    $('#dispensar-conflito')?.addEventListener('click', () => {
+        rascunhosEmConflito.clear();
+        $('#observacao-conflito').value = '';
+        definirOculto('#conflito-observacao', true);
+    });
     $('#itens')?.addEventListener('click', (e) => {
         const removerUnidade = e.target.closest('[data-remover-unidade]');
         const cancelar = e.target.closest('[data-cancelar-remocao]');
@@ -1530,9 +1701,13 @@ function iniciarEventosCarrinho() {
             painel.hidden = true;
             origemRemocao?.focus();
             if (removerUnidade) {
-                carrinho.delete(id);
-                encerrarRemocao();
-                aviso('Unidade removida do carrinho.');
+                const anterior = JSON.stringify(carrinho.get(id));
+                alterarCarrinho(() => {
+                    if (!carrinho.has(id) || JSON.stringify(carrinho.get(id)) !== anterior) return conflitoCarrinho();
+                    carrinho.delete(id);
+                    encerrarRemocao();
+                    aviso('Unidade removida do carrinho.');
+                });
             }
             return;
         }
@@ -1567,43 +1742,62 @@ function iniciarEventosCarrinho() {
 
         const campo = e.target.closest('[data-item-adicional]');
         if (!campo) {
-            alterarOpcao(e);
+            const grupo = e.target.closest('[data-grupo-carrinho]');
+            const select = e.target.closest('[data-opcao-carrinho]');
+            if (!grupo && !select) return;
+
+            const id = Number(grupo ? grupo.dataset.grupoCarrinho : select.dataset.opcaoCarrinho);
+            const anterior = estadoGrupo(id);
+            const valor = e.target.value;
+            alterarCarrinho(() =>
+                anterior === estadoGrupo(id) ? alterarOpcao(grupo, select, valor) : conflitoCarrinho()
+            );
             return;
         }
 
-        const item = carrinho.get(Number(campo.dataset.itemAdicional));
+        const id = Number(campo.dataset.itemAdicional);
         const adicionalId = Number(campo.value);
-        if (!item || !adicionaisDisponiveis(produtoDoItem(item)).some((a) => a.id === adicionalId)) return;
+        const selecionado = campo.checked;
+        alterarCarrinho(() => {
+            const item = carrinho.get(id);
+            if (!item) return conflitoCarrinho();
+            if (!adicionaisDisponiveis(produtoDoItem(item)).some((a) => a.id === adicionalId)) return false;
 
-        item.adicionais = campo.checked
-            ? [...new Set([...item.adicionais, adicionalId])]
-            : item.adicionais.filter((id) => id !== adicionalId);
+            const p = produtoDoItem(item);
+            const ids = selecionado
+                ? [...item.adicionais, adicionalId]
+                : item.adicionais.filter((id) => id !== adicionalId);
+            item.adicionais = adicionaisSelecionados(p, ids).map((adicional) => adicional.id);
+            const atual = $(`[data-item-adicional="${id}"][value="${adicionalId}"]`);
+            if (!atual) {
+                atualizarCarrinho();
+                return;
+            }
+            atual.checked = selecionado;
+            const linha = atual.closest('.item');
+            const secao = atual.closest('.adicionais-item');
+            const resumo = secao.querySelector('.adicionais-resumo');
+            if (resumo) {
+                const nomes = resumoAdicionais(p, item);
+                resumo.querySelector('span').textContent = nomes;
+                resumo.hidden = !nomes;
+            } else {
+                secao.querySelector('[data-resumo-unidade]').textContent = descreverUnidade(p, item);
+                secao.querySelector('[data-preco-unidade]').textContent = formatarMoeda(
+                    precoUnidade(p, item, variante(p, item)) / 100
+                );
+            }
 
-        const p = produtoDoItem(item);
-        const linha = campo.closest('.item');
-        const secao = campo.closest('.adicionais-item');
-        const resumo = secao.querySelector('.adicionais-resumo');
-        if (resumo) {
-            const nomes = resumoAdicionais(p, item);
-            resumo.querySelector('span').textContent = nomes;
-            resumo.hidden = !nomes;
-        } else {
-            secao.querySelector('[data-resumo-unidade]').textContent = descreverUnidade(p, item);
-            secao.querySelector('[data-preco-unidade]').textContent = formatarMoeda(
-                precoUnidade(p, item, variante(p, item)) / 100
+            secao.querySelector('.adicionais-total').textContent = dadosAdicionais(p, item);
+            linha.querySelector('.vl').textContent = subtotalGrupo(
+                p,
+                gruposCarrinho().get(chaveGrupo(item)),
+                variante(p, item)
             );
-        }
-
-        secao.querySelector('.adicionais-total').textContent = dadosAdicionais(p, item);
-        linha.querySelector('.vl').textContent = subtotalGrupo(
-            p,
-            gruposCarrinho().get(chaveGrupo(item)),
-            variante(p, item)
-        );
-        atualizarResumoPedido();
-        atualizarFuncionamento();
-        salvarCarrinho();
-        pulsar($('#total'));
+            atualizarResumoPedido();
+            atualizarFuncionamento();
+            pulsar($('#total'));
+        });
     });
     $('#itens')?.addEventListener('input', alterarObservacao);
 }
@@ -1701,6 +1895,7 @@ function atualizarFuncionamento() {
 
     definirOculto('#demo', !mensagem);
     definirTexto('#demo', mensagem);
+    if (mensagemPreparada && (!aberto || mensagemPedido() !== mensagemPreparada)) limparPedidoPreparado();
 }
 
 function iniciarFuncionamento() {
@@ -1875,55 +2070,104 @@ function mensagemPedido() {
 
 /* 28. ENVIO PELO WHATSAPP */
 
+let mensagemPreparada = '';
+
+function limparPedidoPreparado() {
+    mensagemPreparada = '';
+    $('#texto-pedido').value = '';
+    definirTexto('#estado-copia', '');
+    definirOculto('#copia-manual', true);
+    definirOculto('#pedido-preparado', true);
+}
+
 function abrirWhatsApp(mensagem) {
-    if (!lojaAberta()) {
-        atualizarFuncionamento();
-        aviso('Estamos fechados! Retornaremos às 18h.');
-        return;
+    let janela;
+    try {
+        janela = window.open('about:blank', '_blank');
+        if (!janela || janela.closed) return false;
+
+        // Desvincula a janela antes de navegar para o serviço externo.
+        janela.opener = null;
+        const texto = typeof mensagem.toWellFormed === 'function' ? mensagem.toWellFormed() : mensagem;
+        janela.location.replace(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`);
+        return true;
+    } catch {
+        janela?.close();
+        return false;
+    }
+}
+
+function pedidoAtual() {
+    if (acoesPendentes) {
+        aviso('Aguarde a atualização do carrinho e tente novamente.');
+        return '';
     }
 
-    if (MODO_DEMO) {
-        aviso('Modo demonstração: envio desativado.');
-        return;
+    sincronizarCarrinho(lerCarrinhoSalvo());
+    if (!lojaAberta() || MODO_DEMO || !whatsappConfigurado() || $('#finalizar').disabled) {
+        aviso('Revise o carrinho e a disponibilidade da loja antes de preparar o pedido.');
+        return '';
     }
+    return mensagemPedido() || '';
+}
 
-    if (!whatsappConfigurado()) {
-        aviso('Número de WhatsApp não configurado.');
-        return;
-    }
+function pedidoPreparadoAtual() {
+    const preparada = mensagemPreparada;
+    if (!preparada) return '';
+    if (preparada === pedidoAtual()) return preparada;
 
-    if (!mensagem) return;
+    limparPedidoPreparado();
+    $('#finalizar')?.focus();
+    aviso('O pedido mudou. Revise os dados e prepare a mensagem novamente.');
+    return '';
+}
 
-    const texto = typeof mensagem.toWellFormed === 'function' ? mensagem.toWellFormed() : mensagem;
-
-    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+function tentarAbrirWhatsApp(mensagem) {
+    const abriu = abrirWhatsApp(mensagem);
+    definirTexto(
+        '#estado-pedido',
+        abriu
+            ? 'Pedido preparado. A abertura no WhatsApp foi solicitada. Envie a mensagem na conversa para pedir a confirmação.'
+            : 'Pedido preparado. Não foi possível abrir o WhatsApp. Tente novamente ou copie o pedido.'
+    );
 }
 
 function iniciarWhatsApp() {
     $('#finalizar')?.addEventListener('click', () => {
-        if (!lojaAberta()) {
-            atualizarFuncionamento();
-            aviso('Estamos fechados no momento.');
-            return;
+        const mensagem = pedidoAtual();
+        if (!mensagem) return;
+
+        limparPedidoPreparado();
+        mensagemPreparada = mensagem;
+        definirOculto('#pedido-preparado', false);
+        tentarAbrirWhatsApp(mensagem);
+        $('#estado-pedido').focus();
+    });
+
+    $('#reabrir-whatsapp')?.addEventListener('click', () => {
+        const mensagem = pedidoPreparadoAtual();
+        if (mensagem) tentarAbrirWhatsApp(mensagem);
+    });
+
+    $('#copiar-pedido')?.addEventListener('click', async () => {
+        const mensagem = pedidoPreparadoAtual();
+        if (!mensagem) return;
+
+        try {
+            await navigator.clipboard.writeText(mensagem);
+            if (mensagem !== mensagemPreparada) return;
+            definirTexto('#estado-copia', 'Pedido copiado.');
+            definirOculto('#copia-manual', true);
+            $('#texto-pedido').value = '';
+        } catch {
+            if (mensagem !== mensagemPreparada) return;
+            definirTexto('#estado-copia', 'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.');
+            const campo = $('#texto-pedido');
+            campo.value = mensagem;
+            definirOculto('#copia-manual', false);
+            campo.focus();
+            campo.select();
         }
-
-        if (cidadeNaoAtendida()) {
-            aviso('Realizamos entregas exclusivamente em Tianguá.');
-            return;
-        }
-
-        if (!validarDadosPedido(true) || !validarPagamento(true)) return;
-
-        atualizarCarrinho();
-
-        const mensagem = mensagemPedido();
-
-        if (!mensagem) {
-            aviso('Confira todos os dados do seu pedido.');
-            return;
-        }
-
-        abrirWhatsApp(mensagem);
     });
 
     $('#pedir-hero')?.addEventListener('click', () => {
@@ -2245,7 +2489,13 @@ function iniciarSistema() {
     }
 
     // Restaurar e renderizar
-    restaurarCarrinho();
+    restaurarCarrinho(lerCarrinhoSalvo());
+    if (!carrinhoEmMemoria) {
+        acoesPendentes++;
+        filaCarrinho = transacaoCarrinho()
+            .catch(usarCarrinhoEmMemoria)
+            .finally(() => acoesPendentes--);
+    }
     renderizarCardapio();
     renderizarCategorias();
     aplicarFiltro();
@@ -2279,7 +2529,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.8.2 — Sistema inicializado.');
+    console.info('Órbita 088 V8.9 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2288,5 +2538,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.7.1 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.9 | RF.dev
    ========================================================= */
