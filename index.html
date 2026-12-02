@@ -18,7 +18,7 @@
             href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/style.css?v=8.9.1" />
+        <link rel="stylesheet" href="css/style.css?v=8.9.2" />
     </head>
 
     <body>
@@ -621,7 +621,7 @@
                             Forma de pagamento
                         </h3>
 
-                        <fieldset class="pagamento-fieldset">
+                        <fieldset class="pagamento-fieldset" aria-describedby="erro-forma-pagamento">
                             <legend>Como deseja pagar seu pedido?</legend>
 
                             <div class="pagamento-opcoes">
@@ -657,6 +657,9 @@
                                     </span>
                                 </label>
                             </div>
+                            <small class="erro-campo" id="erro-forma-pagamento" role="status" hidden>
+                                Selecione uma forma de pagamento.
+                            </small>
                         </fieldset>
 
                         <div class="pagamento-info" id="info-pix" hidden>
@@ -678,7 +681,7 @@
                         <!-- 05.7. DINHEIRO E TROCO -->
 
                         <div class="dados-dinheiro" id="dados-dinheiro" hidden>
-                            <fieldset class="troco-fieldset">
+                            <fieldset class="troco-fieldset" aria-describedby="erro-opcao-troco">
                                 <legend>Precisa de troco?</legend>
                                 <div class="troco-opcoes">
                                     <label class="troco-opcao">
@@ -691,6 +694,9 @@
                                         <span>Sim, preciso de troco</span>
                                     </label>
                                 </div>
+                                <small class="erro-campo" id="erro-opcao-troco" role="status" hidden>
+                                    Informe se precisa de troco.
+                                </small>
                             </fieldset>
 
                             <div class="campos-troco" id="campos-troco" hidden>
@@ -701,7 +707,7 @@
                                         <input
                                             type="text"
                                             id="valor-troco"
-                                            inputmode="decimal"
+                                            inputmode="numeric"
                                             autocomplete="off"
                                             placeholder="0,00"
                                             aria-describedby="troco-ajuda erro-troco aviso-troco"
@@ -711,7 +717,7 @@
                                 </label>
 
                                 <small class="taxa-aviso" id="troco-ajuda">
-                                    Informe o valor em reais. Ex.: 50 ou 50,00.
+                                    Digite apenas os números. O valor será formatado automaticamente.
                                 </small>
 
                                 <div class="resultado-troco" id="resultado-troco" role="status" hidden>
@@ -962,9 +968,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.9.1"></script>
-        <script src="js/script.js?v=8.9.1"></script>
+        <script src="js/produtos.js?v=8.9.2"></script>
+        <script src="js/script.js?v=8.9.2"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.9.1 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.9.2 | Desenvolvido por RF.dev -->

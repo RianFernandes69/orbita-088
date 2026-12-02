@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.1 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.9.2 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -90,7 +90,9 @@ let proximoId = 1,
     ticking = false;
 
 const carrinho = new Map();
-const catalogo = typeof CARDAPIO !== 'undefined' ? CARDAPIO : [];
+const catalogo = typeof CARDAPIO !== 'undefined' && Array.isArray(CARDAPIO) ? CARDAPIO : [];
+const adicionaisAvulsos = typeof ADICIONAIS_AVULSOS !== 'undefined' ? ADICIONAIS_AVULSOS : [];
+const adicionaisPorCategoria = typeof ADICIONAIS_POR_CATEGORIA !== 'undefined' ? ADICIONAIS_POR_CATEGORIA : {};
 
 const formatadorHorario = new Intl.DateTimeFormat('pt-BR', {
     timeZone: FUNCIONAMENTO.fusoHorario,
@@ -101,11 +103,6 @@ const formatadorHorario = new Intl.DateTimeFormat('pt-BR', {
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL'
-});
-
-const formatadorDinheiro = new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
 });
 
 /* 02. FUNÇÕES AUXILIARES */
@@ -140,9 +137,10 @@ const normalizarCampo = (valor) =>
         .replace(/ {2,}/g, ' ');
 
 const porBase = (id) => catalogo.find((p) => p.id === Number(id));
-const produtosCarrinho = new Map([...catalogo, ...ADICIONAIS_AVULSOS].map((p) => [p.id, p]));
+const produtosCarrinho = new Map([...catalogo, ...adicionaisAvulsos].map((p) => [p.id, p]));
 const produtoDoItem = (item) => produtosCarrinho.get(item.produtoId);
-const adicionaisDisponiveis = (p) => ADICIONAIS_POR_CATEGORIA[p?.cat] || [];
+const quantidadeValida = (qtd) => Number.isSafeInteger(qtd) && qtd >= 1 && qtd <= LIMITE_QUANTIDADE;
+const adicionaisDisponiveis = (p) => adicionaisPorCategoria[p?.cat] || [];
 const adicionaisSelecionados = (p, ids) =>
     Array.isArray(ids) ? adicionaisDisponiveis(p).filter((adicional) => ids.includes(adicional.id)) : [];
 const emCentavos = (preco) => Math.round(preco * 100);
@@ -221,12 +219,21 @@ let filaCarrinho = Promise.resolve();
 let acoesPendentes = 0;
 let bancoCarrinho;
 
+const diagnosticosEmitidos = new Set();
+
+function registrarFalha(codigo) {
+    if (diagnosticosEmitidos.has(codigo)) return;
+    diagnosticosEmitidos.add(codigo);
+    console.warn(`Órbita 088: ${codigo}`);
+}
+
 function avisarArmazenamento(mensagem) {
     definirTexto('#estado-armazenamento', mensagem);
     definirOculto('#estado-armazenamento', false);
 }
 
-function usarCarrinhoEmMemoria() {
+function usarCarrinhoEmMemoria(codigo) {
+    registrarFalha(codigo);
     carrinhoEmMemoria = true;
     avisarArmazenamento('Carrinho disponível nesta aba. As alterações poderão ser perdidas ao atualizar a página.');
 }
@@ -235,7 +242,7 @@ function lerCarrinhoSalvo() {
     try {
         return localStorage.getItem(CHAVE_CARRINHO);
     } catch {
-        usarCarrinhoEmMemoria();
+        usarCarrinhoEmMemoria('leitura-armazenamento');
         return undefined;
     }
 }
@@ -258,6 +265,7 @@ function restaurarCarrinho(bruto) {
     ultimoCarrinhoLido = bruto;
     precisaBackup = !Array.isArray(dados?.itens);
     if (precisaBackup) {
+        registrarFalha('carrinho-ilegivel');
         avisarArmazenamento('O carrinho salvo está ilegível. Uma cópia será preservada ao salvar um novo carrinho.');
         return false;
     }
@@ -271,16 +279,15 @@ function restaurarCarrinho(bruto) {
             continue;
         }
         const [id, item] = registro;
-        const p = produtosCarrinho.get(Number(item?.produtoId));
+        const produtoId = item?.produtoId;
+        const p = ['number', 'string'].includes(typeof produtoId) ? produtosCarrinho.get(Number(produtoId)) : null;
         if (
             !p ||
             !Number.isSafeInteger(id) ||
             id < 1 ||
             id >= Number.MAX_SAFE_INTEGER ||
             restaurados.has(id) ||
-            !Number.isSafeInteger(item.quantidade) ||
-            item.quantidade < 1 ||
-            item.quantidade > LIMITE_QUANTIDADE
+            !quantidadeValida(item.quantidade)
         ) {
             precisaBackup = true;
             continue;
@@ -323,11 +330,24 @@ function restaurarCarrinho(bruto) {
         }
     }
 
-    if (precisaBackup)
-        avisarArmazenamento(
-            'Alguns dados salvos estão inválidos ou indisponíveis. Os itens válidos foram recuperados.'
-        );
+    if (precisaBackup) {
+        registrarFalha('registros-carrinho-incompativeis');
+        avisarArmazenamento('Algumas escolhas salvas precisam de revisão. Os itens válidos foram recuperados.');
+    }
     return true;
+}
+
+function lerCopiasRecuperacao(bruto) {
+    if (bruto === null) return [];
+
+    try {
+        const copias = JSON.parse(bruto);
+        if (Array.isArray(copias) && copias.every((copia) => typeof copia === 'string')) return copias;
+    } catch {
+        // O conteúdo original ainda pode ser preservado como texto.
+    }
+    registrarFalha('copia-recuperacao-ilegivel');
+    return [bruto];
 }
 
 function salvarCarrinho(backupLocal) {
@@ -336,8 +356,7 @@ function salvarCarrinho(backupLocal) {
         const brutoInvalido = backupLocal ?? (precisaBackup ? ultimoCarrinhoLido : undefined);
         if (brutoInvalido !== undefined) {
             const anterior = localStorage.getItem(CHAVE_RECUPERACAO);
-            const copias = anterior ? JSON.parse(anterior) : [];
-            if (!Array.isArray(copias)) throw new Error('Cópia de recuperação incompatível.');
+            const copias = lerCopiasRecuperacao(anterior);
             if (!copias.includes(brutoInvalido)) {
                 localStorage.setItem(CHAVE_RECUPERACAO, JSON.stringify([...copias, brutoInvalido]));
             }
@@ -349,7 +368,7 @@ function salvarCarrinho(backupLocal) {
         revisaoCarrinho++;
         return bruto;
     } catch {
-        usarCarrinhoEmMemoria();
+        usarCarrinhoEmMemoria('gravacao-armazenamento');
     }
 }
 
@@ -414,11 +433,12 @@ function alterarCarrinho(operacao) {
                     return operacao();
                 });
             } catch {
-                usarCarrinhoEmMemoria();
+                usarCarrinhoEmMemoria('transacao-carrinho');
                 if (!executou) operacao();
             }
         })
         .catch(() => {
+            registrarFalha('alteracao-carrinho');
             atualizarCarrinho();
             aviso('Não foi possível aplicar a alteração do carrinho. Tente novamente.');
         })
@@ -429,10 +449,14 @@ function sincronizarCarrinho(bruto) {
     if (restaurarCarrinho(bruto)) atualizarCarrinho();
 }
 
-function conflitoCarrinho() {
+function recusarAlteracao(mensagem) {
     atualizarCarrinho();
-    aviso('O carrinho mudou em outra aba. Revise a alteração e tente novamente.');
+    aviso(mensagem);
     return false;
+}
+
+function conflitoCarrinho() {
+    return recusarAlteracao('O carrinho mudou em outra aba. Revise a alteração e tente novamente.');
 }
 
 /* 06. RENDERIZAÇÃO DO CARDÁPIO */
@@ -592,7 +616,7 @@ function opcoesAgrupadas(p, item, id) {
     return `
         <label class="opcao-carrinho">
             ${esc(p.rotulo || 'Marca / sabor')}
-            <select data-grupo-carrinho="${id}">
+            <select data-grupo-carrinho="${id}" ${item.grupo ? '' : `aria-invalid="true" aria-describedby="opcao-pendente-${id}"`}>
                 <option value="">Selecione</option>
                 ${grupos
                     .map(
@@ -606,7 +630,7 @@ function opcoesAgrupadas(p, item, id) {
         </label>
         <label class="opcao-carrinho">
             Tamanho / volume
-            <select data-opcao-carrinho="${id}" ${volumes.length ? '' : 'disabled'}>
+            <select data-opcao-carrinho="${id}" ${volumes.length ? (item.opcaoId === null ? `aria-invalid="true" aria-describedby="opcao-pendente-${id}"` : '') : 'disabled'}>
                 <option value="">Selecione</option>
                 ${volumes
                     .map(
@@ -624,7 +648,7 @@ function opcoesSimples(p, item, id) {
     return `
         <label class="opcao-carrinho">
             ${esc(p.rotulo || 'Opção')}
-            <select data-opcao-carrinho="${id}">
+            <select data-opcao-carrinho="${id}" ${item.opcaoId === null ? `aria-invalid="true" aria-describedby="opcao-pendente-${id}"` : ''}>
                 <option value="" disabled ${item.opcaoId === null ? 'selected' : ''}>Selecione</option>
                 ${p.opcoes
                     .map(
@@ -730,17 +754,27 @@ function opcoesAdicionais(p, item, id, expandido, numero) {
 function resumoCarrinho() {
     let totalCentavos = 0,
         qtd = 0,
-        pendente = false;
+        pendente = false,
+        invalido = false;
 
     for (const item of carrinho.values()) {
         const p = produtoDoItem(item);
+        if (
+            !p ||
+            !quantidadeValida(item.quantidade) ||
+            !Array.isArray(item.adicionais) ||
+            adicionaisSelecionados(p, item.adicionais).length !== item.adicionais.length
+        ) {
+            invalido = true;
+            continue;
+        }
         const escolha = variante(p, item);
         qtd += item.quantidade;
         totalCentavos += precoUnidade(p, item, escolha) * item.quantidade;
         if (!escolha) pendente = true;
     }
 
-    return { subtotalCentavos: totalCentavos, qtd, pendente };
+    return { subtotalCentavos: totalCentavos, qtd, pendente, invalido };
 }
 
 /* 10. CIDADE, ENTREGA E RETIRADA */
@@ -780,8 +814,11 @@ function erroCampo(id) {
     const campo = document.getElementById(id);
     const regra = REGRAS_CAMPOS[id];
 
-    if (!regra) return '';
     if (!campo) return 'Campo indisponível. Atualize a página.';
+    if (id === 'cliente-cidade') return cidadeAtendida() ? '' : 'Selecione Tianguá para entrega.';
+    if (id === 'regiao-entrega')
+        return possuiChave(TAXAS_ENTREGA, campo.value) ? '' : 'Selecione sua região de entrega.';
+    if (!regra) return '';
 
     const valor = normalizarCampo(campo.value);
 
@@ -827,10 +864,7 @@ function errosDadosPedido() {
     const campos = [['cliente-nome', erroCampo('cliente-nome')]];
 
     if (d.modalidade === 'entrega') {
-        campos.push(
-            ['cliente-cidade', cidadeAtendida() ? '' : 'Selecione Tianguá para entrega.'],
-            ['regiao-entrega', possuiChave(TAXAS_ENTREGA, d.regiao) ? '' : 'Selecione sua região de entrega.']
-        );
+        campos.push(['cliente-cidade', erroCampo('cliente-cidade')], ['regiao-entrega', erroCampo('regiao-entrega')]);
 
         for (const id of ['cliente-rua', 'cliente-numero', 'cliente-bairro', 'cliente-referencia']) {
             campos.push([id, erroCampo(id)]);
@@ -844,8 +878,8 @@ function validarDadosPedido(exibirAviso = false) {
     const erros = errosDadosPedido();
 
     if (erros.length && exibirAviso) {
+        erros.forEach(([id, erro]) => exibirErroCampo(id, erro));
         const [id, mensagem] = erros[0];
-        exibirErroCampo(id, mensagem);
         aviso(mensagem);
         document.getElementById(id)?.focus();
     }
@@ -946,13 +980,13 @@ function limparEndereco() {
 /* 13. DADOS FINANCEIROS */
 
 function obterFinanceiro() {
-    const { subtotalCentavos, qtd, pendente } = resumoCarrinho();
+    const { subtotalCentavos, qtd, pendente, invalido } = resumoCarrinho();
     const taxa = obterTaxaEntrega();
     const taxaConhecida = typeof taxa === 'number';
 
     return {
         qtd,
-        pendente,
+        pendente: pendente || invalido,
         taxa,
         taxaConhecida,
         subtotalCentavos,
@@ -1001,21 +1035,24 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.9.1 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.9.2 */
 
-function validarValorDinheiro(valor) {
-    const texto = String(valor ?? '')
-        .trim()
-        .replace(/^R\$\s*/i, '');
+function extrairCentavosDinheiro(valor) {
+    const texto = valor.trim().replace(/^R\$\s*/i, '');
     const brasileiro = /^(\d+|\d{1,3}(?:\.\d{3})+),(\d{1,2})$/.exec(texto);
     const simples = /^(\d+)(?:\.(\d{1,2}))?$/.exec(texto);
     const partes = brasileiro || simples;
-    const erroFormato = 'Informe um valor válido em dinheiro.';
-    if (!partes) return { valor: null, erro: erroFormato };
+    if (!partes) return null;
 
-    const reais = Number(partes[1].replace(/\./g, ''));
-    const fracao = Number((partes[2] || '').padEnd(2, '0'));
-    const centavos = reais * 100 + fracao;
+    return partes[1].replace(/\./g, '') + (partes[2] || '').padEnd(2, '0');
+}
+
+function validarValorDinheiro(valor) {
+    if (!valor.trim()) return { valor: null, erro: 'Informe quanto vai entregar em dinheiro.' };
+
+    const digitos = extrairCentavosDinheiro(valor);
+    const centavos = Number(digitos);
+    const erroFormato = 'Informe um valor válido em dinheiro.';
     if (centavos > LIMITE_DINHEIRO_CENTAVOS) {
         return {
             valor: null,
@@ -1025,6 +1062,92 @@ function validarValorDinheiro(valor) {
     if (!Number.isSafeInteger(centavos) || centavos <= 0) return { valor: null, erro: erroFormato };
 
     return { valor: centavos, erro: '' };
+}
+
+function formatarCentavosDigitados(digitos) {
+    if (!digitos) return '';
+
+    // Mantém todos os dígitos, inclusive quando o valor ultrapassa o limite.
+    const numero = digitos.replace(/^0+/, '').padStart(3, '0');
+    const inteiro = numero.slice(0, -2);
+    const primeiroGrupo = inteiro.length % 3 || 3;
+    const grupos = [inteiro.slice(0, primeiroGrupo), ...(inteiro.slice(primeiroGrupo).match(/\d{3}/g) || [])];
+    return `${grupos.join('.')},${numero.slice(-2)}`;
+}
+
+function editarMascaraDinheiro(campo, insercao, tipo) {
+    const inicio = campo.selectionStart;
+    const fim = campo.selectionEnd;
+    const texto = campo.value;
+
+    if ((inicio !== 0 || fim !== texto.length) && texto && !/^\d+(?:\.\d{3})*,\d{2}$/.test(texto)) {
+        return false;
+    }
+
+    let esquerda = texto.slice(0, inicio).replace(/\D/g, '');
+    let direita = texto.slice(fim).replace(/\D/g, '');
+
+    if (inicio === fim) {
+        if (tipo === 'deleteContentBackward') esquerda = esquerda.slice(0, -1);
+        if (tipo === 'deleteContentForward') direita = direita.slice(1);
+    }
+
+    const digitos = esquerda + insercao + direita;
+    campo.value = tipo.startsWith('delete') && !/[1-9]/.test(digitos) ? '' : formatarCentavosDigitados(digitos);
+
+    let cursor = campo.value.length;
+    let digitosADireita = direita.length;
+    while (cursor > 0 && digitosADireita > 0) {
+        cursor--;
+        if (/\d/.test(campo.value[cursor])) digitosADireita--;
+    }
+    campo.setSelectionRange(cursor, cursor);
+    return true;
+}
+
+function iniciarMascaraDinheiro(campo) {
+    const atualizar = () => {
+        atualizarResumoPagamento();
+        atualizarFuncionamento();
+    };
+
+    campo.addEventListener('beforeinput', (e) => {
+        if (!e.cancelable || e.isComposing) return;
+
+        const digitando = /^\d+$/.test(e.data || '');
+        const apagando = ['deleteContentBackward', 'deleteContentForward', 'deleteByCut'].includes(e.inputType);
+        if (!digitando && !apagando) return;
+        if (editarMascaraDinheiro(campo, digitando ? e.data : '', e.inputType)) {
+            e.preventDefault();
+            atualizar();
+        }
+    });
+
+    campo.addEventListener('paste', (e) => {
+        if (!e.clipboardData) return;
+
+        const texto = e.clipboardData.getData('text');
+        if (!texto) return;
+
+        e.preventDefault();
+        const numerico = /^\d+$/.test(texto.trim());
+        if (numerico && editarMascaraDinheiro(campo, texto.trim(), 'insertFromPaste')) {
+            atualizar();
+            return;
+        }
+
+        const digitos = numerico ? texto.trim() : extrairCentavosDinheiro(texto);
+        campo.value = digitos === null ? texto : formatarCentavosDigitados(digitos);
+        atualizar();
+    });
+
+    const atualizarEntradaNativa = (e) => {
+        if (e.isComposing) return;
+        if (/^\d+$/.test(campo.value)) campo.value = formatarCentavosDigitados(campo.value);
+        atualizar();
+    };
+    campo.addEventListener('input', atualizarEntradaNativa);
+    campo.addEventListener('compositionend', atualizarEntradaNativa);
 }
 
 /* 15. FORMAS DE PAGAMENTO */
@@ -1068,7 +1191,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.9.1 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.9.2 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -1079,12 +1202,14 @@ function atualizarResumoPagamento() {
     definirOculto('#dados-pagamento', !f.qtd);
     definirOculto('#resumo-pagamento', !f.qtd || !d.forma);
     definirTexto('#pagamento-selecionado', FORMAS_PAGAMENTO[d.forma] || 'A selecionar');
+    definirOculto('#erro-forma-pagamento', !f.qtd || possuiChave(FORMAS_PAGAMENTO, d.forma));
+    definirOculto('#erro-opcao-troco', !f.qtd || d.forma !== 'dinheiro' || ['sim', 'nao'].includes(d.precisaTroco));
 
     let erro = '',
         mostrarTroco = false,
         mostrarAviso = false;
 
-    if (ativo && valorCampo('#valor-troco')) {
+    if (ativo) {
         if (d.erroValor) {
             erro = d.erroValor;
         } else if (d.valor < f.totalCentavos) {
@@ -1162,22 +1287,7 @@ function iniciarPagamento() {
     });
 
     const campo = $('#valor-troco');
-
-    if (campo) {
-        const atualizar = () => {
-            atualizarResumoPagamento();
-            atualizarFuncionamento();
-        };
-        campo.addEventListener('input', (e) => {
-            if (!e.isComposing) atualizar();
-        });
-        campo.addEventListener('compositionend', atualizar);
-        campo.addEventListener('blur', () => {
-            const { valor: centavos } = validarValorDinheiro(campo.value);
-            if (centavos !== null) campo.value = formatadorDinheiro.format(centavos / 100);
-            atualizar();
-        });
-    }
+    if (campo) iniciarMascaraDinheiro(campo);
 
     atualizarPagamento();
 }
@@ -1209,15 +1319,22 @@ function iniciarDadosPedido() {
         limparEndereco();
         exibirErroCampo('cliente-cidade');
         atualizarCidade();
+        exibirErroCampo('cliente-cidade', erroCampo('cliente-cidade'));
         pulsar($('#total'));
     });
 
     $('#regiao-entrega')?.addEventListener('change', () => {
-        exibirErroCampo('regiao-entrega');
+        exibirErroCampo('regiao-entrega', erroCampo('regiao-entrega'));
         atualizarResumoPedido();
         atualizarFuncionamento();
         pulsar($('#total'));
     });
+
+    for (const id of ['cliente-cidade', 'regiao-entrega']) {
+        document.getElementById(id)?.addEventListener('blur', (e) => {
+            if (!e.target.disabled && carrinho.size) exibirErroCampo(id, erroCampo(id));
+        });
+    }
 
     $('#alternar-retirada')?.addEventListener('click', escolherRetirada);
 
@@ -1252,6 +1369,12 @@ function descreverUnidade(p, item) {
 function renderizarItemCarrinho(registros, expandidos, unidadesAbertas) {
     const [id, item] = registros[0];
     const p = produtoDoItem(item);
+    if (!p) {
+        return `<li class="item" data-id="${id}">
+            <p class="erro-campo">Produto indisponível. Retire-o para continuar.</p>
+            <button type="button" class="remover-item" data-id="${id}">Retirar item</button>
+        </li>`;
+    }
     const escolha = variante(p, item);
     const nome = nomeProdutoCompleto(p);
     const quantidade = quantidadeGrupo(registros);
@@ -1266,7 +1389,7 @@ function renderizarItemCarrinho(registros, expandidos, unidadesAbertas) {
                 ${opcoesDoItem(p, item, id)}
                 ${varias ? '' : campoObservacao(p, item, id)}
                 <small>Quantidade: ${quantidade}</small>
-                <span class="vl ${escolha ? '' : 'pendente'}">${subtotalGrupo(p, registros, escolha)}</span>
+                <span id="opcao-pendente-${id}" class="vl ${escolha ? '' : 'pendente'}">${subtotalGrupo(p, registros, escolha)}</span>
             </div>
             <div class="ctl">
                 <button type="button" data-menos="${id}"
@@ -1402,7 +1525,7 @@ function adicionarUnidade(item) {
 
 function adicionar(produtoId) {
     const p = porBase(produtoId);
-    if (!p) return false;
+    if (!p) return recusarAlteracao('Este produto está indisponível. Escolha outro.');
 
     return adicionarUnidade({ produtoId: p.id, opcaoId: p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id), grupo: '' });
 }
@@ -1414,7 +1537,9 @@ function encerrarRemocao() {
 
 function mudar(id, delta, botao) {
     const item = carrinho.get(Number(id));
-    if (!item) return;
+    if (!item || !quantidadeValida(item.quantidade) || ![-1, 1].includes(delta)) {
+        return recusarAlteracao('Quantidade inválida. Revise este item no carrinho.');
+    }
     if (delta > 0) {
         return adicionarUnidade(item);
     }
@@ -1483,19 +1608,23 @@ function alterarOpcao(grupo, select, valor) {
     if (!item) return;
 
     const p = produtoDoItem(item);
-    if (!p?.opcoes) return;
+    if (!p?.opcoes) return recusarAlteracao('As opções deste produto estão indisponíveis.');
 
     const registros = gruposCarrinho().get(chaveGrupo(item));
     let dados;
 
     if (grupo) {
-        if (!p.agrupado || (valor && !p.opcoes.some((o) => o.grupo === valor))) return;
+        if (!p.agrupado || (valor && !p.opcoes.some((o) => o.grupo === valor))) {
+            return recusarAlteracao('Esta opção está indisponível. Escolha outra.');
+        }
         dados = { grupo: valor, opcaoId: null };
     } else {
         const escolha = p.opcoes.find(
             (o) => valor !== '' && o.id === Number(valor) && (!p.agrupado || o.grupo === item.grupo)
         );
-        if (!escolha && !p.agrupado) return;
+        if (!escolha && (valor || !p.agrupado)) {
+            return recusarAlteracao('Esta opção está indisponível. Escolha outra.');
+        }
         dados = { opcaoId: escolha?.id ?? null };
     }
 
@@ -1541,7 +1670,7 @@ function alterarObservacao(e) {
         }
 
         item.observacao = texto;
-        if (mensagemPreparada && mensagemPedido() !== mensagemPreparada) limparPedidoPreparado();
+        if (mensagemPreparada && prepararMensagemPedido() !== mensagemPreparada) limparPedidoPreparado();
         const atual = $(`[data-obs-item="${id}"]`);
         if (atual && atual !== campo && !observacoesPendentes.has(atual)) atual.value = texto;
         const resumo = atual?.closest('.adicionais-item')?.querySelector('[data-resumo-unidade]');
@@ -1766,7 +1895,9 @@ function iniciarEventosCarrinho() {
         alterarCarrinho(() => {
             const item = carrinho.get(id);
             if (!item) return conflitoCarrinho();
-            if (!adicionaisDisponiveis(produtoDoItem(item)).some((a) => a.id === adicionalId)) return false;
+            if (!adicionaisDisponiveis(produtoDoItem(item)).some((a) => a.id === adicionalId)) {
+                return recusarAlteracao('Este adicional não está disponível para o produto.');
+            }
 
             const p = produtoDoItem(item);
             const ids = selecionado
@@ -1818,7 +1949,7 @@ function lojaAberta(data = new Date()) {
 
 function atualizarFuncionamento() {
     const aberto = lojaAberta();
-    const { qtd, pendente } = resumoCarrinho();
+    const { qtd, pendente, invalido } = resumoCarrinho();
 
     const entrega = obterModalidade() === 'entrega';
     const cidadeValida = !entrega || cidadeAtendida();
@@ -1851,6 +1982,7 @@ function atualizarFuncionamento() {
             !whatsappConfigurado() ||
             !qtd ||
             pendente ||
+            invalido ||
             !cidadeValida ||
             !dadosValidos ||
             !pagamentoValido;
@@ -1893,14 +2025,14 @@ function atualizarFuncionamento() {
     if (MODO_DEMO) mensagem = 'Modo demonstração: envio desativado.';
     else if (!whatsappConfigurado()) mensagem = 'Número de WhatsApp não configurado.';
     else if (qtd && invalida) mensagem = 'Escolha retirada ou uma cidade atendida.';
+    else if (invalido) mensagem = 'Revise os itens indisponíveis ou inválidos no carrinho.';
     else if (pendente) mensagem = 'Selecione todas as opções dos produtos.';
     else if (aberto && qtd && entrega && !obterCidade()) mensagem = 'Selecione sua cidade para continuar.';
     else if (aberto && qtd && !dadosValidos) mensagem = 'Preencha ou corrija os dados do pedido.';
-    else if (aberto && qtd && !pagamentoValido) mensagem = erroPagamento();
 
     definirOculto('#demo', !mensagem);
     definirTexto('#demo', mensagem);
-    if (mensagemPreparada && (!aberto || mensagemPedido() !== mensagemPreparada)) limparPedidoPreparado();
+    if (mensagemPreparada && (!aberto || prepararMensagemPedido() !== mensagemPreparada)) limparPedidoPreparado();
 }
 
 function iniciarFuncionamento() {
@@ -1947,9 +2079,9 @@ function mensagemPagamento() {
 /* 27. MENSAGEM COMPLETA DO PEDIDO */
 
 function mensagemPedido() {
-    const { subtotalCentavos, qtd, pendente } = resumoCarrinho();
+    const { subtotalCentavos, qtd, pendente, invalido } = resumoCarrinho();
 
-    if (!qtd || pendente || !validarDadosPedido() || !validarPagamento()) return null;
+    if (!qtd || pendente || invalido || !validarDadosPedido() || !validarPagamento()) return null;
 
     const d = obterDadosPedido(),
         sep = '━━━━━━━━━━━━━━━━';
@@ -2075,12 +2207,22 @@ function mensagemPedido() {
 
 /* 28. ENVIO PELO WHATSAPP */
 
+function prepararMensagemPedido() {
+    try {
+        return mensagemPedido() || '';
+    } catch {
+        registrarFalha('preparacao-pedido');
+        return '';
+    }
+}
+
 let mensagemPreparada = '';
 
 function limparPedidoPreparado() {
     mensagemPreparada = '';
     $('#texto-pedido').value = '';
     definirTexto('#estado-copia', '');
+    $('#estado-copia')?.removeAttribute('data-resultado');
     definirOculto('#copia-manual', true);
     definirOculto('#pedido-preparado', true);
 }
@@ -2097,7 +2239,12 @@ function abrirWhatsApp(mensagem) {
         janela.location.replace(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`);
         return true;
     } catch {
-        janela?.close();
+        registrarFalha('abertura-whatsapp');
+        try {
+            janela?.close();
+        } catch {
+            registrarFalha('fechamento-janela-whatsapp');
+        }
         return false;
     }
 }
@@ -2109,11 +2256,15 @@ function pedidoAtual() {
     }
 
     sincronizarCarrinho(lerCarrinhoSalvo());
-    if (!lojaAberta() || MODO_DEMO || !whatsappConfigurado() || $('#finalizar').disabled) {
+    if (!lojaAberta() || MODO_DEMO || !whatsappConfigurado()) {
         aviso('Revise o carrinho e a disponibilidade da loja antes de preparar o pedido.');
         return '';
     }
-    return mensagemPedido() || '';
+    if (!validarDadosPedido(true) || !validarPagamento(true)) return '';
+
+    const mensagem = prepararMensagemPedido();
+    if (!mensagem) aviso('Não foi possível preparar o pedido. Revise os itens e tente novamente.');
+    return mensagem;
 }
 
 function pedidoPreparadoAtual() {
@@ -2161,11 +2312,14 @@ function iniciarWhatsApp() {
         try {
             await navigator.clipboard.writeText(mensagem);
             if (mensagem !== mensagemPreparada) return;
+            $('#estado-copia').dataset.resultado = 'sucesso';
             definirTexto('#estado-copia', 'Pedido copiado.');
             definirOculto('#copia-manual', true);
             $('#texto-pedido').value = '';
         } catch {
+            registrarFalha('copia-pedido');
             if (mensagem !== mensagemPreparada) return;
+            $('#estado-copia').dataset.resultado = 'aviso';
             definirTexto('#estado-copia', 'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.');
             const campo = $('#texto-pedido');
             campo.value = mensagem;
@@ -2488,7 +2642,7 @@ function iniciarSistema() {
     botaoVoltarTopo = $('#voltar-topo');
 
     if (!catalogo.length) {
-        console.error('Catálogo de produtos não encontrado.');
+        registrarFalha('catalogo-indisponivel');
         definirOculto('#erro-cardapio', false);
         return;
     }
@@ -2498,7 +2652,7 @@ function iniciarSistema() {
     if (!carrinhoEmMemoria) {
         acoesPendentes++;
         filaCarrinho = transacaoCarrinho()
-            .catch(usarCarrinhoEmMemoria)
+            .catch(() => usarCarrinhoEmMemoria('abertura-carrinho'))
             .finally(() => acoesPendentes--);
     }
     renderizarCardapio();
@@ -2534,7 +2688,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.9.1 — Sistema inicializado.');
+    console.info('Órbita 088 V8.9.2 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2543,5 +2697,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.9.1 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.9.2 | RF.dev
    ========================================================= */

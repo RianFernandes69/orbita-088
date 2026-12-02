@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.1 | RF.dev
+   ÓRBITA 088 — V8.9.2 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -1995,6 +1995,14 @@ body.loja-fechada .btn-wa {
     margin: 0;
 }
 
+#estado-copia[data-resultado='sucesso'] {
+    color: var(--verde);
+}
+
+#estado-copia[data-resultado='aviso'] {
+    color: var(--gold);
+}
+
 /* 45. AVISO DE FUNCIONAMENTO */
 
 .aviso-funcionamento {
@@ -3160,7 +3168,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.9.1 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.9.2 */
 
 .adicionais-item {
     grid-column: 1 / -1;
@@ -3613,5 +3621,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.9.1 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.9.2 | RF.dev
    ========================================================= */
