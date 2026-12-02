@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.3 | RF.dev
+   ÓRBITA 088 — V8.10 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -3168,7 +3168,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.9.3 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.10 */
 
 .adicionais-item {
     grid-column: 1 / -1;
@@ -3620,6 +3620,78 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+/* V8.10 — PRIVACIDADE E ESTILOS DE ENTRADA */
+
+.biblioteca-icones {
+    position: absolute;
+}
+
+.hero-art {
+    --d: 0.2s;
+}
+.hero-txt .eyebrow {
+    --d: 0.05s;
+}
+.hero-txt .l:first-child > span {
+    --d: 0.15s;
+}
+.hero-txt .l:nth-child(2) > span {
+    --d: 0.5s;
+}
+.hero-txt .lead {
+    --d: 0.75s;
+}
+.hero-txt .cta {
+    --d: 0.9s;
+}
+.hero-txt .benef {
+    --d: 1.05s;
+}
+.sobre-texto {
+    --d: 0.12s;
+}
+
+.link-privacidade {
+    color: var(--gold);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.footer-bottom .link-privacidade {
+    font-size: 0.75rem;
+}
+
+.pagina-privacidade {
+    max-width: 760px;
+    margin-inline: auto;
+    padding: clamp(24px, 6vw, 64px) 20px;
+    line-height: 1.65;
+}
+
+.pagina-privacidade h1 {
+    margin-block: 18px 8px;
+    font-size: clamp(1.75rem, 5vw, 3rem);
+    line-height: 1.15;
+}
+
+.pagina-privacidade section {
+    margin-block: 1.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line2);
+}
+
+.pagina-privacidade h2 {
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+    font-size: 1.15rem;
+}
+
+.pagina-privacidade p {
+    color: var(--muted);
+    margin-bottom: 0.65rem;
+    overflow-wrap: anywhere;
+}
+
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.9.3 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.10 | RF.dev
    ========================================================= */

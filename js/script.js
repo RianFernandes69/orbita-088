@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9.3 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.10 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -11,6 +11,7 @@ const WHATSAPP = '5588996344919';
 const CHAVE_CARRINHO = 'orbita088-carrinho-v841';
 const LIMITE_OBSERVACAO = 500;
 const LIMITE_QUANTIDADE = 99;
+const LIMITE_ID_CARRINHO = Number.MAX_SAFE_INTEGER - 1_000_000;
 const LIMITE_DINHEIRO_CENTAVOS = 100_000;
 
 const FUNCIONAMENTO = Object.freeze({
@@ -28,13 +29,6 @@ const TAXAS_ENTREGA = Object.freeze({
     proximos: 7,
     distantes: 10,
     outros: null
-});
-
-const REGIOES_ENTREGA = Object.freeze({
-    centro: 'Centro',
-    proximos: 'Bairros próximos',
-    distantes: 'Bairros distantes',
-    outros: 'Outras localidades de Tianguá'
 });
 
 const FORMAS_PAGAMENTO = Object.freeze({
@@ -122,6 +116,13 @@ const esc = (texto) =>
             })[c]
     );
 
+const imagemProduto = (p) => {
+    const caminho = p.img || '';
+    return /^images\/(?:[\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_.-]+\.(?:png|jpe?g|webp)$/iu.test(caminho)
+        ? caminho
+        : IMG_PADRAO;
+};
+
 const icone = (nome) => `<svg class="ic" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 
 const normalizarBusca = (texto) =>
@@ -142,12 +143,14 @@ const produtoDoItem = (item) => produtosCarrinho.get(item.produtoId);
 const quantidadeValida = (qtd) => Number.isSafeInteger(qtd) && qtd >= 1 && qtd <= LIMITE_QUANTIDADE;
 const adicionaisDisponiveis = (p) => adicionaisPorCategoria[p?.cat] || [];
 const adicionaisSelecionados = (p, ids) =>
-    Array.isArray(ids) ? adicionaisDisponiveis(p).filter((adicional) => ids.includes(adicional.id)) : [];
+    Array.isArray(ids) ? adicionaisDisponiveis(p).filter((a) => ids.includes(a.id) && precoValido(a.preco)) : [];
 const emCentavos = (preco) => Math.round(preco * 100);
+const precoValido = (preco) => Number.isFinite(preco) && preco >= 0 && Number.isSafeInteger(emCentavos(preco));
 const adicionaisCentavos = (p, item) =>
     adicionaisSelecionados(p, item.adicionais).reduce((total, adicional) => total + emCentavos(adicional.preco), 0);
 const comportamentoRolagem = () => (reduz ? 'auto' : 'smooth');
-const whatsappConfigurado = () => /^55\d{10,11}$/.test(WHATSAPP);
+const whatsappConfigurado = () =>
+    typeof WHATSAPP === 'string' && /^55[1-9][0-9]{9,10}$/.test(WHATSAPP) && WHATSAPP === WHATSAPP.trim();
 const valorCampo = (s) => $(s)?.value.trim() || '';
 const possuiChave = (obj, chave) => Object.prototype.hasOwnProperty.call(obj, chave);
 
@@ -213,7 +216,6 @@ const icCat = {
 const CHAVE_RECUPERACAO = `${CHAVE_CARRINHO}-recuperacao`;
 let ultimoCarrinhoLido;
 let carrinhoEmMemoria = false;
-let precisaBackup = false;
 let revisaoCarrinho = 0;
 let filaCarrinho = Promise.resolve();
 let acoesPendentes = 0;
@@ -263,39 +265,44 @@ function restaurarCarrinho(bruto) {
     if (Array.isArray(dados?.itens) && revisao < revisaoCarrinho) return false;
 
     ultimoCarrinhoLido = bruto;
-    precisaBackup = !Array.isArray(dados?.itens);
-    if (precisaBackup) {
+    if (!Array.isArray(dados?.itens)) {
         registrarFalha('carrinho-ilegivel');
-        avisarArmazenamento('O carrinho salvo está ilegível. Uma cópia será preservada ao salvar um novo carrinho.');
+        avisarArmazenamento('O carrinho salvo está ilegível. As escolhas disponíveis serão recuperadas.');
         return false;
     }
 
     revisaoCarrinho = revisao;
     const restaurados = new Map();
-    let seguinte = Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 ? dados.proximoId : 1;
+    let houveAjustes = false;
+    let seguinte =
+        Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 && dados.proximoId < LIMITE_ID_CARRINHO
+            ? dados.proximoId
+            : 1;
     for (const registro of dados.itens) {
         if (!Array.isArray(registro)) {
-            precisaBackup = true;
+            houveAjustes = true;
             continue;
         }
         const [id, item] = registro;
         const produtoId = item?.produtoId;
-        const p = ['number', 'string'].includes(typeof produtoId) ? produtosCarrinho.get(Number(produtoId)) : null;
+        const idProduto = typeof produtoId === 'string' && /^\d+$/.test(produtoId) ? Number(produtoId) : produtoId;
+        const p = Number.isSafeInteger(idProduto) ? produtosCarrinho.get(idProduto) : null;
         if (
             !p ||
             !Number.isSafeInteger(id) ||
             id < 1 ||
-            id >= Number.MAX_SAFE_INTEGER ||
+            id >= LIMITE_ID_CARRINHO ||
             restaurados.has(id) ||
             !quantidadeValida(item.quantidade)
         ) {
-            precisaBackup = true;
+            houveAjustes = true;
             continue;
         }
 
         const grupo = p.agrupado && p.opcoes.some((o) => o.grupo === item.grupo) ? item.grupo : '';
         const opcaoId = p.opcoes
-            ? (p.opcoes.find((o) => o.id === item.opcaoId && (!p.agrupado || o.grupo === grupo))?.id ?? null)
+            ? (p.opcoes.find((o) => o.id === item.opcaoId && precoValido(o.preco) && (!p.agrupado || o.grupo === grupo))
+                  ?.id ?? null)
             : p.id;
         const adicionais = adicionaisSelecionados(p, item.adicionais).map((adicional) => adicional.id);
         const observacao =
@@ -310,7 +317,7 @@ function restaurarCarrinho(bruto) {
             (item.grupo && item.grupo !== grupo) ||
             (item.observacao && item.observacao !== observacao)
         )
-            precisaBackup = true;
+            houveAjustes = true;
 
         restaurados.set(id, { produtoId: p.id, quantidade: item.quantidade, opcaoId, grupo, adicionais, observacao });
         seguinte = Math.max(seguinte, id + 1);
@@ -330,41 +337,27 @@ function restaurarCarrinho(bruto) {
         }
     }
 
-    if (precisaBackup) {
+    if (houveAjustes) {
         registrarFalha('registros-carrinho-incompativeis');
         avisarArmazenamento('Algumas escolhas salvas precisam de revisão. Os itens válidos foram recuperados.');
     }
     return true;
 }
 
-function lerCopiasRecuperacao(bruto) {
-    if (bruto === null) return [];
-
-    try {
-        const copias = JSON.parse(bruto);
-        if (Array.isArray(copias) && copias.every((copia) => typeof copia === 'string')) return copias;
-    } catch {
-        // O conteúdo original ainda pode ser preservado como texto.
-    }
-    registrarFalha('copia-recuperacao-ilegivel');
-    return [bruto];
+function serializarCarrinho(revisao) {
+    const itens = [...carrinho].map(([id, { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }]) => [
+        id,
+        { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }
+    ]);
+    return JSON.stringify({ itens, proximoId, revisao });
 }
 
-function salvarCarrinho(backupLocal) {
+function salvarCarrinho() {
     if (carrinhoEmMemoria) return;
     try {
-        const brutoInvalido = backupLocal ?? (precisaBackup ? ultimoCarrinhoLido : undefined);
-        if (brutoInvalido !== undefined) {
-            const anterior = localStorage.getItem(CHAVE_RECUPERACAO);
-            const copias = lerCopiasRecuperacao(anterior);
-            if (!copias.includes(brutoInvalido)) {
-                localStorage.setItem(CHAVE_RECUPERACAO, JSON.stringify([...copias, brutoInvalido]));
-            }
-        }
-        const bruto = JSON.stringify({ itens: [...carrinho], proximoId, revisao: revisaoCarrinho + 1 });
+        const bruto = serializarCarrinho(revisaoCarrinho + 1);
         localStorage.setItem(CHAVE_CARRINHO, bruto);
         ultimoCarrinhoLido = bruto;
-        precisaBackup = false;
         revisaoCarrinho++;
         return bruto;
     } catch {
@@ -387,7 +380,7 @@ function abrirBancoCarrinho() {
 async function transacaoCarrinho(executar) {
     const banco = await abrirBancoCarrinho();
     return new Promise((resolve, reject) => {
-        const transacao = banco.transaction('estado', executar ? 'readwrite' : 'readonly');
+        const transacao = banco.transaction('estado', 'readwrite');
         const estado = transacao.objectStore('estado');
         const leitura = estado.get(CHAVE_CARRINHO);
         leitura.onsuccess = () => {
@@ -399,14 +392,19 @@ async function transacaoCarrinho(executar) {
                 }
 
                 const precisaRenderizar = restaurarCarrinho(local);
-                const backupLocal = precisaBackup ? ultimoCarrinhoLido : undefined;
                 const bancoAtualizado = restaurarCarrinho(leitura.result);
                 if (precisaRenderizar || bancoAtualizado) atualizarCarrinho();
 
-                if (executar && executar() !== false) {
-                    const salvo = salvarCarrinho(backupLocal);
+                const canonico = serializarCarrinho(revisaoCarrinho);
+                const dadosExistentes = local !== null || leitura.result !== undefined;
+                const precisaNormalizar = dadosExistentes && (local !== canonico || leitura.result !== canonico);
+                if ((executar && executar() !== false) || precisaNormalizar) {
+                    const salvo = salvarCarrinho();
                     if (salvo) estado.put(salvo, CHAVE_CARRINHO);
                 }
+
+                // Versões antigas guardavam cópias brutas, inclusive de registros incompatíveis.
+                localStorage.removeItem(CHAVE_RECUPERACAO);
             } catch (erro) {
                 reject(erro);
                 transacao.abort();
@@ -466,7 +464,7 @@ function renderizarCardapio() {
     if (!grid) return;
 
     grid.innerHTML = catalogo
-        .map((p, i) => {
+        .map((p) => {
             const preco = Math.min(...(p.opcoes || [p]).map((o) => o.preco));
             const descricao = p.desc || 'Imagem ilustrativa. Consulte os detalhes com a hamburgueria.';
 
@@ -481,9 +479,9 @@ function renderizarCardapio() {
 
             return `
             <article class="card reveal" data-cat="${esc(p.cat)}"
-                     data-nome="${esc(termos)}" style="--d:${(i % 4) * 0.08}s">
+                     data-nome="${esc(termos)}">
                 <div class="foto">
-                    <img src="${esc(p.img || IMG_PADRAO)}"
+                    <img src="${esc(imagemProduto(p))}"
                          alt="Imagem ilustrativa de ${esc(p.nome)}"
                          loading="lazy" decoding="async">
                 </div>
@@ -502,6 +500,7 @@ function renderizarCardapio() {
             </article>`;
         })
         .join('');
+    [...grid.children].forEach((card, i) => card.style.setProperty('--d', `${(i % 4) * 0.08}s`));
 }
 
 function renderizarCategorias() {
@@ -674,8 +673,9 @@ function campoObservacao(p, item, id) {
         <label class="observacao-item">
             Observações (opcional)
             <textarea rows="2" maxlength="${LIMITE_OBSERVACAO}"
-                      data-obs-item="${id}"
-                      placeholder="${esc(exemploObservacao(p))}">${esc(item.observacao || '')}</textarea>
+                      data-obs-item="${id}" aria-describedby="obs-privacidade-${id}"
+                      placeholder="${esc(exemploObservacao(p))}"></textarea>
+            <small id="obs-privacidade-${id}">Use apenas instruções sobre o item. Evite dados pessoais.</small>
         </label>`;
 }
 
@@ -741,7 +741,7 @@ function opcoesAdicionais(p, item, id, expandido, numero) {
                 numero
                     ? `
                 <p class="unidade-resumo">
-                    <span data-resumo-unidade>${esc(descreverUnidade(p, item))}</span>
+                    <span data-resumo-unidade="${id}"></span>
                     <strong data-preco-unidade>${formatarMoeda(precoUnidade(p, item, variante(p, item)) / 100)}</strong>
                 </p>`
                     : `<p class="adicionais-resumo" ${resumo ? '' : 'hidden'}>Adicionais: <span>${esc(resumo)}</span></p>`
@@ -771,7 +771,7 @@ function resumoCarrinho() {
         const escolha = variante(p, item);
         qtd += item.quantidade;
         totalCentavos += precoUnidade(p, item, escolha) * item.quantidade;
-        if (!escolha) pendente = true;
+        if (!escolha || !precoValido(escolha.preco)) pendente = true;
     }
 
     return { subtotalCentavos: totalCentavos, qtd, pendente, invalido };
@@ -795,9 +795,13 @@ function obterTaxaEntrega() {
 }
 
 function obterDadosPedido() {
+    const nome = normalizarCampo(valorCampo('#cliente-nome'));
+    const modalidade = obterModalidade();
+    if (modalidade === 'retirada') return { nome, modalidade, taxa: 0 };
+
     return {
-        nome: normalizarCampo(valorCampo('#cliente-nome')),
-        modalidade: obterModalidade(),
+        nome,
+        modalidade,
         cidade: obterCidade(),
         regiao: valorCampo('#regiao-entrega'),
         rua: normalizarCampo(valorCampo('#cliente-rua')),
@@ -954,7 +958,12 @@ function atualizarModalidade() {
     definirOculto('#dados-entrega', !entrega);
     definirOculto('#dados-retirada', entrega);
 
-    if (!entrega) exibirErroCampo('cliente-cidade');
+    if (!entrega) {
+        const cidade = $('#cliente-cidade');
+        if (cidade) cidade.value = '';
+        limparEndereco();
+        exibirErroCampo('cliente-cidade');
+    }
 
     atualizarCidade();
 }
@@ -1035,7 +1044,7 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.9.3 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.10 */
 
 function extrairCentavosDinheiro(valor) {
     const texto = valor.trim().replace(/^R\$\s*/i, '');
@@ -1244,7 +1253,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.9.3 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.10 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -1398,11 +1407,12 @@ function iniciarDadosPedido() {
 /* 19. RENDERIZAÇÃO DO CARRINHO */
 
 function precoUnidade(p, item, escolha) {
-    return (escolha ? emCentavos(escolha.preco) : 0) + adicionaisCentavos(p, item);
+    return (precoValido(escolha?.preco) ? emCentavos(escolha.preco) : 0) + adicionaisCentavos(p, item);
 }
 
 function subtotalGrupo(p, registros, escolha) {
     if (!escolha) return 'Selecione as opções';
+    if (!precoValido(escolha.preco)) return 'Preço indisponível';
 
     const centavos = registros.reduce((total, [, item]) => total + precoUnidade(p, item, escolha) * item.quantidade, 0);
     return formatarMoeda(centavos / 100);
@@ -1436,7 +1446,7 @@ function renderizarItemCarrinho(registros, expandidos, unidadesAbertas) {
 
     return `
         <li class="item" data-id="${id}" data-grupo-item="${esc(chaveGrupo(item))}">
-            <img src="${esc(p.img || IMG_PADRAO)}" alt="">
+            <img src="${esc(imagemProduto(p))}" alt="">
             <div class="item-info">
                 <b>${esc(nome)}</b>
                 ${opcoesDoItem(p, item, id)}
@@ -1507,6 +1517,13 @@ function atualizarCarrinho() {
         lista.innerHTML = [...gruposCarrinho().values()]
             .map((registros) => renderizarItemCarrinho(registros, expandidos, unidadesAbertas))
             .join('');
+        for (const campo of lista.querySelectorAll('[data-obs-item]')) {
+            campo.value = carrinho.get(Number(campo.dataset.obsItem)).observacao;
+        }
+        for (const resumo of lista.querySelectorAll('[data-resumo-unidade]')) {
+            const item = carrinho.get(Number(resumo.dataset.resumoUnidade));
+            resumo.textContent = descreverUnidade(produtoDoItem(item), item);
+        }
 
         if (linha) {
             const registro = carrinho.get(Number(linha.dataset.id));
@@ -1532,11 +1549,11 @@ function atualizarCarrinho() {
     }
 
     definirOculto('#confirmacao-atendimento', !qtd);
+    definirOculto('#aviso-privacidade-pedido', !qtd);
+    definirOculto('#preparar-sem-url', !qtd);
     definirTexto('#badge', qtd);
     definirTexto('#cnt', qtd);
     definirOculto('#vazio', qtd > 0);
-
-    if ($('#limpar')) $('#limpar').disabled = !qtd;
 
     atualizarResumoPedido();
     atualizarFuncionamento();
@@ -1647,8 +1664,12 @@ function limparCarrinho() {
     carrinho.clear();
 
     limparDadosPedido();
+    limparPedidoPreparado();
+    rascunhosEmConflito.clear();
+    $('#observacao-conflito').value = '';
+    definirOculto('#conflito-observacao', true);
     atualizarComFeedback();
-    aviso('Carrinho limpo com sucesso.');
+    aviso('Carrinho e dados deste pedido limpos nesta página.');
 }
 
 /* 22. VARIAÇÕES E OBSERVAÇÕES */
@@ -2044,6 +2065,7 @@ function atualizarFuncionamento() {
         finalizar.classList.toggle('cidade-invalida', qtd > 0 && invalida);
         finalizar.classList.toggle('pagamento-invalido', dadosValidos && !pagamentoValido);
         finalizar.setAttribute('aria-disabled', String(finalizar.disabled));
+        $('#preparar-sem-url').disabled = finalizar.disabled;
 
         const estado = !aberto ? 'fechado' : qtd && invalida ? 'cidade-invalida' : 'aberto';
 
@@ -2156,7 +2178,6 @@ function mensagemPedido() {
 
         msg.push(
             `Cidade: ${CIDADES_ATENDIDAS[d.cidade]}`,
-            `Região: ${REGIOES_ENTREGA[d.regiao]}`,
             `Rua: ${d.rua}`,
             `Número: ${d.numero}`,
             `Bairro: ${d.bairro}`
@@ -2164,7 +2185,7 @@ function mensagemPedido() {
 
         if (d.referencia) msg.push(`Referência: ${d.referencia}`);
     } else {
-        msg.push('Retirada no estabelecimento.', 'Local: Tianguá — CE');
+        msg.push('Retirada no estabelecimento.');
     }
 
     msg.push('', sep, '', '*ITENS DO PEDIDO*', '');
@@ -2280,16 +2301,27 @@ function limparPedidoPreparado() {
     definirOculto('#pedido-preparado', true);
 }
 
+function criarUrlWhatsApp(mensagem = '') {
+    if (!whatsappConfigurado() || typeof mensagem !== 'string') return null;
+
+    const url = new URL('https://wa.me/');
+    url.pathname = WHATSAPP;
+    if (mensagem) url.searchParams.set('text', mensagem);
+    return url.href;
+}
+
 function abrirWhatsApp(mensagem) {
     let janela;
     try {
+        const destino = criarUrlWhatsApp(mensagem);
+        if (!destino) return false;
+
         janela = window.open('about:blank', '_blank');
         if (!janela || janela.closed) return false;
 
         // Desvincula a janela antes de navegar para o serviço externo.
         janela.opener = null;
-        const texto = typeof mensagem.toWellFormed === 'function' ? mensagem.toWellFormed() : mensagem;
-        janela.location.replace(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`);
+        janela.location.replace(destino);
         return true;
     } catch {
         registrarFalha('abertura-whatsapp');
@@ -2342,15 +2374,28 @@ function tentarAbrirWhatsApp(mensagem) {
 }
 
 function iniciarWhatsApp() {
-    $('#finalizar')?.addEventListener('click', () => {
+    const preparar = (preencher) => {
         const mensagem = pedidoAtual();
         if (!mensagem) return;
 
         limparPedidoPreparado();
         mensagemPreparada = mensagem;
         definirOculto('#pedido-preparado', false);
-        tentarAbrirWhatsApp(mensagem);
+        definirOculto('#reabrir-whatsapp', !preencher);
+        if (preencher) tentarAbrirWhatsApp(mensagem);
+        else definirTexto('#estado-pedido', 'Pedido preparado. Copie o texto e abra a conversa sem preencher.');
         $('#estado-pedido').focus();
+    };
+    $('#finalizar')?.addEventListener('click', () => preparar(true));
+    $('#preparar-sem-url')?.addEventListener('click', () => preparar(false));
+    $('#whatsapp-sem-texto')?.addEventListener('click', () => {
+        if (!pedidoPreparadoAtual()) return;
+        definirTexto(
+            '#estado-pedido',
+            abrirWhatsApp('')
+                ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
+                : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+        );
     });
 
     $('#reabrir-whatsapp')?.addEventListener('click', () => {
@@ -2741,7 +2786,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.9.3 — Sistema inicializado.');
+    console.info('Órbita 088 V8.10 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2750,5 +2795,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.9.3 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.10 | RF.dev
    ========================================================= */

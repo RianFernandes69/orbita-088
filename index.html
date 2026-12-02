@@ -7,6 +7,7 @@
             name="description"
             content="Sabor de outra dimensão. Hambúrgueres artesanais da Órbita 088, em Tianguá, Ceará."
         />
+        <meta name="referrer" content="no-referrer" />
         <meta name="theme-color" content="#090909" />
 
         <title>Órbita 088 Hamburgueria | Tianguá, CE</title>
@@ -18,13 +19,13 @@
             href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/style.css?v=8.9.3" />
+        <link rel="stylesheet" href="css/style.css?v=8.10" />
     </head>
 
     <body>
         <!-- 01. BIBLIOTECA DE ÍCONES -->
 
-        <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+        <svg width="0" height="0" class="biblioteca-icones" aria-hidden="true" focusable="false">
             <defs>
                 <symbol id="i-cart" viewBox="0 0 24 24">
                     <path d="M3 4h2l2.4 11h10.2L20 7H6.2" />
@@ -239,7 +240,7 @@
                     ><b class="pt"></b>
                 </div>
 
-                <div class="hero-art in" style="--d: 0.2s" aria-hidden="true">
+                <div class="hero-art in" aria-hidden="true">
                     <div class="art-p">
                         <img src="images/hero-burger.png" alt="" width="900" height="472" fetchpriority="high" />
 
@@ -343,21 +344,21 @@
 
                 <div class="wrap hero-in">
                     <div class="hero-txt">
-                        <p class="eyebrow in" style="--d: 0.05s">Tianguá · Ceará</p>
+                        <p class="eyebrow in">Tianguá · Ceará</p>
 
                         <h1>
-                            <span class="l"><span style="--d: 0.15s">Sabor de outra</span></span>
+                            <span class="l"><span>Sabor de outra</span></span>
                             <span class="l"
-                                ><span style="--d: 0.5s"><em>dimensão</em></span></span
+                                ><span><em>dimensão</em></span></span
                             >
                         </h1>
 
-                        <p class="lead in" style="--d: 0.75s">
+                        <p class="lead in">
                             Hambúrgueres artesanais, ingredientes selecionados e uma experiência pensada para quem leva
                             sabor a sério.
                         </p>
 
-                        <div class="cta in" style="--d: 0.9s">
+                        <div class="cta in">
                             <a href="#cardapio" class="btn">
                                 <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
                                 Ver cardápio <span aria-hidden="true">→</span>
@@ -369,7 +370,7 @@
                             </button>
                         </div>
 
-                        <ul class="benef in" style="--d: 1.05s">
+                        <ul class="benef in">
                             <li>
                                 <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
                                 <span>Hambúrguer<br />artesanal</span>
@@ -792,16 +793,30 @@
                         </div>
                     </div>
 
-                    <button type="button" class="btn-out limpar-carrinho" id="limpar" disabled>
+                    <button type="button" class="btn-out limpar-carrinho" id="limpar">
                         <svg class="ic" aria-hidden="true"><use href="#i-trash" /></svg>
-                        Limpar carrinho
+                        Limpar carrinho e dados locais
                     </button>
 
-                    <button type="button" class="btn-wa" id="finalizar" disabled aria-disabled="true">
+                    <p class="confirmacao-atendimento" id="aviso-privacidade-pedido" hidden>
+                        Ao abrir o pedido preenchido, o link do WhatsApp inclui os dados necessários ao atendimento.
+                        <a class="link-privacidade" href="privacidade.html">Aviso de privacidade</a>
+                    </p>
+                    <button
+                        type="button"
+                        class="btn-wa"
+                        id="finalizar"
+                        disabled
+                        aria-disabled="true"
+                        aria-describedby="aviso-privacidade-pedido"
+                    >
                         <svg class="ic" aria-hidden="true"><use href="#i-wa" /></svg>
                         Finalizar pedido no WhatsApp
                     </button>
 
+                    <button type="button" class="btn-out" id="preparar-sem-url" disabled hidden>
+                        Preparar pedido para copiar
+                    </button>
                     <p class="demo" id="demo" aria-live="polite" hidden></p>
                     <p class="confirmacao-atendimento" id="confirmacao-atendimento" hidden>
                         Seu pedido será confirmado pela hamburgueria após o envio da mensagem pelo WhatsApp. Aguarde a
@@ -810,6 +825,9 @@
                     <div class="apoio-checkout" id="pedido-preparado" hidden>
                         <p id="estado-pedido" role="status" tabindex="-1"></p>
                         <button type="button" class="btn-out" id="reabrir-whatsapp">Abrir WhatsApp novamente</button>
+                        <button type="button" class="btn-out" id="whatsapp-sem-texto">
+                            Abrir conversa sem preencher
+                        </button>
                         <button type="button" class="btn-out" id="copiar-pedido">Copiar pedido</button>
                         <p class="taxa-aviso" id="estado-copia" role="status"></p>
                         <label class="observacao-item" id="copia-manual" hidden>
@@ -835,7 +853,7 @@
                         />
                     </div>
 
-                    <div class="reveal" style="--d: 0.12s">
+                    <div class="reveal sobre-texto">
                         <p class="eyebrow"><span class="tr"></span> Sobre a Órbita 088</p>
                         <h2>Conheça o <em>Orbi.</em></h2>
                         <p class="sl">Nosso pequeno explorador de sabores de outra dimensão.</p>
@@ -901,6 +919,7 @@
             <div class="footer-bottom">
                 <div class="wrap footer-bottom-in">
                     <p>© 2026 Órbita 088 Hamburgueria</p>
+                    <a class="link-privacidade" href="privacidade.html">Privacidade</a>
 
                     <p class="assinatura-dev">
                         Desenvolvido por
@@ -968,9 +987,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.9.3"></script>
-        <script src="js/script.js?v=8.9.3"></script>
+        <script src="js/produtos.js?v=8.10"></script>
+        <script src="js/script.js?v=8.10"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.9.3 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.10 | Desenvolvido por RF.dev -->
