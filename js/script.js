@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.9.1 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -11,6 +11,7 @@ const WHATSAPP = '5588996344919';
 const CHAVE_CARRINHO = 'orbita088-carrinho-v841';
 const LIMITE_OBSERVACAO = 500;
 const LIMITE_QUANTIDADE = 99;
+const LIMITE_DINHEIRO_CENTAVOS = 100_000;
 
 const FUNCIONAMENTO = Object.freeze({
     abertura: 18,
@@ -1000,21 +1001,30 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.9 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.9.1 */
 
-function converterDinheiro(valor) {
+function validarValorDinheiro(valor) {
     const texto = String(valor ?? '')
         .trim()
         .replace(/^R\$\s*/i, '');
     const brasileiro = /^(\d+|\d{1,3}(?:\.\d{3})+),(\d{1,2})$/.exec(texto);
     const simples = /^(\d+)(?:\.(\d{1,2}))?$/.exec(texto);
     const partes = brasileiro || simples;
-    if (!partes) return null;
+    const erroFormato = 'Informe um valor válido em dinheiro.';
+    if (!partes) return { valor: null, erro: erroFormato };
 
     const reais = Number(partes[1].replace(/\./g, ''));
     const fracao = Number((partes[2] || '').padEnd(2, '0'));
     const centavos = reais * 100 + fracao;
-    return Number.isSafeInteger(centavos) && centavos > 0 && centavos <= 9999999999 ? centavos : null;
+    if (centavos > LIMITE_DINHEIRO_CENTAVOS) {
+        return {
+            valor: null,
+            erro: `O valor em dinheiro deve ser de até ${formatarMoeda(LIMITE_DINHEIRO_CENTAVOS / 100)}.`
+        };
+    }
+    if (!Number.isSafeInteger(centavos) || centavos <= 0) return { valor: null, erro: erroFormato };
+
+    return { valor: centavos, erro: '' };
 }
 
 /* 15. FORMAS DE PAGAMENTO */
@@ -1025,13 +1035,13 @@ const obterOpcaoTroco = () => $('input[name="precisa-troco"]:checked')?.value ||
 function obterDadosPagamento() {
     const forma = obterPagamento(),
         precisaTroco = obterOpcaoTroco();
-    const valor = converterDinheiro(valorCampo('#valor-troco'));
+    const { valor, erro: erroValor } = validarValorDinheiro(valorCampo('#valor-troco'));
     const financeiro = obterFinanceiro();
 
     const troco =
         valor !== null && financeiro.taxaConhecida && !financeiro.pendente ? valor - financeiro.totalCentavos : null;
 
-    return { forma, precisaTroco, valor, troco, financeiro };
+    return { forma, precisaTroco, valor, erroValor, troco, financeiro };
 }
 
 function erroPagamento() {
@@ -1044,7 +1054,7 @@ function erroPagamento() {
     if (!['sim', 'nao'].includes(d.precisaTroco)) return 'Informe se precisa de troco.';
 
     if (d.precisaTroco === 'sim') {
-        if (d.valor === null) return 'Informe um valor válido em dinheiro.';
+        if (d.erroValor) return d.erroValor;
 
         if (d.valor < d.financeiro.totalCentavos) return 'O dinheiro informado não cobre o pedido.';
     }
@@ -1058,7 +1068,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.9 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.9.1 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -1075,8 +1085,8 @@ function atualizarResumoPagamento() {
         mostrarAviso = false;
 
     if (ativo && valorCampo('#valor-troco')) {
-        if (d.valor === null) {
-            erro = 'Informe um valor válido em dinheiro.';
+        if (d.erroValor) {
+            erro = d.erroValor;
         } else if (d.valor < f.totalCentavos) {
             erro = `Valor insuficiente. Faltam ${formatarMoeda((f.totalCentavos - d.valor) / 100)}.`;
         } else if (!f.taxaConhecida || f.pendente) {
@@ -1094,11 +1104,6 @@ function atualizarResumoPagamento() {
     definirOculto('#aviso-troco', !mostrarAviso);
     definirTexto('#erro-troco-texto', erro);
     campo?.setAttribute('aria-invalid', String(Boolean(erro)));
-
-    if (campo) {
-        if (erro) campo.setAttribute('aria-invalid', 'true');
-        else campo.removeAttribute('aria-invalid');
-    }
 }
 
 function atualizarPagamento() {
@@ -1168,7 +1173,7 @@ function iniciarPagamento() {
         });
         campo.addEventListener('compositionend', atualizar);
         campo.addEventListener('blur', () => {
-            const centavos = converterDinheiro(campo.value);
+            const { valor: centavos } = validarValorDinheiro(campo.value);
             if (centavos !== null) campo.value = formatadorDinheiro.format(centavos / 100);
             atualizar();
         });
@@ -2529,7 +2534,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.9 — Sistema inicializado.');
+    console.info('Órbita 088 V8.9.1 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2538,5 +2543,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.9 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.9.1 | RF.dev
    ========================================================= */

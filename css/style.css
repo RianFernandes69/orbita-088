@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.9 | RF.dev
+   ÓRBITA 088 — V8.9.1 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -3160,7 +3160,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.9 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.9.1 */
 
 .adicionais-item {
     grid-column: 1 / -1;
@@ -3613,5 +3613,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.9 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.9.1 | RF.dev
    ========================================================= */

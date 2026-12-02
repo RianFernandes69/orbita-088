@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.9** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.9.1** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -19,7 +19,7 @@ A aplicação permite consultar o cardápio, personalizar lanches e montar um pe
 - **Barra flutuante mobile** com quantidade, subtotal e atalho para o checkout. A barra aparece quando há itens e a gaveta está fechada, com transições de entrada e saída e ajuste da posição do botão de voltar ao topo.
 - **Horário de funcionamento** das 18h às 02h no fuso de Fortaleza, com bloqueio da finalização enquanto a loja está fechada.
 - **Entrega e retirada** com entrega restrita a Tianguá, validação dos campos de endereço e taxa estimada por região ou sob consulta. A retirada é isenta de taxa.
-- **Pagamento** por Pix, cartão de crédito, cartão de débito ou dinheiro. O campo de dinheiro aceita valores em reais digitados ou colados, como `50`, `50.00`, `50,5` e `R$ 1.250,50`. O troco é calculado em centavos quando a taxa é conhecida. Entradas inválidas ou insuficientes bloqueiam a finalização.
+- **Pagamento** por Pix, cartão de crédito, cartão de débito ou dinheiro. O campo de dinheiro aceita valores em reais digitados ou colados, como `50`, `50.00`, `50,5` e `R$ 1.000,00`. O limite é R$ 1.000,00, configurado pela constante `LIMITE_DINHEIRO_CENTAVOS`. Ao sair do campo, valores válidos são formatados no padrão brasileiro. Valores inválidos, acima do limite ou insuficientes bloqueiam a finalização, inclusive quando a taxa de entrega está sob consulta. O troco só é exibido quando a taxa é conhecida.
 - **WhatsApp** com mensagem preenchida com itens, variações, adicionais, observações, valores e dados do pedido. O cliente pode reabrir o WhatsApp ou copiar o pedido. Se a cópia automática falhar, o texto fica disponível para seleção manual. A confirmação do pedido cabe à hamburgueria após o envio da mensagem.
 
 ## Tecnologias
@@ -79,6 +79,8 @@ git switch feature/confiabilidade-checkout
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.9.1, o Playwright verificou a edição e a colagem no campo de troco, a formatação ao perder o foco e os valores abaixo, no e acima do limite, incluindo `999,99`, `1.000,00`, `1.000,01` e `50000000`. Também foram verificados valores inválidos e insuficientes com taxa de entrega sob consulta.
+
 Na homologação da V8.9, foram executadas as seguintes verificações:
 
 - Chromium com Playwright em 320, 375, 390, 430, 768, 1024 e 1440 px. Foram verificados os formatos monetários, a edição por teclado, valores inválidos e insuficientes, troco, cópia manual e funcionamento do checkout sem rolagem horizontal.
@@ -87,13 +89,14 @@ Na homologação da V8.9, foram executadas as seguintes verificações:
 - Migração de carrinhos antigos, recuperação de registros válidos, cópia de dados inválidos e comportamento em memória com permissões de armazenamento bloqueadas ou quota excedida.
 - Regressão de agrupamento, personalização, variações, remoção seletiva, persistência, entrega, retirada e mensagens. Console sem erros nos cenários cobertos, sintaxe JavaScript, Prettier nos arquivos modificados e `git diff --check`.
 
-A homologação comercial e o recebimento de um pedido real pelo WhatsApp continuam pendentes. As verificações acima cobrem o escopo da V8.9.
+A homologação comercial e o recebimento de um pedido real pelo WhatsApp continuam pendentes.
 
 ## Histórico de versões
 
 | Versão                                                                 | Mudanças                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.9                                                                   | Entrada monetária, sincronização entre abas, recuperação do carrinho e alternativas para abrir ou copiar o pedido do WhatsApp.           |
+| V8.9.1                                                                 | Limite configurável para o valor em dinheiro, mensagem específica acima do limite e formatação brasileira ao sair do campo.              |
+| [V8.9](https://github.com/RianFernandes69/orbita-088/commit/73fc58d)   | Entrada monetária, sincronização entre abas, recuperação do carrinho e alternativas para abrir ou copiar o pedido do WhatsApp.           |
 | [V8.8.2](https://github.com/RianFernandes69/orbita-088/commit/8df0dd0) | Agrupamento por produto e variação, personalização e remoção por unidade, migração do carrinho e identificação das unidades no WhatsApp. |
 | [V8.8.1](https://github.com/RianFernandes69/orbita-088/commit/9daeb0c) | Redesign dos adicionais, resumo por item, refinamento da barra flutuante e reescrita da documentação.                                    |
 | [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)   | Integração dos adicionais ao carrinho e introdução da barra de finalização mobile.                                                       |
