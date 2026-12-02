@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11.2** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11.3** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -109,6 +109,10 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.11.3, o checkout passou a mostrar a retirada em uma linha e uma orientação curta por forma de pagamento. O aviso de que o site não processa pagamentos aparece uma única vez. O Playwright verificou as sete larguras, seleção por teclado, campos condicionais, cálculo de troco, validações e limpeza. No cenário de retirada com Pix, a altura combinada das seções de dados e pagamento caiu de 761 para 478 px em 390 px. Os alvos de seleção de entrega, retirada e pagamento mantiveram pelo menos 44 px de altura.
+
+O axe-core verificou o checkout preenchido em 390 e 1440 px, sem violações automatizadas nesses cenários. Uma execução Lighthouse mobile por versão, em servidor local com gzip, marcou desempenho 95 → 96, LCP de 2,03 s em ambas e CLS de 0,00004 em ambas. A amostra é uma verificação de regressão laboratorial.
+
 Na V8.11.2, o Playwright verificou o botão em 320, 375, 390, 430, 768, 1024 e 1440 px. O botão permaneceu centralizado, com texto em uma linha, área de toque de 44 px e contraste de 6,79:1. O foco por teclado e a limpeza do formulário, do IndexedDB e do localStorage também passaram.
 
 Na V8.11.1, o Playwright validou o botão de limpeza em 320, 375, 390, 430, 768, 1024 e 1440 px. O texto coube em uma linha, o contraste medido foi de pelo menos 8,46:1 e o foco permaneceu visível. A ativação por teclado limpou o formulário e os itens no IndexedDB e no localStorage.
@@ -159,7 +163,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                  | Mudanças                                                                                                                                 |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11.2                                                                 | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |
+| V8.11.3                                                                 | Checkout mais compacto, com retirada em linha e orientação específica por modalidade de pagamento.                                       |
+| [V8.11.2](https://github.com/RianFernandes69/orbita-088/commit/af99a48) | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |
 | [V8.11.1](https://github.com/RianFernandes69/orbita-088/commit/2b7d822) | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
 | [V8.11](https://github.com/RianFernandes69/orbita-088/commit/805781b)   | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
 | [V8.10](https://github.com/RianFernandes69/orbita-088/commit/1844da1)   | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |

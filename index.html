@@ -39,7 +39,7 @@
             type="font/woff2"
             crossorigin
         />
-        <link rel="stylesheet" href="css/style.css?v=8.11.2" />
+        <link rel="stylesheet" href="css/style.css?v=8.11.3" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -513,7 +513,7 @@
                         <!-- 05.2. MODALIDADE -->
 
                         <fieldset class="modalidade-pedido">
-                            <legend>Como deseja receber seu pedido?</legend>
+                            <legend>Como deseja receber?</legend>
                             <div class="modalidades">
                                 <label class="modalidade">
                                     <input type="radio" name="modalidade" value="entrega" checked />
@@ -642,11 +642,7 @@
 
                         <div class="dados-retirada" id="dados-retirada" hidden>
                             <svg class="ic" aria-hidden="true"><use href="#i-pin" /></svg>
-                            <div>
-                                <strong>Retirada no estabelecimento</strong>
-                                <p>Órbita 088 — Tianguá, Ceará.</p>
-                                <small>Sem taxa de entrega.</small>
-                            </div>
+                            <p><strong>Órbita 088</strong> · Tianguá, CE · <small>Sem taxa de entrega</small></p>
                         </div>
                     </section>
 
@@ -658,9 +654,11 @@
                             Forma de pagamento
                         </h3>
 
-                        <fieldset class="pagamento-fieldset" aria-describedby="erro-forma-pagamento">
-                            <legend>Como deseja pagar seu pedido?</legend>
-
+                        <fieldset
+                            class="pagamento-fieldset"
+                            aria-labelledby="titulo-pagamento"
+                            aria-describedby="erro-forma-pagamento aviso-processamento"
+                        >
                             <div class="pagamento-opcoes">
                                 <label class="pagamento-opcao">
                                     <input type="radio" name="pagamento" value="pix" required />
@@ -699,20 +697,9 @@
                             </small>
                         </fieldset>
 
-                        <div class="pagamento-info" id="info-pix" hidden>
-                            <svg class="ic" aria-hidden="true"><use href="#i-pix" /></svg>
-                            <div>
-                                <strong>Pagamento via Pix</strong>
-                                <p>Os dados para pagamento serão informados pela hamburgueria no WhatsApp.</p>
-                            </div>
-                        </div>
-
-                        <div class="pagamento-info" id="info-cartao" hidden>
-                            <svg class="ic" aria-hidden="true"><use href="#i-credit-card" /></svg>
-                            <div>
-                                <strong>Pagamento com cartão</strong>
-                                <p>Pagamento no momento do recebimento ou da retirada do pedido.</p>
-                            </div>
+                        <div class="orientacoes-pagamento">
+                            <p id="info-pagamento" role="status" hidden></p>
+                            <p id="aviso-processamento">Nenhum pagamento é processado pelo site.</p>
                         </div>
 
                         <!-- 05.7. DINHEIRO E TROCO -->
@@ -1024,8 +1011,8 @@
         <!-- 11. JAVASCRIPT -->
 
         <script src="js/produtos.js?v=8.11" defer></script>
-        <script src="js/script.js?v=8.11" defer></script>
+        <script src="js/script.js?v=8.11.3" defer></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.11.2 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.11.3 | Desenvolvido por RF.dev -->

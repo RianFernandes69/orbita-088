@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11.2 | RF.dev
+   ÓRBITA 088 — V8.11.3 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -1274,10 +1274,10 @@ em {
 
 .dados-pedido {
     display: grid;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    margin-top: 16px;
-    padding: 16px 0;
+    margin-top: 12px;
+    padding: 10px 0;
     border-top: 1px solid var(--line2);
     border-bottom: 1px solid var(--line2);
 }
@@ -1297,7 +1297,7 @@ em {
 
 .campo-pedido {
     display: grid;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
     color: var(--gold);
     font-size: 0.8rem;
@@ -1393,19 +1393,18 @@ em {
 }
 
 .modalidade-pedido legend,
-.pagamento-fieldset legend,
 .troco-fieldset legend {
     color: var(--gold);
     font-size: 0.8rem;
     font-weight: 600;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .modalidades,
 .pagamento-opcoes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
 }
 
 .modalidade,
@@ -1426,12 +1425,11 @@ em {
 .modalidade > span,
 .pagamento-opcao > span {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    min-height: 70px;
-    padding: 10px 6px;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px;
     background: #171513;
     border: 1px solid var(--line2);
     border-radius: 10px;
@@ -1468,7 +1466,7 @@ em {
 
 .dados-entrega {
     display: grid;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
 }
 
@@ -1597,59 +1595,41 @@ em {
 
 /* 37. RETIRADA NO ESTABELECIMENTO */
 
-.dados-retirada,
-.pagamento-info {
+.dados-retirada {
     display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid var(--line2);
-    border-radius: 10px;
-    background: rgba(255, 138, 36, 0.035);
-}
-
-.dados-retirada > .ic,
-.pagamento-info > .ic {
-    color: var(--orange);
-    width: 23px;
-    height: 23px;
-}
-
-.dados-retirada > div,
-.pagamento-info > div {
-    min-width: 0;
-}
-
-.dados-retirada strong,
-.pagamento-info strong {
-    display: block;
-    font-size: 0.82rem;
-}
-
-.dados-retirada p {
+    align-items: center;
+    gap: 6px;
     color: var(--muted);
     font-size: 0.76rem;
-    margin: 4px 0;
+}
+
+.dados-retirada > .ic {
+    flex: none;
+    color: var(--orange);
+    width: 17px;
+    height: 17px;
+}
+
+.dados-retirada strong {
+    color: var(--text);
 }
 
 .dados-retirada small {
     color: var(--verde);
-    font-size: 0.73rem;
+    font-size: inherit;
 }
 
 /* 38. FORMAS DE PAGAMENTO */
 
 .dados-pagamento {
     display: grid;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
-    padding: 16px 0;
+    padding: 10px 0;
     border-bottom: 1px solid var(--line2);
 }
 
 .pagamento-opcao > span {
-    min-height: 76px;
-    gap: 6px;
     transition:
         background 0.25s,
         color 0.25s,
@@ -1677,25 +1657,19 @@ em {
     }
 }
 
-.pagamento-info {
-    animation: revelar-endereco 0.25s var(--ease);
-}
-.pagamento-info strong {
-    color: var(--text);
-    margin-bottom: 4px;
-}
-
-.pagamento-info p {
+.orientacoes-pagamento {
+    display: grid;
+    gap: 2px;
     color: var(--muted);
     font-size: 0.76rem;
-    line-height: 1.55;
+    line-height: 1.45;
 }
 
 /* 39. PAGAMENTO EM DINHEIRO */
 
 .dados-dinheiro {
     display: grid;
-    gap: 12px;
+    gap: 8px;
     min-width: 0;
     animation: revelar-endereco 0.25s var(--ease);
 }
@@ -3094,20 +3068,13 @@ body.carrinho-aberto #voltar-topo {
         min-height: 44px;
         font-size: 0.8rem;
     }
-    .dados-pedido {
-        gap: 12px;
-    }
     .campos-endereco {
         gap: 10px;
     }
 
     /* Pagamentos e troco */
 
-    .dados-pagamento {
-        gap: 12px;
-    }
     .pagamento-opcao > span {
-        min-height: 72px;
         font-size: 0.8rem;
     }
     .pagamento-opcao .ic {
@@ -3754,5 +3721,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.11.2 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.11.3 | RF.dev
    ========================================================= */

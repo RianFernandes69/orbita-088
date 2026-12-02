@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.11.3 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -36,6 +36,13 @@ const FORMAS_PAGAMENTO = Object.freeze({
     credito: 'Cartão de crédito',
     debito: 'Cartão de débito',
     dinheiro: 'Dinheiro'
+});
+
+const ORIENTACOES_PAGAMENTO = Object.freeze({
+    pix: 'A hamburgueria informa os dados do Pix pelo WhatsApp.',
+    credito: 'Pague no crédito ao receber ou retirar o pedido.',
+    debito: 'Pague no débito ao receber ou retirar o pedido.',
+    dinheiro: 'Pague em dinheiro ao receber ou retirar o pedido.'
 });
 
 const REGRAS_CAMPOS = Object.freeze({
@@ -1310,8 +1317,9 @@ function atualizarPagamento() {
     const dinheiro = forma === 'dinheiro';
     const troco = dinheiro && obterOpcaoTroco() === 'sim';
 
-    definirOculto('#info-pix', forma !== 'pix');
-    definirOculto('#info-cartao', !['credito', 'debito'].includes(forma));
+    const orientacao = possuiChave(ORIENTACOES_PAGAMENTO, forma) ? ORIENTACOES_PAGAMENTO[forma] : '';
+    definirOculto('#info-pagamento', !orientacao);
+    definirTexto('#info-pagamento', orientacao);
     definirOculto('#dados-dinheiro', !dinheiro);
     definirOculto('#campos-troco', !troco);
 
@@ -2838,7 +2846,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.11 — Sistema inicializado.');
+    console.info('Órbita 088 V8.11.3 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2847,5 +2855,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.11 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.11.3 | RF.dev
    ========================================================= */
