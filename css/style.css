@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11.3 | RF.dev
+   ÓRBITA 088 — V8.11.4 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
 
@@ -1064,7 +1064,7 @@ em {
 
 .item {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-columns: 72px minmax(0, 1fr);
     column-gap: 10px;
     row-gap: 8px;
     align-items: start;
@@ -1077,11 +1077,13 @@ em {
     animation: sai 0.22s ease forwards;
 }
 
-.item img {
-    width: 42px;
-    height: 42px;
+.item > img {
+    grid-row: span 2;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: 8px;
     background: #000;
 }
 
@@ -1838,14 +1840,6 @@ em {
     flex: none;
 }
 
-.pagamento-seguro {
-    display: block;
-    color: var(--muted);
-    font-size: 0.7rem;
-    line-height: 1.55;
-    text-align: center;
-}
-
 /* 43. RESUMO FINANCEIRO */
 
 .resumo-pedido {
@@ -1993,6 +1987,47 @@ body.loja-fechada .btn-wa {
     opacity: 1;
     box-shadow: none;
     cursor: not-allowed;
+}
+
+#finalizar,
+#preparar-sem-url {
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+#finalizar {
+    min-height: 48px;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+#finalizar > .ic {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
+
+#finalizar:disabled {
+    background: #35302d;
+    color: var(--muted);
+    opacity: 1;
+}
+
+#preparar-sem-url {
+    min-height: 44px;
+    border-color: var(--muted);
+    background: transparent;
+    font-weight: 500;
+}
+
+#preparar-sem-url:hover:not(:disabled) {
+    border-color: var(--orange);
+    box-shadow: none;
 }
 
 .demo {
@@ -3721,5 +3756,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.11.3 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.11.4 | RF.dev
    ========================================================= */

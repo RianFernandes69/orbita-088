@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.11.3** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11.4** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -109,6 +109,10 @@ O carrinho modal torna o fundo inerte, inclui links e campos na navegação por 
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
 
+Na V8.11.4, o Playwright verificou o carrinho e o checkout em 320, 375, 390, 430, 768, 1024 e 1440 px. As miniaturas passaram de 42 × 42 para 72 × 72 px e continuam usando os WebP do catálogo. O botão do WhatsApp passou de 46–49 para 48 px de altura e o botão de cópia de 47–51 para 44 px. Ambos mantiveram a largura disponível e ficaram separados por 8 px. O texto coube em uma linha nas sete larguras e quebrou com ampliação do texto a 200% em 320 px. Foram verificados foco por teclado, contraste, estados desabilitados, mensagens e limpeza.
+
+O axe-core verificou o checkout com pedido preparado em 390 e 1440 px, sem violações automatizadas. Em uma execução Lighthouse mobile por versão, no servidor local com gzip, o desempenho ficou em 96, a acessibilidade em 100, o LCP em 2,03 s e o CLS em 0,00004 nas duas versões. O TBT variou de 190 para 211 ms entre as duas execuções.
+
 Na V8.11.3, o checkout passou a mostrar a retirada em uma linha e uma orientação curta por forma de pagamento. O aviso de que o site não processa pagamentos aparece uma única vez. O Playwright verificou as sete larguras, seleção por teclado, campos condicionais, cálculo de troco, validações e limpeza. No cenário de retirada com Pix, a altura combinada das seções de dados e pagamento caiu de 761 para 478 px em 390 px. Os alvos de seleção de entrega, retirada e pagamento mantiveram pelo menos 44 px de altura.
 
 O axe-core verificou o checkout preenchido em 390 e 1440 px, sem violações automatizadas nesses cenários. Uma execução Lighthouse mobile por versão, em servidor local com gzip, marcou desempenho 95 → 96, LCP de 2,03 s em ambas e CLS de 0,00004 em ambas. A amostra é uma verificação de regressão laboratorial.
@@ -163,7 +167,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                  | Mudanças                                                                                                                                 |
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.11.3                                                                 | Checkout mais compacto, com retirada em linha e orientação específica por modalidade de pagamento.                                       |
+| V8.11.4                                                                 | Miniaturas maiores no carrinho, ações finais alinhadas e avisos de pagamento e confirmação consolidados.                                 |
+| [V8.11.3](https://github.com/RianFernandes69/orbita-088/commit/026074b) | Checkout mais compacto, com retirada em linha e orientação específica por modalidade de pagamento.                                       |
 | [V8.11.2](https://github.com/RianFernandes69/orbita-088/commit/af99a48) | Botão de limpeza com fundo e borda em vermelho escuro e largura ajustada ao conteúdo.                                                    |
 | [V8.11.1](https://github.com/RianFernandes69/orbita-088/commit/2b7d822) | Botão de limpeza com estilo secundário, contraste acessível, foco visível e área de toque de 44 px.                                      |
 | [V8.11](https://github.com/RianFernandes69/orbita-088/commit/805781b)   | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |

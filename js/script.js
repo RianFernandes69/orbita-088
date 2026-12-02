@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.11.3 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.11.4 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -1467,7 +1467,7 @@ function renderizarItemCarrinho(registros, expandidos, unidadesAbertas) {
     return `
         <li class="item" data-id="${id}" data-grupo-item="${esc(chaveGrupo(item))}">
             <img src="${esc(IMAGENS_OTIMIZADAS[imagemProduto(p)]?.[0][0] || imagemProduto(p))}"
-                 alt="" width="42" height="42" loading="lazy" decoding="async">
+                 alt="" width="72" height="72" loading="lazy" decoding="async">
             <div class="item-info">
                 <b>${esc(nome)}</b>
                 ${opcoesDoItem(p, item, id)}
@@ -2846,7 +2846,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.11.3 — Sistema inicializado.');
+    console.info('Órbita 088 V8.11.4 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2855,5 +2855,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.11.3 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.11.4 | RF.dev
    ========================================================= */
