@@ -1,7 +1,33 @@
 /* =========================================================
-   ÓRBITA 088 — V8.10 | RF.dev
+   ÓRBITA 088 — V8.11 | RF.dev
    FOLHA DE ESTILOS PRINCIPAL
    ========================================================= */
+
+@font-face {
+    font-family: Montserrat;
+    src: url('../fonts/v811/montserrat-latin-wght-normal.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Montserrat;
+    src: url('../fonts/v811/montserrat-latin-wght-italic.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: italic;
+    font-display: swap;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
 
 /* 01. IDENTIDADE VISUAL */
 
@@ -926,7 +952,7 @@ em {
 }
 .adicionar-carrinho.ok {
     background: var(--wa);
-    color: #fff;
+    color: var(--bg);
 }
 .nada {
     color: var(--muted);
@@ -1934,7 +1960,7 @@ em {
 
 .btn-wa {
     background: var(--wa);
-    color: #fff;
+    color: var(--bg);
     transition:
         box-shadow 0.3s,
         opacity 0.3s,
@@ -2178,7 +2204,7 @@ body.loja-fechada .btn-wa {
     min-width: 0;
 }
 
-.footer-info h3 {
+.footer-info h2 {
     color: var(--gold);
     font-size: 0.72rem;
     font-weight: 700;
@@ -2563,6 +2589,8 @@ body.carrinho-aberto #voltar-topo {
     }
     .fechar {
         display: block;
+        min-width: 44px;
+        min-height: 44px;
     }
 }
 
@@ -3168,7 +3196,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.10 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.11 */
 
 .adicionais-item {
     grid-column: 1 / -1;
@@ -3620,7 +3648,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* V8.10 — PRIVACIDADE E ESTILOS DE ENTRADA */
+/* V8.11 — PRIVACIDADE E ESTILOS DE ENTRADA */
 
 .biblioteca-icones {
     position: absolute;
@@ -3693,5 +3721,5 @@ body.carrinho-aberto #voltar-topo {
 }
 
 /* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.10 | RF.dev
+   FIM DO CSS — ÓRBITA 088 V8.11 | RF.dev
    ========================================================= */

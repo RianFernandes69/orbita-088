@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.10 | SCRIPT PRINCIPAL
+   ÓRBITA 088 — V8.11 | SCRIPT PRINCIPAL
    ========================================================= */
 
 'use strict';
@@ -122,6 +122,20 @@ const imagemProduto = (p) => {
         ? caminho
         : IMG_PADRAO;
 };
+
+function imagemCard(p) {
+    const original = imagemProduto(p);
+    const variantes = IMAGENS_OTIMIZADAS[original] || [];
+    const [src, largura, altura] = variantes.at(-1) || [original];
+    const srcset = variantes.map(([caminho, w]) => `${caminho} ${w}w`).join(', ');
+    return `src="${esc(src)}" ${
+        variantes.length
+            ? `srcset="${esc(srcset)}"
+        sizes="(max-width: 360px) calc(100vw - 44px), (max-width: 520px) 44vw, (max-width: 1100px) 31vw, 280px"
+        width="${largura}" height="${altura}"`
+            : ''
+    }`;
+}
 
 const icone = (nome) => `<svg class="ic" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 
@@ -481,9 +495,7 @@ function renderizarCardapio() {
             <article class="card reveal" data-cat="${esc(p.cat)}"
                      data-nome="${esc(termos)}">
                 <div class="foto">
-                    <img src="${esc(imagemProduto(p))}"
-                         alt="Imagem ilustrativa de ${esc(p.nome)}"
-                         loading="lazy" decoding="async">
+                    <img ${imagemCard(p)} alt="" loading="lazy" decoding="async">
                 </div>
                 <h3>${esc(p.nome)}</h3>
                 <p class="descricao">${esc(descricao)}</p>
@@ -493,7 +505,7 @@ function renderizarCardapio() {
                         ${formatarMoeda(preco)}
                     </div>
                     <button type="button" class="adicionar-carrinho"
-                            data-id="${p.id}" aria-label="Adicionar ${esc(p.nome)} ao carrinho">
+                            data-id="${p.id}" data-nome-produto="${esc(p.nome)}" aria-label="Adicionar ${esc(p.nome)} ao carrinho">
                         ${icone('cart')} Adicionar
                     </button>
                 </div>
@@ -524,7 +536,7 @@ function aplicarFiltro() {
     let quantidade = 0;
     const buscando = filtro.q.length > 0;
 
-    $$('#grid .card').forEach((card) => {
+    for (const card of $('#grid')?.children || []) {
         const visivel = (buscando || card.dataset.cat === filtro.cat) && card.dataset.nome.includes(filtro.q);
 
         card.hidden = !visivel;
@@ -533,14 +545,14 @@ function aplicarFiltro() {
             quantidade++;
             card.classList.add('vis');
         }
-    });
+    }
 
-    $$('#chips .chip').forEach((chip) =>
-        chip.setAttribute('aria-pressed', String(!buscando && chip.dataset.cat === filtro.cat))
-    );
+    for (const chip of $('#chips')?.children || []) {
+        const pressionado = String(!buscando && chip.dataset.cat === filtro.cat);
+        if (chip.getAttribute('aria-pressed') !== pressionado) chip.setAttribute('aria-pressed', pressionado);
+    }
 
     definirOculto('#nada', quantidade > 0);
-    alinharCarrinho();
 }
 
 function rolarParaCardapio() {
@@ -1044,7 +1056,7 @@ function atualizarResumoPedido() {
     atualizarFinalizacaoMobile();
 }
 
-/* 14. FORMATAÇÃO MONETÁRIA — V8.10 */
+/* 14. FORMATAÇÃO MONETÁRIA — V8.11 */
 
 function extrairCentavosDinheiro(valor) {
     const texto = valor.trim().replace(/^R\$\s*/i, '');
@@ -1253,7 +1265,7 @@ function validarPagamento(exibirAviso = false) {
     return !erro;
 }
 
-/* 16. DEMONSTRATIVO DO TROCO — V8.10 */
+/* 16. DEMONSTRATIVO DO TROCO — V8.11 */
 
 function atualizarResumoPagamento() {
     const d = obterDadosPagamento(),
@@ -1446,7 +1458,8 @@ function renderizarItemCarrinho(registros, expandidos, unidadesAbertas) {
 
     return `
         <li class="item" data-id="${id}" data-grupo-item="${esc(chaveGrupo(item))}">
-            <img src="${esc(imagemProduto(p))}" alt="">
+            <img src="${esc(IMAGENS_OTIMIZADAS[imagemProduto(p)]?.[0][0] || imagemProduto(p))}"
+                 alt="" width="42" height="42" loading="lazy" decoding="async">
             <div class="item-info">
                 <b>${esc(nome)}</b>
                 ${opcoesDoItem(p, item, id)}
@@ -1553,6 +1566,9 @@ function atualizarCarrinho() {
     definirOculto('#preparar-sem-url', !qtd);
     definirTexto('#badge', qtd);
     definirTexto('#cnt', qtd);
+    const textoItens = qtd === 1 ? '1 item no carrinho' : `${qtd} itens no carrinho`;
+    definirTexto('#status-itens', textoItens);
+    $('#abrir-carrinho')?.setAttribute('aria-label', `Abrir carrinho, ${textoItens}`);
     definirOculto('#vazio', qtd > 0);
 
     atualizarResumoPedido();
@@ -1787,12 +1803,15 @@ function feedbackAdd(botao) {
     if (!botao) return;
 
     botao.classList.add('ok');
+    const nome = botao.dataset.nomeProduto;
+    botao.setAttribute('aria-label', `Adicionado: ${nome}`);
     botao.innerHTML = `${icone('cart')} Adicionado!`;
 
     clearTimeout(botao.feedbackTimer);
 
     botao.feedbackTimer = setTimeout(() => {
         botao.classList.remove('ok');
+        botao.setAttribute('aria-label', `Adicionar ${nome} ao carrinho`);
         botao.innerHTML = `${icone('cart')} Adicionar`;
     }, 1100);
 
@@ -2112,7 +2131,9 @@ function atualizarFuncionamento() {
 
 function iniciarFuncionamento() {
     atualizarFuncionamento();
-    setInterval(atualizarFuncionamento, 1000);
+    setInterval(() => {
+        if (document.body.classList.contains('loja-fechada') === lojaAberta()) atualizarFuncionamento();
+    }, 1000);
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) atualizarFuncionamento();
@@ -2506,6 +2527,23 @@ function iniciarFinalizacaoMobile() {
 }
 
 let retornoFocoCarrinho;
+const fundoDaGaveta = new Set();
+
+function alternarFundoDaGaveta(gaveta, overlay, aberto) {
+    if (!aberto) {
+        for (const elemento of fundoDaGaveta) elemento.inert = false;
+        fundoDaGaveta.clear();
+        return;
+    }
+
+    for (let nivel = gaveta; nivel.parentElement && nivel !== document.body; nivel = nivel.parentElement) {
+        for (const irmao of nivel.parentElement.children) {
+            if (irmao === nivel || irmao === overlay || irmao.id === 'toast' || irmao.inert) continue;
+            irmao.inert = true;
+            fundoDaGaveta.add(irmao);
+        }
+    }
+}
 
 function gaveta(abrir, origem = $('#abrir-carrinho')) {
     const el = $('#carrinho'),
@@ -2520,11 +2558,14 @@ function gaveta(abrir, origem = $('#abrir-carrinho')) {
     if (aberto) {
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'true');
+        el.setAttribute('aria-labelledby', 'titulo-carrinho');
     } else {
         el.removeAttribute('role');
         el.removeAttribute('aria-modal');
+        el.removeAttribute('aria-labelledby');
     }
     overlay.hidden = !aberto;
+    if (aberto !== estavaAberto) alternarFundoDaGaveta(el, overlay, aberto);
 
     document.body.classList.toggle('carrinho-aberto', aberto);
     $('#abrir-carrinho')?.setAttribute('aria-expanded', String(aberto));
@@ -2539,7 +2580,10 @@ function gaveta(abrir, origem = $('#abrir-carrinho')) {
         menu(false);
         $('#fechar-carrinho')?.focus({ preventScroll: true });
     } else if (estavaAberto) {
-        const retorno = retornoFocoCarrinho?.closest('[inert]') ? $('#abrir-carrinho') : retornoFocoCarrinho;
+        const retorno =
+            retornoFocoCarrinho?.getClientRects().length && !retornoFocoCarrinho.closest('[inert]')
+                ? retornoFocoCarrinho
+                : $('#abrir-carrinho');
         retorno?.focus({ preventScroll: true });
     }
 
@@ -2563,18 +2607,17 @@ function iniciarGaveta() {
     gavetaCarrinho?.addEventListener('keydown', (e) => {
         if (e.key !== 'Tab' || !gavetaCarrinho.classList.contains('aberto')) return;
 
-        const controles = [...gavetaCarrinho.querySelectorAll('button, input, select, textarea')].filter(
-            (el) => !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length
+        const controles = [
+            ...gavetaCarrinho.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')
+        ].filter(
+            (el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length
         );
         const primeiro = controles[0];
         const ultimo = controles.at(-1);
 
-        if (e.shiftKey && e.target === primeiro) {
+        if (!primeiro || e.target === gavetaCarrinho || (e.shiftKey ? e.target === primeiro : e.target === ultimo)) {
             e.preventDefault();
-            ultimo?.focus();
-        } else if (!e.shiftKey && e.target === ultimo) {
-            e.preventDefault();
-            primeiro?.focus();
+            (e.shiftKey ? ultimo || gavetaCarrinho : primeiro || gavetaCarrinho).focus();
         }
     });
 
@@ -2601,9 +2644,11 @@ function iniciarMenu() {
     $$('#nav a').forEach((link) => link.addEventListener('click', () => menu(false)));
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            gaveta(false);
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        if ($('#carrinho')?.classList.contains('aberto')) gaveta(false);
+        else if ($('#nav')?.classList.contains('aberto')) {
             menu(false);
+            $('#menu-btn')?.focus();
         }
     });
 }
@@ -2669,21 +2714,28 @@ function iniciarAnimacoes() {
 
 /* 35. NAVEGAÇÃO E SCROLL */
 
-function atualizarNavegacao() {
-    const links = $$('#nav a');
-    let atual = 'inicio';
+let secoesNavegacao;
+let secaoAtiva;
 
+function atualizarNavegacao() {
+    secoesNavegacao ??= $$('#nav a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
+    let atual = 'inicio';
     const limite = (topo?.offsetHeight || 74) + 40;
 
-    for (const link of links) {
-        const secao = document.getElementById(link.hash.slice(1));
-
+    for (const [, secao] of secoesNavegacao) {
         if (secao && secao.getBoundingClientRect().top <= limite) atual = secao.id;
     }
 
     if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5) atual = 'contato';
+    if (secaoAtiva === atual) return;
 
-    links.forEach((link) => link.classList.toggle('ativo', link.hash === `#${atual}`));
+    secaoAtiva = atual;
+    for (const [link] of secoesNavegacao) {
+        const selecionado = link.hash === `#${atual}`;
+        link.classList.toggle('ativo', selecionado);
+        if (selecionado) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+    }
 }
 
 function onScroll() {
@@ -2786,7 +2838,7 @@ function iniciarSistema() {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    console.info('Órbita 088 V8.10 — Sistema inicializado.');
+    console.info('Órbita 088 V8.11 — Sistema inicializado.');
 }
 
 /* 39. BOOT */
@@ -2795,5 +2847,5 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else iniciarSistema();
 
 /* =========================================================
-   FIM DO SCRIPT — ÓRBITA 088 V8.10 | RF.dev
+   FIM DO SCRIPT — ÓRBITA 088 V8.11 | RF.dev
    ========================================================= */

@@ -1,5 +1,5 @@
 /* =========================================================
-   ÓRBITA 088 — V8.10
+   ÓRBITA 088 — V8.11
    CATÁLOGO DE PRODUTOS
    ========================================================= */
 
@@ -479,4 +479,62 @@ const ADICIONAIS_AVULSOS = [...CARDAPIO_ADICIONAIS_HAMBURGUER, ...CARDAPIO_ADICI
 
 const PRODUTOS = [...CARDAPIO, ...ADICIONAIS_AVULSOS].flatMap((produto) => produto.opcoes || [produto]);
 
-/* FIM DO CATÁLOGO — ÓRBITA 088 V8.10 */
+/* Variantes WebP dos mesmos arquivos do catálogo. */
+const IMAGENS_OTIMIZADAS = Object.freeze({
+    'images/categorias/hamburgueres.jpg': [
+        ['images/v811/hamburgueres-240.webp', 240, 163],
+        ['images/v811/hamburgueres-360.webp', 360, 245],
+        ['images/v811/hamburgueres-600.webp', 600, 408]
+    ],
+    'images/produtos/onion-rings.webp': [
+        ['images/v811/onion-rings-240.webp', 240, 163],
+        ['images/v811/onion-rings-600.webp', 600, 408]
+    ],
+    'images/produtos/onion-rings-cheddar.webp': [
+        ['images/v811/onion-rings-cheddar-240.webp', 240, 163],
+        ['images/v811/onion-rings-cheddar-600.webp', 600, 408]
+    ],
+    'images/produtos/batata-simples.webp': [
+        ['images/v811/batata-simples-240.webp', 240, 163],
+        ['images/v811/batata-simples-600.webp', 600, 408]
+    ],
+    'images/produtos/batata-carne-cheddar.webp': [
+        ['images/v811/batata-carne-cheddar-240.webp', 240, 163],
+        ['images/v811/batata-carne-cheddar-600.webp', 600, 408]
+    ],
+    'images/produtos/batata-carne-creamcheese.webp': [
+        ['images/v811/batata-carne-creamcheese-240.webp', 240, 163],
+        ['images/v811/batata-carne-creamcheese-600.webp', 600, 408]
+    ],
+    'images/produtos/batata-cheddar-bacon.webp': [
+        ['images/v811/batata-cheddar-bacon-240.webp', 240, 163],
+        ['images/v811/batata-cheddar-bacon-600.webp', 600, 408]
+    ],
+    'images/categorias/sanduiches.webp': [
+        ['images/v811/sanduiches-240.webp', 240, 163],
+        ['images/v811/sanduiches-600.webp', 600, 408]
+    ],
+    'images/categorias/bebidas.webp': [
+        ['images/v811/bebidas-240.webp', 240, 163],
+        ['images/v811/bebidas-600.webp', 600, 408]
+    ],
+    'images/categorias/sucos.webp': [
+        ['images/v811/sucos-240.webp', 240, 163],
+        ['images/v811/sucos-600.webp', 600, 408]
+    ],
+    'images/categorias/sobremesas.webp': [
+        ['images/v811/sobremesas-240.webp', 240, 163],
+        ['images/v811/sobremesas-600.webp', 600, 408]
+    ],
+    'images/categorias/adicionais-hamburgueres.webp': [
+        ['images/v811/categoria-adicionais-hamburgueres-240.webp', 240, 155],
+        ['images/v811/categoria-adicionais-hamburgueres-600.webp', 600, 387]
+    ],
+    'images/categorias/adicionais-sanduiches.webp': [
+        ['images/v811/categoria-adicionais-sanduiches-240.webp', 240, 155],
+        ['images/v811/categoria-adicionais-sanduiches-600.webp', 600, 387]
+    ],
+    'images/produto-provisorio.png': [['images/v811/produto-provisorio-196.webp', 196, 126]]
+});
+
+/* FIM DO CATÁLOGO — ÓRBITA 088 V8.11 */

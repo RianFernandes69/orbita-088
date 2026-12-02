@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.10** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.11** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
 
 ## Funcionalidades
 
@@ -25,7 +25,7 @@ A aplicação permite consultar o cardápio, personalizar lanches e montar um pe
 
 ## Tecnologias
 
-HTML5 e SVG estruturam a página e os ícones. CSS3 define o layout, os estados visuais e as animações. JavaScript nativo renderiza o catálogo e executa o checkout no navegador. O carrinho usa IndexedDB e a API Web Storage e a interface utiliza a fonte Montserrat, carregada pelo Google Fonts.
+HTML5 e SVG estruturam a página e os ícones. CSS3 define o layout, os estados visuais e as animações. JavaScript nativo renderiza o catálogo e executa o checkout no navegador. O carrinho usa IndexedDB e a API Web Storage e a interface utiliza Montserrat WOFF2 local, distribuída sob a [SIL Open Font License 1.1](fonts/v811/OFL.txt).
 
 ## Estrutura do projeto
 
@@ -39,7 +39,10 @@ orbita-088/
 │   ├── hero-burger.png       # Imagem de destaque
 │   ├── mascote-orbi.svg      # Mascote
 │   ├── produto-provisorio.png
-│   └── …                     # Demais fotos armazenadas em images/
+│   ├── v811/                 # Variantes WebP da V8.11
+│   └── …                     # Fotografias e demais originais preservados
+├── fonts/
+│   └── v811/                  # Montserrat WOFF2 e licença
 ├── js/
 │   ├── produtos.js
 │   └── script.js
@@ -48,6 +51,7 @@ orbita-088/
 ├── index.html
 ├── privacidade.html
 ├── README.md
+├── robots.txt
 └── vercel.json
 ```
 
@@ -71,7 +75,7 @@ A aplicação é estática e roda diretamente no navegador, sem etapa de build o
 ```bash
 git clone https://github.com/RianFernandes69/orbita-088.git
 cd orbita-088
-git switch feature/privacidade-seguranca
+git switch feature/desempenho-acessibilidade-seo
 ```
 
 **Com Live Server no VS Code** · Abra a pasta do projeto, instale a extensão Live Server e selecione **Open with Live Server** no menu de contexto de `index.html`.
@@ -86,11 +90,48 @@ A integração aceita somente um número brasileiro validado em um destino fixo 
 
 As observações são inseridas por `value` e `textContent`. Os demais fragmentos HTML são gerados pelo aplicativo com conteúdo textual escapado, IDs validados e imagens limitadas a caminhos locais. As validações do navegador ajudam a recuperar dados e evitar erros de uso. O preço e o pedido precisarão ser validados por um futuro back-end para resistir a adulterações deliberadas.
 
-O `vercel.json` declara CSP restritiva com scripts da própria origem e acesso ao Google Fonts para estilos e fontes. Também configura bloqueio de iframe, `nosniff`, política de referenciador, permissões do navegador e HSTS de um ano para HTTPS. A política autoriza imagens locais e os SVGs embutidos usados pelos controles. A verificação foi feita com as mesmas regras num servidor local. A aplicação desses cabeçalhos na Vercel precisa ser verificada em um deploy de homologação autorizado.
+O `vercel.json` declara CSP restritiva com scripts, estilos e fontes da própria origem. Também configura bloqueio de iframe, `nosniff`, política de referenciador, permissões do navegador e HSTS de um ano para HTTPS. A política autoriza imagens locais e os SVGs embutidos usados pelos controles. A verificação foi feita com as mesmas regras num servidor local. A aplicação desses cabeçalhos na Vercel precisa ser verificada em um deploy de homologação autorizado.
+
+## Imagens, carregamento e SEO
+
+- A imagem principal tem variantes WebP de 480, 768 e 900 px, dimensões explícitas, `srcset`, prioridade alta e pré-carregamento responsivo. O catálogo carrega imagens fora da área inicial sob demanda, com dimensões ou proporção reservadas. A gaveta usa a variante menor.
+- O inventário examinou 43 arquivos originais, cerca de 14,08 MB. Foram encontrados seis pares idênticos, incluindo cópias das categorias de bebidas, sucos e sobremesas em `images/produtos/`. O conjunto usado como fonte das variantes contém 15 imagens raster. Os demais arquivos foram mantidos, incluindo fotografias provisórias. Entre os originais fora da seleção ativa estão `gravidade-zero.jpg`, `alien.jpg` e `eclipse.jpg`, cada um com mais de 2 MB.
+- Montserrat latina regular e itálica usa arquivos variáveis locais da distribuição Fontsource, versão 5.3.0, com os pesos 400 a 800 declarados em CSS. A fonte normal é pré-carregada e ambas usam `font-display: swap`.
+- Os scripts usam `defer`. A filtragem reaproveita os elementos já renderizados e evita realinhamento síncrono. O menu atualiza a seção ativa somente quando ela muda, e a verificação periódica de horário só refaz a interface quando o estado da loja muda.
+- As variantes e fontes usam pastas versionadas com cache imutável. O HTML é revalidado. Os endereços de CSS e JavaScript recebem a versão do release.
+- O site inclui metadados Open Graph e Twitter, além de microdados Schema.org do tipo `Restaurant` com nome, cozinha e área atendida conhecidos. `robots.txt` permite ler o HTML, enquanto a meta e o cabeçalho `X-Robots-Tag` especificam `noindex, nofollow`. O sitemap, a URL canônica e a imagem absoluta de compartilhamento dependem da URL definitiva e da autorização comercial.
+
+## Acessibilidade
+
+O carrinho modal torna o fundo inerte, inclui links e campos na navegação por Tab, fecha com Escape e devolve o foco ao controle que o abriu. A quantidade de itens é anunciada por uma região de status em vez de reler a lista inteira. Também foram ajustados o contraste do estado **Adicionado** e do botão do WhatsApp, os nomes acessíveis dos controles, a hierarquia do rodapé e a área de toque do botão de fechar. As verificações têm as WCAG 2.2 AA como referência.
 
 ## Qualidade e testes
 
 A interface de adicionais usa checkboxes nativos com indicador de foco, navegação por teclado e retorno de foco ao confirmar. O painel recolhido sai da ordem de tabulação. A preferência por movimento reduzido desativa as transições e a rolagem suave da lista. Os cálculos usam valores inteiros em centavos e a exibição emprega o formato monetário brasileiro.
+
+### Comparativo V8.10 → V8.11
+
+Mediana de três navegações por versão no Lighthouse 13.6.0 com Chromium 156, preset mobile de 412 × 823, DPR 1,75 e cache frio. O Lighthouse simulou RTT de 150 ms, vazão de 1,6 Mbit/s e CPU 4× mais lenta. Ambas as versões rodaram no mesmo ambiente local, com gzip para HTML, CSS, JS e SVG.
+
+| Métrica              |    V8.10 |    V8.11 |                             Variação |
+| -------------------- | -------: | -------: | -----------------------------------: |
+| Desempenho           |       81 |       98 |                           +17 pontos |
+| Acessibilidade       |      100 |      100 |                              0 ponto |
+| SEO                  |      100 |       66 | −34 pontos, por `noindex` deliberado |
+| Boas práticas        |      100 |      100 |                              0 ponto |
+| LCP                  |   4,80 s |   2,03 s |                               −57,7% |
+| FCP                  |   1,53 s |   1,14 s |                               −25,7% |
+| CLS                  |        0 |  0,00004 |                             +0,00004 |
+| TBT                  |   115 ms |   138 ms |                               +20,0% |
+| Imagens transferidas | 766,2 kB |  75,7 kB |                               −90,1% |
+| Total transferido    | 898,8 kB | 214,3 kB |                               −76,2% |
+| Requisições          |       11 |       10 |                                −9,1% |
+
+O TBT variou de 108 a 290 ms na V8.10 e de 102 a 329 ms na V8.11. A mediana aumentou. Os resultados são laboratoriais, sem INP de campo. O Lighthouse penaliza o bloqueio de indexação intencional durante a homologação.
+
+O axe-core 4.14.1 verificou catálogo, carrinho e aviso de privacidade em 390 e 1440 px. Na V8.10, identificou duas classes de falha: nome acessível diferente do texto visível e contraste de 3,03:1 no estado **Adicionado**. Os mesmos cenários tiveram zero violações automatizadas na V8.11. Leitores de tela e dispositivos físicos seguem pendentes.
+
+Playwright também verificou foco e Escape, imagens e caminhos, CSP, fontes locais, cache, carregamento com latência de 150 ms e 400/200 kbit/s, além do checkout e do carrinho em 320, 375, 390, 430, 768, 1024 e 1440 px. As navegações para o WhatsApp foram interceptadas, sem envio de pedido. Foram executados `node --check`, Prettier e `git diff --check`. O servidor local reproduziu os cabeçalhos configurados. A validação na Vercel continua pendente.
 
 Na V8.10, o Playwright validou aviso e navegação por teclado, tentativa de inserir tags HTML nos campos, normalização de IndexedDB e localStorage, exclusão das cópias legadas, preços do catálogo, concorrência entre abas, links HTTPS e os dois modos de abertura do WhatsApp. O checkout com CSP foi verificado em 320, 375, 390, 430, 768, 1024 e 1440 px. As navegações para o WhatsApp foram interceptadas. Prettier, sintaxe JavaScript e `git diff --check` também foram executados.
 
@@ -114,7 +155,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 
 | Versão                                                                 | Mudanças                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| V8.10                                                                  | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |
+| V8.11                                                                  | Imagens responsivas, Montserrat local, ajustes de acessibilidade, SEO para homologação e cache versionado.                               |
+| [V8.10](https://github.com/RianFernandes69/orbita-088/commit/1844da1)  | Aviso de privacidade, redução de dados no armazenamento, abertura opcional do WhatsApp sem texto na URL e cabeçalhos de segurança.       |
 | [V8.9.3](https://github.com/RianFernandes69/orbita-088/commit/b8b02fa) | Restrição da digitação do troco aos dígitos de 0 a 9, rejeição de colagens inválidas e validação final do formato.                       |
 | [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7) | Máscara monetária em tempo real, validação junto aos campos e recuperação de falhas do carrinho e do checkout.                           |
 | [V8.9.1](https://github.com/RianFernandes69/orbita-088/commit/edbf591) | Limite configurável para o valor em dinheiro, mensagem específica acima do limite e formatação brasileira ao sair do campo.              |
@@ -133,7 +175,8 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 - Validar com o proprietário a identificação do controlador, bases legais, prazos de retenção, canal definitivo e procedimento de atendimento a titulares.
 - Conferir os cabeçalhos em um deploy de homologação e validar o fluxo comercial de recebimento de pedidos.
 - Transferir validação de preços e pedidos para o back-end.
-- Otimizar desempenho, acessibilidade e SEO.
+- Medir INP em dados de campo quando houver tráfego e validar o fluxo em leitores de tela e dispositivos reais.
+- Configurar URL canônica, sitemap e imagem de compartilhamento após aprovação de indexação.
 - Desenvolver o painel administrativo V9.0.
 - Implementar uma API com Python e FastAPI e persistência em PostgreSQL.
 - Implementar autenticação e permissões de acesso.

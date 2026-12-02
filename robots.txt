@@ -1,0 +1,3 @@
+# Permite a leitura das diretivas noindex durante a homologação.
+User-agent: *
+Allow: /

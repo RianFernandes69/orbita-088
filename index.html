@@ -13,16 +13,39 @@
         <title>Órbita 088 Hamburgueria | Tianguá, CE</title>
         <link rel="icon" type="image/svg+xml" href="images/mascote-orbi.svg" />
 
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700;1,800&display=swap"
-            rel="stylesheet"
+        <meta name="robots" content="noindex, nofollow" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="pt_BR" />
+        <meta property="og:site_name" content="Órbita 088" />
+        <meta property="og:title" content="Órbita 088 Hamburgueria | Tianguá, CE" />
+        <meta
+            property="og:description"
+            content="Cardápio de hambúrgueres artesanais da Órbita 088, em Tianguá, Ceará."
         />
-        <link rel="stylesheet" href="css/style.css?v=8.10" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Órbita 088 Hamburgueria | Tianguá, CE" />
+        <meta name="twitter:description" content="Consulte o cardápio e personalize seu pedido." />
+        <link
+            rel="preload"
+            as="image"
+            imagesrcset="images/v811/hero-burger-480.webp 480w, images/v811/hero-burger-768.webp 768w, images/v811/hero-burger-900.webp 900w"
+            imagesizes="(max-width: 860px) 100vw, 66vw"
+            fetchpriority="high"
+        />
+        <link
+            rel="preload"
+            href="fonts/v811/montserrat-latin-wght-normal.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
+        <link rel="stylesheet" href="css/style.css?v=8.11" />
     </head>
 
-    <body>
+    <body itemscope itemtype="https://schema.org/Restaurant">
+        <meta itemprop="name" content="Órbita 088 Hamburgueria" />
+        <meta itemprop="servesCuisine" content="Hambúrgueres artesanais" />
+        <meta itemprop="areaServed" content="Tianguá, Ceará, Brasil" />
         <!-- 01. BIBLIOTECA DE ÍCONES -->
 
         <svg width="0" height="0" class="biblioteca-icones" aria-hidden="true" focusable="false">
@@ -200,7 +223,7 @@
                         aria-expanded="false"
                     >
                         <svg class="ic" aria-hidden="true"><use href="#i-cart" /></svg>
-                        <span class="badge" id="badge">0</span>
+                        <span class="badge" id="badge" aria-hidden="true">0</span>
                     </button>
 
                     <button
@@ -240,9 +263,21 @@
                     ><b class="pt"></b>
                 </div>
 
-                <div class="hero-art in" aria-hidden="true">
+                <div class="hero-art" aria-hidden="true">
                     <div class="art-p">
-                        <img src="images/hero-burger.png" alt="" width="900" height="472" fetchpriority="high" />
+                        <img
+                            src="images/v811/hero-burger-900.webp"
+                            srcset="
+                                images/v811/hero-burger-480.webp 480w,
+                                images/v811/hero-burger-768.webp 768w,
+                                images/v811/hero-burger-900.webp 900w
+                            "
+                            sizes="(max-width: 860px) 100vw, 66vw"
+                            alt=""
+                            width="900"
+                            height="472"
+                            fetchpriority="high"
+                        />
 
                         <svg
                             class="orbit-fx"
@@ -423,14 +458,14 @@
 
                 <!-- 05. CARRINHO -->
 
-                <aside class="cart" id="carrinho" aria-label="Seu carrinho">
+                <aside class="cart" id="carrinho" aria-label="Seu carrinho" tabindex="-1">
                     <div class="cart-h">
-                        <h2>
+                        <h2 id="titulo-carrinho">
                             <svg class="ic" aria-hidden="true"><use href="#i-cart" /></svg>
-                            Seu Carrinho <span class="cnt" id="cnt">0</span>
+                            Seu Carrinho <span class="cnt" id="cnt" aria-hidden="true">0</span>
                         </h2>
                         <button type="button" class="fechar" id="fechar-carrinho" aria-label="Fechar carrinho">
-                            ✕
+                            <span aria-hidden="true">✕</span>
                         </button>
                     </div>
 
@@ -446,7 +481,8 @@
                         <button type="button" class="btn-out" id="dispensar-conflito">Dispensar rascunho</button>
                     </div>
 
-                    <ul class="itens" id="itens" aria-live="polite"></ul>
+                    <p class="sr-only" id="status-itens" role="status"></p>
+                    <ul class="itens" id="itens"></ul>
 
                     <div class="vazio" id="vazio">
                         <img src="images/mascote-orbi.svg" alt="" width="84" height="92" />
@@ -886,7 +922,7 @@
                 <!-- Localização e funcionamento -->
 
                 <div class="footer-info">
-                    <h3>Localização e horários</h3>
+                    <h2>Localização e horários</h2>
 
                     <div class="footer-item">
                         <svg class="ic" aria-hidden="true"><use href="#i-pin" /></svg>
@@ -905,7 +941,7 @@
                 <!-- Contato -->
 
                 <div class="footer-info">
-                    <h3>Fale conosco</h3>
+                    <h2>Fale conosco</h2>
 
                     <div class="footer-item">
                         <svg class="ic" aria-hidden="true"><use href="#i-wa" /></svg>
@@ -987,9 +1023,9 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script src="js/produtos.js?v=8.10"></script>
-        <script src="js/script.js?v=8.10"></script>
+        <script src="js/produtos.js?v=8.11" defer></script>
+        <script src="js/script.js?v=8.11" defer></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.10 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.11 | Desenvolvido por RF.dev -->
