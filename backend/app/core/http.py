@@ -1,0 +1,130 @@
+import logging
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.datastructures import MutableHeaders
+from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.core.observability import error_location, log_event
+from app.db.session import DatabaseUnavailable
+from app.schemas.errors import ErrorResponse
+
+
+def error_response(
+    request_id: str,
+    status: int,
+    code: str,
+    message: str,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body = ErrorResponse(code=code, message=message, request_id=request_id)
+    return JSONResponse(body.model_dump(), status_code=status, headers=headers)
+
+
+class RequestLoggingMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        request_id = uuid4().hex
+        scope.setdefault("state", {})["request_id"] = request_id
+        start = perf_counter()
+        status = 500
+
+        async def send_with_id(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                MutableHeaders(scope=message)["X-Request-ID"] = request_id
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_with_id)
+        finally:
+            route = scope.get("route")
+            log_event(
+                logging.INFO,
+                "request_completed",
+                request_id=request_id,
+                method=scope["method"],
+                route=getattr(route, "path", None),
+                status=status,
+                duration_ms=round((perf_counter() - start) * 1000, 2),
+            )
+
+
+class ErrorMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        response_started = False
+
+        async def track_start(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, track_start)
+        except Exception as exc:
+            request_id = scope["state"]["request_id"]
+            log_event(
+                logging.ERROR,
+                "unexpected_error",
+                request_id=request_id,
+                error_type=type(exc).__name__,
+                location=error_location(exc),
+            )
+            if response_started:
+                # The server must terminate the response, without logging the original exception.
+                raise RuntimeError(f"Response interrupted ({request_id})") from None
+            response = error_response(
+                request_id, 500, "internal_error", "Erro interno da aplicação."
+            )
+            await response(scope, receive, send)
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+        return error_response(
+            request.state.request_id,
+            exc.status_code,
+            f"http_{exc.status_code}",
+            "A requisição não pôde ser atendida.",
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return error_response(
+            request.state.request_id, 422, "validation_error", "Dados da requisição inválidos."
+        )
+
+    @app.exception_handler(DatabaseUnavailable)
+    async def database_error(request: Request, exc: DatabaseUnavailable) -> JSONResponse:
+        cause = exc.__cause__
+        log_event(
+            logging.WARNING,
+            "database_unavailable",
+            request_id=request.state.request_id,
+            error_type=type(cause).__name__ if cause else type(exc).__name__,
+            location=error_location(cause or exc),
+        )
+        return error_response(
+            request.state.request_id, 503, "database_unavailable", "Banco de dados indisponível."
+        )

@@ -1,0 +1,53 @@
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from pydantic import SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="MISSION_CONTROL_",
+        env_file=Path(__file__).resolve().parents[2] / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    database_url: SecretStr | None = None
+    cors_origins: list[str] = []
+    docs_enabled: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return value
+        try:
+            url = make_url(value.get_secret_value())
+        except (ArgumentError, ValueError):
+            raise ValueError("Use uma URL postgresql+psycopg válida.") from None
+        if url.drivername != "postgresql+psycopg" or not url.database:
+            raise ValueError("Informe o driver postgresql+psycopg e o nome do banco.")
+        return value
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, values: list[str]) -> list[str]:
+        for value in values:
+            origin = urlsplit(value)
+            if (
+                origin.scheme not in {"http", "https"}
+                or not origin.hostname
+                or origin.username is not None
+                or "*" in value
+                or any(char.isspace() for char in value)
+                or value != f"{origin.scheme}://{origin.netloc}"
+            ):
+                raise ValueError("Informe origens HTTP(S) explícitas, sem caminho ou barra final.")
+            # Accessing port validates its syntax and range.
+            _ = origin.port
+        return values
