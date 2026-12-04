@@ -1,6 +1,7 @@
 from alembic import context
 
 from app.core.config import Settings
+from app.core.diagnostics import safe_traceback
 from app.db.base import Base
 from app.db.session import build_engine
 
@@ -32,4 +33,7 @@ def run_migrations() -> None:
         engine.dispose()
 
 
-run_migrations()
+try:
+    run_migrations()
+except Exception as exc:
+    raise SystemExit(safe_traceback(exc)) from None

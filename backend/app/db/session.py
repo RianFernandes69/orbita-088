@@ -24,6 +24,8 @@ def build_engine(settings: Settings) -> Engine | None:
         pool_timeout=3,
         connect_args={"connect_timeout": 3},
         hide_parameters=True,
+        echo=False,
+        echo_pool=False,
     )
 
 

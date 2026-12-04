@@ -122,6 +122,8 @@ A validação no **Windows do desenvolvedor** ocorreu no VS Code com Python 3.13
 - Após restaurar o PostgreSQL, readiness voltou a HTTP 200.
 - Na primeira simulação, o Uvicorn encerrou sem traceback. A causa ficou indeterminada. O desenvolvedor reiniciou o servidor sem `--reload` e concluiu as verificações posteriores com sucesso.
 
+Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção, causas e locais sem publicar valores internos. Consulte o [guia de diagnóstico](backend/README.md#diagnóstico-protegido) para detalhes.
+
 ## Segurança, observabilidade e LGPD
 
 - **API.** CORS aceita origens HTTP(S) explícitas, com GET e sem credenciais, quando configurado. Cada requisição recebe `X-Request-ID`. Os logs JSON registram método, rota declarada, status, duração e referência da falha, sem incluir corpos ou mensagens internas de exceção. Erros retornam código, mensagem genérica e ID de correlação.

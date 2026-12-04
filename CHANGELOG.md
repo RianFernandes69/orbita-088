@@ -2,6 +2,8 @@
 
 ## V9.1.0 · Fundação do back-end
 
+- Relatórios Pytest e diagnósticos de migração preservam a origem e o tipo da falha sem expor os dados de conexão. Regressões cobrem PostgreSQL indisponível, captura de logs e saída JUnit.
+
 - Estrutura modular em Python 3.13 e FastAPI, com configuração centralizada via Pydantic Settings.
 - PostgreSQL 17 e API local no Docker Compose, conexão com SQLAlchemy e Psycopg e histórico de esquema no Alembic a partir de `0001_baseline`.
 - Sondas de liveness e readiness, rota `/status`, CORS por origens explícitas, erros estruturados e logs com `X-Request-ID`.

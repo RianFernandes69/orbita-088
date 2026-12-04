@@ -118,6 +118,12 @@ O teste marcado com `postgres` é ignorado sem a variável. A revisão `0001_bas
 
 Os arquivos `requirements.txt` e `requirements-dev.txt` fixam versões e hashes. Para uma alteração intencional, ajuste primeiro os arquivos `.in` e regenere os locks de produção e desenvolvimento, nessa ordem, com `uv pip compile --python-version 3.13 --universal --generate-hashes ARQUIVO.in -o ARQUIVO.txt`. O [workflow Mission Control](../.github/workflows/mission-control.yml) instala com verificação de hashes, testa a API em Linux e Windows e valida PostgreSQL e migrations em Linux.
 
+### Diagnóstico protegido
+
+Execute o Pytest com a captura padrão. A saída de falhas e o JUnit preservam arquivo, linha, função e cadeia de tipos. Mensagens livres, código-fonte, variáveis locais e saídas capturadas ficam fora dos relatórios. Falhas recorrentes do driver recebem categorias fixas, como tempo limite ou conexão recusada. O Alembic aplica o mesmo formato em caso de falha, e os logs SQL e do pool ficam desativados por padrão.
+
+O formato reduz detalhes para evitar vazamentos. Ele cobre o runner e o ambiente Alembic desta aplicação. Ferramentas externas, plugins que gravam seus próprios arquivos e comandos de depuração independentes exigem cuidado separado. O CI usa um banco descartável e não precisa de credenciais de produção.
+
 ## Arquitetura, segurança e observabilidade
 
 - `app/main.py` compõe a aplicação FastAPI e gerencia o engine SQLAlchemy no ciclo de vida. `app/api/router.py` agrupa as rotas, e `app/api/v1/health.py` expõe as sondas versionadas.
