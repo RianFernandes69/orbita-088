@@ -11,4 +11,4 @@ COPY --chown=mission_control:mission_control alembic.ini .
 
 USER mission_control
 EXPOSE 8010
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--no-access-log"]
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--no-access-log", "--no-proxy-headers"]

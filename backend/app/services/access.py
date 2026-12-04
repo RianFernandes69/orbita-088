@@ -1,0 +1,107 @@
+from datetime import UTC, datetime, timedelta
+from secrets import token_urlsafe
+from uuid import UUID
+
+from sqlalchemy import case, delete, func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.core.access import digest
+from app.models.access import AuditEvent, LoginBucket, LoginSession, User
+
+# SESSÕES E AUDITORIA
+
+IDLE = timedelta(minutes=20)
+ABSOLUTE = timedelta(hours=8)
+WINDOW_SECONDS = 60
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def audit(
+    db: Session,
+    action: str,
+    request_id: str | None,
+    *,
+    actor: UUID | None = None,
+    resource: UUID | None = None,
+    success: bool = True,
+) -> None:
+    db.add(
+        AuditEvent(
+            action=action,
+            request_id=request_id,
+            actor_id=actor,
+            resource_id=resource,
+            success=success,
+        )
+    )
+
+
+def issue_session(
+    db: Session, user: User, deadline: datetime | None = None
+) -> tuple[str, int]:
+    current = now()
+    deadline = deadline or current + ABSOLUTE
+    expiration = min(current + IDLE, deadline)
+    token = token_urlsafe(32)
+    db.add(
+        LoginSession(
+            digest=digest(token),
+            user_id=user.id,
+            expires_at=expiration,
+            deadline=deadline,
+        )
+    )
+    return token, max(0, int((expiration - current).total_seconds()))
+
+
+def revoke_sessions(db: Session, user: User) -> None:
+    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
+
+
+def lock_administration(db: Session) -> None:
+    db.execute(text("SELECT pg_advisory_xact_lock(880092)"))
+
+
+def is_last_owner(db: Session, user: User) -> bool:
+    if user.role != "OWNER" or not user.active:
+        return False
+    owners = db.scalar(
+        select(func.count()).select_from(User).where(User.role == "OWNER", User.active)
+    )
+    return owners == 1
+
+
+# LIMITE TRANSACIONAL DE TENTATIVAS
+
+
+def allow_login(db: Session, client: str) -> bool:
+    window = int(now().timestamp()) // WINDOW_SECONDS
+    count = []
+    for key, limit in ((digest("global"), 120), (digest("ip:" + client), 12)):
+        statement = insert(LoginBucket).values(key=key, window=window, attempts=1)
+        stored = db.execute(
+            statement.on_conflict_do_update(
+                index_elements=[LoginBucket.key],
+                set_={
+                    "window": window,
+                    "attempts": case(
+                        (LoginBucket.window < window, 1),
+                        else_=LoginBucket.attempts + 1,
+                    ),
+                },
+                where=or_(
+                    LoginBucket.window < window,
+                    (LoginBucket.window == window) & (LoginBucket.attempts < limit),
+                ),
+            ).returning(LoginBucket.attempts)
+        ).scalar_one_or_none()
+        count.append(stored is not None)
+    # Mantém somente as janelas recentes, sem reter o histórico de IP.
+    if all(count):
+        db.execute(delete(LoginBucket).where(LoginBucket.window < window - 2))
+    db.commit()
+    return all(count)
