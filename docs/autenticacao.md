@@ -1,0 +1,71 @@
+# Mission Control V9.2 · Autenticação e acesso
+
+A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um identificador aleatório de 256 bits e o banco armazena somente seu resumo. O banco permite invalidar uma sessão imediatamente em todas as instâncias, inclusive após troca de senha, desativação ou mudança de e-mail ou função. A V9.2 fornece a API. O painel e a interface de login continuam planejados.
+
+## Configuração local
+
+Em `backend/.env`, preserve a conexão local existente e acrescente:
+
+```dotenv
+MISSION_CONTROL_AUTH_ORIGIN=http://127.0.0.1:8010
+MISSION_CONTROL_AUTH_SECURE_COOKIE=false
+```
+
+A origem precisa coincidir exatamente com a do cliente. Use cookie Secure e HTTPS fora de loopback. Em um navegador, painel e API precisam estar no mesmo site para o cookie `SameSite=Strict`. CORS aceita apenas a origem administrativa quando a autenticação está habilitada. O cookie é HttpOnly, restrito ao host e ao caminho `/api/v1`.
+
+No PowerShell, a partir da raiz do repositório:
+
+```powershell
+Set-Location backend
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path .venv\Scripts\python.exe)) { py -3.13 -m venv .venv }
+$python = '.\.venv\Scripts\python.exe'
+& $python -m pip install --require-hashes -r requirements-dev.txt
+docker compose up -d --wait db
+& $python -m alembic upgrade head
+& $python -m app.bootstrap
+& $python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log --no-proxy-headers
+```
+
+Preencha o `.env` antes de iniciar o banco se ele foi copiado do exemplo. Use o bootstrap em terminal interativo e informe uma senha própria. O comando cria apenas o primeiro proprietário e serializa tentativas concorrentes. Um OWNER autenticado pode criar outro proprietário deliberadamente. A última conta OWNER ativa fica protegida contra rebaixamento e desativação pela API.
+
+## Fluxo e permissões
+
+Todas as rotas ficam sob `/api/v1`. Mutações exigem `Origin` igual ao configurado e o cabeçalho `X-Mission-Control: 1`. O cliente deve incluir cookies. O navegador faz preflight em chamadas autenticadas de outra origem com cabeçalho personalizado.
+
+| Rota                                                                                                                   | Acesso                                           |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `POST /auth/login`                                                                                                     | Credenciais válidas, CSRF e limite de tentativas |
+| `GET /auth/me`, `POST /auth/logout`, `POST /auth/refresh`, `POST /auth/change-password`                                | Própria sessão de OWNER ou EMPLOYEE              |
+| `GET /admin/users`, `GET /admin/users/{id}`                                                                            | OWNER                                            |
+| `POST /admin/users`, `PATCH /admin/users/{id}`, `POST /admin/users/{id}/activate`, `POST /admin/users/{id}/deactivate` | OWNER                                            |
+| `GET /admin/audit`                                                                                                     | OWNER, somente leitura                           |
+
+O login recebe e-mail e senha. Uma sessão vence após 20 minutos sem renovação e tem duração máxima de oito horas. A renovação gira o identificador e rejeita seu predecessor. Logout exclui a sessão atual. A troca de senha recebe `current_password` e `new_password` e revoga todas as sessões da conta. Campos extras são rejeitados. As permissões operacionais de pedidos e as administrativas de produtos, preços, finanças e configuração serão definidas quando esses módulos existirem.
+
+Em outro terminal PowerShell, teste sem colocar a senha no histórico:
+
+```powershell
+$base = 'http://127.0.0.1:8010'
+$headers = @{ Origin = $base; 'X-Mission-Control' = '1' }
+$email = Read-Host 'E-mail'
+$secret = Read-Host 'Senha' -AsSecureString
+try {
+    $plain = [System.Net.NetworkCredential]::new('', $secret).Password
+    $body = @{ email = $email; password = $plain } | ConvertTo-Json
+    Invoke-RestMethod "$base/api/v1/auth/login" -Method Post -Headers $headers -ContentType 'application/json' -Body $body -SessionVariable mc
+    Invoke-RestMethod "$base/api/v1/auth/me" -WebSession $mc
+    Invoke-RestMethod "$base/api/v1/auth/logout" -Method Post -Headers $headers -WebSession $mc
+} finally {
+    Remove-Variable plain, body, secret, mc -ErrorAction SilentlyContinue
+}
+```
+
+## Controles e limites
+
+- Argon2id com salt gerenciado pela biblioteca, senha nova de 12 a 256 caracteres e limite de 16 KiB para corpos de autenticação e administração. Credenciais inválidas de contas inexistentes, inativas ou com senha errada recebem a mesma resposta.
+- Contadores de login transacionais no PostgreSQL, por endereço da conexão e global. O limite usa janelas de um minuto e não bloqueia contas permanentemente. O processo padrão ignora cabeçalhos de proxy. Se todas as conexões chegarem pelo mesmo proxy, elas compartilharão o limite por endereço. Defina o limite complementar na borda e configure proxies confiáveis explicitamente antes da produção.
+- Auditoria sem senhas, hashes, cookies ou e-mails. A API oferece apenas consulta ao proprietário. A imutabilidade contra operadores do banco depende de papéis separados e de retenção controlada fora da API. Defina retenção de auditoria, limpeza de sessões expiradas, acesso a backups e critérios de anonimização antes da operação comercial. Essas decisões organizacionais e jurídicas seguem pendentes.
+- A migração reversível `0002_access` cria contas, sessões, auditoria e contadores. Downgrade remove essas tabelas. Teste a reversão somente em banco descartável. A validação de integração usa um banco migrado informado por `MISSION_CONTROL_TEST_DATABASE_URL` e esquemas temporários isolados.
+
+O cardápio V8.12 segue separado da API. Não foram definidos cadastro público, recuperação de senha, MFA ou permissões para módulos ainda inexistentes.

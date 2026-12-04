@@ -25,3 +25,7 @@ A integração futura precisa validar IDs, preços, variantes, disponibilidade, 
 A [V8.12](../CHANGELOG.md) dividiu o JavaScript e o CSS em módulos e separou testes unitários, integração, navegador e regressão visual. A comparação visual extrai a referência V8.11.5 do Git, commit [`b2f20ce`](https://github.com/RianFernandes69/orbita-088/commit/b2f20ce), serve os dois estados pelo mesmo servidor local e usa Pixelmatch e PNGJS. O Chromium usa fontes locais e relógio controlado. Defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE` para usar o binário instalado no sistema.
 
 Os testes interceptam o WhatsApp. O axe-core é carregado em contexto separado, preservando a política de conteúdo nos testes de checkout. Testes com leitores de tela e dispositivos físicos, revisão jurídica, homologação de cabeçalhos na hospedagem e validação definitiva de pedidos no servidor seguem pendentes.
+
+## Fronteira administrativa
+
+O Mission Control mantém autenticação, permissões e auditoria em uma API independente. Contas e sessões ficam no PostgreSQL. O cardápio mantém o carrinho no navegador. [Arquitetura de autenticação](autenticacao.md)

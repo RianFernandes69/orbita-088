@@ -1,7 +1,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     cors_origins: list[str] = []
     docs_enabled: bool = False
+    auth_origin: str | None = None
+    auth_secure_cookie: bool = True
 
     @field_validator("database_url")
     @classmethod
@@ -34,6 +36,13 @@ class Settings(BaseSettings):
             raise ValueError("Use uma URL postgresql+psycopg válida.") from None
         if url.drivername != "postgresql+psycopg" or not url.database:
             raise ValueError("Informe o driver postgresql+psycopg e o nome do banco.")
+        return value
+
+    @field_validator("auth_origin")
+    @classmethod
+    def validate_auth_origin(cls, value: str | None) -> str | None:
+        if value is not None:
+            cls.validate_cors_origins([value])
         return value
 
     @field_validator("cors_origins")
@@ -55,3 +64,16 @@ class Settings(BaseSettings):
             # A leitura da porta valida a sintaxe e o intervalo.
             _ = origin.port
         return values
+
+    @model_validator(mode="after")
+    def require_https_for_auth(self):
+        if self.auth_origin is None:
+            return self
+        origin = urlsplit(self.auth_origin)
+        if origin.hostname not in {"localhost", "127.0.0.1", "::1"} and (
+            not self.auth_secure_cookie or origin.scheme != "https"
+        ):
+            raise ValueError(
+                "Autenticação fora de loopback exige HTTPS e cookie Secure."
+            )
+        return self

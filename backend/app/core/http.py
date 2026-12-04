@@ -48,7 +48,10 @@ class RequestLoggingMiddleware:
             nonlocal status
             if message["type"] == "http.response.start":
                 status = message["status"]
-                MutableHeaders(scope=message)["X-Request-ID"] = request_id
+                headers = MutableHeaders(scope=message)
+                headers["X-Request-ID"] = request_id
+                if scope["path"].startswith(("/api/v1/auth/", "/api/v1/admin/")):
+                    headers["Cache-Control"] = "no-store"
             await send(message)
 
         try:

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.2.0 · Autenticação administrativa
+
+- Contas OWNER e EMPLOYEE, Argon2id e sessões opacas com revogação no PostgreSQL.
+- Bootstrap interativo, CSRF, limite transacional de login e auditoria administrativa.
+- Migração reversível `0002_access` e testes de autorização e concorrência. [Guia técnico](docs/autenticacao.md)
+
 ## V9.1.0 · Fundação do back-end
 
 - Relatórios Pytest e diagnósticos de migração preservam a origem e o tipo da falha sem expor os dados de conexão. Regressões cobrem PostgreSQL indisponível, captura de logs e saída JUnit.
