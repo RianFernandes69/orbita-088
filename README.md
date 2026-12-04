@@ -1,4 +1,4 @@
-# Órbita 088 · Mission Control V9.1
+# Órbita 088 · Mission Control V9.2
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
@@ -7,11 +7,13 @@ Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de 
 
 A **V9.1.0** implementa a fundação do back-end, foi validada localmente no Windows e é candidata à integração. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
+A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
+
 ## O que está implementado
 
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
-- **Planejado.** Login, autenticação, permissões e gestão operacional entram nas próximas versões. Os protótipos do Mission Control 3.0 e a tipografia Deep Space são referências visuais para o painel administrativo. O site público ainda opera de forma independente da API.
+- **Planejado.** A interface de login e os módulos operacionais entram nas próximas etapas. Os protótipos do Mission Control 3.0 e a tipografia Deep Space são referências visuais para o painel administrativo. O site público ainda opera de forma independente da API.
 
 ## Arquitetura e tecnologias
 
@@ -24,7 +26,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo · planejado"] -.-> api["API Mission Control V9.1"]
+    admin["Painel administrativo · planejado"] -.-> api["API Mission Control V9.2"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -135,7 +137,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V8.12** — Site público concluído.
 - **V9.0** — Planejamento e protótipos concluídos.
 - **V9.1** — Fundação do back-end implementada e validada localmente.
-- **V9.2** — Autenticação e segurança, incluindo a interface de login. Planejada.
+- **V9.2** — API de autenticação, sessões e controle de acesso. Interface de login planejada.
 - **V9.3** — Gerenciamento de produtos.
 - **V9.4** — Gerenciamento de pedidos.
 - **V9.5** — Dashboard e relatórios.

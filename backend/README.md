@@ -1,6 +1,8 @@
-# Mission Control V9.1
+# Mission Control V9.2
 
-Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A interface administrativa, a autenticação e a integração com o cardápio público ficam para etapas posteriores. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
+Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso. A interface e a integração com o cardápio público ficam para etapas posteriores. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
+
+[Guia de autenticação, bootstrap e permissões](../docs/autenticacao.md)
 
 ## Ambiente local
 
@@ -132,9 +134,9 @@ O formato reduz detalhes para evitar vazamentos. Ele cobre o runner e o ambiente
 - `app/schemas/` contém os contratos de saúde e erro. `app/models/` reserva os modelos que acompanharão as migrações de negócio.
 - `alembic/` gerencia versões do esquema. `compose.yaml` define os serviços locais, e `Dockerfile` instala as dependências verificadas por hash e executa a API como usuário não privilegiado. `tests/` separa cenários HTTP da integração PostgreSQL.
 
-O CORS é ativado com origens explícitas, permite `GET` sem credenciais e expõe `X-Request-ID`. Os logs de requisição incluem método, rota declarada, status, duração e ID. Os diagnósticos de falha registram classe e localização da exceção. URLs completas, corpos, senhas e mensagens internas ficam fora do log estruturado. Mantenha o access log padrão desabilitado como nos comandos acima.
+O CORS é ativado com origens explícitas, permite `GET` sem credenciais no modo de sondas e expõe `X-Request-ID`. Ao habilitar a autenticação, somente a origem administrativa pode usar credenciais. Os logs de requisição incluem método, rota declarada, status, duração e ID. Os diagnósticos de falha registram classe e localização da exceção. URLs completas, corpos, senhas e mensagens internas ficam fora do log estruturado. Mantenha o access log padrão desabilitado como nos comandos acima.
 
-Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. Esta versão não contém persistência de clientes, funcionários ou pedidos.
+Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. A API persiste apenas contas administrativas e seus registros operacionais. Clientes e pedidos seguem fora desse banco.
 
 ## Solução de problemas no Windows
 
