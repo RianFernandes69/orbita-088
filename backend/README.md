@@ -1,8 +1,8 @@
-# Mission Control V9.2.1
+# Mission Control V9.3
 
-Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
+Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
-[Guia de autenticação, bootstrap e permissões](../docs/autenticacao.md)
+[Autenticação, bootstrap e permissões](../docs/autenticacao.md) · [Catálogo, importação e API](../docs/catalogo.md)
 
 ## Ambiente local
 
@@ -83,9 +83,13 @@ docker compose up -d --wait db
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8000/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. A área Equipe, a auditoria e as opções administrativas de produtos, relatórios e estabelecimento são visíveis ao proprietário. A alteração de senha pede nova autenticação.
+Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8000/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento ainda sinalizam integrações pendentes. A alteração de senha pede nova autenticação.
 
 A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
+
+### Catálogo administrativo
+
+Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para carregar a cópia inicial dos itens reais em um banco local vazio. Os preços são inteiros em centavos, e as edições exigem a revisão vigente. O cardápio público continua independente.
 
 ### Testes de navegador
 

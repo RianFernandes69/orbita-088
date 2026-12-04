@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.3 · Catálogo administrativo
+
+- Produtos e categorias persistidos no PostgreSQL, com filtros, paginação, edição, disponibilidade e grupos de variações e adicionais.
+- Preços em centavos, revisão otimista, auditoria, permissão OWNER e migration protegida contra reversão com dados.
+- Importação opcional do catálogo existente para banco de teste ou desenvolvimento. Promoções, combos e publicação no site público seguem no roadmap. [Guia do catálogo](docs/catalogo.md)
+
 ## V9.2.1 · Interface administrativa
 
 - Login com a identidade visual do Mission Control e painel responsivo com temas claro e escuro.

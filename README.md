@@ -1,9 +1,9 @@
-# Órbita 088 · Mission Control V9.2.1
+# Órbita 088 · Mission Control V9.3
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
 
-Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control estabelece a base para a futura gestão de catálogo, pedidos e equipe.
+Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe e catálogo administrativo. Pedidos e relatórios comerciais permanecem no roadmap.
 
 A **V9.1.0** implementa a fundação do back-end, foi validada localmente no Windows e é candidata à integração. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
@@ -13,7 +13,7 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
-- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta conectados à API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
+- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
 
 ## Arquitetura e tecnologias
 
@@ -26,7 +26,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.2.1"] --> api["API Mission Control V9.2"]
+    admin["Painel administrativo V9.2.1"] --> api["API Mission Control V9.3"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -37,9 +37,9 @@ index.html, privacidade.html  Site público e aviso de privacidade
 css/, js/                    Interface, regras e persistência no navegador
 images/, fonts/              Recursos visuais e tipografia
 tests/, tools/               Testes do site e ferramentas de desenvolvimento
-backend/app/                 API, configuração, domínio e acesso ao banco
+backend/app/                 API, configuração, modelos, serviços e painel em web/
 backend/alembic/             Histórico de migrações
-backend/tests/               Testes da API e integração com PostgreSQL
+backend/tests/               Testes da API, PostgreSQL e navegador
 docs/, .github/workflows/    Documentação técnica e integração contínua
 ```
 
@@ -139,7 +139,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V9.1** — Fundação do back-end implementada e validada localmente.
 - **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
 - **V9.2** — API de autenticação, sessões e controle de acesso.
-- **V9.3** — Gerenciamento de produtos.
+- **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. Promoções, combos e publicação no cardápio público seguem pendentes. [Operação e API do catálogo](docs/catalogo.md)
 - **V9.4** — Gerenciamento de pedidos.
 - **V9.5** — Dashboard e relatórios.
 - **V9.6** — Equipe, avaliações e configurações.
@@ -149,6 +149,10 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V10.0** — Versão comercial.
 
 O [histórico de versões](CHANGELOG.md) registra as entregas e suas referências Git. A [documentação do back-end](backend/README.md) reúne a configuração, os testes de integração e os procedimentos de diagnóstico.
+
+## Diretriz de desenvolvimento
+
+O [guia de encerramento de versões](AGENTS.md) define testes, revisão de segredos e auditoria de todos os READMEs e documentos antes dos commits. A publicação da branch de desenvolvimento e o merge na main exigem aprovação explícita.
 
 ## Autoria
 

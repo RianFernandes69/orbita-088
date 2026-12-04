@@ -1,6 +1,6 @@
-# Mission Control V9.2 · Autenticação e acesso
+# Mission Control · Autenticação e acesso
 
-A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um identificador aleatório de 256 bits e o banco armazena somente seu resumo. O banco permite invalidar uma sessão imediatamente em todas as instâncias, inclusive após troca de senha, desativação ou mudança de e-mail ou função. A V9.2 fornece a API usada pelo painel V9.2.1. Veja a [execução local da interface](../backend/README.md#painel-administrativo).
+A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um identificador aleatório de 256 bits e o banco armazena somente seu resumo. O banco permite invalidar uma sessão imediatamente em todas as instâncias, inclusive após troca de senha, desativação ou mudança de e-mail ou função. O painel V9.3 usa o fluxo de sessão introduzido na V9.2. Veja a [execução local da interface](../backend/README.md#painel-administrativo).
 
 ## Configuração local
 
@@ -40,6 +40,8 @@ Todas as rotas ficam sob `/api/v1`. Mutações exigem `Origin` igual ao configur
 | `GET /admin/users`, `GET /admin/users/{id}`                                                                            | OWNER                                            |
 | `POST /admin/users`, `PATCH /admin/users/{id}`, `POST /admin/users/{id}/activate`, `POST /admin/users/{id}/deactivate` | OWNER                                            |
 | `GET /admin/audit`                                                                                                     | OWNER, somente leitura                           |
+
+As rotas em `/admin/catalog` exigem OWNER para leitura e gravação, incluindo imagens e disponibilidade. O funcionário recebe 403. [Contratos do catálogo](catalogo.md)
 
 O login recebe e-mail e senha. Uma sessão vence após 20 minutos sem renovação e tem duração máxima de oito horas. A renovação gira o identificador e rejeita seu predecessor. Logout exclui a sessão atual. A troca de senha recebe `current_password` e `new_password` e revoga todas as sessões da conta. Campos extras são rejeitados. As permissões operacionais de pedidos e as administrativas de produtos, preços, finanças e configuração serão definidas quando esses módulos existirem.
 

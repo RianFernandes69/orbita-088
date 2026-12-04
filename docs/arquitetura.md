@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio público V8.12](../README.md) e a [fundação administrativa Mission Control V9.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa está isolada e oferece sondas operacionais. Os protótipos da V9.0 servem de referência visual para o painel futuro.
+O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.3](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
 
 ## Site público
 
@@ -16,9 +16,9 @@ O registro do carrinho contém `{ itens, proximoId, revisao }`. Cada entrada ass
 
 ## Mission Control e integração futura
 
-A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões do SQLAlchemy com PostgreSQL 17 e versiona o esquema com Alembic. As áreas de comércio continuam no cardápio. A prontidão consulta o banco e a liveness verifica somente o processo. Saiba como [configurar, testar e diagnosticar a API](../backend/README.md).
+A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões do SQLAlchemy com PostgreSQL 17 e versiona o esquema com Alembic. O PostgreSQL armazena o catálogo administrativo, com categorias relacionais, preços em centavos e grupos de opções documentados no [contrato do catálogo](catalogo.md). Os pedidos comerciais continuam no cardápio. A prontidão consulta o banco e a liveness verifica somente o processo. Saiba como [configurar, testar e diagnosticar a API](../backend/README.md).
 
-A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. O planejamento administrativo cobre catálogo, preços, disponibilidade, regiões de entrega e atendimento. A API deverá aplicar autenticação, permissões e auditoria às operações administrativas.
+A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. As operações de catálogo já aplicam autorização OWNER, CSRF, auditoria e concorrência otimista. A integração comercial ainda precisa congelar preços e nomes nas linhas dos pedidos, bem como validar regiões de entrega e atendimento.
 
 ## Testes do site
 
