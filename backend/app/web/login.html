@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="Acesso administrativo ao Mission Control da Órbita 088." />
+        <meta name="theme-color" content="#0b0d14" />
+
+        <title>Entrar | Órbita 088 — Mission Control</title>
+
+        <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/login.css" />
+
+        <script type="module" src="/mission-control/assets/js/orb.js"></script>
+        <script type="module" src="/mission-control/assets/js/login.js"></script>
+    </head>
+
+    <body class="login-page">
+        <main class="login-layout">
+            <!-- ==================== IDENTIDADE VISUAL ==================== -->
+
+            <section class="brand-panel" aria-labelledby="brand-title">
+                <!-- Campo estelar -->
+
+                <div class="brand-decoration" aria-hidden="true">
+                    <svg id="star-field" class="star-field"></svg>
+
+                    <div class="space-nebula"></div>
+                    <div class="shooting-star shooting-star--one"></div>
+                    <div class="shooting-star shooting-star--two"></div>
+                </div>
+
+                <!-- Marca -->
+
+                <div class="brand-content">
+                    <!-- ==================== ORB ENERGY SYSTEM ==================== -->
+
+                    <div class="brand-symbol" aria-hidden="true">
+                        <svg id="mission-orb" viewBox="0 0 300 270" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- Iluminação tridimensional -->
+
+                                <radialGradient id="orb-fill" cx="32%" cy="28%" r="83%">
+                                    <stop offset="0%" stop-color="#f3d58a" stop-opacity=".24" />
+                                    <stop offset="45%" stop-color="#a86b35" stop-opacity=".13" />
+                                    <stop offset="100%" stop-color="#0b0d14" stop-opacity=".9" />
+                                </radialGradient>
+
+                                <radialGradient id="orb-volume" cx="32%" cy="30%" r="75%">
+                                    <stop offset="0%" stop-color="#b98a49" />
+                                    <stop offset="35%" stop-color="#79532e" />
+                                    <stop offset="63%" stop-color="#34271c" />
+                                    <stop offset="85%" stop-color="#141318" />
+                                    <stop offset="100%" stop-color="#0b0d14" />
+                                </radialGradient>
+
+                                <linearGradient id="orb-shadow" x1="0%" y1="0%" x2="75%" y2="100%">
+                                    <stop offset="0%" stop-color="#000" stop-opacity="0" />
+                                    <stop offset="48%" stop-color="#000" stop-opacity=".05" />
+                                    <stop offset="70%" stop-color="#000" stop-opacity=".5" />
+                                    <stop offset="100%" stop-color="#000" stop-opacity=".85" />
+                                </linearGradient>
+
+                                <!-- Atmosfera -->
+
+                                <radialGradient id="orb-aura-fill">
+                                    <stop offset="0%" stop-color="#ffa347" stop-opacity=".26" />
+                                    <stop offset="55%" stop-color="#ffa347" stop-opacity=".09" />
+                                    <stop offset="100%" stop-color="#ffa347" stop-opacity="0" />
+                                </radialGradient>
+
+                                <!-- Iluminação do anel -->
+
+                                <linearGradient id="orb-ring-fill" x1="0%" y1="100%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#ae733e" />
+                                    <stop offset="25%" stop-color="#ffa347" />
+                                    <stop offset="50%" stop-color="#fff0b8" />
+                                    <stop offset="75%" stop-color="#f3d58a" />
+                                    <stop offset="100%" stop-color="#b49a60" />
+                                </linearGradient>
+
+                                <linearGradient id="orb-edge-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#fff0b8" />
+                                    <stop offset="50%" stop-color="#f3d58a" />
+                                    <stop offset="100%" stop-color="#b77a3d" />
+                                </linearGradient>
+
+                                <!-- Iluminação do satélite -->
+
+                                <radialGradient id="satellite-fill" cx="32%" cy="30%">
+                                    <stop offset="0%" stop-color="#fffbed" />
+                                    <stop offset="65%" stop-color="#fff0b8" />
+                                    <stop offset="100%" stop-color="#ffb65b" />
+                                </radialGradient>
+
+                                <!-- Filtros -->
+
+                                <filter id="orb-soft-glow" x="-100%" y="-100%" width="300%" height="300%">
+                                    <feGaussianBlur stdDeviation="4" />
+                                </filter>
+
+                                <filter id="orb-edge-glow" x="-60%" y="-60%" width="220%" height="220%">
+                                    <feGaussianBlur stdDeviation="2.5" />
+                                </filter>
+
+                                <clipPath id="orb-planet-clip">
+                                    <circle cx="150" cy="130" r="55" />
+                                </clipPath>
+                            </defs>
+
+                            <!-- Halo atmosférico -->
+
+                            <circle id="orb-aura" cx="150" cy="130" r="104" fill="url(#orb-aura-fill)" />
+
+                            <!-- Órbitas externas -->
+
+                            <g class="orb-external-rings" fill="none">
+                                <circle cx="150" cy="130" r="120" stroke="#f3d58a" stroke-opacity=".045" />
+                                <circle
+                                    cx="150"
+                                    cy="130"
+                                    r="113"
+                                    stroke="#f3d58a"
+                                    stroke-opacity=".065"
+                                    stroke-dasharray="2 7"
+                                />
+                                <circle cx="150" cy="130" r="104" stroke="#f3d58a" stroke-opacity=".09" />
+                                <circle cx="150" cy="130" r="88" stroke="#f3d58a" stroke-opacity=".15" />
+                                <circle cx="150" cy="130" r="84" stroke="#f3d58a" stroke-opacity=".12" />
+                            </g>
+
+                            <!-- Ondas de energia -->
+
+                            <g id="orb-waves" fill="none">
+                                <circle
+                                    cx="150"
+                                    cy="130"
+                                    r="58"
+                                    stroke="#f3d58a"
+                                    stroke-opacity=".15"
+                                    stroke-width=".8"
+                                />
+                                <circle
+                                    cx="150"
+                                    cy="130"
+                                    r="77"
+                                    stroke="#ffa347"
+                                    stroke-opacity=".1"
+                                    stroke-width=".8"
+                                />
+                            </g>
+
+                            <!-- Partículas independentes -->
+
+                            <g id="orb-particles"></g>
+
+                            <!-- ==================== PLANETA ==================== -->
+
+                            <g id="orb-body">
+                                <!-- Brilho posterior do anel -->
+
+                                <ellipse
+                                    cx="150"
+                                    cy="130"
+                                    rx="96"
+                                    ry="26"
+                                    transform="rotate(-35 150 130)"
+                                    fill="none"
+                                    stroke="#ffa347"
+                                    stroke-width="3"
+                                    opacity=".3"
+                                    filter="url(#orb-soft-glow)"
+                                />
+
+                                <!-- Volume principal -->
+
+                                <circle id="orb-planet" cx="150" cy="130" r="55" fill="url(#orb-volume)" />
+
+                                <!-- Efeitos internos -->
+
+                                <g clip-path="url(#orb-planet-clip)">
+                                    <circle cx="150" cy="130" r="55" fill="url(#orb-fill)" />
+
+                                    <g id="orb-surface-energy" fill="none" stroke="#f3d58a" stroke-width=".5">
+                                        <ellipse
+                                            cx="150"
+                                            cy="130"
+                                            rx="20"
+                                            ry="55"
+                                            transform="rotate(-35 150 130)"
+                                            opacity=".16"
+                                        />
+
+                                        <ellipse
+                                            cx="150"
+                                            cy="130"
+                                            rx="40"
+                                            ry="55"
+                                            transform="rotate(-35 150 130)"
+                                            opacity=".13"
+                                        />
+
+                                        <path d="M95 118 Q150 92 205 118" opacity=".15" />
+                                        <path d="M95 133 Q150 110 205 133" opacity=".19" />
+                                        <path d="M100 149 Q150 128 200 149" opacity=".18" />
+                                        <path d="M110 166 Q150 150 190 166" opacity=".12" />
+                                    </g>
+
+                                    <!-- Reflexo interno em movimento -->
+
+                                    <ellipse
+                                        id="orb-scan"
+                                        cx="150"
+                                        cy="130"
+                                        rx="52"
+                                        ry="5"
+                                        fill="#ffa347"
+                                        opacity=".12"
+                                        filter="url(#orb-soft-glow)"
+                                    />
+
+                                    <!-- Sombra volumétrica -->
+
+                                    <circle cx="150" cy="130" r="55" fill="url(#orb-shadow)" />
+                                </g>
+
+                                <!-- Contorno luminoso duplo -->
+
+                                <circle
+                                    id="orb-edge-halo"
+                                    cx="150"
+                                    cy="130"
+                                    r="55"
+                                    fill="none"
+                                    stroke="#ffa347"
+                                    stroke-width="4"
+                                    opacity=".35"
+                                    filter="url(#orb-edge-glow)"
+                                />
+
+                                <circle
+                                    cx="150"
+                                    cy="130"
+                                    r="57"
+                                    fill="none"
+                                    stroke="#f3d58a"
+                                    stroke-width=".7"
+                                    opacity=".4"
+                                />
+
+                                <circle
+                                    cx="150"
+                                    cy="130"
+                                    r="55"
+                                    fill="none"
+                                    stroke="url(#orb-edge-fill)"
+                                    stroke-width="1.7"
+                                />
+
+                                <!-- Anel principal contínuo -->
+
+                                <ellipse
+                                    id="orb-main-ring"
+                                    cx="150"
+                                    cy="130"
+                                    rx="96"
+                                    ry="26"
+                                    transform="rotate(-35 150 130)"
+                                    fill="none"
+                                    stroke="url(#orb-ring-fill)"
+                                    stroke-width="1.8"
+                                />
+
+                                <!-- Reflexo móvel sobre o anel -->
+
+                                <ellipse
+                                    id="orb-ring-light"
+                                    cx="150"
+                                    cy="130"
+                                    rx="96"
+                                    ry="26"
+                                    transform="rotate(-35 150 130)"
+                                    fill="none"
+                                    stroke="#fff0b8"
+                                    stroke-width="2.2"
+                                    pathLength="100"
+                                    stroke-dasharray="9 91"
+                                    stroke-linecap="round"
+                                    opacity=".65"
+                                />
+
+                                <!-- Rastro orbital -->
+
+                                <g id="orb-trail"></g>
+
+                                <!-- Satélite -->
+
+                                <g id="orb-satellite" transform="translate(228.64 74.94)">
+                                    <circle r="10" fill="#ffa347" opacity=".5" filter="url(#orb-soft-glow)" />
+                                    <circle r="6.5" fill="#ffa347" opacity=".12" />
+                                    <circle r="4.6" fill="url(#satellite-fill)" />
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- ==================== TEXTOS DA MARCA ==================== -->
+
+                    <div class="brand-identity">
+                        <span class="brand-name">ÓRBITA 088</span>
+                        <span class="brand-subtitle">MISSION CONTROL</span>
+                    </div>
+
+                    <h1 id="brand-title" class="brand-headline">
+                        Sua operação.
+                        <span>Sob controle.</span>
+                    </h1>
+
+                    <p class="brand-description">Inteligência para cada decisão. Controle para cada missão.</p>
+                </div>
+
+                <div class="brand-footer">
+                    <span class="environment-indicator"></span>
+                    <span>Ambiente administrativo</span>
+                </div>
+            </section>
+
+            <!-- ==================== AUTENTICAÇÃO ==================== -->
+
+            <section class="auth-panel" aria-labelledby="login-title">
+                <div class="auth-card">
+                    <header class="auth-header">
+                        <span class="auth-eyebrow">ACESSO RESTRITO</span>
+                        <h2 id="login-title">Bem-vindo de volta.</h2>
+                        <p>Entre para gerenciar sua operação.</p>
+                    </header>
+
+                    <form id="login-form" class="login-form" method="post" action="/mission-control/login">
+                        <!-- E-mail -->
+
+                        <div class="form-group">
+                            <label for="email">E-mail</label>
+
+                            <input
+                                id="email"
+                                name="email"
+                                type="email"
+                                placeholder="Seu endereço de e-mail"
+                                autocomplete="username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                maxlength="254"
+                                required
+                            />
+                        </div>
+
+                        <!-- Senha -->
+
+                        <div class="form-group">
+                            <label for="password">Senha</label>
+
+                            <div class="password-wrapper">
+                                <input
+                                    id="password"
+                                    name="password"
+                                    type="password"
+                                    placeholder="Digite sua senha"
+                                    autocomplete="current-password"
+                                    maxlength="256"
+                                    required
+                                />
+
+                                <button
+                                    id="toggle-password"
+                                    class="password-toggle"
+                                    type="button"
+                                    aria-label="Mostrar senha"
+                                    aria-controls="password"
+                                    aria-pressed="false"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        width="20"
+                                        height="20"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.6"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Feedback -->
+
+                        <div
+                            id="login-feedback"
+                            class="login-feedback"
+                            role="status"
+                            aria-live="polite"
+                            aria-atomic="true"
+                            hidden
+                        ></div>
+
+                        <!-- Botão -->
+
+                        <button id="login-button" class="login-button" type="submit" disabled>
+                            <span id="login-button-text" class="login-button-text"> Entrar no Mission Control </span>
+
+                            <svg
+                                class="login-button-icon"
+                                viewBox="0 0 24 24"
+                                width="20"
+                                height="20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M5 12h14" />
+                                <path d="m12 5 7 7-7 7" />
+                            </svg>
+
+                            <span id="login-spinner" class="login-spinner" aria-hidden="true" hidden></span>
+                        </button>
+
+                        <noscript>
+                            <p>Ative o JavaScript para acessar o Mission Control.</p>
+                        </noscript>
+                    </form>
+
+                    <!-- Segurança -->
+
+                    <footer class="auth-footer">
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="16"
+                            height="16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="5" y="10" width="14" height="11" rx="2" />
+                            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                        </svg>
+
+                        <span>Ambiente de acesso protegido</span>
+                    </footer>
+                </div>
+
+                <div class="version-label">MISSION CONTROL / V9.2.1</div>
+            </section>
+        </main>
+    </body>
+</html>

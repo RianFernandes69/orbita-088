@@ -1,0 +1,925 @@
+/* =========================================================
+   ÓRBITA 088 — MISSION CONTROL
+   V9.2.1 | Login + Orb Energy System
+   Intensidade: 1.65 | Velocidade: 1.4x
+   ========================================================= */
+
+/* ==================== CONFIGURAÇÕES ==================== */
+
+.login-page {
+    --orb-energy: #ffa347;
+    --orb-light: #fff0b8;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--color-background);
+}
+
+.login-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-width: 1920px;
+    margin-inline: auto;
+}
+
+/* ==================== PAINEL DA MARCA ==================== */
+
+.brand-panel {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 64px 40px 80px;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 32%, #ffa34709, transparent 45%),
+        radial-gradient(ellipse at 15% 100%, #60a5fa0b, transparent 55%), linear-gradient(145deg, #11141e, #0b0d14 65%);
+}
+
+.brand-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 560px;
+    text-align: center;
+}
+
+/* ==================== CAMPO ESTELAR ==================== */
+
+.brand-decoration {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.star-field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.star--slow {
+    animation: star-twinkle 6.2s ease-in-out infinite alternate;
+}
+.star--medium {
+    animation: star-twinkle 4.3s ease-in-out infinite alternate-reverse;
+}
+.star--fast {
+    animation: star-twinkle 2.8s ease-in-out infinite alternate;
+}
+.star--bright {
+    animation: star-bright 5.6s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+    from {
+        opacity: 0.25;
+    }
+    to {
+        opacity: 0.95;
+    }
+}
+
+@keyframes star-bright {
+    0%,
+    100% {
+        opacity: 0.45;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* ==================== NEBULOSA ==================== */
+
+.space-nebula {
+    position: absolute;
+    inset: -20%;
+    background:
+        radial-gradient(ellipse at 45% 35%, #ffa3470b, transparent 30%),
+        radial-gradient(ellipse at 15% 65%, #60a5fa08, transparent 35%),
+        radial-gradient(ellipse at 80% 15%, #6366f109, transparent 28%);
+    filter: blur(35px);
+    animation: nebula-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes nebula-drift {
+    from {
+        transform: translate(-2%, -1%) scale(1);
+        opacity: 0.6;
+    }
+    to {
+        transform: translate(3%, 2%) scale(1.08);
+        opacity: 1;
+    }
+}
+
+/* ==================== ESTRELAS CADENTES ==================== */
+
+.shooting-star {
+    position: absolute;
+    width: 100px;
+    height: 1px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #fff4d6, #f3d58a90 12%, #ffffff25 45%, transparent);
+    filter: drop-shadow(0 0 4px #f3d58a90);
+    transform-origin: left center;
+    opacity: 0;
+}
+
+.shooting-star--one {
+    top: 12%;
+    left: 91%;
+    animation: meteor-flight 13s linear infinite;
+    animation-delay: -8s;
+}
+
+.shooting-star--two {
+    top: 38%;
+    left: 87%;
+    width: 60px;
+    animation: meteor-flight 23s linear infinite;
+    animation-delay: -5s;
+}
+
+@keyframes meteor-flight {
+    0%,
+    85% {
+        opacity: 0;
+        transform: translate(0, 0) rotate(-35deg);
+    }
+    87% {
+        opacity: 0.85;
+    }
+    91% {
+        opacity: 0.65;
+        transform: translate(-180px, 126px) rotate(-35deg);
+    }
+    95%,
+    100% {
+        opacity: 0;
+        transform: translate(-360px, 252px) rotate(-35deg);
+    }
+}
+
+/* ==================== HORIZONTE PLANETÁRIO ==================== */
+
+.brand-panel::after {
+    position: absolute;
+    bottom: -365px;
+    left: 50%;
+    z-index: -1;
+    width: 1200px;
+    height: 460px;
+    border: 1px solid #f3d58a24;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 0%, #ffa34708, transparent 48%), var(--color-background);
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: horizon-glow 9s ease-in-out infinite alternate;
+    content: '';
+}
+
+@keyframes horizon-glow {
+    from {
+        box-shadow:
+            0 -8px 40px #ffa34705,
+            0 -1px 12px #ffa34714;
+    }
+    to {
+        box-shadow:
+            0 -12px 60px #ffa3470b,
+            0 -2px 24px #ffa34724;
+    }
+}
+
+/* ==================== ORB ENERGY SYSTEM ==================== */
+
+.brand-symbol {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(260px, 25vw, 390px);
+    max-width: 100%;
+    aspect-ratio: 300 / 270;
+    margin-bottom: 16px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.brand-symbol svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Brilho do núcleo */
+
+#orb-planet {
+    filter: drop-shadow(0 0 8px #ffa34735);
+}
+
+/* Brilho do anel */
+
+#orb-main-ring {
+    filter: drop-shadow(0 0 2px #f3d58a45);
+}
+
+#orb-ring-light {
+    filter: drop-shadow(0 0 4px #ffa34780);
+}
+
+/* Brilho do satélite */
+
+#orb-satellite {
+    filter: drop-shadow(0 0 3px #f3d58a90) drop-shadow(0 0 7px #ffa34765);
+}
+
+#orb-trail {
+    filter: drop-shadow(0 0 2px #ffa34755);
+}
+
+#orb-particles {
+    filter: drop-shadow(0 0 2px #f3d58a35);
+}
+
+/* ==================== IDENTIDADE DA MARCA ==================== */
+
+.brand-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+}
+
+.brand-name {
+    color: var(--color-text);
+    font-family: var(--font-display, var(--font-family));
+    font-size: clamp(28px, 3.3vw, 48px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: 0.14em;
+}
+
+.brand-subtitle {
+    color: var(--color-accent);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.45em;
+    text-shadow: 0 0 14px #ffa34730;
+}
+
+.brand-headline {
+    margin-top: 40px;
+    color: var(--color-text);
+    font-size: clamp(32px, 3.8vw, 58px);
+    font-weight: 650;
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+}
+
+.brand-headline span {
+    display: block;
+    color: var(--color-primary);
+}
+
+.brand-description {
+    max-width: 340px;
+    margin-top: 22px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    line-height: 1.85;
+}
+
+/* ==================== RODAPÉ DA MARCA ==================== */
+
+.brand-footer {
+    position: absolute;
+    bottom: 28px;
+    left: 40px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--color-text-muted);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.environment-indicator {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    box-shadow: 0 0 12px #f3d58a66;
+    animation: indicator-pulse 3s ease-in-out infinite;
+}
+
+@keyframes indicator-pulse {
+    0%,
+    100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+/* ==================== PAINEL DE AUTENTICAÇÃO ==================== */
+
+.auth-panel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 64px 48px;
+    background:
+        radial-gradient(ellipse at 95% 0%, #60a5fa0b, transparent 55%),
+        radial-gradient(ellipse at 50% 100%, #ffa34709, transparent 55%), var(--color-background);
+    border-left: 1px solid var(--color-border);
+}
+
+/* ==================== CARD DE LOGIN ==================== */
+
+.auth-card {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    padding: 42px;
+    background: var(--gradient-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-elevated);
+    animation: card-entrance 500ms ease-out both;
+}
+
+.auth-card::before {
+    position: absolute;
+    top: 0;
+    left: 15%;
+    width: 70%;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #f3d58aa6, transparent);
+    animation: card-light 7s ease-in-out infinite alternate;
+    content: '';
+}
+
+@keyframes card-entrance {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes card-light {
+    from {
+        opacity: 0.35;
+    }
+    to {
+        opacity: 0.85;
+    }
+}
+
+/* ==================== CABEÇALHO ==================== */
+
+.auth-header {
+    margin-bottom: 34px;
+}
+
+.auth-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: var(--color-accent);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.2em;
+}
+
+.auth-eyebrow::before {
+    width: 16px;
+    height: 1px;
+    background: var(--color-accent);
+    content: '';
+}
+
+.auth-header h2 {
+    color: var(--color-text);
+    font-size: clamp(27px, 2.8vw, 35px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+}
+
+.auth-header p {
+    margin-top: 12px;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+/* ==================== FORMULÁRIO ==================== */
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.form-group label {
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 550;
+}
+
+.form-group input {
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    padding: 14px 16px;
+    color: var(--color-text);
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 16px;
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition),
+        background-color var(--transition);
+}
+
+.form-group input::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+    font-size: 13px;
+}
+
+.form-group input:hover {
+    border-color: var(--color-border-hover);
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--color-border-focus);
+    box-shadow: var(--shadow-focus);
+}
+
+.form-group input:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.form-group input:-webkit-autofill {
+    -webkit-text-fill-color: var(--color-text);
+    caret-color: var(--color-text);
+    box-shadow: 0 0 0 1000px var(--color-background) inset;
+}
+
+.form-group input:-webkit-autofill:focus {
+    border-color: var(--color-border-focus);
+    box-shadow:
+        0 0 0 1000px var(--color-background) inset,
+        var(--shadow-focus);
+}
+
+/* ==================== CAMPO DE SENHA ==================== */
+
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.password-wrapper input {
+    padding-right: 58px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    border: none;
+    border-radius: var(--radius-sm);
+    transform: translateY(-50%);
+    transition:
+        color var(--transition),
+        background-color var(--transition);
+}
+
+.password-toggle:not(:disabled):hover {
+    color: var(--color-primary);
+    background: var(--color-surface-hover);
+}
+
+.password-toggle[aria-pressed='true'] {
+    color: var(--color-accent);
+}
+
+/* ==================== FEEDBACK ==================== */
+
+.login-feedback {
+    padding: 13px 15px;
+    color: var(--color-text-secondary);
+    background: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.login-feedback[data-state='error'] {
+    color: #ffaaaa;
+    background: var(--color-error-soft);
+    border-color: #ef646440;
+}
+
+.login-feedback[data-state='success'] {
+    color: var(--color-success);
+    background: var(--color-success-soft);
+    border-color: #34c9a040;
+}
+
+.login-feedback[data-state='warning'] {
+    color: var(--color-warning);
+    background: var(--color-warning-soft);
+    border-color: #e8b95c40;
+}
+
+/* ==================== BOTÃO DE ACESSO ==================== */
+
+.login-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    margin-top: 4px;
+    padding: 14px 18px;
+    overflow: hidden;
+    color: var(--color-text-inverse);
+    background: var(--gradient-primary);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 700;
+    transition:
+        box-shadow var(--transition),
+        transform var(--transition),
+        filter var(--transition);
+}
+
+.login-button::before {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 20%, #ffffff35 48%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 650ms ease;
+    content: '';
+}
+
+.login-button:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow: var(--shadow-accent);
+}
+
+.login-button:not(:disabled):hover::before {
+    transform: translateX(120%);
+}
+.login-button:not(:disabled):active {
+    transform: translateY(0);
+}
+.login-button:disabled {
+    opacity: 0.6;
+}
+
+.login-button-icon {
+    flex-shrink: 0;
+    transition: transform var(--transition);
+}
+.login-button:not(:disabled):hover .login-button-icon {
+    transform: translateX(3px);
+}
+
+/* ==================== CARREGAMENTO ==================== */
+
+.login-spinner {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #0b0d1440;
+    border-top-color: var(--color-text-inverse);
+    border-radius: 50%;
+    animation: spinner-rotation 700ms linear infinite;
+}
+
+.login-button[aria-busy='true'] .login-button-icon {
+    display: none;
+}
+
+@keyframes spinner-rotation {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==================== RODAPÉ DA AUTENTICAÇÃO ==================== */
+
+.auth-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 30px;
+    padding-top: 24px;
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border);
+    font-size: 11px;
+    text-align: center;
+}
+
+.auth-footer svg {
+    flex-shrink: 0;
+    color: var(--color-primary);
+}
+.login-form noscript p {
+    color: var(--color-warning);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.version-label {
+    position: absolute;
+    right: 28px;
+    bottom: 24px;
+    color: var(--color-text-muted);
+    font-family: var(--font-mono, var(--font-family));
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+}
+
+/* ==================== TABLETS ==================== */
+
+@media (max-width: 1024px) {
+    .login-layout {
+        grid-template-columns: 1fr 1fr;
+    }
+    .brand-panel,
+    .auth-panel {
+        padding: 48px 24px;
+    }
+    .brand-symbol {
+        width: 280px;
+    }
+    .brand-headline {
+        margin-top: 30px;
+    }
+    .auth-card {
+        padding: 30px;
+    }
+    .brand-footer {
+        left: 24px;
+        bottom: 24px;
+    }
+}
+
+/* ==================== DISPOSITIVOS MÓVEIS ==================== */
+
+@media (max-width: 768px) {
+    .login-layout {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+    .brand-panel {
+        padding: 20px 20px 30px;
+    }
+    .brand-panel::after {
+        display: none;
+    }
+
+    .brand-symbol {
+        width: 220px;
+        margin-bottom: 6px;
+    }
+    .brand-name {
+        font-size: 28px;
+    }
+    .brand-subtitle {
+        font-size: 9px;
+        letter-spacing: 0.35em;
+    }
+    .brand-headline {
+        margin-top: 24px;
+        font-size: 30px;
+    }
+    .brand-description {
+        max-width: 280px;
+        margin-top: 12px;
+        font-size: 12px;
+    }
+    .brand-footer {
+        display: none;
+    }
+
+    .auth-panel {
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 8px 20px 28px;
+        background: var(--color-background);
+        border-left: none;
+    }
+
+    .auth-card {
+        max-width: 460px;
+        padding: 28px;
+        border-radius: var(--radius-lg);
+    }
+    .auth-header {
+        margin-bottom: 26px;
+    }
+    .auth-header h2 {
+        font-size: 28px;
+    }
+    .login-form {
+        gap: 18px;
+    }
+    .version-label {
+        position: static;
+        margin-top: 24px;
+        text-align: center;
+    }
+    .shooting-star {
+        width: 65px;
+    }
+}
+
+/* ==================== CELULARES COMPACTOS ==================== */
+
+@media (max-width: 380px) {
+    .brand-panel {
+        padding: 16px;
+    }
+    .brand-symbol {
+        width: 184px;
+    }
+    .brand-name {
+        font-size: 24px;
+    }
+    .brand-headline {
+        font-size: 26px;
+    }
+    .auth-panel {
+        padding-inline: 14px;
+    }
+    .auth-card {
+        padding: 22px;
+    }
+    .auth-header h2 {
+        font-size: 24px;
+    }
+    .login-button {
+        gap: 8px;
+        font-size: 12px;
+    }
+}
+
+/* ==================== TELAS BAIXAS ==================== */
+
+@media (min-width: 769px) and (max-height: 800px) {
+    .brand-panel,
+    .auth-panel {
+        padding-block: 36px 52px;
+    }
+    .brand-symbol {
+        width: clamp(220px, 36vh, 300px);
+        margin-bottom: 8px;
+    }
+    .brand-headline {
+        margin-top: 24px;
+        font-size: clamp(30px, 3.5vw, 48px);
+    }
+    .brand-description {
+        margin-top: 14px;
+    }
+    .auth-card {
+        padding: 30px;
+    }
+    .auth-header {
+        margin-bottom: 24px;
+    }
+    .login-form {
+        gap: 16px;
+    }
+    .auth-footer {
+        margin-top: 22px;
+    }
+}
+
+/* ==================== ACESSIBILIDADE ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .star-field circle,
+    .space-nebula,
+    .shooting-star,
+    .environment-indicator,
+    .brand-panel::after,
+    .auth-card,
+    .auth-card::before,
+    .login-spinner {
+        animation: none !important;
+    }
+
+    .shooting-star,
+    .login-button::before {
+        display: none;
+    }
+
+    .login-button:not(:disabled):hover,
+    .login-button:not(:disabled):hover .login-button-icon {
+        transform: none;
+    }
+}
+/* ==================== PULSAÇÃO ORBITAL ==================== */
+
+.orb-external-rings circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: orbital-pulse 2.85s ease-in-out infinite;
+}
+
+.orb-external-rings circle:nth-child(1) {
+    animation-delay: -2.28s;
+}
+
+.orb-external-rings circle:nth-child(2) {
+    animation-delay: -1.71s;
+}
+
+.orb-external-rings circle:nth-child(3) {
+    animation-delay: -1.14s;
+}
+
+.orb-external-rings circle:nth-child(4) {
+    animation-delay: -0.57s;
+}
+
+.orb-external-rings circle:nth-child(5) {
+    animation-delay: 0s;
+}
+
+#orb-waves {
+    filter: drop-shadow(0 0 3px #ffa34765);
+}
+
+@keyframes orbital-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.45;
+    }
+    50% {
+        transform: scale(1.045);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orb-external-rings circle {
+        animation: none;
+    }
+}
