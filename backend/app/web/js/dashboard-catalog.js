@@ -1,6 +1,7 @@
 import { api, ApiError } from './api.js';
-import { loadGroups, moneyInput, readGroups, toCents } from './catalog-groups.js';
+import { loadGroups, readGroups } from './catalog-groups.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
+import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
 
 // CONSULTA E AÇÕES DO CATÁLOGO
 
@@ -11,6 +12,7 @@ const filters = byId('catalog-filters');
 const panel = byId('catalog-category-panel');
 const panelToggle = byId('catalog-categories');
 const form = byId('catalog-form');
+bindMoney(form.elements.price, { max: MAX_CATALOG_CENTS });
 const dialog = byId('catalog-editor');
 const formError = byId('catalog-editor-error');
 const rows = byId('catalog-rows');
@@ -131,7 +133,7 @@ function openEditor(kind, record) {
         fields.category_id.value = record?.category_id ?? '';
         fields.description.value = record?.description ?? '';
         fields.image.value = record?.image ?? '';
-        fields.price.value = record ? moneyInput(record.price_cents) : '';
+        setMoney(fields.price, record?.price_cents ?? null);
     }
     fields.name.value = record?.name ?? '';
     fields.position.value = record?.position ?? 0;
@@ -282,7 +284,7 @@ export function setupCatalog(onExpired) {
             if (kind === 'products')
                 Object.assign(payload, {
                     category_id: fields.category_id.value,
-                    price_cents: toCents(fields.price.value),
+                    price_cents: readMoney(fields.price),
                     description: fields.description.value,
                     image: fields.image.value.trim() || null
                 });

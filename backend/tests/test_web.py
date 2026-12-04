@@ -27,6 +27,7 @@ async def test_dashboard_shell_requires_client_session_check():
             "css/catalog.css",
             "js/dashboard-catalog.js",
             "js/catalog-groups.js",
+            "js/money-field.js",
             "js/dashboard.js",
             "js/dashboard-team.js",
             "js/dashboard-ui.js",

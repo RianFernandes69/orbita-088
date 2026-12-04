@@ -1,4 +1,5 @@
 import { byId } from './dashboard-ui.js';
+import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
 
 // PREÇOS E GRUPOS DE OPÇÕES
 
@@ -6,17 +7,12 @@ const groupHost = byId('catalog-groups');
 const field = (node, name) => node.querySelector(`[data-field="${name}"]`);
 const clone = (name) => byId(`catalog-${name}-template`).content.firstElementChild.cloneNode(true);
 
-export const moneyInput = (cents) => (cents / 100).toFixed(2).replace('.', ',');
-
-export function toCents(value) {
-    const [whole, fraction = ''] = value.trim().replace(',', '.').split('.');
-    return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-}
-
 function addOption(host, values = { name: '', surcharge_cents: 0, active: true }) {
     const node = clone('option');
     field(node, 'name').value = values.name;
-    field(node, 'price').value = moneyInput(values.surcharge_cents);
+    const price = field(node, 'price');
+    bindMoney(price, { max: MAX_CATALOG_CENTS });
+    setMoney(price, values.surcharge_cents);
     field(node, 'active').checked = values.active;
     node.querySelector('button').addEventListener('click', () => {
         node.remove();
@@ -58,7 +54,7 @@ export function readGroups() {
             active: field(node, 'active').checked,
             options: Array.from(node.querySelectorAll('.catalog-option'), (option) => ({
                 name: field(option, 'name').value.trim(),
-                surcharge_cents: toCents(field(option, 'price').value),
+                surcharge_cents: readMoney(field(option, 'price')),
                 active: field(option, 'active').checked
             }))
         };

@@ -27,6 +27,14 @@ async function login(page, email) {
     await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
 }
 
+async function pasteMoney(field, text) {
+    await field.evaluate((input, value) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', value);
+        input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, text);
+}
+
 test('verifica acesso anônimo e recuperação após erro', async ({ page }) => {
     await page.route(
         '**/api/v1/auth/me',
@@ -252,10 +260,41 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByRole('button', { name: 'Novo produto' }).click();
         await editor.getByLabel('Nome', { exact: true }).fill(stem + ' produto');
         await editor.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: stem });
-        await editor.getByLabel('Preço base (R$)').fill('12,30');
+        const price = editor.getByLabel('Preço base (R$)');
+        await expect(price).toHaveAttribute('inputmode', 'numeric');
+        await price.pressSequentially('1e+-2,3.4');
+        await expect(price).toHaveValue('R$ 12,34');
+        for (const invalid of ['-98,76', '1e3', 'R$ 12,345', 'abc']) {
+            await pasteMoney(price, invalid);
+            await expect(price).toHaveValue('R$ 12,34');
+        }
+        await pasteMoney(price, 'R$ 1.234,56');
+        await expect(price).toHaveValue('R$ 1.234,56');
+        await price.evaluate((input) => input.setSelectionRange(7, 7));
+        await price.press('Backspace');
+        await expect(price).toHaveValue('R$ 124,56');
+        expect(await price.evaluate((input) => input.selectionStart)).toBe(5);
+        await price.press('9');
+        await expect(price).toHaveValue('R$ 1.294,56');
+        await pasteMoney(price, 'R$ 99.999,99');
+        await expect(price).toHaveValue('R$ 99.999,99');
+        await price.press('End');
+        await price.press('1');
+        await expect(price).toHaveValue('R$ 99.999,99');
+        expect(await price.evaluate((input) => input.validity.valid)).toBe(false);
+        await price.press('ControlOrMeta+a');
+        await price.press('Delete');
+        await expect(price).toHaveValue('');
+        expect(await price.evaluate((input) => input.validity.valueMissing)).toBe(true);
+        await pasteMoney(price, '12,30');
+        await expect(price).toHaveValue('R$ 12,30');
         await editor.getByRole('button', { name: 'Adicionar grupo' }).click();
         await editor.getByLabel('Nome do grupo').fill('Tamanho');
         await editor.getByLabel('Opção', { exact: true }).fill('Único');
+        const surcharge = editor.getByLabel('Acréscimo (R$)');
+        await expect(surcharge).toHaveValue('R$ 0,00');
+        await pasteMoney(surcharge, '1.25');
+        await expect(surcharge).toHaveValue('R$ 1,25');
         await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('variation');
         await editor.getByRole('button', { name: 'Salvar' }).click();
         await expect(editor).not.toBeVisible();
@@ -266,7 +305,8 @@ test.describe('dashboard com API e banco reais', () => {
         await expect(products.locator('li')).toHaveCount(1);
         await expect(products).toContainText(/12,30/);
         await products.getByRole('button', { name: 'Editar ' + stem + ' produto' }).click();
-        await editor.getByLabel('Preço base (R$)').fill('15,40');
+        await expect(editor.getByLabel('Acréscimo (R$)')).toHaveValue('R$ 1,25');
+        await pasteMoney(price, '15,40');
         await editor.getByRole('button', { name: 'Salvar' }).click();
         await expect(products).toContainText(/15,40/);
         await products.getByText('Mais ações', { exact: true }).click();

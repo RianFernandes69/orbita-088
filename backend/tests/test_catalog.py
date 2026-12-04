@@ -187,6 +187,28 @@ async def test_invalid_catalog_payloads_fail_without_writes(access, api_client):
         for invalid in (
             {"price_cents": -1},
             {"price_cents": 10.05},
+            {"price_cents": 10_000_000},
+            {"price_cents": "R$ 10,99"},
+            {"price_cents": 1e3},
+            {"price_cents": True},
+            {
+                "groups": [
+                    {
+                        "name": "Extra",
+                        "kind": "addon",
+                        "options": [{"name": "Teste", "surcharge_cents": 10_000_000}],
+                    }
+                ]
+            },
+            {
+                "groups": [
+                    {
+                        "name": "Extra",
+                        "kind": "addon",
+                        "options": [{"name": "Teste", "surcharge_cents": -1}],
+                    }
+                ]
+            },
             {"category_id": str(uuid4())},
             {"image": "../../.env"},
             {"image": "https://example.test/produto.png"},
@@ -218,6 +240,22 @@ async def test_invalid_catalog_payloads_fail_without_writes(access, api_client):
                 )
             ).status_code == 422
         assert (await client.get(ROOT + "/products")).json()["total"] == 0
+        maximum = {
+            **payload,
+            "price_cents": 9_999_999,
+            "groups": [
+                {
+                    "name": "Extra",
+                    "kind": "addon",
+                    "options": [{"name": "Teste", "surcharge_cents": 9_999_999}],
+                }
+            ],
+        }
+        made = await client.post(ROOT + "/products", headers=ORIGIN, json=maximum)
+        assert made.status_code == 201
+        result = made.json()
+        assert result["price_cents"] == 9_999_999
+        assert result["groups"][0]["options"][0]["surcharge_cents"] == 9_999_999
 
 
 async def test_concurrent_editors_cannot_overwrite_fresh_revision(access, api_client):
