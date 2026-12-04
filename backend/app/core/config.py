@@ -6,6 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
+# CONFIGURAÇÕES
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -47,7 +49,9 @@ class Settings(BaseSettings):
                 or any(char.isspace() for char in value)
                 or value != f"{origin.scheme}://{origin.netloc}"
             ):
-                raise ValueError("Informe origens HTTP(S) explícitas, sem caminho ou barra final.")
-            # Accessing port validates its syntax and range.
+                raise ValueError(
+                    "Informe origens HTTP(S) explícitas, sem caminho ou barra final."
+                )
+            # A leitura da porta valida a sintaxe e o intervalo.
             _ = origin.port
         return values

@@ -1,3 +1,5 @@
+/* CONFIGURAÇÕES */
+
 export const VERSAO = '8.12';
 export const MODO_DEMO = false;
 export const WHATSAPP = '5588996344919';
@@ -6,6 +8,8 @@ export const LIMITE_OBSERVACAO = 500;
 export const LIMITE_QUANTIDADE = 99;
 export const LIMITE_ID_CARRINHO = Number.MAX_SAFE_INTEGER - 1_000_000;
 export const LIMITE_DINHEIRO_CENTAVOS = 100_000;
+
+/* REGRAS COMERCIAIS */
 
 export const FUNCIONAMENTO = Object.freeze({
     abertura: 18,
@@ -37,6 +41,8 @@ export const ORIENTACOES_PAGAMENTO = Object.freeze({
     debito: 'Pague no débito ao receber ou retirar o pedido.',
     dinheiro: 'Pague em dinheiro ao receber ou retirar o pedido.'
 });
+
+/* VALIDAÇÃO DOS CAMPOS */
 
 export const REGRAS_CAMPOS = Object.freeze({
     'cliente-nome': {
@@ -71,6 +77,8 @@ export const REGRAS_CAMPOS = Object.freeze({
         erro: 'Informe um ponto de referência válido.'
     }
 });
+
+/* ARMAZENAMENTO E INTERFACE */
 
 export const CHAVE_RECUPERACAO = `${CHAVE_CARRINHO}-recuperacao`;
 export const BANCO_CARRINHO = Object.freeze({ versao: 1, colecao: 'estado' });

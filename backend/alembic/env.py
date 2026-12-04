@@ -4,6 +4,8 @@ from app.core.config import Settings
 from app.db.base import Base
 from app.db.session import build_engine
 
+# EXECUÇÃO DAS MIGRAÇÕES
+
 
 def run_migrations() -> None:
     settings = Settings()

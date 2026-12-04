@@ -18,7 +18,9 @@ async def test_postgres_readiness_after_migration(api_client):
     engine = build_engine(settings)
     try:
         with engine.connect() as connection:
-            assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+            assert connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one()
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200

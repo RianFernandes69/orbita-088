@@ -7,8 +7,14 @@ from sqlalchemy.orm import sessionmaker
 
 from app.api.router import router
 from app.core.config import Settings
-from app.core.http import ErrorMiddleware, RequestLoggingMiddleware, register_exception_handlers
+from app.core.http import (
+    ErrorMiddleware,
+    RequestLoggingMiddleware,
+    register_exception_handlers,
+)
 from app.db.session import build_engine
+
+# INICIALIZAÇÃO DA API
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

@@ -55,9 +55,7 @@
     filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.6));
 }
 
-/* =========================================================
-   49. NOVO RODAPÉ — V8.7.2
-   ========================================================= */
+/* 49. RODAPÉ */
 
 .footer {
     background: var(--bg);
@@ -439,9 +437,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* =========================================================
-   56. RESPONSIVIDADE — DESKTOP
-   ========================================================= */
+/* 56. RESPONSIVIDADE — DESKTOP */
 
 @media (min-width: 1101px) {
     .cart {
@@ -1102,7 +1098,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE — V8.11 */
+/* ADICIONAIS NO CARRINHO E FINALIZAÇÃO MOBILE */
 
 .adicionais-item {
     grid-column: 1 / -1;
@@ -1555,7 +1551,7 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-/* V8.11 — PRIVACIDADE E ESTILOS DE ENTRADA */
+/* PRIVACIDADE E ESTILOS DE ENTRADA */
 
 .biblioteca-icones {
     position: absolute;
@@ -1626,7 +1622,3 @@ body.carrinho-aberto #voltar-topo {
     margin-bottom: 0.65rem;
     overflow-wrap: anywhere;
 }
-
-/* =========================================================
-   FIM DO CSS — ÓRBITA 088 V8.12 | RF.dev
-   ========================================================= */

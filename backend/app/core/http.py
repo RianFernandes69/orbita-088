@@ -13,6 +13,8 @@ from app.core.observability import error_location, log_event
 from app.db.session import DatabaseUnavailable
 from app.schemas.errors import ErrorResponse
 
+# RESPOSTAS HTTP
+
 
 def error_response(
     request_id: str,
@@ -23,6 +25,9 @@ def error_response(
 ) -> JSONResponse:
     body = ErrorResponse(code=code, message=message, request_id=request_id)
     return JSONResponse(body.model_dump(), status_code=status, headers=headers)
+
+
+# MIDDLEWARES
 
 
 class RequestLoggingMiddleware:
@@ -90,12 +95,15 @@ class ErrorMiddleware:
                 location=error_location(exc),
             )
             if response_started:
-                # The server must terminate the response, without logging the original exception.
+                # Encerra a resposta em andamento sem registrar a exceção original.
                 raise RuntimeError(f"Response interrupted ({request_id})") from None
             response = error_response(
                 request_id, 500, "internal_error", "Erro interno da aplicação."
             )
             await response(scope, receive, send)
+
+
+# TRATAMENTO DE EXCEÇÕES
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -110,13 +118,20 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_error(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         return error_response(
-            request.state.request_id, 422, "validation_error", "Dados da requisição inválidos."
+            request.state.request_id,
+            422,
+            "validation_error",
+            "Dados da requisição inválidos.",
         )
 
     @app.exception_handler(DatabaseUnavailable)
-    async def database_error(request: Request, exc: DatabaseUnavailable) -> JSONResponse:
+    async def database_error(
+        request: Request, exc: DatabaseUnavailable
+    ) -> JSONResponse:
         cause = exc.__cause__
         log_event(
             logging.WARNING,
@@ -126,5 +141,8 @@ def register_exception_handlers(app: FastAPI) -> None:
             location=error_location(cause or exc),
         )
         return error_response(
-            request.state.request_id, 503, "database_unavailable", "Banco de dados indisponível."
+            request.state.request_id,
+            503,
+            "database_unavailable",
+            "Banco de dados indisponível.",
         )

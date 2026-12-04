@@ -1,4 +1,4 @@
-"""Establish the migration history before adding business tables."""
+"""Registra a linha de base antes da criação das tabelas de negócio."""
 
 revision = "0001_baseline"
 down_revision = None

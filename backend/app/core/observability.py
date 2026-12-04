@@ -4,11 +4,16 @@ import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 
+# CONFIGURAÇÃO DO LOGGER
+
 
 logger = logging.getLogger("mission_control")
 logger.setLevel(logging.INFO)
 logger.propagate = False
 logger.addHandler(logging.StreamHandler())
+
+
+# REGISTRO DE EVENTOS
 
 
 def log_event(level: int, event: str, **fields: object) -> None:

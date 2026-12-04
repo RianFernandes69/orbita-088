@@ -6,8 +6,11 @@ from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
 
 from app.core.config import Settings
+from app.core.observability import logger
 from app.db.session import get_session
 from app.main import create_app
+
+# CONFIGURAÇÃO DOS TESTES
 
 
 pytestmark = pytest.mark.anyio
@@ -15,12 +18,19 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture
 def settings():
-    return Settings(_env_file=None, database_url=None, cors_origins=[], docs_enabled=False)
+    return Settings(
+        _env_file=None, database_url=None, cors_origins=[], docs_enabled=False
+    )
+
+
+# SAÚDE E TRATAMENTO DE ERROS
 
 
 async def test_liveness_and_request_ids(settings, api_client):
     async with api_client(create_app(settings)) as client:
-        status = await client.get("/status", headers={"X-Request-ID": "client-supplied"})
+        status = await client.get(
+            "/status", headers={"X-Request-ID": "client-supplied"}
+        )
         live = await client.get("/api/v1/health/live")
     assert status.json() == live.json() == {"status": "ok"}
     assert status.status_code == live.status_code == 200
@@ -66,9 +76,9 @@ async def test_errors_are_redacted(settings, api_client):
         missing = await client.get("/private-value")
         wrong_method = await client.post("/status")
 
-    assert [response.status_code for response in (failure, invalid, missing, wrong_method)] == [
-        500, 422, 404, 405
-    ]
+    assert [
+        response.status_code for response in (failure, invalid, missing, wrong_method)
+    ] == [500, 422, 404, 405]
     assert wrong_method.headers["Allow"] == "GET"
     for response in (failure, invalid, missing, wrong_method):
         assert response.json()["request_id"] == response.headers["X-Request-ID"]
@@ -76,10 +86,10 @@ async def test_errors_are_redacted(settings, api_client):
 
 
 async def test_structured_error_logs(settings, api_client, monkeypatch):
-    from app.core.observability import logger
-
     records = []
-    monkeypatch.setattr(logger, "log", lambda level, payload: records.append(json.loads(payload)))
+    monkeypatch.setattr(
+        logger, "log", lambda level, payload: records.append(json.loads(payload))
+    )
     app = create_app(settings)
 
     @app.get("/fail")
@@ -91,9 +101,14 @@ async def test_structured_error_logs(settings, api_client, monkeypatch):
     error, access = records
     assert error["event"] == "unexpected_error"
     assert error["location"][-1]["function"] == "fail"
-    assert error["request_id"] == access["request_id"] == response.headers["X-Request-ID"]
+    assert (
+        error["request_id"] == access["request_id"] == response.headers["X-Request-ID"]
+    )
     assert access["status"] == 500
     assert "private-value" not in str(records)
+
+
+# CORS, DOCUMENTAÇÃO E CONFIGURAÇÕES
 
 
 async def test_cors_allowlist_and_preflight(settings, api_client):
@@ -101,9 +116,12 @@ async def test_cors_allowlist_and_preflight(settings, api_client):
     app = create_app(settings.model_copy(update={"cors_origins": [origin]}))
     async with api_client(app) as client:
         allowed = await client.get("/status", headers={"Origin": origin})
-        denied = await client.get("/status", headers={"Origin": "https://other.example.test"})
+        denied = await client.get(
+            "/status", headers={"Origin": "https://other.example.test"}
+        )
         preflight = await client.options(
-            "/status", headers={"Origin": origin, "Access-Control-Request-Method": "GET"}
+            "/status",
+            headers={"Origin": origin, "Access-Control-Request-Method": "GET"},
         )
     assert allowed.headers["Access-Control-Allow-Origin"] == origin
     assert allowed.headers["Access-Control-Expose-Headers"] == "X-Request-ID"
@@ -117,15 +135,25 @@ async def test_docs_toggle(settings, api_client):
     async with api_client(create_app(settings)) as client:
         assert (await client.get("/docs")).status_code == 404
         assert (await client.get("/openapi.json")).status_code == 404
-    async with api_client(create_app(settings.model_copy(update={"docs_enabled": True}))) as client:
+    async with api_client(
+        create_app(settings.model_copy(update={"docs_enabled": True}))
+    ) as client:
         assert (await client.get("/docs")).status_code == 200
         schema = (await client.get("/openapi.json")).json()
     assert schema["info"]["version"] == "9.1.0"
     assert "503" in schema["paths"]["/api/v1/health/ready"]["get"]["responses"]
 
 
-@pytest.mark.parametrize("origin", ["*", "ftp://example.test", "https://example.test/",
-                                   "https://user@example.test", "https://example.test:abc"])
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "*",
+        "ftp://example.test",
+        "https://example.test/",
+        "https://user@example.test",
+        "https://example.test:abc",
+    ],
+)
 def test_rejects_unsafe_origins(origin):
     with pytest.raises(ValidationError):
         Settings(_env_file=None, cors_origins=[origin])

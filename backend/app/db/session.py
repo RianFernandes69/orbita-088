@@ -8,6 +8,13 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 
 
+class DatabaseUnavailable(Exception):
+    pass
+
+
+# CONEXÃO E SESSÃO
+
+
 def build_engine(settings: Settings) -> Engine | None:
     if settings.database_url is None:
         return None
@@ -18,10 +25,6 @@ def build_engine(settings: Settings) -> Engine | None:
         connect_args={"connect_timeout": 3},
         hide_parameters=True,
     )
-
-
-class DatabaseUnavailable(Exception):
-    pass
 
 
 def get_session(request: Request) -> Iterator[Session]:

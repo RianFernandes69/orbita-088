@@ -1,0 +1,43 @@
+# Histórico de versões
+
+## V9.1.0 · Fundação do back-end
+
+- Estrutura modular em Python 3.13 e FastAPI, com configuração centralizada via Pydantic Settings.
+- PostgreSQL 17 e API local no Docker Compose, conexão com SQLAlchemy e Psycopg e histórico de esquema no Alembic a partir de `0001_baseline`.
+- Sondas de liveness e readiness, rota `/status`, CORS por origens explícitas, erros estruturados e logs com `X-Request-ID`.
+- Dependências Python fixadas com hashes, testes de API com Pytest e HTTPX e integração contínua em Linux e Windows. O pipeline Linux também verifica o PostgreSQL e o ciclo de migrações.
+- Documentação técnica consolidada e validação local no Windows com 14 de 14 testes aprovados. A verificação manual e o ocorrido com o Uvicorn estão registrados no README.
+
+A integração comercial, o painel conectado, a autenticação e as operações de catálogo e pedidos ficam para etapas futuras. [Implementação validada](https://github.com/RianFernandes69/orbita-088/commit/52d5102d7c94813d6509629a000b92383878103d) · [Validação local](README.md#testes-e-validação) · [Guia técnico](backend/README.md)
+
+## V9.0 · Planejamento e identidade visual
+
+- Planejamento do Mission Control 3.0 e das etapas do painel administrativo.
+- Tipografia Deep Space e protótipos administrativos como referências visuais. As interfaces são protótipos sem integração com o back-end.
+
+Marco de planejamento informado pelo desenvolvedor. O histórico Git disponível registra a implementação da fundação na V9.1, sem commit de release identificado para a V9.0. [Roadmap](README.md#roadmap)
+
+## V8.12.0 · Arquitetura e testes do site público
+
+- Modularização do JavaScript nativo e separação do CSS em base, checkout e estilos da página.
+- Testes unitários, integração, E2E, acessibilidade com axe-core e regressão visual com Playwright.
+- Ferramentas de verificação e documentação de arquitetura para manutenção do site. Ajuste posterior da propriedade padrão `line-clamp`. [V8.12](https://github.com/RianFernandes69/orbita-088/commit/678191f) · [Ajuste CSS](https://github.com/RianFernandes69/orbita-088/commit/cf5e70f)
+
+## V8.11 · Desempenho e acessibilidade
+
+- **V8.11.5.** Ação secundária de cópia com visual de link e área de toque de 44 px. [Commit](https://github.com/RianFernandes69/orbita-088/commit/b2f20ce)
+- **V8.11.4 e V8.11.3.** Miniaturas, ações finais e avisos do carrinho. Checkout mais compacto, retirada em linha e mensagens por meio de pagamento. [V8.11.4](https://github.com/RianFernandes69/orbita-088/commit/e1b3737) · [V8.11.3](https://github.com/RianFernandes69/orbita-088/commit/026074b)
+- **V8.11.2 e V8.11.1.** Ajustes no botão de limpeza, com foco visível, contraste e área de toque de 44 px. [V8.11.2](https://github.com/RianFernandes69/orbita-088/commit/af99a48) · [V8.11.1](https://github.com/RianFernandes69/orbita-088/commit/2b7d822)
+- **V8.11.** Imagens responsivas, Montserrat local, cache versionado, acessibilidade e SEO para homologação. [Commit](https://github.com/RianFernandes69/orbita-088/commit/805781b)
+
+## V8.10 e V8.9 · Privacidade e checkout
+
+- **V8.10.** Aviso de privacidade, redução de dados persistidos, abertura opcional do WhatsApp sem o pedido na URL e cabeçalhos de segurança. [Commit](https://github.com/RianFernandes69/orbita-088/commit/1844da1)
+- **V8.9.3 a V8.9.1.** Digitação do troco em centavos, rejeição de colagens inválidas, máscara em tempo real e limite configurável de dinheiro. [V8.9.3](https://github.com/RianFernandes69/orbita-088/commit/b8b02fa) · [V8.9.2](https://github.com/RianFernandes69/orbita-088/commit/dacbba7) · [V8.9.1](https://github.com/RianFernandes69/orbita-088/commit/edbf591)
+- **V8.9.** Sincronização entre abas, recuperação do carrinho e alternativas para preparar, copiar ou abrir o pedido pelo WhatsApp. [Commit](https://github.com/RianFernandes69/orbita-088/commit/73fc58d)
+
+## V8.8 a V8.4 · Carrinho e atendimento
+
+- **V8.8.2 a V8.8.** Agrupamento por produto e variação, personalização por unidade, adicionais e barra de finalização mobile. [V8.8.2](https://github.com/RianFernandes69/orbita-088/commit/8df0dd0) · [V8.8.1](https://github.com/RianFernandes69/orbita-088/commit/9daeb0c) · [V8.8](https://github.com/RianFernandes69/orbita-088/commit/86b0dca)
+- **V8.7.2 e V8.6.1.** Refinamentos do checkout, validações, rodapé RF.dev, entrega e retirada. [V8.7.2](https://github.com/RianFernandes69/orbita-088/commit/32f2d50) · [V8.6.1](https://github.com/RianFernandes69/orbita-088/commit/ce77d01)
+- **V8.5.1 e V8.4.1.** Horário de funcionamento, agrupamento, observações e responsividade do carrinho. [V8.5.1](https://github.com/RianFernandes69/orbita-088/commit/20c0044) · [V8.4.1](https://github.com/RianFernandes69/orbita-088/commit/1b5b1e9)

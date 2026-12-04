@@ -1,7 +1,4 @@
-/* =========================================================
-   ÓRBITA 088 — V8.12 | RF.dev
-   FOLHA DE ESTILOS PRINCIPAL
-   ========================================================= */
+/* FONTES */
 
 @font-face {
     font-family: Montserrat;
@@ -18,6 +15,8 @@
     font-style: italic;
     font-display: swap;
 }
+
+/* CONTEÚDO PARA LEITORES DE TELA */
 
 .sr-only {
     position: absolute;

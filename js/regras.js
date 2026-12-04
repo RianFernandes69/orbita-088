@@ -2,6 +2,8 @@ import { CIDADES_ATENDIDAS, FORMAS_PAGAMENTO, FUNCIONAMENTO, REGRAS_CAMPOS, TAXA
 import { emCentavos, validarValorDinheiro } from './monetario.js';
 import { normalizarCampo, possuiChave } from './util.js';
 
+/* HORÁRIO E TAXAS */
+
 const formatadorHorario = new Intl.DateTimeFormat('pt-BR', {
     timeZone: FUNCIONAMENTO.fusoHorario,
     hour: '2-digit',
@@ -20,6 +22,8 @@ export function taxaEntrega(modalidade, cidade, regiao) {
     if (!possuiChave(CIDADES_ATENDIDAS, cidade)) return undefined;
     return possuiChave(TAXAS_ENTREGA, regiao) ? TAXAS_ENTREGA[regiao] : undefined;
 }
+
+/* VALIDAÇÃO DO PEDIDO */
 
 /** Valida um valor de formulário sem consultar o DOM. */
 export function erroValorCampo(id, entrada) {
@@ -47,6 +51,9 @@ export function errosPedido(pedido, obterErro = erroValorCampo) {
     }
     return campos.map(([id, entrada]) => [id, obterErro(id, entrada)]).filter(([, erro]) => !!erro);
 }
+
+/* PAGAMENTO E TROCO */
+
 export function calcularFinanceiro({ subtotalCentavos, qtd, pendente, invalido }, taxa) {
     const taxaConhecida = typeof taxa === 'number';
 

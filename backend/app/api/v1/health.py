@@ -10,6 +10,8 @@ from app.services.health import check_database
 
 router = APIRouter(tags=["Saúde"])
 
+# ROTAS
+
 
 @router.get("/health/live")
 def liveness() -> HealthResponse:

@@ -7,6 +7,9 @@ export function criarEstadoCarrinho() {
     return { itens: new Map(), proximoId: 1 };
 }
 export const quantidadeValida = (qtd) => Number.isSafeInteger(qtd) && qtd >= 1 && qtd <= LIMITE_QUANTIDADE;
+
+/* VALIDAÇÃO E TOTAIS */
+
 /** Resume escolhas válidas em centavos e sinaliza linhas pendentes. */
 export function resumoCarrinho(carrinho) {
     let totalCentavos = 0,
@@ -44,11 +47,17 @@ export function subtotalGrupo(p, registros, escolha) {
     const centavos = registros.reduce((total, [, item]) => total + precoUnidade(p, item, escolha) * item.quantidade, 0);
     return formatarMoeda(centavos / 100);
 }
+
+/* AGRUPAMENTO DO CARRINHO */
+
 export const chaveGrupo = (item) => JSON.stringify([item.produtoId, item.grupo, item.opcaoId]);
 export const chavePersonalizacao = (item) => JSON.stringify([[...item.adicionais].sort(), item.observacao.trim()]);
 export const quantidadeGrupo = (registros) => registros.reduce((qtd, [, item]) => qtd + item.quantidade, 0);
-export const personalizacoesDiferentes = (registros) =>
-    registros.some(([, item]) => chavePersonalizacao(item) !== chavePersonalizacao(registros[0][1]));
+export function personalizacoesDiferentes(registros) {
+    if (registros.length < 2) return false;
+    const referencia = chavePersonalizacao(registros[0][1]);
+    return registros.some(([, item], indice) => indice > 0 && chavePersonalizacao(item) !== referencia);
+}
 
 export function gruposCarrinho(carrinho) {
     const grupos = new Map();

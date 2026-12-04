@@ -11,6 +11,8 @@ export function criarPersistencia({ estado, aoAlterar, avisarArmazenamento, avis
     let acoesPendentes = 0;
     let bancoCarrinho;
 
+    /* LEITURA E GRAVAÇÃO */
+
     function usarCarrinhoEmMemoria(codigo) {
         registrarFalha(codigo);
         carrinhoEmMemoria = true;
@@ -73,6 +75,8 @@ export function criarPersistencia({ estado, aoAlterar, avisarArmazenamento, avis
             usarCarrinhoEmMemoria('gravacao-armazenamento');
         }
     }
+
+    /* TRANSAÇÕES NO INDEXEDDB */
 
     function abrirBancoCarrinho() {
         bancoCarrinho ??= new Promise((resolve, reject) => {
@@ -151,6 +155,8 @@ export function criarPersistencia({ estado, aoAlterar, avisarArmazenamento, avis
             })
             .finally(() => acoesPendentes--);
     }
+
+    /* SINCRONIZAÇÃO ENTRE ABAS */
 
     function sincronizarCarrinho(bruto) {
         if (restaurarCarrinho(bruto)) aoAlterar();

@@ -2,6 +2,8 @@ import { test as base, expect } from '@playwright/test';
 
 export { expect };
 
+/* INTERCEPTAÇÃO DE PEDIDOS */
+
 export const test = base.extend({
     pedidos: [
         async ({ context }, use) => {
@@ -15,6 +17,8 @@ export const test = base.extend({
         { auto: true }
     ]
 });
+
+/* AÇÕES DE TESTE */
 
 export async function abrirSite(page, hora = '2026-12-02T22:30:00Z', caminho = '/') {
     await page.clock.setFixedTime(new Date(hora));

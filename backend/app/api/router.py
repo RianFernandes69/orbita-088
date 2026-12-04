@@ -1,6 +1,9 @@
 from fastapi import APIRouter
 
-from app.api.v1.health import liveness, router as health_router
+from app.api.v1.health import liveness
+from app.api.v1.health import router as health_router
+
+# ROTAS
 
 router = APIRouter()
 router.include_router(health_router, prefix="/api/v1")
