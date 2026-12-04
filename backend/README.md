@@ -89,7 +89,7 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
-Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para carregar a cópia inicial dos itens reais em um banco local vazio. Os preços são inteiros em centavos, e as edições exigem a revisão vigente. O cardápio público continua independente.
+Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para carregar a cópia inicial dos itens reais em um banco local vazio. Os campos de preço base e acréscimos exibem BRL com duas casas decimais. A API recebe inteiros em centavos de 0 a 9.999.999, e as edições exigem a revisão vigente. O cardápio público continua independente.
 
 ### Testes de navegador
 
@@ -111,7 +111,7 @@ try {
 }
 ```
 
-A suíte cria contas com e-mails exclusivos e as desativa após os cenários. Os registros de auditoria e as contas de teste desativadas ficam no banco descartável.
+A suíte cria contas com e-mails exclusivos e as desativa após os cenários. Os registros de auditoria, as contas desativadas e os produtos criados durante os testes ficam no banco descartável. A suíte testa a máscara com teclado e colagem antes de salvar o produto pela API.
 
 ## Rotas e diagnóstico
 

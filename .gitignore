@@ -5,9 +5,12 @@ test-results/
 coverage/
 
 # Python e configurações locais
-backend/.venv/
-backend/.env
-backend/.env.*
-!backend/.env.example
+.venv/
+.env
+.env.*
+!**/.env.example
+*.log
+*.sqlite
+*.sqlite3
 __pycache__/
 .pytest_cache/

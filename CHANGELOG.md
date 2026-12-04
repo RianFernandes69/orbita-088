@@ -6,6 +6,7 @@
 - Preços em centavos, revisão otimista, auditoria, permissão OWNER e migration protegida contra reversão com dados.
 - Importação opcional do catálogo existente para banco de teste ou desenvolvimento. Promoções, combos e publicação no site público seguem no roadmap. [Guia do catálogo](docs/catalogo.md)
 - Iconografia linear centralizada no painel, com símbolos distintos para receita, ticket, estados de pedidos, disponibilidade de produtos, categorias e relatórios.
+- Máscara BRL reutilizável no preço base e nos acréscimos, com edição por teclado, colagem validada e contrato em centavos inteiros.
 
 ## V9.2.1 · Interface administrativa
 

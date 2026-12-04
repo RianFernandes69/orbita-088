@@ -6,6 +6,8 @@ No painel, abra **Produtos** com uma conta OWNER. A listagem pesquisa nomes e de
 
 Produtos reúnem nome, descrição, categoria, preço base, imagem, ordem, disponibilidade e grupos de variações ou adicionais. Em **Gerenciar categorias**, o proprietário consulta a quantidade de produtos associados, ajusta a ordem, altera a categoria e configura grupos compartilhados. Desativar uma categoria torna seus produtos indisponíveis enquanto ela permanecer inativa. O estado individual é preservado.
 
+O editor formata preço base e acréscimos como BRL. Ao digitar, os dígitos entram da direita para a esquerda na escala monetária, começando pelos centavos. Colar um valor completo como `R$ 1.234,56`, `1234,56` ou `1234.56` substitui o conteúdo do campo. A máscara rejeita sinais negativos, texto, notação científica e entradas acima de `R$ 99.999,99`. A API valida separadamente os inteiros em centavos de `0` a `9.999.999` nos dois campos. Os contratos e as migrations permanecem iguais.
+
 Preços e acréscimos são inteiros em centavos. A importação usa o menor preço real das opções como base e guarda a diferença de cada variante como acréscimo. Por exemplo, um preço base de 1.000 centavos com acréscimo de 250 resulta em 1.250 centavos. Grupos definem tipo, disponibilidade e limites mínimo e máximo. Um mínimo maior que zero torna a seleção obrigatória. O painel valida o cadastro dessas regras. A aplicação delas na compra pertence à integração comercial futura.
 
 ## API
@@ -53,4 +55,4 @@ Promoções e combos seguem pendentes. A implementação deve vincular seus comp
 
 ## Validação desta etapa
 
-No ambiente Cloud, passaram 29 testes Python com PostgreSQL real, 7 testes de navegador do painel e os 40 testes do site público. Os cenários novos cobrem permissões, gravação, preços, variações, revisões concorrentes, recuperação após falha da API, teclado e responsividade. O downgrade passou em banco vazio e foi recusado após importar 45 produtos de seis categorias. O esquema final passou em `alembic check`. O procedimento PowerShell foi documentado para reprodução local.
+No ambiente Cloud, passaram 29 testes Python com PostgreSQL real, 7 testes de navegador do painel e os 40 testes do site público. Os cenários cobrem permissões, gravação, preços, variações, revisões concorrentes, recuperação após falha da API, responsividade e máscara BRL com digitação, colagem, edição, exclusão e limites. O downgrade passou em banco vazio e foi recusado após importar 45 produtos de seis categorias. O esquema final passou em `alembic check`. O procedimento PowerShell foi documentado para reprodução local.

@@ -43,7 +43,7 @@ Todas as rotas ficam sob `/api/v1`. Mutações exigem `Origin` igual ao configur
 
 As rotas em `/admin/catalog` exigem OWNER para leitura e gravação, incluindo imagens e disponibilidade. O funcionário recebe 403. [Contratos do catálogo](catalogo.md)
 
-O login recebe e-mail e senha. Uma sessão vence após 20 minutos sem renovação e tem duração máxima de oito horas. A renovação gira o identificador e rejeita seu predecessor. Logout exclui a sessão atual. A troca de senha recebe `current_password` e `new_password` e revoga todas as sessões da conta. Campos extras são rejeitados. As permissões operacionais de pedidos e as administrativas de produtos, preços, finanças e configuração serão definidas quando esses módulos existirem.
+O login recebe e-mail e senha. Uma sessão vence após 20 minutos sem renovação e tem duração máxima de oito horas. A renovação gira o identificador e rejeita seu predecessor. Logout exclui a sessão atual. A troca de senha recebe `current_password` e `new_password` e revoga todas as sessões da conta. Campos extras são rejeitados. O proprietário já pode gerir os produtos e seus preços. As permissões operacionais de pedidos, finanças e configuração serão definidas com esses módulos.
 
 Em outro terminal PowerShell, teste sem colocar a senha no histórico:
 

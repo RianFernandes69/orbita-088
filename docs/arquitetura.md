@@ -20,6 +20,8 @@ A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões d
 
 A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. As operações de catálogo já aplicam autorização OWNER, CSRF, auditoria e concorrência otimista. A integração comercial ainda precisa congelar preços e nomes nas linhas dos pedidos, bem como validar regiões de entrega e atendimento.
 
+O módulo `backend/app/web/js/money-field.js` formata BRL e converte entradas ao inteiro em centavos. A integração chama `bindMoney`, `setMoney` e `readMoney`. Os limites do campo precisam corresponder ao contrato Pydantic e às constraints aplicáveis do banco.
+
 A iconografia do painel fica em `backend/app/web/js/dashboard-ui.js`. Os SVGs decorativos usam nomes semânticos e os controles mantêm seus rótulos acessíveis. A marca orbital e as animações do login têm implementação própria.
 
 ## Testes do site

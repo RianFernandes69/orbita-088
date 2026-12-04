@@ -13,7 +13,7 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
-- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
+- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. O editor de produtos aplica uma máscara BRL ao preço base e aos acréscimos, mantendo centavos inteiros na API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
 
 ## Arquitetura e tecnologias
 
@@ -26,7 +26,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.2.1"] --> api["API Mission Control V9.3"]
+    admin["Painel administrativo V9.3"] --> api["API Mission Control V9.3"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -103,6 +103,8 @@ A API e o banco local usam as portas 8010 e 5432 em loopback. Com `MISSION_CONTR
 
 ## Testes e validação
 
+Na consolidação da V9.3, a suíte local cobre o painel com Playwright, a API com PostgreSQL real e as regressões do cardápio público. Consulte os [resultados do catálogo](docs/catalogo.md#validação-desta-etapa) e o [roteiro da API no Windows](backend/README.md#painel-administrativo).
+
 Na raiz, instale o Chromium do Playwright e execute os testes e verificações do site:
 
 ```sh
@@ -128,7 +130,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 ## Segurança, observabilidade e LGPD
 
-- **API.** CORS aceita origens HTTP(S) explícitas, com GET e sem credenciais, quando configurado. Cada requisição recebe `X-Request-ID`. Os logs JSON registram método, rota declarada, status, duração e referência da falha, sem incluir corpos ou mensagens internas de exceção. Erros retornam código, mensagem genérica e ID de correlação.
+- **API.** CORS usa origens HTTP(S) explícitas. Com autenticação habilitada, apenas a origem administrativa pode enviar cookies. Mutações exigem origem autorizada e o cabeçalho de proteção CSRF. Cada requisição recebe `X-Request-ID`. Os logs JSON registram método, rota declarada, status, duração e referência da falha, sem incluir corpos ou mensagens internas de exceção. Erros retornam código, mensagem genérica e ID de correlação.
 - **Site.** O checkout valida entradas no navegador. Nome, endereço e pagamento do formulário permanecem em memória. O carrinho e as observações podem persistir localmente e ser limpos pela interface. O fluxo por cópia permite abrir o WhatsApp sem incluir o pedido na URL. A configuração de hospedagem inclui CSP, controle de enquadramento, HSTS e diretiva `noindex` para homologação. [Aviso de privacidade](privacidade.html) · [Cabeçalhos](vercel.json)
 - **Antes da operação comercial.** A hamburgueria precisa homologar o atendimento e definir finalidade, base legal, acesso, retenção e atendimento a titulares antes de armazenar dados pessoais. A futura integração deve validar preços e pedidos no servidor. As medidas atuais são a base técnica da homologação.
 
@@ -137,8 +139,8 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V8.12** — Site público concluído.
 - **V9.0** — Planejamento e protótipos concluídos.
 - **V9.1** — Fundação do back-end implementada e validada localmente.
-- **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
 - **V9.2** — API de autenticação, sessões e controle de acesso.
+- **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
 - **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. Promoções, combos e publicação no cardápio público seguem pendentes. [Operação e API do catálogo](docs/catalogo.md)
 - **V9.4** — Gerenciamento de pedidos.
 - **V9.5** — Dashboard e relatórios.
