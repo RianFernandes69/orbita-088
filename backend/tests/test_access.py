@@ -1,19 +1,13 @@
 import asyncio
-import os
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, select
-from sqlalchemy.engine import make_url
+from sqlalchemy import select
 from sqlalchemy.orm import Session
-from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.bootstrap import OwnerExists, create_initial_owner
 from app.core.access import COOKIE, DUMMY_HASH, hash_password, verifies
 from app.core.config import Settings
-from app.db.base import Base
-from app.main import create_app
 from app.models.access import AuditEvent, LoginSession, User
 from app.schemas.access import UserCreate
 from app.services.access import now
@@ -34,34 +28,6 @@ def test_password_hash_uses_salt_and_checks_password():
     assert verifies(first, PASSWORD)
     assert not verifies(first, NEW_PASSWORD)
     assert not verifies(DUMMY_HASH, PASSWORD)
-
-
-@pytest.fixture
-def access():
-    value = os.getenv("MISSION_CONTROL_TEST_DATABASE_URL")
-    if not value:
-        pytest.skip("Banco PostgreSQL de teste ausente")
-    schema = f"access_{uuid4().hex}"
-    base_url = make_url(value)
-    engine = create_engine(base_url, hide_parameters=True)
-    with engine.begin() as connection:
-        connection.execute(CreateSchema(schema))
-    url = base_url.update_query_dict({"options": f"-csearch_path={schema}"})
-    scoped = create_engine(url, hide_parameters=True)
-    try:
-        Base.metadata.create_all(scoped)
-        config = Settings(
-            _env_file=None,
-            database_url=url.render_as_string(hide_password=False),
-            auth_origin=ORIGIN,
-            auth_secure_cookie=False,
-        )
-        yield create_app(config), scoped
-    finally:
-        scoped.dispose()
-        with engine.begin() as connection:
-            connection.execute(DropSchema(schema, cascade=True))
-        engine.dispose()
 
 
 def owner(engine, email="owner@example.test"):

@@ -1,3 +1,4 @@
+import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { setupTeam } from './dashboard-team.js';
@@ -21,7 +22,7 @@ const sections = {
         'Produtos',
         'Gerencie o cardápio e a disponibilidade.',
         'M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10',
-        'O catálogo público ainda está separado do painel. Edição de produtos, preços e disponibilidade depende dessa integração.',
+        null,
         true
     ],
     relatorios: [
@@ -144,6 +145,8 @@ function buildNavigation() {
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
+const loadCatalog = setupCatalog(goToLogin);
+
 function renderRoute({ focus = true } = {}) {
     const hash = window.location.hash.slice(1);
     const route = allowed(hash) ? hash : 'visao-geral';
@@ -164,6 +167,7 @@ function renderRoute({ focus = true } = {}) {
 
     byId('overview').hidden = route !== 'visao-geral';
     byId('team').hidden = route !== 'equipe';
+    byId('catalog').hidden = route !== 'produtos';
     byId('settings').hidden = route !== 'configuracoes';
     byId('unavailable').hidden = !unavailable;
     if (unavailable) {
@@ -171,6 +175,7 @@ function renderRoute({ focus = true } = {}) {
         byId('unavailable-detail').textContent = unavailable;
     }
     if (route === 'equipe') void loadTeam();
+    if (route === 'produtos') void loadCatalog();
     if (focus) title.focus();
 }
 

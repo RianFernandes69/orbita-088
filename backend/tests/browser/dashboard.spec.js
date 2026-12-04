@@ -142,7 +142,7 @@ test.describe('dashboard com API e banco reais', () => {
         }
         await expect(user).toContainText('Funcionário · Ativa');
         await user.getByRole('button', { name: 'Editar' }).click();
-        await page.getByLabel('Nome', { exact: true }).fill('Conta editada');
+        await page.locator('#user-dialog').getByLabel('Nome', { exact: true }).fill('Conta editada');
         await page.getByRole('button', { name: 'Confirmar' }).click();
         await expect(user).toContainText('Conta editada');
         await user.getByRole('button', { name: 'Desativar' }).click();
@@ -224,6 +224,67 @@ test.describe('dashboard com API e banco reais', () => {
         } finally {
             await admin.close();
         }
+    });
+
+    test('catálogo permite filtrar, cadastrar, editar e desativar produtos', async ({ page }) => {
+        await login(page, owner);
+        const stem = `Teste de catálogo ${randomUUID().slice(0, 8)}`;
+        const nav = page.getByRole('navigation', { name: 'Seções administrativas' });
+        await page.route(
+            '**/api/v1/admin/catalog/products?*',
+            (route) =>
+                route.fulfill({
+                    status: 503,
+                    json: { code: 'database_unavailable' }
+                }),
+            { times: 1 }
+        );
+        await nav.getByRole('link', { name: 'Produtos' }).click();
+        await expect(page.locator('#catalog-status')).toContainText('Não foi possível');
+        await page.getByRole('button', { name: 'Tentar novamente' }).click();
+        await expect(page.locator('#catalog-status')).not.toContainText('Carregando');
+        await page.getByRole('button', { name: 'Gerenciar categorias' }).click();
+        await page.getByRole('button', { name: 'Nova categoria' }).click();
+        const editor = page.locator('#catalog-editor');
+        await editor.getByLabel('Nome', { exact: true }).fill(stem);
+        await editor.getByRole('button', { name: 'Salvar' }).click();
+        await expect(page.locator('#catalog-category-list')).toContainText(stem);
+        await page.getByRole('button', { name: 'Novo produto' }).click();
+        await editor.getByLabel('Nome', { exact: true }).fill(stem + ' produto');
+        await editor.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: stem });
+        await editor.getByLabel('Preço base (R$)').fill('12,30');
+        await editor.getByRole('button', { name: 'Adicionar grupo' }).click();
+        await editor.getByLabel('Nome do grupo').fill('Tamanho');
+        await editor.getByLabel('Opção', { exact: true }).fill('Único');
+        await editor.getByRole('combobox', { name: 'Tipo' }).selectOption('variation');
+        await editor.getByRole('button', { name: 'Salvar' }).click();
+        await expect(editor).not.toBeVisible();
+        const filters = page.locator('#catalog-filters');
+        await filters.getByRole('searchbox', { name: 'Pesquisar' }).fill(stem);
+        await filters.getByRole('button', { name: 'Filtrar' }).click();
+        const products = page.locator('#catalog-rows');
+        await expect(products.locator('li')).toHaveCount(1);
+        await expect(products).toContainText(/12,30/);
+        await products.getByRole('button', { name: 'Editar ' + stem + ' produto' }).click();
+        await editor.getByLabel('Preço base (R$)').fill('15,40');
+        await editor.getByRole('button', { name: 'Salvar' }).click();
+        await expect(products).toContainText(/15,40/);
+        await products.getByText('Mais ações', { exact: true }).click();
+        await products.getByRole('button', { name: 'Desativar' }).click();
+        await expect(products).toContainText('Indisponível');
+        for (const width of [320, 390, 768, 1440, 1920]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        }
+        await page.getByRole('button', { name: 'Ativar tema claro' }).click();
+        const violations = await page.evaluate(async (source) => {
+            new Function(source)();
+            return (await window.axe.run()).violations.map(({ id, nodes }) => ({
+                id,
+                targets: nodes.map(({ target }) => target)
+            }));
+        }, axe.source);
+        expect(violations).toEqual([]);
     });
 
     test('sessão removida durante o uso redireciona ao encontrar resposta 401', async ({ page, context }) => {

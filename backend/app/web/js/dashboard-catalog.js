@@ -1,0 +1,302 @@
+import { api, ApiError } from './api.js';
+import { loadGroups, moneyInput, readGroups, toCents } from './catalog-groups.js';
+import { byId, element, message, showFeedback } from './dashboard-ui.js';
+
+// CONSULTA E AÇÕES DO CATÁLOGO
+
+const ENDPOINT = '/admin/catalog';
+const PAGE = 12;
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const filters = byId('catalog-filters');
+const panel = byId('catalog-category-panel');
+const panelToggle = byId('catalog-categories');
+const form = byId('catalog-form');
+const dialog = byId('catalog-editor');
+const formError = byId('catalog-editor-error');
+const rows = byId('catalog-rows');
+const status = byId('catalog-status');
+const retry = byId('catalog-retry');
+const pagination = byId('catalog-pagination');
+const prev = byId('catalog-previous');
+const next = byId('catalog-next');
+const create = byId('catalog-create');
+const catalog = byId('catalog');
+let categories = [];
+let activeFilters = new URLSearchParams();
+let offset = 0;
+let requestNumber = 0;
+let busy = false;
+let editing;
+
+function button(label, handler) {
+    const control = element('button', label, 'button');
+    control.type = 'button';
+    control.addEventListener('click', handler);
+    return control;
+}
+
+function fillCategories(control, placeholder) {
+    const current = control.value;
+    control.replaceChildren(
+        new Option(placeholder, ''),
+        ...categories.map(
+            (category) => new Option(category.active ? category.name : `${category.name} (inativa)`, category.id)
+        )
+    );
+    control.value = categories.some(({ id }) => id === current) ? current : '';
+}
+
+function categoryRow(category) {
+    const row = element('li');
+    const information = element('div');
+    information.append(
+        element('strong', category.name),
+        element(
+            'small',
+            `${category.active ? 'Ativa' : 'Inativa'} · ${category.product_count} produto(s) · Ordem ${category.position}`
+        )
+    );
+    const actions = element('div', undefined, 'catalog-actions');
+    actions.append(
+        button('Editar', () => openEditor('categories', category)),
+        button('Ver produtos', () => {
+            filters.reset();
+            filters.elements.category_id.value = category.id;
+            filters.requestSubmit();
+        })
+    );
+    row.append(information, actions);
+    return row;
+}
+
+function productRow(product, updateAvailability) {
+    const row = element('li', undefined, 'catalog-row');
+    const item = element('div', undefined, 'catalog-item');
+    if (product.image) {
+        const thumbnail = element('img', undefined, 'catalog-thumb');
+        thumbnail.alt = '';
+        thumbnail.loading = 'lazy';
+        thumbnail.width = 56;
+        thumbnail.height = 48;
+        thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
+        thumbnail.src = '/api/v1' + ENDPOINT + '/images/' + product.image.split('/').map(encodeURIComponent).join('/');
+        item.append(thumbnail);
+    }
+    const information = element('div');
+    information.append(element('strong', product.name), element('small', product.category));
+    item.append(information);
+    const price = element('strong', currency.format(product.price_cents / 100));
+    const availability = element(
+        'span',
+        product.effective_active ? 'Disponível' : !product.category_active ? 'Categoria inativa' : 'Indisponível',
+        'catalog-state'
+    );
+    availability.toggleAttribute('data-available', product.effective_active);
+    const actions = element('div', undefined, 'catalog-actions');
+    const edit = button('Editar', () => openEditor('products', product));
+    edit.setAttribute('aria-label', `Editar ${product.name}`);
+    const details = element('details');
+    const summary = element('summary', 'Mais ações', 'button');
+    summary.setAttribute('aria-label', `Mais ações de ${product.name}`);
+    const menu = element('div', undefined, 'catalog-actions');
+    menu.append(
+        button(product.active ? 'Desativar' : 'Ativar', () => {
+            details.open = false;
+            summary.focus();
+            void updateAvailability(product, summary);
+        })
+    );
+    details.append(summary, menu);
+    details.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && details.open) {
+            details.open = false;
+            summary.focus();
+        }
+    });
+    actions.append(edit, details);
+    row.append(item, price, availability, actions);
+    return row;
+}
+
+function openEditor(kind, record) {
+    editing = { kind, record };
+    form.reset();
+    const fields = form.elements;
+    const product = kind === 'products';
+    const productFields = byId('catalog-product-fields');
+    productFields.hidden = !product;
+    for (const control of productFields.querySelectorAll('input, select, textarea')) control.disabled = !product;
+    if (product) {
+        fillCategories(fields.category_id, 'Selecione uma categoria');
+        fields.category_id.value = record?.category_id ?? '';
+        fields.description.value = record?.description ?? '';
+        fields.image.value = record?.image ?? '';
+        fields.price.value = record ? moneyInput(record.price_cents) : '';
+    }
+    fields.name.value = record?.name ?? '';
+    fields.position.value = record?.position ?? 0;
+    fields.active.checked = record?.active ?? true;
+    loadGroups(record?.groups ?? []);
+    byId('catalog-editor-title').textContent = record
+        ? product
+            ? 'Editar produto'
+            : 'Editar categoria'
+        : product
+          ? 'Novo produto'
+          : 'Nova categoria';
+    showFeedback('', { target: formError });
+    dialog.showModal();
+    fields.name.focus();
+}
+
+export function setupCatalog(onExpired) {
+    function showError(error, target) {
+        if (error.status === 401) return onExpired();
+        const text =
+            error.status === 409
+                ? 'Houve um conflito. Atualize a listagem antes de editar novamente.'
+                : error.status === 422
+                  ? 'Confira os campos, a categoria, o caminho da imagem e os limites das opções.'
+                  : error instanceof ApiError
+                    ? message(error)
+                    : error.message;
+        const ref = error.requestId && [409, 422].includes(error.status) ? ` Referência: ${error.requestId}` : '';
+        showFeedback(text + ref, { target });
+    }
+
+    async function load({ refreshCategories = false } = {}) {
+        const id = ++requestNumber;
+        status.textContent = 'Carregando catálogo…';
+        rows.setAttribute('aria-busy', 'true');
+        pagination.hidden = retry.hidden = true;
+        try {
+            const params = new URLSearchParams(activeFilters);
+            params.set('offset', String(offset));
+            params.set('limit', String(PAGE));
+            const [data, updated] = await Promise.all([
+                api.get(ENDPOINT + '/products?' + params),
+                refreshCategories ? api.get(ENDPOINT + '/categories') : categories
+            ]);
+            if (id !== requestNumber) return;
+            categories = updated;
+            fillCategories(filters.elements.category_id, 'Todas');
+            byId('catalog-category-list').replaceChildren(...categories.map(categoryRow));
+            create.disabled = categories.length === 0;
+            byId('catalog-total').textContent = data.total;
+            byId('catalog-available').textContent = data.available;
+            byId('catalog-unavailable').textContent = data.total - data.available;
+            if (offset >= data.matched && offset > 0) {
+                offset = Math.max(0, Math.floor((data.matched - 1) / PAGE) * PAGE);
+                return await load();
+            }
+            rows.replaceChildren(...data.items.map((item) => productRow(item, updateAvailability)));
+            status.textContent = data.matched
+                ? `${offset + 1}–${offset + data.items.length} de ${data.matched} produto(s)`
+                : data.total
+                  ? 'Nenhum produto corresponde aos filtros.'
+                  : 'Catálogo vazio. Cadastre uma categoria e seu primeiro produto.';
+            pagination.hidden = data.matched <= PAGE;
+            prev.disabled = offset === 0;
+            next.disabled = offset + PAGE >= data.matched || offset + PAGE > 100000;
+            return true;
+        } catch (error) {
+            if (id !== requestNumber) return;
+            rows.replaceChildren();
+            status.textContent = 'Não foi possível carregar o catálogo.';
+            retry.hidden = false;
+            showError(error);
+        } finally {
+            if (id === requestNumber) rows.removeAttribute('aria-busy');
+        }
+    }
+
+    async function updateAvailability(product, control) {
+        if (busy) return;
+        busy = true;
+        control.setAttribute('aria-busy', 'true');
+        showFeedback('');
+        try {
+            await api.patch(`${ENDPOINT}/products/${product.id}/availability`, {
+                active: !product.active,
+                revision: product.revision
+            });
+            const loaded = await load();
+            if (loaded && !catalog.hidden) showFeedback('Disponibilidade atualizada.', { success: true });
+        } catch (error) {
+            showError(error);
+        } finally {
+            busy = false;
+            control.removeAttribute('aria-busy');
+        }
+    }
+
+    filters.addEventListener('submit', (event) => {
+        event.preventDefault();
+        showFeedback('');
+        activeFilters = new URLSearchParams(new FormData(filters));
+        if (!activeFilters.get('category_id')) activeFilters.delete('category_id');
+        offset = 0;
+        void load();
+    });
+    prev.addEventListener('click', () => {
+        offset -= PAGE;
+        void load();
+    });
+    next.addEventListener('click', () => {
+        offset += PAGE;
+        void load();
+    });
+    panelToggle.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        panelToggle.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    retry.addEventListener('click', () => {
+        showFeedback('');
+        void load({ refreshCategories: true });
+    });
+    create.addEventListener('click', () => openEditor('products'));
+    byId('catalog-new-category').addEventListener('click', () => openEditor('categories'));
+    const cancel = byId('catalog-cancel');
+    const save = form.querySelector('button[type="submit"]');
+    cancel.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('cancel', (event) => {
+        if (save.disabled) event.preventDefault();
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (save.disabled || busy) return;
+        showFeedback('', { target: formError });
+        const fields = form.elements;
+        const { kind, record } = editing;
+        save.disabled = cancel.disabled = busy = true;
+        try {
+            const name = fields.name.value.trim();
+            if (!name) throw new Error('Informe o nome.');
+            const payload = {
+                name,
+                position: Number(fields.position.value),
+                active: fields.active.checked,
+                groups: readGroups()
+            };
+            if (kind === 'products')
+                Object.assign(payload, {
+                    category_id: fields.category_id.value,
+                    price_cents: toCents(fields.price.value),
+                    description: fields.description.value,
+                    image: fields.image.value.trim() || null
+                });
+            if (record) await api.patch(`${ENDPOINT}/${kind}/${record.id}`, { ...payload, revision: record.revision });
+            else await api.post(`${ENDPOINT}/${kind}`, payload);
+            dialog.close();
+            const loaded = await load({ refreshCategories: true });
+            if (loaded && !catalog.hidden) showFeedback('Alterações salvas.', { success: true });
+        } catch (error) {
+            showError(error, formError);
+        } finally {
+            save.disabled = cancel.disabled = busy = false;
+        }
+    });
+
+    return () => load({ refreshCategories: true });
+}

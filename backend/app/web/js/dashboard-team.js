@@ -14,6 +14,12 @@ const actions = {
     logout: 'Sessão encerrada',
     password_changed: 'Senha alterada',
     password_change_denied: 'Alteração de senha recusada',
+    catalog_imported: 'Catálogo importado',
+    catalog_category_created: 'Categoria criada',
+    catalog_category_updated: 'Categoria atualizada',
+    catalog_product_created: 'Produto criado',
+    catalog_product_updated: 'Produto atualizado',
+    catalog_product_availability: 'Disponibilidade de produto alterada',
     user_created: 'Conta criada',
     user_edited: 'Conta editada',
     user_activated: 'Conta ativada',
@@ -56,7 +62,7 @@ function auditRow(event) {
     );
     for (const [label, value] of [
         ['Responsável', event.actor_id],
-        ['Recurso', event.resource_id],
+        ['Recurso', event.catalog_resource_id || event.resource_id],
         ['Referência', event.request_id]
     ]) {
         if (value) info.append(element('small', `${label} · ${value}`));

@@ -7,6 +7,7 @@
         <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
         <script type="module" src="/mission-control/assets/js/dashboard.js"></script>
     </head>
     <body class="dashboard">
@@ -194,6 +195,90 @@
                             </div>
                         </article>
                     </section>
+                    <section id="catalog" aria-labelledby="title" hidden>
+                        <div class="catalog-metrics">
+                            <div class="panel"><span>Total de produtos</span><strong id="catalog-total">—</strong></div>
+                            <div class="panel"><span>Disponíveis</span><strong id="catalog-available">—</strong></div>
+                            <div class="panel">
+                                <span>Indisponíveis</span><strong id="catalog-unavailable">—</strong>
+                            </div>
+                        </div>
+                        <article class="panel catalog-list">
+                            <div class="panel-heading">
+                                <h2>Catálogo administrativo</h2>
+                                <div class="catalog-actions">
+                                    <button
+                                        class="button"
+                                        id="catalog-categories"
+                                        type="button"
+                                        aria-expanded="false"
+                                        aria-controls="catalog-category-panel"
+                                    >
+                                        Gerenciar categorias
+                                    </button>
+                                    <button class="button primary" id="catalog-create" type="button" disabled>
+                                        Novo produto
+                                    </button>
+                                </div>
+                            </div>
+                            <section
+                                id="catalog-category-panel"
+                                class="catalog-category-panel"
+                                aria-labelledby="catalog-category-title"
+                                hidden
+                            >
+                                <div class="panel-heading">
+                                    <h3 id="catalog-category-title">Categorias</h3>
+                                    <button class="button" id="catalog-new-category" type="button">
+                                        Nova categoria
+                                    </button>
+                                </div>
+                                <ul class="data-list" id="catalog-category-list"></ul>
+                            </section>
+                            <form id="catalog-filters" class="catalog-filters">
+                                <label
+                                    >Pesquisar
+                                    <input type="search" name="q" maxlength="120" placeholder="Nome ou descrição"
+                                /></label>
+                                <label
+                                    >Categoria
+                                    <span class="select-field"
+                                        ><select name="category_id">
+                                            <option value="">Todas</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label
+                                    >Disponibilidade
+                                    <span class="select-field"
+                                        ><select name="availability">
+                                            <option value="all">Todas</option>
+                                            <option value="available">Disponíveis</option>
+                                            <option value="unavailable">Indisponíveis</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label
+                                    >Ordenar por
+                                    <span class="select-field"
+                                        ><select name="sort">
+                                            <option value="name">Nome</option>
+                                            <option value="price">Preço crescente</option>
+                                            <option value="category">Categoria</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <button class="button" type="submit">Filtrar</button>
+                            </form>
+                            <p id="catalog-status" class="muted" role="status"></p>
+                            <button class="button" id="catalog-retry" type="button" hidden>Tentar novamente</button>
+                            <ul class="catalog-rows" id="catalog-rows"></ul>
+                            <div class="pagination" id="catalog-pagination" hidden>
+                                <button class="button" type="button" id="catalog-previous">Anterior</button>
+                                <button class="button" type="button" id="catalog-next">Próxima</button>
+                            </div>
+                        </article>
+                    </section>
                     <section id="settings" class="settings-grid" aria-labelledby="title" hidden>
                         <article class="panel settings-card">
                             <div class="settings-card-heading">
@@ -302,6 +387,95 @@
                     </section>
                 </main>
             </div>
+            <dialog id="catalog-editor" class="modal catalog-editor" aria-labelledby="catalog-editor-title">
+                <form id="catalog-form" class="form-stack" method="post">
+                    <h2 id="catalog-editor-title"></h2>
+                    <fieldset class="catalog-editor-fields">
+                        <legend>Informações gerais</legend>
+                        <label>Nome <input name="name" maxlength="120" required /></label>
+                        <div id="catalog-product-fields" class="form-stack">
+                            <div class="catalog-fields-row">
+                                <label
+                                    >Categoria
+                                    <span class="select-field"><select name="category_id" required></select></span
+                                ></label>
+                                <label
+                                    >Preço base (R$)
+                                    <input
+                                        name="price"
+                                        inputmode="decimal"
+                                        pattern="[0-9]{1,5}([,.][0-9]{1,2})?"
+                                        required
+                                /></label>
+                            </div>
+                            <label>Descrição <textarea name="description" maxlength="1500" rows="3"></textarea></label>
+                            <label
+                                >Imagem do catálogo
+                                <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />
+                                <small
+                                    >Use o caminho de uma imagem JPG, PNG ou WebP já presente no projeto, sem o prefixo
+                                    images/.</small
+                                ></label
+                            >
+                        </div>
+                        <div class="catalog-fields-row">
+                            <label
+                                >Ordem de exibição
+                                <input name="position" type="number" min="0" max="99999" value="0" required
+                            /></label>
+                            <label class="catalog-check"><input name="active" type="checkbox" checked /> Ativo</label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="catalog-editor-fields">
+                        <legend>Variações e adicionais</legend>
+                        <div id="catalog-groups"></div>
+                        <button class="button" id="catalog-add-group" type="button">Adicionar grupo</button>
+                    </fieldset>
+                    <p id="catalog-editor-error" class="feedback" role="alert" hidden></p>
+                    <div class="dialog-actions">
+                        <button class="button" id="catalog-cancel" type="button">Cancelar</button>
+                        <button class="button primary" type="submit">Salvar</button>
+                    </div>
+                </form>
+            </dialog>
+            <template id="catalog-group-template">
+                <fieldset class="catalog-group">
+                    <legend>Grupo de opções</legend>
+                    <div class="catalog-fields-row">
+                        <label>Nome do grupo <input data-field="name" maxlength="120" required /></label>
+                        <label
+                            >Tipo
+                            <span class="select-field"
+                                ><select data-field="kind">
+                                    <option value="variation">Variação</option>
+                                    <option value="addon">Adicional</option>
+                                </select></span
+                            ></label
+                        >
+                    </div>
+                    <div class="catalog-fields-row catalog-rule-fields">
+                        <label>Mínimo <input data-field="minimum" type="number" min="0" max="60" required /></label>
+                        <label>Máximo <input data-field="maximum" type="number" min="1" max="60" required /></label>
+                        <label class="catalog-check"><input type="checkbox" data-field="active" /> Grupo ativo</label>
+                    </div>
+                    <div class="catalog-options"></div>
+                    <div class="catalog-actions">
+                        <button class="button" type="button" data-action="option">Adicionar opção</button>
+                        <button class="button" type="button" data-action="remove">Remover grupo</button>
+                    </div>
+                </fieldset>
+            </template>
+            <template id="catalog-option-template">
+                <div class="catalog-option">
+                    <label>Opção <input data-field="name" maxlength="120" required /></label>
+                    <label
+                        >Acréscimo (R$)
+                        <input data-field="price" inputmode="decimal" pattern="[0-9]{1,5}([,.][0-9]{1,2})?" required
+                    /></label>
+                    <label class="catalog-check"><input type="checkbox" data-field="active" /> Ativa</label>
+                    <button class="button" type="button" data-action="remove">Remover opção</button>
+                </div>
+            </template>
             <dialog id="user-dialog" class="modal" aria-labelledby="dialog-title">
                 <form id="user-form" method="post" class="form-stack">
                     <h2 id="dialog-title"></h2>

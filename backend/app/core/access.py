@@ -12,7 +12,7 @@ PASSWORD_SLOTS = BoundedSemaphore(4)
 DUMMY_HASH = PASSWORDS.hash(token_urlsafe(32))
 COOKIE = "mission_control_session"
 PERMISSIONS = {
-    "OWNER": frozenset({"users:read", "users:write", "audit:read"}),
+    "OWNER": frozenset({"users:read", "users:write", "audit:read", "catalog:write"}),
     "EMPLOYEE": frozenset(),
 }
 

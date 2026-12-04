@@ -27,6 +27,7 @@ def audit(
     *,
     actor: UUID | None = None,
     resource: UUID | None = None,
+    catalog_resource: UUID | None = None,
     success: bool = True,
 ) -> None:
     db.add(
@@ -35,6 +36,7 @@ def audit(
             request_id=request_id,
             actor_id=actor,
             resource_id=resource,
+            catalog_resource_id=catalog_resource,
             success=success,
         )
     )
