@@ -20,6 +20,8 @@ A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões d
 
 A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. As operações de catálogo já aplicam autorização OWNER, CSRF, auditoria e concorrência otimista. A integração comercial ainda precisa congelar preços e nomes nas linhas dos pedidos, bem como validar regiões de entrega e atendimento.
 
+A iconografia do painel fica em `backend/app/web/js/dashboard-ui.js`. Os SVGs decorativos usam nomes semânticos e os controles mantêm seus rótulos acessíveis. A marca orbital e as animações do login têm implementação própria.
+
 ## Testes do site
 
 A [V8.12](../CHANGELOG.md) dividiu o JavaScript e o CSS em módulos e separou testes unitários, integração, navegador e regressão visual. A comparação visual extrai a referência V8.11.5 do Git, commit [`b2f20ce`](https://github.com/RianFernandes69/orbita-088/commit/b2f20ce), serve os dois estados pelo mesmo servidor local e usa Pixelmatch e PNGJS. O Chromium usa fontes locais e relógio controlado. Defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE` para usar o binário instalado no sistema.

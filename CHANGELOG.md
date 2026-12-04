@@ -5,6 +5,7 @@
 - Produtos e categorias persistidos no PostgreSQL, com filtros, paginação, edição, disponibilidade e grupos de variações e adicionais.
 - Preços em centavos, revisão otimista, auditoria, permissão OWNER e migration protegida contra reversão com dados.
 - Importação opcional do catálogo existente para banco de teste ou desenvolvimento. Promoções, combos e publicação no site público seguem no roadmap. [Guia do catálogo](docs/catalogo.md)
+- Iconografia linear centralizada no painel, com símbolos distintos para receita, ticket, estados de pedidos, disponibilidade de produtos, categorias e relatórios.
 
 ## V9.2.1 · Interface administrativa
 

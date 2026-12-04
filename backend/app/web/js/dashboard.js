@@ -2,54 +2,34 @@ import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { setupTeam } from './dashboard-team.js';
-import { byId, dateTime, element, icon, message, showFeedback } from './dashboard-ui.js';
+import { byId, dateTime, element, icon, message, renderDashboardIcons, showFeedback } from './dashboard-ui.js';
 
 // NAVEGAÇÃO E PERMISSÕES
 
 const sections = {
-    'visao-geral': [
-        'Visão geral',
-        'Acompanhe a operação da Órbita 088.',
-        'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
-    ],
+    'visao-geral': ['Visão geral', 'Acompanhe a operação da Órbita 088.', 'dashboard'],
     pedidos: [
         'Pedidos',
         'Acompanhe os pedidos da operação.',
-        'M4 7h16l1 14H3L4 7zm4 2V6a4 4 0 0 1 8 0v3',
+        'bag',
         'O painel ainda não registra pedidos do WhatsApp. O fluxo comercial atual segue pelo WhatsApp.'
     ],
-    produtos: [
-        'Produtos',
-        'Gerencie o cardápio e a disponibilidade.',
-        'M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10',
-        null,
-        true
-    ],
+    produtos: ['Produtos', 'Gerencie o cardápio e a disponibilidade.', 'package', null, true],
     relatorios: [
         'Relatórios',
         'Analise o desempenho da operação.',
-        'M4 4v16h16M8 15l4-4 3 2 5-6',
+        'bars',
         'Os relatórios serão habilitados quando houver um histórico operacional de vendas.',
         true
     ],
-    equipe: [
-        'Equipe',
-        'Gerencie contas administrativas e consulte atividades.',
-        'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm4-4a4 4 0 0 1 0 8',
-        null,
-        true
-    ],
+    equipe: ['Equipe', 'Gerencie contas administrativas e consulte atividades.', 'team', null, true],
     avaliacoes: [
         'Avaliações',
         'Acompanhe o retorno dos clientes.',
-        'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3z',
+        'star',
         'O painel ainda não possui uma fonte de avaliações conectada.'
     ],
-    configuracoes: [
-        'Configurações',
-        'Gerencie sua conta, sessão e preferências.',
-        'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6'
-    ]
+    configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
 };
 
 const shell = byId('console');
@@ -129,12 +109,12 @@ function buildNavigation() {
     nav.replaceChildren(
         ...Object.entries(sections)
             .filter(([id]) => allowed(id))
-            .map(([id, [label, , path]]) => {
+            .map(([id, [label, , iconName]]) => {
                 const link = element('a');
                 link.href = '#' + id;
                 link.setAttribute('aria-label', label);
                 link.title = label;
-                link.append(icon(path), element('span', label, 'sidebar-label'));
+                link.append(icon(iconName), element('span', label, 'sidebar-label'));
                 link.addEventListener('click', () => {
                     if (drawer.open) drawer.close();
                     if (activeRoute === id) byId('title').focus();
@@ -153,7 +133,7 @@ function renderRoute({ focus = true } = {}) {
     if (hash && hash !== route && hash !== 'main') history.replaceState(null, '', '#' + route);
     if (activeRoute === route) return;
 
-    const [label, description, path, unavailable] = sections[route];
+    const [label, description, iconName, unavailable] = sections[route];
     activeRoute = route;
     const title = byId('title');
     title.textContent = byId('breadcrumb').textContent = label;
@@ -171,7 +151,7 @@ function renderRoute({ focus = true } = {}) {
     byId('settings').hidden = route !== 'configuracoes';
     byId('unavailable').hidden = !unavailable;
     if (unavailable) {
-        byId('module-icon').replaceChildren(icon(path));
+        byId('module-icon').replaceChildren(icon(iconName));
         byId('unavailable-detail').textContent = unavailable;
     }
     if (route === 'equipe') void loadTeam();
@@ -213,19 +193,19 @@ mobile.addEventListener('change', () => {
 
 function renderMetrics() {
     const metrics = [
-        ['Faturamento', sections.relatorios[2], true],
+        ['Faturamento', 'wallet', true],
         ['Total de pedidos', sections.pedidos[2]],
-        ['Ticket médio', sections.relatorios[2], true],
-        ['Pedidos pendentes', 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z']
+        ['Ticket médio', 'receipt', true],
+        ['Pedidos pendentes', 'clock']
     ];
     byId('metrics').replaceChildren(
         ...metrics
             .filter(([, , owner]) => !owner || auth.isOwner(currentUser))
-            .map(([label, path]) => {
+            .map(([label, iconName]) => {
                 const card = element('article', undefined, 'panel metric');
                 const value = element('strong', '—');
                 value.setAttribute('aria-hidden', 'true');
-                card.append(icon(path), element('h2', label), value, element('small', 'Indisponível'));
+                card.append(icon(iconName), element('h2', label), value, element('small', 'Indisponível'));
                 return card;
             })
     );
@@ -256,6 +236,7 @@ const lightPreference = matchMedia('(prefers-color-scheme: light)');
 const themeKey = 'orbita-mission-control-theme';
 
 function applyTheme(theme) {
+    byId('theme').replaceChildren(icon(theme === 'light' ? 'moon' : 'sun'));
     shell.dataset.theme = theme;
     byId('theme').setAttribute('aria-label', theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro');
 }
@@ -478,4 +459,5 @@ async function initialize() {
 }
 
 byId('session-retry').addEventListener('click', initialize);
+renderDashboardIcons();
 void initialize();

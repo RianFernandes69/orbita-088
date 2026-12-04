@@ -431,7 +431,9 @@ body:has(.drawer[open], .modal[open]) {
 }
 
 .metric svg,
-.empty-chart svg {
+.empty-chart svg,
+.catalog-metrics svg,
+.order-status svg {
     color: var(--brand-ink);
 }
 
@@ -466,6 +468,12 @@ body:has(.drawer[open], .modal[open]) {
     padding: 8px 0;
     gap: 8px;
     border-bottom: 1px solid var(--color-border);
+}
+
+.order-status dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
 }
 
 .dashboard dd {
