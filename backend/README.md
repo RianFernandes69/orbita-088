@@ -1,6 +1,6 @@
-# Mission Control V9.2
+# Mission Control V9.2.1
 
-Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso. A interface e a integração com o cardápio público ficam para etapas posteriores. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
+Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
 [Guia de autenticação, bootstrap e permissões](../docs/autenticacao.md)
 
@@ -69,6 +69,45 @@ docker compose exec api python -m alembic upgrade head
 ```
 
 O Compose publica as portas 5432 e 8010 apenas no loopback. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
+
+## Painel administrativo
+
+Com o banco local pronto, configure `MISSION_CONTROL_AUTH_ORIGIN=http://127.0.0.1:8000` e `MISSION_CONTROL_AUTH_SECURE_COOKIE=false` no `backend/.env`. A origem precisa corresponder ao endereço usado no navegador. Use HTTPS e cookie Secure fora do loopback.
+
+No PowerShell, a partir de `backend/`:
+
+```powershell
+docker compose up -d --wait db
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.bootstrap
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8000/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. A área Equipe, a auditoria e as opções administrativas de produtos, relatórios e estabelecimento são visíveis ao proprietário. A alteração de senha pede nova autenticação.
+
+A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
+
+### Testes de navegador
+
+Execute a suíte em banco descartável. Crie um proprietário por bootstrap e um funcionário pela área Equipe, ambos com uma senha fictícia exclusiva para a suíte. Abra um segundo PowerShell na raiz do repositório, com o servidor de teste já em execução:
+
+```powershell
+npm ci
+npx playwright install chromium
+$env:MC_TEST_ORIGIN = 'http://127.0.0.1:8000'
+$env:MC_TEST_OWNER = Read-Host 'E-mail do proprietário de teste'
+$env:MC_TEST_EMPLOYEE = Read-Host 'E-mail do funcionário de teste'
+$secret = Read-Host 'Senha fictícia das contas de teste' -AsSecureString
+try {
+    $env:MC_TEST_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
+    npx playwright test -c mission-control.playwright.config.js
+} finally {
+    Remove-Item Env:MC_TEST_PASSWORD, Env:MC_TEST_OWNER, Env:MC_TEST_EMPLOYEE, Env:MC_TEST_ORIGIN
+    Remove-Variable secret
+}
+```
+
+A suíte cria contas com e-mails exclusivos e as desativa após os cenários. Os registros de auditoria e as contas de teste desativadas ficam no banco descartável.
 
 ## Rotas e diagnóstico
 

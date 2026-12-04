@@ -1,4 +1,4 @@
-# Órbita 088 · Mission Control V9.2
+# Órbita 088 · Mission Control V9.2.1
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
@@ -13,7 +13,7 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
-- **Planejado.** A interface de login e os módulos operacionais entram nas próximas etapas. Os protótipos do Mission Control 3.0 e a tipografia Deep Space são referências visuais para o painel administrativo. O site público ainda opera de forma independente da API.
+- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta conectados à API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
 
 ## Arquitetura e tecnologias
 
@@ -26,7 +26,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo · planejado"] -.-> api["API Mission Control V9.2"]
+    admin["Painel administrativo V9.2.1"] --> api["API Mission Control V9.2"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -137,7 +137,8 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V8.12** — Site público concluído.
 - **V9.0** — Planejamento e protótipos concluídos.
 - **V9.1** — Fundação do back-end implementada e validada localmente.
-- **V9.2** — API de autenticação, sessões e controle de acesso. Interface de login planejada.
+- **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
+- **V9.2** — API de autenticação, sessões e controle de acesso.
 - **V9.3** — Gerenciamento de produtos.
 - **V9.4** — Gerenciamento de pedidos.
 - **V9.5** — Dashboard e relatórios.

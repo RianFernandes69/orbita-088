@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.2.1 · Interface administrativa
+
+- Login com a identidade visual do Mission Control e painel responsivo com temas claro e escuro.
+- Sessão, gestão da equipe, auditoria e troca de senha conectadas à API.
+- Visão geral com estados de indisponibilidade para módulos sem dados, testes de navegador e instruções locais.
+
 ## V9.2.0 · Autenticação administrativa
 
 - Contas OWNER e EMPLOYEE, Argon2id e sessões opacas com revogação no PostgreSQL.

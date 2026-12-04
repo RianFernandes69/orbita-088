@@ -1,0 +1,154 @@
+/* ==================== SELETORES DO DASHBOARD ==================== */
+
+.select-field {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--brand-ink);
+}
+
+.select-field::after {
+    position: absolute;
+    inset-block-start: calc(50% - 5px);
+    inset-inline-end: 16px;
+    inline-size: 8px;
+    block-size: 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+    content: '';
+}
+
+.select-field select {
+    appearance: none;
+    min-block-size: 44px;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 8px 38px 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-sm);
+    line-height: 1.5;
+    cursor: pointer;
+    transition:
+        border-color var(--transition),
+        background-color var(--transition);
+}
+
+.select-field select:enabled:hover,
+.select-field select:focus-visible {
+    border-color: var(--brand-ink);
+}
+
+.select-field select:disabled {
+    color: var(--color-text-secondary);
+    cursor: not-allowed;
+}
+
+.select-field option {
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.select-field option:disabled {
+    color: var(--color-text-muted);
+}
+
+.select-field option:checked {
+    background: var(--selected-surface);
+}
+
+/* O picker nativo personalizável preserva a semântica e os controles do navegador. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+    .select-field select,
+    .select-field select::picker(select) {
+        appearance: base-select;
+    }
+
+    .select-field select::picker-icon {
+        display: none;
+    }
+
+    .select-field select:open {
+        border-color: var(--brand-ink);
+    }
+
+    .select-field:has(select:open)::after {
+        transform: translateY(4px) rotate(225deg);
+    }
+
+    .select-field select::picker(select) {
+        max-block-size: min(19rem, 60dvh);
+        overflow: auto;
+        margin-block: 5px;
+        padding: 5px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-md);
+        background: var(--color-surface);
+        color: var(--color-text);
+        box-shadow: var(--shadow-card);
+        opacity: 0;
+        transition:
+            opacity var(--transition-fast),
+            display var(--transition-fast) allow-discrete,
+            overlay var(--transition-fast) allow-discrete;
+    }
+
+    .select-field select:open::picker(select) {
+        opacity: 1;
+    }
+
+    @starting-style {
+        .select-field select:open::picker(select) {
+            opacity: 0;
+        }
+    }
+
+    .select-field option {
+        position: relative;
+        min-block-size: 44px;
+        padding: 8px 34px 8px 10px;
+        border-radius: var(--radius-sm);
+        overflow-wrap: anywhere;
+    }
+
+    .select-field option:enabled:hover,
+    .select-field option:focus-visible {
+        color: var(--brand-ink);
+        background: var(--color-surface-hover);
+        outline: 1px solid var(--color-border-focus);
+        outline-offset: -1px;
+    }
+
+    .select-field option:checked {
+        background: var(--selected-surface);
+    }
+
+    .select-field option::checkmark {
+        position: absolute;
+        inset-inline-end: 13px;
+        color: var(--brand-ink);
+        content: '✓' / '';
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .select-field select::picker(select) {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .select-field::after {
+        color: ButtonText;
+    }
+
+    .select-field option:checked {
+        background: Highlight;
+        color: HighlightText;
+    }
+}

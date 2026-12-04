@@ -1,6 +1,6 @@
 # Mission Control V9.2 · Autenticação e acesso
 
-A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um identificador aleatório de 256 bits e o banco armazena somente seu resumo. O banco permite invalidar uma sessão imediatamente em todas as instâncias, inclusive após troca de senha, desativação ou mudança de e-mail ou função. A V9.2 fornece a API. O painel e a interface de login continuam planejados.
+A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um identificador aleatório de 256 bits e o banco armazena somente seu resumo. O banco permite invalidar uma sessão imediatamente em todas as instâncias, inclusive após troca de senha, desativação ou mudança de e-mail ou função. A V9.2 fornece a API usada pelo painel V9.2.1. Veja a [execução local da interface](../backend/README.md#painel-administrativo).
 
 ## Configuração local
 
