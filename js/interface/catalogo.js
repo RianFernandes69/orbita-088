@@ -1,3 +1,5 @@
+/* IMPORTAÇÕES */
+
 import { $, comportamentoRolagem, definirOculto, icone } from './dom.js';
 import { IMAGENS_OTIMIZADAS, IMG_PADRAO } from '../catalogo.js';
 import { INTERFACE } from '../config.js';
@@ -43,7 +45,7 @@ const icCat = {
     Sucos: 'leaf',
     Sobremesas: 'star'
 };
-/* 06. RENDERIZAÇÃO DO CARDÁPIO */
+/* RENDERIZAÇÃO DO CARDÁPIO */
 
 export function renderizarCardapio() {
     const grid = $('#grid');
@@ -102,7 +104,7 @@ export function renderizarCategorias() {
         .join('');
 }
 
-/* 07. FILTROS E BUSCA */
+/* FILTROS E BUSCA */
 
 export function aplicarFiltro() {
     let quantidade = 0;

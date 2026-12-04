@@ -1,5 +1,7 @@
 import { LIMITE_DINHEIRO_CENTAVOS } from './config.js';
 
+/* FORMATAÇÃO MONETÁRIA */
+
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL'
@@ -7,6 +9,9 @@ const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
 export const formatarMoeda = (valor) => formatadorMoeda.format(Number(valor));
 export const emCentavos = (preco) => Math.round(preco * 100);
 export const precoValido = (preco) => Number.isFinite(preco) && preco >= 0 && Number.isSafeInteger(emCentavos(preco));
+
+/* LEITURA E VALIDAÇÃO */
+
 export function extrairCentavosDinheiro(valor) {
     const texto = valor.trim().replace(/^R\$\s*/i, '');
     const brasileiro = /^(\d+|\d{1,3}(?:\.\d{3})+),(\d{1,2})$/.exec(texto);
@@ -37,6 +42,8 @@ export function validarValorDinheiro(valor) {
 
     return { valor: centavos, erro: '' };
 }
+
+/* MÁSCARA DE DINHEIRO */
 
 export function formatarCentavosDigitados(digitos) {
     if (!digitos) return '';

@@ -1,9 +1,4 @@
-/* =========================================================
-   ÓRBITA 088 — V8.12
-   CATÁLOGO DE PRODUTOS
-   ========================================================= */
-
-'use strict';
+/* CATÁLOGO DE PRODUTOS */
 
 /* 01. CATEGORIAS */
 
@@ -132,9 +127,7 @@ function suco(id, nome, copo, jarra) {
     ]);
 }
 
-/* =========================================================
-   04. HAMBÚRGUERES ARTESANAIS
-   ========================================================= */
+/* 04. HAMBÚRGUERES ARTESANAIS */
 
 const CARDAPIO_HAMBURGUERES = [
     hamburguer(
@@ -238,9 +231,7 @@ const CARDAPIO_HAMBURGUERES = [
     )
 ];
 
-/* =========================================================
-   05. ENTRADAS E PORÇÕES
-   ========================================================= */
+/* 05. ENTRADAS E PORÇÕES */
 
 const CARDAPIO_ENTRADAS = [
     {
@@ -259,11 +250,9 @@ const CARDAPIO_ENTRADAS = [
     batata(109, 'Batata frita com cheddar e bacon', 16, 27)
 ];
 
-/* =========================================================
-   06. SANDUÍCHES
-   Preços: pão bola, pão árabe e pão árabe integral.
-   null = opção indisponível.
-   ========================================================= */
+/* 06. SANDUÍCHES */
+
+// Preços na ordem: pão bola, pão árabe e pão árabe integral. null indica opção indisponível.
 
 const CARDAPIO_SANDUICHES = [
     sanduiche(
@@ -299,9 +288,7 @@ const CARDAPIO_SANDUICHES = [
     sanduiche(231, 'Misto', [10, 11, 12], 'Pão, presunto e queijo.')
 ];
 
-/* =========================================================
-   07. REFRIGERANTES
-   ========================================================= */
+/* 07. REFRIGERANTES */
 
 const VARIANTES_REFRIGERANTES = [
     // Latas
@@ -338,9 +325,7 @@ const CARDAPIO_REFRIGERANTES = [
     )
 ];
 
-/* =========================================================
-   08. ENERGÉTICOS E ÁGUAS
-   ========================================================= */
+/* 08. ENERGÉTICOS E ÁGUAS */
 
 const CARDAPIO_OUTRAS_BEBIDAS = [
     item(315, BEBIDAS, 'Energético Monster', 14),
@@ -349,9 +334,7 @@ const CARDAPIO_OUTRAS_BEBIDAS = [
     item(318, BEBIDAS, 'Água com gás', 4)
 ];
 
-/* =========================================================
-   09. SUCOS NATURAIS
-   ========================================================= */
+/* 09. SUCOS NATURAIS */
 
 const VARIANTES_SUCOS = [
     [401, 'Maracujá', 'Copo', 8],
@@ -377,9 +360,7 @@ const CARDAPIO_SUCOS = [
     suco(417, 'Adicional de Leite', 3, 6)
 ];
 
-/* =========================================================
-   10. SOBREMESAS
-   ========================================================= */
+/* 10. SOBREMESAS */
 
 const CARDAPIO_SOBREMESAS = [
     item(501, SOBREMESAS, 'Milkshake Ninho', 19),
@@ -389,9 +370,7 @@ const CARDAPIO_SOBREMESAS = [
     item(505, SOBREMESAS, 'Brownie com sorvete de creme', 17)
 ];
 
-/* =========================================================
-   11. ADICIONAIS PARA HAMBÚRGUERES
-   ========================================================= */
+/* 11. ADICIONAIS PARA HAMBÚRGUERES */
 
 const ADICIONAIS_HAMBURGUER_LISTA = [
     [601, 'Cream Cheese', 5],
@@ -420,9 +399,7 @@ const CARDAPIO_ADICIONAIS_HAMBURGUER = ADICIONAIS_HAMBURGUER_LISTA.map(([id, nom
     item(id, ADICIONAIS_HAMBURGUER, nome, preco)
 );
 
-/* =========================================================
-   12. ADICIONAIS PARA SANDUÍCHES
-   ========================================================= */
+/* 12. ADICIONAIS PARA SANDUÍCHES */
 
 const ADICIONAIS_SANDUICHE_LISTA = [
     [701, 'Calabresa', 6],
@@ -453,9 +430,7 @@ const CARDAPIO_ADICIONAIS_SANDUICHE = ADICIONAIS_SANDUICHE_LISTA.map(([id, nome,
     item(id, ADICIONAIS_SANDUICHE, nome, preco)
 );
 
-/* =========================================================
-   13. CARDÁPIO COMPLETO
-   ========================================================= */
+/* 13. CARDÁPIO COMPLETO */
 
 const CARDAPIO = [
     ...CARDAPIO_HAMBURGUERES,
@@ -532,7 +507,5 @@ const IMAGENS_OTIMIZADAS = Object.freeze({
     ],
     'images/produto-provisorio.png': [['images/v811/produto-provisorio-196.webp', 196, 126]]
 });
-
-/* FIM DO CATÁLOGO — ÓRBITA 088 V8.12 */
 
 export { CARDAPIO, ADICIONAIS_AVULSOS, ADICIONAIS_POR_CATEGORIA, IMG_PADRAO, IMAGENS_OTIMIZADAS };

@@ -1,6 +1,8 @@
 import { emCentavos, precoValido } from './monetario.js';
 import { normalizarBusca } from './util.js';
 
+/* CARREGAMENTO DO CATÁLOGO */
+
 // A falha de carregamento mantém o aviso do catálogo disponível no ponto de entrada.
 const produtos = await import('./produtos.js').catch(() => ({}));
 const ADICIONAIS_AVULSOS = produtos.ADICIONAIS_AVULSOS ?? [];
@@ -9,6 +11,9 @@ export const IMAGENS_OTIMIZADAS = produtos.IMAGENS_OTIMIZADAS ?? {};
 export const IMG_PADRAO = produtos.IMG_PADRAO ?? 'images/produto-provisorio.png';
 export const catalogo = produtos.CARDAPIO ?? [];
 const produtosCarrinho = new Map([...catalogo, ...ADICIONAIS_AVULSOS].map((p) => [p.id, p]));
+
+/* CONSULTAS E VARIANTES */
+
 export const porBase = (id) => catalogo.find((p) => p.id === Number(id));
 export const produtoDoItem = (item) => produtosCarrinho.get(item.produtoId);
 export const adicionaisDisponiveis = (p) => ADICIONAIS_POR_CATEGORIA[p?.cat] || [];
@@ -33,7 +38,7 @@ export function nomeProdutoCompleto(p) {
     return p.nome;
 }
 
-/* 03. OBSERVAÇÕES DOS PRODUTOS */
+/* OBSERVAÇÕES DOS PRODUTOS */
 
 export const CATEGORIAS_COM_OBSERVACAO = new Set(['hamburgueres', 'sanduiches', 'sucos']);
 

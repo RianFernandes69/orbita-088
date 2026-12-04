@@ -1,3 +1,5 @@
+/* IMPORTAÇÕES */
+
 import { $, definirOculto, definirTexto, reduz } from './interface/dom.js';
 import { VERSAO } from './config.js';
 import {
@@ -16,7 +18,7 @@ import { criarNavegacao } from './interface/navegacao.js';
 import { criarPersistencia } from './dados/persistencia.js';
 import { registrarFalha } from './diagnostico.js';
 
-/* Órbita 088 — ponto de entrada V8.12 */
+/* COORDENAÇÃO DOS MÓDULOS */
 
 function iniciarSistema() {
     if (!catalogo.length) {
@@ -83,6 +85,8 @@ function iniciarSistema() {
     navegacao.onScroll();
     console.info(`Órbita 088 V${VERSAO} — Sistema inicializado.`);
 }
+
+/* INICIALIZAÇÃO */
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarSistema, { once: true });
 else iniciarSistema();

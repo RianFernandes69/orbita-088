@@ -1,6 +1,10 @@
+/* IMPORTAÇÕES */
+
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
+
+/* ARQUIVOS E ROTAS PÚBLICAS */
 
 const tipos = {
     '.html': 'text/html; charset=utf-8',
@@ -14,6 +18,8 @@ const tipos = {
     '.woff2': 'font/woff2'
 };
 const publico = /^\/(?:index\.html|privacidade\.html|robots\.txt|(?:js|css|images|fonts)\/.+)$/;
+
+/* SERVIDOR DE DESENVOLVIMENTO */
 
 export async function criarServidor(diretorio = '.') {
     const raiz = resolve(diretorio);

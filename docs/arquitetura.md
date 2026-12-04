@@ -1,59 +1,27 @@
 # Arquitetura da Órbita 088
 
-## Referência e riscos
+O repositório reúne o [cardápio público V8.12](../README.md) e a [fundação administrativa Mission Control V9.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa está isolada e oferece sondas operacionais. Os protótipos da V9.0 servem de referência visual para o painel futuro.
 
-A referência da V8.12 é a V8.11.5, commit `b2f20ce`. O arquivo `js/script.js` concentrava a inicialização, o estado, a persistência, a validação, a renderização e os eventos em 2.859 linhas. O catálogo tinha 540 linhas e a folha de estilos, 3.786. O HTML principal tinha 1.021 linhas. A aplicação era estática e já usava IndexedDB, localStorage e importação de recursos versionados por URL.
+## Site público
 
-Os pontos de maior risco foram a ordem da cascata, o foco da gaveta, os caminhos de imagens, a sincronização entre abas, o armazenamento legado e a abertura do WhatsApp. A refatoração manteve a ordem dos seletores, as mesmas imagens, a mesma transação entre abas e a mesma chave persistida. Antes das mudanças, foram capturados quadros da versão de referência e executada a regressão de carrinho nas sete larguras.
+O ponto de entrada `js/script.js` inicializa o estado e conecta os controladores. Os módulos de domínio recebem dados explícitos e podem ser testados em Node.js sem DOM.
 
-## Comparativo estrutural
+- **Catálogo e estado.** `js/produtos.js` define produtos e opções, `js/catalogo.js` resolve categorias, variantes e adicionais, e `js/carrinho.js` aplica alterações ao carrinho.
+- **Pedido e validação.** `js/regras.js` concentra horário, atendimento e validação, `js/monetario.js` trata valores e máscara, e `js/pedido.js` prepara a mensagem do pedido a partir de um estado explícito.
+- **Persistência.** `js/dados/` normaliza registros, recupera carrinhos legados e concentra as transações e revisões. O carrinho usa IndexedDB, e o espelho no localStorage sinaliza atualizações entre abas.
+- **Interface.** `js/interface/` renderiza o catálogo e controla gaveta, foco, checkout, máscara e mensagens. `js/util.js` e `js/diagnostico.js` concentram utilitários e códigos de diagnóstico.
+- **Estilos.** `css/base.css`, `css/checkout.css` e `css/style.css` separam base, fluxo de pedidos e seções institucionais. O HTML carrega os arquivos em ordem de cascata e usa URLs versionadas para invalidar o cache estático.
 
-| Arquivo ou conjunto             |                   V8.11.5 |                     V8.12 |
-| ------------------------------- | ------------------------: | ------------------------: |
-| Ponto de entrada `js/script.js` |              2.859 linhas |                 88 linhas |
-| Catálogo `js/produtos.js`       |                540 linhas |                538 linhas |
-| JavaScript de aplicação         | 2 arquivos / 3.399 linhas | 19 módulos / 3.592 linhas |
-| Estilos servidos                |  1 arquivo / 3.786 linhas | 3 arquivos / 3.784 linhas |
-| `index.html`                    |              1.021 linhas |              1.023 linhas |
+O registro do carrinho contém `{ itens, proximoId, revisao }`. Cada entrada associa um ID a produto, quantidade, variante, grupo, adicionais e observação. A hidratação resolve e valida os identificadores no catálogo. Nome, endereço e pagamento ficam no estado transitório do checkout. O pedido preparado pode ser copiado, e a confirmação ocorre na conversa com a hamburgueria.
 
-O grafo de importações da V8.12 foi verificado sem ciclos. A contagem do JavaScript total inclui os imports e conectores explícitos introduzidos pela divisão.
+## Mission Control e integração futura
 
-## Responsabilidades
+A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões do SQLAlchemy com PostgreSQL 17 e versiona o esquema com Alembic. As áreas de comércio continuam no cardápio. A prontidão consulta o banco e a liveness verifica somente o processo. Saiba como [configurar, testar e diagnosticar a API](../backend/README.md).
 
-| Local                                                | Responsabilidade                                                                                                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `js/script.js`                                       | Ponto de entrada. Cria o estado e conecta controladores por funções de retorno, mantendo a ordem de inicialização.                                                    |
-| `js/config.js`                                       | Versão, limites, horários, fuso, formas de pagamento, cidade, taxas, validações, destino WhatsApp, chaves do navegador e breakpoints usados no JavaScript.            |
-| `js/produtos.js` e `js/catalogo.js`                  | Catálogo, variantes, imagens e seleção de adicionais. O domínio oferece consulta independente da interface.                                                           |
-| `js/carrinho.js`                                     | Estado da sessão, agrupamento, quantidades, preço unitário e subtotal em centavos.                                                                                    |
-| `js/monetario.js`, `js/regras.js` e `js/pedido.js`   | Formatação, edição da máscara, validação, taxas, horário, troco, composição da mensagem e URL codificada.                                                             |
-| `js/dados/`                                          | Normalização dos registros, migração de unidades antigas, projeção dos campos persistidos e transações IndexedDB/localStorage com revisão.                            |
-| `js/interface/`                                      | Catálogo renderizado, gaveta e foco, interações do carrinho e do checkout, máscara no campo, mensagens e efeitos visuais.                                             |
-| `js/util.js` e `js/diagnostico.js`                   | Escape HTML, normalização de texto e diagnósticos deduplicados com códigos fixos.                                                                                     |
-| `css/base.css`, `css/checkout.css` e `css/style.css` | Base, catálogo, carrinho e checkout, seguidos dos estilos institucionais, breakpoints e ajustes finais. Os três arquivos são ligados em ordem e baixados em paralelo. |
+A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. O planejamento administrativo cobre catálogo, preços, disponibilidade, regiões de entrega e atendimento. A API deverá aplicar autenticação, permissões e auditoria às operações administrativas.
 
-O domínio e a validação de registros aceitam dados explícitos e podem ser testados no Node.js. Nenhum módulo de domínio importa a interface. A composição das notificações entre persistência, checkout e gaveta fica no ponto de entrada.
+## Testes do site
 
-O catálogo deixou de expor a lista expandida `PRODUTOS`, que não tinha consumidores. O cálculo do troco e a validação de campos passaram a usar funções reutilizadas pelo checkout. A montagem da mensagem lê um estado explícito de checkout e usa as mesmas regras de validação, sem consultar o DOM.
+A [V8.12](../CHANGELOG.md) dividiu o JavaScript e o CSS em módulos e separou testes unitários, integração, navegador e regressão visual. A comparação visual extrai a referência V8.11.5 do Git, commit [`b2f20ce`](https://github.com/RianFernandes69/orbita-088/commit/b2f20ce), serve os dois estados pelo mesmo servidor local e usa Pixelmatch e PNGJS. O Chromium usa fontes locais e relógio controlado. Defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE` para usar o binário instalado no sistema.
 
-## Contratos atuais e integração futura
-
-Um carrinho salvo contém `{ itens, proximoId, revisao }`. Cada entrada é um par `[id, item]`, com `produtoId`, `quantidade`, `opcaoId`, `grupo`, `adicionais` e `observacao`. A hidratação resolve os IDs contra o catálogo, recupera escolhas válidas e expande unidades de registros legados. O IndexedDB mantém a revisão transacional. O espelho no localStorage transmite atualizações a outras abas pelo evento `storage`. Nome, endereço e pagamento continuam fora do registro persistido.
-
-O formulário produz um retrato transitório com modalidade, nome, endereço de entrega quando necessário e forma de pagamento. A função de mensagem produz texto para revisão e cópia. O WhatsApp continua sendo um canal de atendimento durante a homologação.
-
-Em uma futura integração FastAPI/PostgreSQL, o servidor deverá validar preços, variantes, adicionais, disponibilidade, horários, taxa, total e limites a partir de IDs enviados pelo cliente. A criação de pedidos deverá tratar idempotência, mudanças concorrentes de disponibilidade e estado do atendimento. O painel V9.0 poderá administrar catálogo, preços, disponibilidade, horários, regiões de entrega e dados de atendimento. Autenticação, permissões e auditoria de alterações administrativas também serão responsabilidade do servidor.
-
-Os valores hoje repetidos no HTML como rótulos estáticos informativos continuam visíveis antes da execução dos scripts. Uma futura integração deverá prover esses rótulos com a mesma fonte de regras do servidor. A versão do release permanece explícita nas URLs HTML para invalidação de cache estático.
-
-## Dependências de desenvolvimento
-
-A aplicação mantém HTML, CSS e JavaScript nativos. A instalação npm traz dependências de desenvolvimento. Playwright executa os testes de navegador. Axe-core inspeciona acessibilidade. Pixelmatch e PNGJS comparam os quadros e produzem diffs. ESLint usa definições de globais de navegador e Node do pacote Globals. Prettier verifica o formato. O Node executa os testes unitários e o servidor estático local.
-
-## Testes e limites
-
-A suíte visual extrai o commit da referência para uma pasta temporária, serve ambos os builds com a mesma política local e compara os pixels no mesmo navegador. Arquivos de diagnóstico são produzidos apenas quando há divergências e ficam nos diretórios ignorados. A execução usa Chromium, movimento reduzido, fontes locais e relógio controlado. Em desenvolvimento, pode ser usado o binário do Chromium do sistema com `PLAYWRIGHT_CHROMIUM_EXECUTABLE`.
-
-Os testes de navegador interceptam o WhatsApp. O axe-core usa um contexto separado para carregar a ferramenta sem afrouxar a CSP nos testes de checkout. A suíte automatizada cobre os estados enumerados nos arquivos de teste e deixa pendentes leitores de tela e dispositivos físicos. A validação comercial, a revisão jurídica, o teste dos cabeçalhos na hospedagem e a validação definitiva de pedidos no servidor continuam pendentes.
-
-A verificação final local executou 40 testes. Foram 13 unitários, 7 de integração, 18 E2E e 2 casos visuais com 10 quadros cada. O resultado final foi 40 aprovados, sem casos reprovados ou ignorados. Não houve diferenças acima da tolerância de cor de 0,1 nos 20 quadros comparados. Durante o desenvolvimento, uma execução concorrente competiu pela pasta de artefatos e uma captura incluiu um aviso temporário em apenas uma versão. As saídas de teste foram separadas e a suíte visual passou a esperar o aviso desaparecer em ambas as versões. Cobertura de código não foi medida.
+Os testes interceptam o WhatsApp. O axe-core é carregado em contexto separado, preservando a política de conteúdo nos testes de checkout. Testes com leitores de tela e dispositivos físicos, revisão jurídica, homologação de cabeçalhos na hospedagem e validação definitiva de pedidos no servidor seguem pendentes.

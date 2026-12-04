@@ -3,3 +3,11 @@ node_modules/
 playwright-report/
 test-results/
 coverage/
+
+# Python e configurações locais
+backend/.venv/
+backend/.env
+backend/.env.*
+!backend/.env.example
+__pycache__/
+.pytest_cache/

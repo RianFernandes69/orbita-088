@@ -12,6 +12,8 @@ import { erroFormaPagamento, errosPedido } from './regras.js';
 import { formatarMoeda } from './monetario.js';
 import { possuiChave } from './util.js';
 
+/* MENSAGEM DO PEDIDO */
+
 // A mensagem recebe somente o retrato validado da sessão.
 function mensagemPagamento(d) {
     const linhas = ['*FORMA DE PAGAMENTO*', '', `Pagamento: ${FORMAS_PAGAMENTO[d.forma]}`];
@@ -162,6 +164,9 @@ export function mensagemPedido(carrinho, d, pagamento) {
 
     return msg.join('\n');
 }
+
+/* DESTINO DO PEDIDO */
+
 export const whatsappConfigurado = () =>
     typeof WHATSAPP === 'string' && /^55[1-9][0-9]{9,10}$/.test(WHATSAPP) && WHATSAPP === WHATSAPP.trim();
 export function criarUrlWhatsApp(mensagem = '') {

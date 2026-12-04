@@ -1,0 +1,147 @@
+# Mission Control V9.1
+
+Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A interface administrativa, a autenticação e a integração com o cardápio público ficam para etapas posteriores. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
+
+## Ambiente local
+
+Use Python 3.13 e Docker com o plugin Compose. Entre em `backend/` a partir da raiz do repositório e mantenha essa pasta como diretório de trabalho nos passos seguintes.
+
+**Windows · PowerShell**
+
+```powershell
+Set-Location backend
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path .venv\Scripts\python.exe)) { py -3.13 -m venv .venv }
+```
+
+**Linux**
+
+```sh
+cd backend
+test -e .env || cp .env.example .env
+test -x .venv/bin/python || python3.13 -m venv .venv
+```
+
+Edite o `.env` local e substitua `CHANGE_ME` por uma senha exclusiva de desenvolvimento, em hexadecimal. Preserve a configuração se já existir um volume ativo. O PostgreSQL aplica a senha inicial somente ao criar o volume. Mantenha o arquivo fora do Git e evite imprimir a URL resolvida ou a saída completa de `docker compose config`.
+
+- `POSTGRES_PASSWORD` alimenta o banco local do Compose e a interpolação do exemplo de URL.
+- `MISSION_CONTROL_DATABASE_URL` define o endereço do banco para a API e o Alembic. Use o esquema `postgresql+psycopg` e informe o nome do banco. O exemplo conecta pelo host em `127.0.0.1`. A API em contêiner usa o nome de serviço `db`. Para URL externa, codifique os caracteres reservados da senha.
+- `MISSION_CONTROL_CORS_ORIGINS` aceita uma lista JSON de origens HTTP(S) exatas, como `["http://localhost:5173"]`, sem caminho ou barra final. O padrão é `[]`.
+- `MISSION_CONTROL_DOCS_ENABLED` habilita Swagger e OpenAPI. A aplicação desabilita ambos por padrão, e o exemplo local habilita ambos.
+- `MISSION_CONTROL_TEST_DATABASE_URL` é lida somente pelo teste de integração. Informe uma URL resolvida de um banco de teste já migrado.
+
+O Pydantic Settings carrega o arquivo `backend/.env` e prioriza as variáveis não vazias do processo. As chaves da aplicação usam o prefixo `MISSION_CONTROL_`. A URL é representada por `SecretStr`, e as mensagens de validação ocultam o valor de entrada.
+
+### PostgreSQL no Compose e API no host
+
+```sh
+docker compose stop api
+docker compose up -d --wait db
+```
+
+No Windows, use o executável do ambiente virtual diretamente, inclusive no terminal do VS Code. Selecione `.venv\Scripts\python.exe` em **Python: Select Interpreter** para depurar.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+```
+
+No Linux, execute os mesmos módulos com `.venv/bin/python`.
+
+```sh
+.venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
+.venv/bin/python -m pip check
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+```
+
+### API e PostgreSQL no Compose
+
+Pare a API no host e execute:
+
+```sh
+docker compose up -d --build --wait
+docker compose exec api python -m alembic upgrade head
+```
+
+O Compose publica as portas 5432 e 8010 apenas no loopback. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
+
+## Rotas e diagnóstico
+
+Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou consulte o [OpenAPI](http://127.0.0.1:8010/openapi.json).
+
+| Rota `GET`             | Comportamento                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/api/v1/health/live`  | HTTP 200 com `{"status":"ok"}` enquanto a API responde.                                                 |
+| `/api/v1/health/ready` | HTTP 200 após consultar o PostgreSQL ou HTTP 503 se a conexão estiver indisponível ou sem configuração. |
+| `/status`              | Sonda de compatibilidade, equivalente a liveness.                                                       |
+
+No PowerShell, use `curl.exe -i http://127.0.0.1:8010/api/v1/health/ready` para ver o status e o cabeçalho `X-Request-ID`. Em Linux, use `curl -i`. Correlacione o ID do cabeçalho com `request_id` do corpo de erro e dos logs. Uma falha de prontidão retorna `database_unavailable` e deixa as duas sondas de processo respondendo.
+
+Para reproduzir a interrupção em um ambiente descartável, mantenha a API ativa, pare somente o banco com `docker compose stop db` e consulte as três rotas. Depois execute `docker compose start db` e consulte a prontidão até retornar HTTP 200. O `pool_pre_ping` do SQLAlchemy verifica conexões reaproveitadas. A sonda usa `SELECT 1`, com limite de tempo na consulta, e a revisão do esquema é validada separadamente pelo Alembic.
+
+## Testes e migrations
+
+No PowerShell, execute:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -m "not postgres"
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+```
+
+No Linux, substitua `.\.venv\Scripts\python.exe` por `.venv/bin/python`. Os testes HTTP usam HTTPX com transporte ASGI e iniciam explicitamente o lifespan da aplicação. A integração usa uma conexão real para conferir a tabela de versões do Alembic e a resposta de readiness.
+
+Depois de confirmar que o `.env` aponta para um **banco de teste local** iniciado e migrado, execute no PowerShell:
+
+```powershell
+$env:MISSION_CONTROL_TEST_DATABASE_URL = .\.venv\Scripts\python.exe -c "from app.core.config import Settings; print(Settings().database_url.get_secret_value())"
+if ($LASTEXITCODE -ne 0 -or -not $env:MISSION_CONTROL_TEST_DATABASE_URL) { throw "Configure o banco de teste." }
+try {
+    .\.venv\Scripts\python.exe -m pytest
+} finally {
+    Remove-Item Env:MISSION_CONTROL_TEST_DATABASE_URL
+}
+```
+
+No Linux:
+
+```sh
+test_db_url="$(.venv/bin/python -c 'from app.core.config import Settings; print(Settings().database_url.get_secret_value())')" &&
+    MISSION_CONTROL_TEST_DATABASE_URL="$test_db_url" .venv/bin/python -m pytest
+unset test_db_url
+```
+
+O teste marcado com `postgres` é ignorado sem a variável. A revisão `0001_baseline` estabelece a trilha do Alembic e a tabela de versão, sem tabelas de negócio. Ao introduzir modelos, registre-os em `alembic/env.py`, revise o SQL e teste upgrade e downgrade em um banco descartável.
+
+Os arquivos `requirements.txt` e `requirements-dev.txt` fixam versões e hashes. Para uma alteração intencional, ajuste primeiro os arquivos `.in` e regenere os locks de produção e desenvolvimento, nessa ordem, com `uv pip compile --python-version 3.13 --universal --generate-hashes ARQUIVO.in -o ARQUIVO.txt`. O [workflow Mission Control](../.github/workflows/mission-control.yml) instala com verificação de hashes, testa a API em Linux e Windows e valida PostgreSQL e migrations em Linux.
+
+### Diagnóstico protegido
+
+Execute o Pytest com a captura padrão. A saída de falhas e o JUnit preservam arquivo, linha, função e cadeia de tipos. Mensagens livres, código-fonte, variáveis locais e saídas capturadas ficam fora dos relatórios. Falhas recorrentes do driver recebem categorias fixas, como tempo limite ou conexão recusada. O Alembic aplica o mesmo formato em caso de falha, e os logs SQL e do pool ficam desativados por padrão.
+
+O formato reduz detalhes para evitar vazamentos. Ele cobre o runner e o ambiente Alembic desta aplicação. Ferramentas externas, plugins que gravam seus próprios arquivos e comandos de depuração independentes exigem cuidado separado. O CI usa um banco descartável e não precisa de credenciais de produção.
+
+## Arquitetura, segurança e observabilidade
+
+- `app/main.py` compõe a aplicação FastAPI e gerencia o engine SQLAlchemy no ciclo de vida. `app/api/router.py` agrupa as rotas, e `app/api/v1/health.py` expõe as sondas versionadas.
+- `app/core/config.py` valida configurações e CORS. `app/core/http.py` gera IDs por requisição, registra exceções e padroniza respostas. `app/core/observability.py` emite logs estruturados em JSON.
+- `app/db/base.py` define a base declarativa. `app/db/session.py` cria o engine e encerra as sessões ao final das requisições. `app/services/health.py` realiza a consulta de prontidão.
+- `app/schemas/` contém os contratos de saúde e erro. `app/models/` reserva os modelos que acompanharão as migrações de negócio.
+- `alembic/` gerencia versões do esquema. `compose.yaml` define os serviços locais, e `Dockerfile` instala as dependências verificadas por hash e executa a API como usuário não privilegiado. `tests/` separa cenários HTTP da integração PostgreSQL.
+
+O CORS é ativado com origens explícitas, permite `GET` sem credenciais e expõe `X-Request-ID`. Os logs de requisição incluem método, rota declarada, status, duração e ID. Os diagnósticos de falha registram classe e localização da exceção. URLs completas, corpos, senhas e mensagens internas ficam fora do log estruturado. Mantenha o access log padrão desabilitado como nos comandos acima.
+
+Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. Esta versão não contém persistência de clientes, funcionários ou pedidos.
+
+## Solução de problemas no Windows
+
+- **PowerShell bloqueia `Activate.ps1`.** Execute `.\.venv\Scripts\python.exe` diretamente. No VS Code, selecione o mesmo interpretador e dispense a ativação automática do terminal, se necessário.
+- **Docker fora do PATH.** Inicie o Docker Desktop, aguarde o Engine e reabra o terminal. Use `Get-Command docker`, `docker version` e `docker compose version` para identificar se falta o executável, o Engine ou o plugin. Se operar dentro do WSL 2, confirme a integração da distribuição no Docker Desktop.
+- **Compose não encontra a configuração.** Execute `Set-Location .\backend` a partir da raiz. Confirme `Get-Item .\compose.yaml` e `docker compose ps`.
+- **PostgreSQL não conecta.** Verifique `docker compose ps db`, `docker compose exec db pg_isready -h 127.0.0.1 -U mission_control -d mission_control` e `Test-NetConnection 127.0.0.1 -Port 5432`. Compare a origem da URL com o modo de execução e confira se uma variável do processo sobrescreve o `.env`. Para volumes existentes, confira a senha estabelecida no banco.
+- **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Encerre sua própria instância de Uvicorn ou pare a API em contêiner com `docker compose stop api`. Outra opção local é `--port 8011`, ajustando as URLs de diagnóstico.
+- **Uvicorn encerra.** Confira `$LASTEXITCODE`, o terminal e a disponibilidade da porta. Rode novamente em primeiro plano com o comando sem `--reload` deste guia. Na primeira simulação manual registrada na V9.1, o processo encerrou sem traceback e a causa ficou indeterminada. As verificações posteriores passaram após reiniciar sem `--reload`.
+- **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.

@@ -1,3 +1,5 @@
+/* IMPORTAÇÕES */
+
 import { $, $$, comportamentoRolagem, definirTexto, mediaCarrinho, mediaFinalizacao, reduz } from './dom.js';
 import { INTERFACE } from '../config.js';
 import { aviso, pulsar } from './feedback.js';
@@ -12,6 +14,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     let ticking = false;
 
     /* 29. ALINHAMENTO AUTOMÁTICO */
+
+    /* LAYOUT E FINALIZAÇÃO MOBILE */
 
     function alinharCarrinho() {
         if (mediaCarrinho.matches) return;
@@ -89,6 +93,9 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     }
 
     let retornoFocoCarrinho;
+
+    /* GAVETA DO CARRINHO */
+
     const fundoDaGaveta = new Set();
 
     function alternarFundoDaGaveta(gaveta, overlay, aberto) {
@@ -200,6 +207,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
     /* 31. MENU MOBILE */
 
+    /* MENU E CABEÇALHO */
+
     function menu(abrir) {
         $('#nav')?.classList.toggle('aberto', abrir);
         $('#menu-btn')?.setAttribute('aria-expanded', String(abrir));
@@ -254,6 +263,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     }
 
     /* 34. ANIMAÇÕES DE ENTRADA */
+
+    /* ANIMAÇÕES E ROLAGEM */
 
     function iniciarAnimacoes() {
         const elementos = $$('.reveal');
@@ -335,6 +346,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     }
 
     /* 37. JANELA DE DETALHES */
+
+    /* DETALHES DO CARDÁPIO */
 
     function iniciarDetalhes() {
         const dialog = $('#detalhes-dialog');

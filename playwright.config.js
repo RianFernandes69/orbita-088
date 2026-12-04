@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
+// CONFIGURAÇÕES
+
+const porta = process.env.PORT || 4173;
+const baseURL = `http://127.0.0.1:${porta}`;
 const alvo = process.argv.find((arg) => /^--project=(integracao|e2e|visual)$/.test(arg))?.split('=')[1] || 'todos';
 
 export default defineConfig({
@@ -10,7 +14,7 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     reporter: [['list'], ['html', { open: 'never', outputFolder: `playwright-report/${alvo}` }]],
     use: {
-        baseURL: 'http://127.0.0.1:4173',
+        baseURL,
         reducedMotion: 'reduce',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
@@ -20,7 +24,7 @@ export default defineConfig({
     },
     webServer: {
         command: 'npm run dev',
-        url: 'http://127.0.0.1:4173',
+        url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 15_000
     },

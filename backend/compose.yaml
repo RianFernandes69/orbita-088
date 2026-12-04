@@ -1,0 +1,30 @@
+services:
+    db:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_DB: mission_control
+            POSTGRES_USER: mission_control
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no arquivo .env}
+        ports:
+            - '127.0.0.1:5432:5432'
+        volumes:
+            - mission_control_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U mission_control -d mission_control']
+            interval: 2s
+            timeout: 3s
+            retries: 15
+    api:
+        build: .
+        environment:
+            MISSION_CONTROL_DATABASE_URL: postgresql+psycopg://mission_control:${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no arquivo .env}@db:5432/mission_control
+            MISSION_CONTROL_DOCS_ENABLED: ${MISSION_CONTROL_DOCS_ENABLED:-true}
+            MISSION_CONTROL_CORS_ORIGINS: ${MISSION_CONTROL_CORS_ORIGINS:-[]}
+        ports:
+            - '127.0.0.1:8010:8010'
+        depends_on:
+            db:
+                condition: service_healthy
+
+volumes:
+    mission_control_data:

@@ -1,3 +1,5 @@
+/* IMPORTAÇÕES */
+
 import { criarMascaraDinheiro } from './mascara.js';
 import { $, $$, definirOculto, definirTexto, icone, valorCampo } from './dom.js';
 import { CIDADES_ATENDIDAS, FORMAS_PAGAMENTO, MODO_DEMO, ORIENTACOES_PAGAMENTO, REGRAS_CAMPOS } from '../config.js';
@@ -57,6 +59,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     }
 
     /* 11. VALIDAÇÃO DOS CAMPOS — V8.7.1 */
+
+    /* VALIDAÇÃO DOS DADOS DO PEDIDO */
 
     function erroCampo(id) {
         const campo = document.getElementById(id);
@@ -138,6 +142,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
     /* 12. CONTROLE DO ENDEREÇO */
 
+    /* ENTREGA E RETIRADA */
+
     function atualizarCidade() {
         const entrega = obterModalidade() === 'entrega';
         const atendida = entrega && cidadeAtendida();
@@ -203,6 +209,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
     /* 13. DADOS FINANCEIROS */
 
+    /* RESUMO FINANCEIRO */
+
     function obterFinanceiro() {
         return calcularFinanceiro(resumoCarrinho(carrinho), obterTaxaEntrega());
     }
@@ -251,6 +259,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     /* 14. FORMATAÇÃO MONETÁRIA — V8.11 */
 
     /* 15. FORMAS DE PAGAMENTO */
+
+    /* PAGAMENTO E TROCO */
 
     const obterPagamento = () => $('input[name="pagamento"]:checked')?.value || '';
     const obterOpcaoTroco = () => $('input[name="precisa-troco"]:checked')?.value || '';
@@ -421,6 +431,9 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         iniciarValidacaoCampos();
         atualizarModalidade();
     }
+
+    /* HORÁRIO DE FUNCIONAMENTO */
+
     function atualizarFuncionamento() {
         const aberto = lojaAberta();
         const { qtd, pendente, invalido } = resumoCarrinho(carrinho);
@@ -523,6 +536,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         window.addEventListener('focus', atualizarFuncionamento);
     }
     /* 28. ENVIO PELO WHATSAPP */
+
+    /* FINALIZAÇÃO VIA WHATSAPP */
 
     function prepararMensagemPedido() {
         try {

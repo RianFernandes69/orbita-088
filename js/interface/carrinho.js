@@ -1,3 +1,5 @@
+/* IMPORTAÇÕES */
+
 import { $, $$, definirOculto, definirTexto, icone, mediaCarrinho } from './dom.js';
 import { IMAGENS_OTIMIZADAS } from '../catalogo.js';
 import { LIMITE_OBSERVACAO, LIMITE_QUANTIDADE } from '../config.js';
@@ -39,6 +41,8 @@ export function criarCarrinhoUI({
     const carrinho = estado.itens;
 
     /* 08. VARIAÇÕES DOS PRODUTOS */
+
+    /* RENDERIZAÇÃO DOS ITENS */
 
     function opcoesAgrupadas(p, item, id) {
         const grupos = [...new Set(p.opcoes.map((o) => o.grupo))];
@@ -326,6 +330,9 @@ export function criarCarrinhoUI({
         atualizarResumoPedido();
         atualizarFuncionamento();
     }
+
+    /* ALTERAÇÕES NO CARRINHO */
+
     function adicionarUnidade(item) {
         const registros = gruposCarrinho(carrinho).get(chaveGrupo(item)) || [];
         if (quantidadeGrupo(registros) >= LIMITE_QUANTIDADE) {
@@ -474,6 +481,8 @@ export function criarCarrinhoUI({
         $(`[${atributo}="${id}"]`)?.focus({ preventScroll: true });
     }
 
+    /* RASCUNHOS E CONFLITOS */
+
     const observacoesPendentes = new WeakMap();
     const rascunhosEmConflito = new Map();
 
@@ -525,6 +534,8 @@ export function criarCarrinhoUI({
         const item = carrinho.get(id);
         return item ? JSON.stringify(gruposCarrinho(carrinho).get(chaveGrupo(item))) : null;
     }
+
+    /* EVENTOS DO CARRINHO */
 
     function iniciarEventosCarrinho() {
         document.addEventListener('click', (e) => {
