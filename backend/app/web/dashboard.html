@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Mission Control | Órbita 088</title>
         <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/form-controls.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
@@ -418,11 +419,22 @@
                             >
                         </div>
                         <div class="catalog-fields-row">
-                            <label
-                                >Ordem de exibição
-                                <input name="position" type="number" min="0" max="99999" value="0" required
-                            /></label>
-                            <label class="catalog-check"><input name="active" type="checkbox" checked /> Ativo</label>
+                            <div class="integer-field">
+                                <label data-integer-label>Ordem de exibição</label>
+                                <input
+                                    name="position"
+                                    inputmode="numeric"
+                                    pattern="[0-9]+"
+                                    data-integer
+                                    data-min="0"
+                                    data-max="99999"
+                                    value="0"
+                                    required
+                                />
+                            </div>
+                            <label class="form-choice"
+                                ><input name="active" type="checkbox" role="switch" checked /> Ativo</label
+                            >
                         </div>
                     </fieldset>
                     <fieldset class="catalog-editor-fields">
@@ -453,9 +465,33 @@
                         >
                     </div>
                     <div class="catalog-fields-row catalog-rule-fields">
-                        <label>Mínimo <input data-field="minimum" type="number" min="0" max="60" required /></label>
-                        <label>Máximo <input data-field="maximum" type="number" min="1" max="60" required /></label>
-                        <label class="catalog-check"><input type="checkbox" data-field="active" /> Grupo ativo</label>
+                        <div class="integer-field">
+                            <label data-integer-label>Mínimo</label>
+                            <input
+                                data-field="minimum"
+                                inputmode="numeric"
+                                pattern="[0-9]+"
+                                data-integer
+                                data-min="0"
+                                data-max="60"
+                                required
+                            />
+                        </div>
+                        <div class="integer-field">
+                            <label data-integer-label>Máximo</label>
+                            <input
+                                data-field="maximum"
+                                inputmode="numeric"
+                                pattern="[0-9]+"
+                                data-integer
+                                data-min="1"
+                                data-max="60"
+                                required
+                            />
+                        </div>
+                        <label class="form-choice"
+                            ><input type="checkbox" role="switch" data-field="active" /> Grupo ativo</label
+                        >
                     </div>
                     <div class="catalog-options"></div>
                     <div class="catalog-actions">
@@ -477,7 +513,7 @@
                             data-money
                             required
                     /></label>
-                    <label class="catalog-check"><input type="checkbox" data-field="active" /> Ativa</label>
+                    <label class="form-choice"><input type="checkbox" role="switch" data-field="active" /> Ativa</label>
                     <button class="button" type="button" data-action="remove">Remover opção</button>
                 </div>
             </template>

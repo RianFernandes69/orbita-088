@@ -186,6 +186,10 @@ async def test_invalid_catalog_payloads_fail_without_writes(access, api_client):
         }
         for invalid in (
             {"price_cents": -1},
+            {"position": -1},
+            {"position": 100000},
+            {"position": 1.5},
+            {"position": "1"},
             {"price_cents": 10.05},
             {"price_cents": 10_000_000},
             {"price_cents": "R$ 10,99"},

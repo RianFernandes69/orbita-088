@@ -1,4 +1,4 @@
-# Órbita 088 · Mission Control V9.3
+# Órbita 088 · Mission Control V9.3.1
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
@@ -26,7 +26,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.3"] --> api["API Mission Control V9.3"]
+    admin["Painel administrativo V9.3.1"] --> api["API Mission Control V9.3.1"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -142,6 +142,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **V9.2** — API de autenticação, sessões e controle de acesso.
 - **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
 - **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. Promoções, combos e publicação no cardápio público seguem pendentes. [Operação e API do catálogo](docs/catalogo.md)
+- **V9.3.1** — Controles de formulário padronizados, com incremento inteiro e switches acessíveis. [Design System](docs/design-system.md)
 - **V9.4** — Gerenciamento de pedidos.
 - **V9.5** — Dashboard e relatórios.
 - **V9.6** — Equipe, avaliações e configurações.

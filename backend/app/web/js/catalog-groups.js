@@ -1,3 +1,4 @@
+import { bindInteger, setInteger } from './form-controls.js';
 import { byId } from './dashboard-ui.js';
 import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
 
@@ -24,7 +25,12 @@ function addOption(host, values = { name: '', surcharge_cents: 0, active: true }
 
 export function addGroup(values = { name: '', kind: 'variation', minimum: 1, maximum: 1, active: true, options: [] }) {
     const node = clone('group');
-    for (const name of ['name', 'kind', 'minimum', 'maximum']) field(node, name).value = values[name];
+    for (const name of ['name', 'kind']) field(node, name).value = values[name];
+    for (const name of ['minimum', 'maximum']) {
+        const input = field(node, name);
+        bindInteger(input);
+        setInteger(input, values[name]);
+    }
     field(node, 'active').checked = values.active;
     const host = node.querySelector('.catalog-options');
     for (const option of values.options) addOption(host, option);

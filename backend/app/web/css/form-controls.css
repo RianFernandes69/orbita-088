@@ -1,0 +1,216 @@
+/* ==================== CAMPOS E VALIDAÇÃO ==================== */
+
+.dashboard .button,
+.dashboard :where(input, textarea) {
+    min-height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 8px 12px;
+    font-size: var(--font-sm);
+}
+
+.dashboard :where(input, textarea) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    transition: border-color var(--transition);
+}
+
+.dashboard textarea {
+    inline-size: 100%;
+    resize: vertical;
+}
+
+.dashboard :where(input, textarea)::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+
+.dashboard :where(input, textarea):enabled:hover {
+    border-color: var(--color-border-hover);
+}
+
+.dashboard :where(input, textarea, select):user-invalid,
+.dashboard :where(input, textarea, select)[aria-invalid='true'] {
+    border-color: var(--color-error);
+}
+
+.dashboard :where(input, textarea, select):disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.dashboard :where([data-money], [data-integer], input[type='date'], input[type='time']) {
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard :where(input[type='date'], input[type='time'])::-webkit-calendar-picker-indicator,
+.dashboard input[type='search']::-webkit-search-cancel-button {
+    cursor: pointer;
+}
+
+/* ==================== INCREMENTO INTEIRO ==================== */
+
+.integer-field {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.integer-control {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.integer-control input {
+    inline-size: 100%;
+    text-align: center;
+    border-radius: 0;
+    padding-inline: 4px;
+}
+
+.integer-control input:focus-visible {
+    z-index: 1;
+    outline-offset: -2px;
+}
+
+.integer-control .button {
+    inline-size: 44px;
+    padding: 0;
+    color: var(--brand-ink);
+}
+
+.integer-control .button:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    border-inline-end: 0;
+}
+
+.integer-control .button:last-child {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-inline-start: 0;
+}
+
+.integer-control svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* ==================== SELEÇÃO BINÁRIA E EXCLUSIVA ==================== */
+
+.dashboard label.form-choice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.dashboard input:is([type='checkbox'], [type='radio']) {
+    appearance: none;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 20px;
+    block-size: 20px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-border-hover);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.dashboard input[type='radio'] {
+    border-radius: 50%;
+}
+
+.dashboard input:is([type='checkbox'], [type='radio']):checked,
+.dashboard input:is([type='checkbox'], [type='radio']):indeterminate {
+    background: var(--selected-surface);
+    border-color: var(--brand-ink);
+}
+
+.dashboard input:is([type='checkbox'], [type='radio']):checked::before,
+.dashboard input[type='checkbox']:indeterminate::before {
+    content: '';
+    display: block;
+    color: var(--brand-ink);
+}
+
+.dashboard input[type='checkbox']:checked::before {
+    width: 9px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+}
+
+.dashboard input[type='checkbox']:indeterminate::before {
+    width: 9px;
+    border-bottom: 2px solid currentColor;
+    transform: none;
+}
+
+.dashboard input[type='radio']:checked::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.dashboard input[type='checkbox'][role='switch'] {
+    --switch-thumb: 16px;
+    justify-items: start;
+    inline-size: 42px;
+    block-size: 24px;
+    padding-inline: 3px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-elevated);
+    transition:
+        border-color var(--transition),
+        background-color var(--transition);
+}
+
+.dashboard input[type='checkbox'][role='switch']::before {
+    content: '';
+    display: block;
+    width: var(--switch-thumb);
+    height: var(--switch-thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-text-secondary);
+    transform: none;
+    transition:
+        transform var(--transition),
+        background-color var(--transition);
+}
+
+.dashboard input[type='checkbox'][role='switch']:checked {
+    background: var(--selected-surface);
+}
+
+.dashboard input[type='checkbox'][role='switch']:checked::before {
+    background: var(--brand-ink);
+    transform: translateX(18px);
+}
+
+.dashboard .form-choice:hover input:enabled {
+    border-color: var(--brand-ink);
+}
+
+@media (forced-colors: active) {
+    .dashboard input:is([type='checkbox'], [type='radio']) {
+        appearance: auto;
+    }
+
+    .dashboard input:is([type='checkbox'], [type='radio'])::before {
+        content: none;
+    }
+}
+
+.dashboard input:is([type='checkbox'], [type='radio']):disabled {
+    cursor: not-allowed;
+}

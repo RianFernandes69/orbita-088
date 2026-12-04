@@ -1,5 +1,6 @@
 import { api, ApiError } from './api.js';
 import { loadGroups, readGroups } from './catalog-groups.js';
+import { bindInteger, setInteger } from './form-controls.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
 import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
 
@@ -13,6 +14,7 @@ const panel = byId('catalog-category-panel');
 const panelToggle = byId('catalog-categories');
 const form = byId('catalog-form');
 bindMoney(form.elements.price, { max: MAX_CATALOG_CENTS });
+bindInteger(form.elements.position);
 const dialog = byId('catalog-editor');
 const formError = byId('catalog-editor-error');
 const rows = byId('catalog-rows');
@@ -136,7 +138,7 @@ function openEditor(kind, record) {
         setMoney(fields.price, record?.price_cents ?? null);
     }
     fields.name.value = record?.name ?? '';
-    fields.position.value = record?.position ?? 0;
+    setInteger(fields.position, record?.position ?? 0);
     fields.active.checked = record?.active ?? true;
     loadGroups(record?.groups ?? []);
     byId('catalog-editor-title').textContent = record

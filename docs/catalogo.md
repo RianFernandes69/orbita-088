@@ -4,7 +4,7 @@
 
 No painel, abra **Produtos** com uma conta OWNER. A listagem pesquisa nomes e descrições, filtra por categoria e disponibilidade e ordena por nome, preço ou categoria. Os indicadores contam todo o catálogo. A paginação mostra a contagem filtrada.
 
-Produtos reúnem nome, descrição, categoria, preço base, imagem, ordem, disponibilidade e grupos de variações ou adicionais. Em **Gerenciar categorias**, o proprietário consulta a quantidade de produtos associados, ajusta a ordem, altera a categoria e configura grupos compartilhados. Desativar uma categoria torna seus produtos indisponíveis enquanto ela permanecer inativa. O estado individual é preservado.
+Produtos reúnem nome, descrição, categoria, preço base, imagem, ordem, disponibilidade e grupos de variações ou adicionais. Em **Gerenciar categorias**, o proprietário consulta a quantidade de produtos associados, ajusta a ordem, altera a categoria e configura grupos compartilhados. A ordem de exibição e os limites dos grupos usam controles inteiros com botões de menos e mais. Os campos de ativação do editor usam switches. Desativar uma categoria torna seus produtos indisponíveis enquanto ela permanecer inativa. O estado individual é preservado.
 
 O editor formata preço base e acréscimos como BRL. Ao digitar, os dígitos entram da direita para a esquerda na escala monetária, começando pelos centavos. Colar um valor completo como `R$ 1.234,56`, `1234,56` ou `1234.56` substitui o conteúdo do campo. A máscara rejeita sinais negativos, texto, notação científica e entradas acima de `R$ 99.999,99`. A API valida separadamente os inteiros em centavos de `0` a `9.999.999` nos dois campos. Os contratos e as migrations permanecem iguais.
 

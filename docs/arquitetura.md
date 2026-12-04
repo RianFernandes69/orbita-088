@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.3](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
+O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.3.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
 
 ## Site público
 
@@ -23,6 +23,8 @@ A integração futura precisa validar IDs, preços, variantes, disponibilidade, 
 O módulo `backend/app/web/js/money-field.js` formata BRL e converte entradas ao inteiro em centavos. A integração chama `bindMoney`, `setMoney` e `readMoney`. Os limites do campo precisam corresponder ao contrato Pydantic e às constraints aplicáveis do banco.
 
 A iconografia do painel fica em `backend/app/web/js/dashboard-ui.js`. Os SVGs decorativos usam nomes semânticos e os controles mantêm seus rótulos acessíveis. A marca orbital e as animações do login têm implementação própria.
+
+Os controles reutilizáveis ficam em `backend/app/web/css/form-controls.css` e `backend/app/web/js/form-controls.js`. Os módulos declarativos mantêm rótulos, navegação por teclado e preenchimento de formulários. [Design System](design-system.md)
 
 ## Testes do site
 

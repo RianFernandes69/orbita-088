@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.3.1 · Controles de formulário
+
+- Campos inteiros com botões de menos e mais, edição por teclado, validação de faixa e teclado numérico.
+- Switches acessíveis para disponibilidade e estilos compartilhados para campos, textareas, checkboxes e radios. [Design System](docs/design-system.md)
+
 ## V9.3 · Catálogo administrativo
 
 - Produtos e categorias persistidos no PostgreSQL, com filtros, paginação, edição, disponibilidade e grupos de variações e adicionais.

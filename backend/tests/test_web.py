@@ -24,6 +24,8 @@ async def test_dashboard_shell_requires_client_session_check():
         for path in (
             "css/dashboard.css",
             "css/select.css",
+            "css/form-controls.css",
+            "js/form-controls.js",
             "css/catalog.css",
             "js/dashboard-catalog.js",
             "js/catalog-groups.js",

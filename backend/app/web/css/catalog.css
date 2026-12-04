@@ -155,21 +155,6 @@
     font-weight: var(--font-semibold);
 }
 
-[data-money] {
-    font-variant-numeric: tabular-nums;
-}
-
-.catalog-editor textarea {
-    min-width: 0;
-    width: 100%;
-    resize: vertical;
-    padding: 8px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    color: var(--color-text);
-    background: var(--color-surface);
-}
-
 .catalog-fields-row,
 .catalog-option {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -178,19 +163,6 @@
 
 .catalog-rule-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-}
-
-.catalog-editor .catalog-check {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    gap: 8px;
-}
-
-.catalog-editor input[type='checkbox'] {
-    min-height: 20px;
-    width: 20px;
-    accent-color: var(--brand-ink);
 }
 
 .catalog-group + .catalog-group,
