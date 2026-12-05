@@ -1,0 +1,12 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "buildCommand": "node ../tools/preparar-homologacao.mjs",
+    "env": {
+        "MISSION_CONTROL_PUBLIC_CATALOG_ENABLED": "true"
+    },
+    "functions": {
+        "app/main.py": {
+            "includeFiles": "app/homologacao_assets/**"
+        }
+    }
+}
