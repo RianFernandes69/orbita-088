@@ -16,7 +16,9 @@ O registro do carrinho contém `{ itens, proximoId, revisao }`. Cada entrada ass
 
 ## Navegação e órbita do site público
 
-O scroll spy em `js/interface/navegacao.js` usava uma linha fixa 40 px abaixo do cabeçalho. Uma seção curta próxima do rodapé podia ocupar a tela sem cruzar essa linha antes da regra de fim de página. Agora a referência é o centro da área útil abaixo do cabeçalho. Scroll e redimensionamento compartilham o mesmo processamento por quadro. No fim real da página, Contato tem precedência.
+O scroll spy em `js/interface/navegacao.js` usava uma linha fixa 40 px abaixo do cabeçalho. Uma seção curta próxima do rodapé podia ocupar a tela sem cruzar essa linha antes da regra de fim de página. Agora a referência é o centro da área útil abaixo do cabeçalho. Scroll e redimensionamento compartilham o mesmo processamento por quadro. No fim da rolagem manual, Contato tem precedência.
+
+O clique em um link do menu mantém a seção escolhida ativa durante a rolagem da âncora nativa. Sobre e Contato podem alcançar a mesma posição máxima, então a regra do rodapé se aplica à rolagem manual. Uma nova rolagem do usuário ou a mudança de âncora fora do menu devolve a seleção ao scroll spy.
 
 `js/interface/orbita.js` usa as duas curvas Bézier já presentes no SVG. Ele calcula a distância percorrida pelo comprimento dos caminhos e usa a própria junção das curvas para alternar a profundidade. A máscara vetorial traseira acompanha a silhueta do hambúrguer original. O WebP é RGB, por isso a máscara usa um contorno vetorial e precisa ser revista se a imagem mudar. O rastro, o reflexo e as partículas usam os mesmos trechos mascarados. O código cria os elementos uma vez e pausa a atualização quando o efeito sai da tela, a aba fica oculta ou o usuário pede movimento reduzido. Velocidade e intensidade ficam na constante `ORBITA`.
 
