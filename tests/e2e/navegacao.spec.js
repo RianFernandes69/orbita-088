@@ -36,3 +36,50 @@ for (const [width, height] of [
         await expect(current).toHaveCount(1);
     });
 }
+
+for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [390, 1600]
+]) {
+    test(`preserva o destino do clique e retoma o scroll spy em ${width} × ${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ reducedMotion: width < 768 ? 'reduce' : 'no-preference' });
+        await page.goto('/');
+        const current = page.locator('#nav [aria-current="location"]');
+        await expect(current).toHaveAttribute('href', '#inicio');
+
+        async function clickSection(section) {
+            const link = page.locator(`#nav a[href="#${section}"]`);
+            if (!(await link.isVisible())) await page.locator('[aria-controls="nav"]').click();
+            await link.click();
+            await expect(page).toHaveURL(new RegExp('#' + section + '$'));
+            await expect(current).toHaveAttribute('href', '#' + section);
+            await expect(current).toHaveCount(1);
+        }
+
+        await clickSection('sobre');
+        await expect(page.locator('#sobre')).toBeInViewport();
+        if (height !== 844) {
+            await expect
+                .poll(() =>
+                    page.evaluate(() => {
+                        const doc = document.scrollingElement;
+                        return Math.ceil(doc.scrollTop + doc.clientHeight) >= doc.scrollHeight;
+                    })
+                )
+                .toBe(true);
+        }
+        await expect(current).toHaveAttribute('href', '#sobre');
+        await page.keyboard.press('End');
+        await expect(current).toHaveAttribute('href', '#contato');
+
+        await clickSection('sobre');
+        await clickSection('contato');
+        await clickSection('sobre');
+        await page.mouse.move(width / 2, height / 2);
+        await page.mouse.wheel(0, -height);
+        await expect(current).not.toHaveAttribute('href', '#sobre');
+        await expect(current).toHaveCount(1);
+    });
+}
