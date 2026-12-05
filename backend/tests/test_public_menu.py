@@ -41,6 +41,31 @@ async def test_preview_publish_restore_and_public_cache(access, api_client):
             public = await anonymous.get(MENU)
             assert public.status_code == 200
             assert public.json()["products"][0]["effective_cents"] == 600
+            quote_payload = {
+                "release_id": key,
+                "lines": [
+                    {
+                        "kind": "product",
+                        "catalog_id": item["id"],
+                        "quantity": 2,
+                        "expected_unit_cents": 600,
+                    }
+                ],
+            }
+            quoted = await anonymous.post(
+                MENU + "/quote", headers=ORIGIN, json=quote_payload
+            )
+            assert quoted.status_code == 200
+            assert quoted.headers["cache-control"] == "no-store"
+            assert quoted.json()["subtotal_cents"] == 1200
+            stale = {
+                **quote_payload,
+                "lines": [{**quote_payload["lines"][0], "expected_unit_cents": 500}],
+            }
+            rejected = await anonymous.post(MENU + "/quote", headers=ORIGIN, json=stale)
+            assert rejected.status_code == 409
+            assert rejected.json()["detail"] == "catalog_price_changed"
+
             assert (
                 "actor_id" not in public.text
                 and "revision" not in public.text
@@ -69,6 +94,10 @@ async def test_preview_publish_restore_and_public_cache(access, api_client):
             )
         ).status_code == 201
         assert (await client.get(MENU)).json()["products"][0]["effective_cents"] == 750
+        assert (
+            await client.post(MENU + "/quote", headers=ORIGIN, json=quote_payload)
+        ).status_code == 409
+
         assert (
             await client.post(PUBLISH + "/" + key + "/restore", headers=ORIGIN)
         ).status_code == 200

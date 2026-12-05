@@ -1,12 +1,22 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.schemas.merchandising import Combo, Promotion
+from app.schemas.orders import CatalogLine
 from app.services.merchandising import promotion_price
+from app.services.order_pricing import (
+    MAX_ORDER_CENTS,
+    PricingCatalog,
+    available_product,
+    combo_components,
+    option_snapshot,
+)
 
 
 def visible_groups(groups: list[dict]) -> list[dict]:
@@ -168,3 +178,74 @@ def priced_catalog(snapshot: dict, at: datetime) -> dict:
         "products": products,
         "combos": snapshot["combos"],
     }
+
+
+def quote_catalog(snapshot: dict, lines: list[CatalogLine], at: datetime) -> dict:
+    priced = priced_catalog(snapshot, at)
+    categories = {item["id"]: item["name"] for item in priced["categories"]}
+
+    def active_groups(groups):
+        return [
+            {
+                **group,
+                "active": True,
+                "options": [{**option, "active": True} for option in group["options"]],
+            }
+            for group in groups
+        ]
+
+    products = {UUID(item["id"]): item for item in priced["products"]}
+    catalog = PricingCatalog(
+        products={
+            key: (
+                Product(
+                    id=key,
+                    name=item["name"],
+                    price_cents=item["price_cents"],
+                    active=True,
+                    groups=active_groups(item["groups"]["product"]),
+                ),
+                Category(
+                    name=categories[item["category_id"]],
+                    active=True,
+                    groups=active_groups(item["groups"]["category"]),
+                ),
+            )
+            for key, item in products.items()
+        },
+        combos={
+            UUID(item["id"]): Combo.model_validate(
+                {k: v for k, v in item.items() if k != "id"}
+            )
+            for item in priced["combos"]
+        },
+    )
+    items = []
+    for line in lines:
+        choices = components = []
+        if line.kind == "product":
+            product, category = available_product(catalog, line.catalog_id)
+            choices, extra = option_snapshot(product, category, line.selections)
+            name = product.name
+            unit = products[line.catalog_id]["effective_cents"] + extra
+        else:
+            combo = catalog.combos.get(line.catalog_id)
+            if not combo:
+                raise HTTPException(409, detail="catalog_item_unavailable")
+            components, extra = combo_components(catalog, combo, line)
+            name, unit = combo.name, combo.price_cents + extra
+        items.append(
+            {
+                "catalog_id": str(line.catalog_id),
+                "name": name,
+                "quantity": line.quantity,
+                "unit_cents": unit,
+                "line_cents": unit * line.quantity,
+                "choices": choices,
+                "components": components,
+            }
+        )
+    subtotal = sum(item["line_cents"] for item in items)
+    if subtotal > MAX_ORDER_CENTS:
+        raise HTTPException(422)
+    return {"items": items, "subtotal_cents": subtotal}

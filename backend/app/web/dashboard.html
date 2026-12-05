@@ -639,8 +639,16 @@
                                 <div id="catalog-photo-preview"></div>
                                 <label
                                     >Imagem do catálogo
-                                    <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />
+                                    <input
+                                        name="image"
+                                        maxlength="220"
+                                        aria-describedby="catalog-image-help"
+                                        placeholder="produtos/exemplo.webp"
+                                    />
                                 </label>
+                                <small class="muted" id="catalog-image-help"
+                                    >Escolha uma foto existente ou envie uma nova pela biblioteca.</small
+                                >
                                 <button class="button" id="catalog-pick-image" type="button">
                                     Escolher na biblioteca
                                 </button>

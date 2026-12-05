@@ -6,6 +6,12 @@ A API de leitura está desativada por padrão. `MISSION_CONTROL_PUBLIC_CATALOG_E
 
 A migração e a publicação, leitura anônima, cache, controle de acesso e reversão passaram em PostgreSQL descartável. A próxima tarefa é conectar o cardápio de homologação à leitura publicada, incluindo adaptação das escolhas do carrinho, último snapshot válido no navegador e revalidação server-side antes de preparar a mensagem do WhatsApp. O painel tem prévia, publicação, histórico e reversão na aba Publicação, após aplicar a migração. A integração do cardápio em homologação ainda precisa de validação ponta a ponta. O seletor administrativo dos pedidos usa o catálogo operacional, incluindo categorias, combos, fotos e cotação server-side. O carrinho comercial tem integração própria ainda pendente. A etapa ainda não está pronta para promover ao staging nem aplicar a migração no Neon.
 
+## Cotação do carrinho
+
+`POST /api/v1/catalog/quote` recebe a versão do catálogo, os itens, quantidades, seleções e o preço unitário esperado em centavos. Usa as regras de opções e combos dos pedidos e recalcula promoções vigentes a partir do catálogo publicado. Versões e preços desatualizados recebem 409. A resposta de mudança de preço inclui os novos valores. O endpoint exige a origem configurada da homologação e o cabeçalho `X-Mission-Control: 1`. Não usa sessão e não recebe dados do cliente. A conexão com o carrinho do site e o cache local ainda estão pendentes.
+
+A versão hospedada continua sendo a V9.5.1. O JavaScript obtido na Vercel ainda contém a paginação de 12 itens e o seletor antigo. A validação visual do código mais recente depende da promoção de staging, após a integração, CI e confirmação da migração.
+
 ## Etapas posteriores
 
 V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](#avaliações-integradas-na-v98), equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.

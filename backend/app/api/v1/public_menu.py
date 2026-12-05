@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 from sqlalchemy import select, text, update
 
 from app.api.access_dependencies import Database
@@ -13,10 +13,11 @@ from app.api.v1.catalog import Owner
 from app.models.public_menu import MenuRelease
 from app.schemas.access import Input
 from app.schemas.catalog import Asset
+from app.schemas.orders import CatalogLine
 from app.services.access import audit
 from app.services.catalog_photos import photo_response
 from app.services.order_pricing import signature
-from app.services.public_menu import compile_catalog, priced_catalog
+from app.services.public_menu import compile_catalog, priced_catalog, quote_catalog
 
 admin = APIRouter(
     prefix="/admin/catalog/publication", tags=["Publicação"], route_class=PrivateRoute
@@ -148,6 +149,49 @@ def current(_: PublicEnabled, db: Database, request: Request):
     if etag in request.headers.get("if-none-match", "").split(", "):
         return Response(status_code=304, headers=headers)
     return JSONResponse(body, headers=headers)
+
+
+class PublicQuoteLine(CatalogLine):
+    expected_unit_cents: Annotated[int, Field(strict=True, ge=0, le=99_999_999)]
+
+
+class PublicQuote(Input):
+    release_id: UUID
+    lines: Annotated[list[PublicQuoteLine], Field(min_length=1, max_length=30)]
+
+
+# A cotação é somente leitura e roda na mesma origem da homologação.
+quotes = APIRouter(route_class=PrivateRoute)
+
+
+@quotes.post("/quote")
+def quote(payload: PublicQuote, _: PublicEnabled, db: Database):
+    release = db.scalar(select(MenuRelease).where(MenuRelease.active))
+    if not release:
+        raise HTTPException(503)
+    if release.id != payload.release_id:
+        raise HTTPException(409, detail="catalog_release_changed")
+    result = quote_catalog(release.catalog, payload.lines, datetime.now(UTC))
+    if any(
+        line.expected_unit_cents != item["unit_cents"]
+        for line, item in zip(payload.lines, result["items"], strict=True)
+    ):
+        return JSONResponse(
+            {
+                "detail": "catalog_price_changed",
+                "release_id": str(release.id),
+                **result,
+            },
+            status_code=409,
+            headers={"Cache-Control": "no-store"},
+        )
+    return JSONResponse(
+        {"release_id": str(release.id), **result},
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+public.include_router(quotes)
 
 
 @public.get("/images/{asset:path}")

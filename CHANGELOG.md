@@ -2,6 +2,8 @@
 
 ## V9.6 · Em desenvolvimento
 
+- API de cotação do catálogo publicado, com recálculo de preços e rejeição de versões ou preços desatualizados.
+
 - Seletor interativo de pedidos com fotos, pesquisa, filtros por categoria e tipo e cotação automática. Orientações nos formulários de pedidos, catálogo e publicação.
 
 - Produtos agrupados por categoria do cardápio, com miniaturas no painel e nos seletores de pedidos e combos. Aba Publicação com prévia, histórico e reversão.
