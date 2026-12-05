@@ -298,13 +298,17 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     function atualizarNavegacao() {
         secoesNavegacao ??= $$('#nav a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
         let atual = 'inicio';
-        const limite = (topo?.offsetHeight || INTERFACE.alturaCabecalho) + 40;
+        const alturaCabecalho = topo?.getBoundingClientRect().bottom ?? INTERFACE.alturaCabecalho;
+        const limite = alturaCabecalho + (window.innerHeight - alturaCabecalho) / 2;
 
         for (const [, secao] of secoesNavegacao) {
             if (secao && secao.getBoundingClientRect().top <= limite) atual = secao.id;
         }
 
-        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5) atual = 'contato';
+        const pagina = document.scrollingElement;
+        if (pagina.scrollTop > 0 && Math.ceil(pagina.scrollTop + pagina.clientHeight) >= pagina.scrollHeight) {
+            atual = 'contato';
+        }
         if (secaoAtiva === atual) return;
 
         secaoAtiva = atual;
