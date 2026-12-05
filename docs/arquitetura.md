@@ -72,7 +72,7 @@ A barra usa símbolos SVG locais de 24 × 24 em `index.html`, renderizados a 17 
 
 ## Mascote Orbi
 
-A seção Sobre usa os elementos vetoriais do SVG original no próprio HTML, com identificadores exclusivos. O reflexo dourado do capacete é um traço da versão em linha. O arquivo `images/mascote-orbi.svg` continua disponível para os demais usos. A esfera, o reflexo e o rastro alternam entre grupos posicionados na frente e atrás do desenho, com a mesma elipse de raios 172 e 46 e inclinação de −14°. Na metade traseira, os elementos opacos do próprio mascote fazem a ocultação.
+A seção Sobre usa os elementos vetoriais do SVG original no próprio HTML, com identificadores exclusivos. O reflexo dourado é definido em `images/mascote-orbi.svg`, compartilhado entre o carrinho vazio, o rodapé, as notificações e os favicons da página principal e de Privacidade. O SVG animado da seção Sobre reutiliza exclusivamente esse traço pelo identificador `orbi-reflexo-capacete`. A esfera, o reflexo e o rastro alternam entre grupos posicionados na frente e atrás do desenho, com a mesma elipse de raios 172 e 46 e inclinação de −14°. Na metade traseira, os elementos opacos do próprio mascote fazem a ocultação.
 
 O módulo `js/interface/orbi.js` usa velocidade de 1,3× sobre um período-base de 7,8 s, completando uma volta em 6 s, com intensidade orbital de 0,82. Um único `requestAnimationFrame` movimenta os elementos reutilizados. A interseção da seção, a visibilidade da aba e a preferência de movimento reduzido controlam o quadro e as animações CSS. A levitação e a sombra compartilham um ciclo de 6,8 s. Ondas da antena, olhos, estrelas, halo e reflexo do subtítulo têm ritmos próprios.
 
