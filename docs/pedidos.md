@@ -1,0 +1,48 @@
+# Pedidos administrativos · Mission Control V9.5
+
+## Operação
+
+Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. Busque produtos e combos pelo nome, escolha as opções e informe quantidades e observações. O painel calcula a cotação com base no catálogo vigente. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
+
+A referência do WhatsApp é opcional. Use um identificador estável da mensagem ou do pedido quando disponível. O painel registra a forma de pagamento informada e não cobra nem confirma liquidação.
+
+## Preços e snapshots
+
+- O servidor carrega preços e disponibilidade de produtos, categorias e combos. A seleção precisa respeitar opções ativas, variações e limites de cada grupo.
+- A promoção vigente de menor preço aplica-se ao preço base do produto, sem acumular promoções. Variações e adicionais são somados depois. O preço fixo de um combo já inclui seus componentes e as variações configuradas, sem reaplicar promoções de produtos. Apenas as opções extras não incluídas são somadas.
+- O subtotal soma os preços unitários multiplicados pelas quantidades. O total soma a taxa de entrega e subtrai o desconto manual. A retirada não admite taxa. O desconto manual fica limitado ao subtotal e exige autorização de proprietário.
+- Todos os valores são centavos inteiros. Subtotal e total são limitados a R$ 999.999,99. A confirmação revalida a revisão do catálogo, a disponibilidade e a cotação. Se mudarem, a API recusa o registro com 409. Um pedido registrado mantém nomes, opções, componentes e preços mesmo que o catálogo seja editado depois.
+
+A mesma chave de idempotência devolve o pedido original para a mesma solicitação do mesmo operador. Reutilização com dados diferentes ou referência externa duplicada recebe 409. Sem uma referência externa, o sistema deixa dois pedidos iguais serem registrados intencionalmente com chaves distintas.
+
+## Status e auditoria
+
+`Pendente → Confirmado → Em preparo → Pronto`. Para retirada, **Pronto** pode avançar para **Concluído**. Para entrega, deve passar primeiro por **Saiu para entrega**. Antes da conclusão, o operador pode cancelar com motivo obrigatório. **Concluído** e **Cancelado** são estados terminais.
+
+O registro inicial e cada alteração gravam operador, data, revisão, status anterior e novo status. A atualização exige a revisão corrente e trava a linha do pedido durante a transação. O histórico comercial e os eventos ficam disponíveis nos detalhes. O painel evita expor dados do cliente nos logs gerais.
+
+## Indicadores financeiros
+
+Os períodos seguem o calendário de `America/Fortaleza`. O total e a distribuição por status usam a data de registro e incluem pedidos cancelados. O faturamento operacional soma o valor final de pedidos concluídos **pela data de conclusão**, já com descontos e taxas. O ticket médio divide esse faturamento pela quantidade concluída, arredondado ao centavo mais próximo. Sem conclusões, ambos são zero. Esses totais não são conciliação bancária, valores efetivamente pagos ou relatório contábil.
+
+## API e migração
+
+Rotas sob `/api/v1/admin/orders`, restritas a operadores autenticados. Operações de escrita validam origem e cabeçalho do painel.
+
+| Método | Caminho        | Resultado                                                                                                     |
+| ------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`            | Lista com busca por cliente, telefone, referência ou código, filtros por status e modalidade, limite e offset |
+| GET    | `/catalog`     | Catálogo operacional de produtos e combos, com pesquisa e paginação                                           |
+| POST   | `/quote`       | Totais e token de cotação para confirmar o registro                                                           |
+| POST   | `/`            | Cria pedido com chave idempotente, ou retorna a repetição exata                                               |
+| GET    | `/{id}`        | Pedido, snapshots, histórico e transições disponíveis                                                         |
+| PATCH  | `/{id}/status` | Transição auditada com revisão e motivo quando necessário                                                     |
+| GET    | `/metrics`     | Indicadores por período. Agregados financeiros apenas para o proprietário                                     |
+
+A migração `0005_admin_orders` cria `admin_orders` e `admin_order_events`. Para ambiente local, instale as dependências conforme o [README do backend](../backend/README.md) e execute `python -m alembic upgrade head`. A reversão é bloqueada se houver pedidos gravados. Inclua os pedidos na política de retenção e nos backups do PostgreSQL, com acesso restrito a esses dados.
+
+A integração automática com WhatsApp, pagamentos online, conciliação, validação automática de região/taxa, séries históricas e relatórios completos ficam fora desta versão.
+
+## Validação
+
+Na validação local, passaram 36 testes Python com PostgreSQL, nove testes de navegador do painel e as suítes públicas com 13 testes unitários e 45 de navegador. A migração foi aplicada, revertida em banco vazio, reaplicada e conferida com `alembic check`. A prévia usa um banco à parte, com contas e pedidos fictícios.

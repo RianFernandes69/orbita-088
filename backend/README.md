@@ -1,4 +1,4 @@
-# Mission Control V9.4
+# Mission Control V9.5
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -116,6 +116,10 @@ try {
 ```
 
 A suíte cria contas com e-mails exclusivos e as desativa após os cenários. Os registros de auditoria, as contas desativadas e os produtos criados durante os testes ficam no banco descartável. A suíte testa a máscara com teclado e colagem, os controles de incremento, os limites inteiros e os switches antes de salvar o produto pela API.
+
+### Pedidos
+
+A revisão `0005_admin_orders` cria pedidos e eventos de status. Execute `python -m alembic upgrade head` em um banco local descartável antes de validar o painel. A versão registra manualmente pedidos recebidos no WhatsApp, sem integração automática ou cobrança. [Operação e API](../docs/pedidos.md)
 
 ## Rotas e diagnóstico
 

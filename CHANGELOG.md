@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## V9.5 · Gerenciamento de pedidos
+
+- Registro manual de pedidos do WhatsApp, com produtos, combos, opções, promoções e totais em centavos.
+- Histórico com pesquisa, filtros, paginação, transições de status auditadas e snapshots comerciais.
+- Indicadores operacionais e financeiros na Visão geral, com permissões por função.
+- Migração `0005_admin_orders`, idempotência no cadastro e controle de concorrência nas transições.
+
 ## Navegação do site
 
 - O menu mantém Sobre selecionado após o clique, mesmo quando a âncora chega ao fim da página. A rolagem manual continua destacando Contato ao alcançar o rodapé.

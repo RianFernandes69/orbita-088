@@ -21,7 +21,7 @@ Os switches mantêm a semântica binária, a indicação visual de foco e as cor
 
 ## Escopo da revisão V9.3.1
 
-A auditoria percorreu Visão geral, Pedidos, Produtos, Relatórios, Equipe, Avaliações e Configurações. Foram inspecionados filtros de período e catálogo, formulários de equipe e catálogo, conta, senha, botões, paginação, rolagem, foco, validação e menu de ações. Pedidos, Relatórios e Avaliações ainda exibem estados de integração. O painel atual usa switches para ativação e oferece estilos reutilizáveis para checkboxes e radios. Ainda não há formulário de upload.
+A auditoria percorreu Visão geral, Pedidos, Produtos, Relatórios, Equipe, Avaliações e Configurações. Foram inspecionados filtros de período e catálogo, formulários de equipe e catálogo, conta, senha, botões, paginação, rolagem, foco, validação e menu de ações. Na V9.3.1, Pedidos, Relatórios e Avaliações exibiam estados de integração. O painel atual usa switches para ativação e oferece estilos reutilizáveis para checkboxes e radios. Nessa revisão, ainda não havia formulário de upload.
 
 As listas de seleção usam `appearance: base-select` onde há suporte. Nos demais navegadores, o campo fechado usa o estilo do painel e a lista segue a apresentação nativa com o esquema de cores do tema.
 
@@ -30,3 +30,5 @@ As listas de seleção usam `appearance: base-select` onde há suporte. Nos dema
 Passaram 29 testes Python com PostgreSQL, 7 testes Playwright do painel e 40 testes do cardápio público. O cenário do catálogo cobre os limites dos controles inteiros, edição por teclado, os botões de incremento e decremento, a persistência da ordem e a disponibilidade pela API. O formulário aberto foi conferido nos dois temas, sem rolagem horizontal a 320 px e sem violações detectadas pelo axe-core na revisão. O esquema passou em `alembic check`. Esta etapa mantém as migrations existentes.
 
 A V9.4 reutiliza seletores, switches, campos BRL e controles inteiros nas cinco abas do catálogo. Para navegar pelas abas, use as setas ou Home e End. A biblioteca e o editor usam os diálogos modais existentes e retornam o foco ao controle de origem.
+
+O módulo Pedidos da V9.5 reutiliza os modais, seletores, máscara BRL, controles inteiros, paginação e realimentação do painel. A cotação aparece no formulário e precisa estar atualizada antes de registrar o pedido.

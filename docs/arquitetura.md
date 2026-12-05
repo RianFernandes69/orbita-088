@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.4](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
+O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.5](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo e pedidos manuais independentes do site público.
 
 ## Site público
 
@@ -28,7 +28,7 @@ A regressão de navegação foi testada em 1440 × 900, 768 × 1024 e 390 × 844
 
 A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões do SQLAlchemy com PostgreSQL 17 e versiona o esquema com Alembic. O PostgreSQL armazena o catálogo administrativo, com categorias relacionais, preços em centavos e grupos de opções documentados no [contrato do catálogo](catalogo.md). Os pedidos comerciais continuam no cardápio. A prontidão consulta o banco e a liveness verifica somente o processo. Saiba como [configurar, testar e diagnosticar a API](../backend/README.md).
 
-A integração futura precisa validar IDs, preços, variantes, disponibilidade, horários, taxa e limites no servidor. A criação de pedidos precisa tratar idempotência e concorrência. As operações de catálogo já aplicam autorização OWNER, CSRF, auditoria e concorrência otimista. A integração comercial ainda precisa congelar preços e nomes nas linhas dos pedidos, bem como validar regiões de entrega e atendimento.
+Os pedidos manuais já validam catálogo, preços, opções, disponibilidade, permissões e status no servidor. A criação grava snapshots e usa idempotência. O futuro checkout público ainda precisa integrar essas regras e validar horário, região e taxa de entrega. [Pedidos administrativos](pedidos.md)
 
 O módulo `backend/app/web/js/money-field.js` formata BRL e converte entradas ao inteiro em centavos. A integração chama `bindMoney`, `setMoney` e `readMoney`. Os limites do campo precisam corresponder ao contrato Pydantic e às constraints aplicáveis do banco.
 

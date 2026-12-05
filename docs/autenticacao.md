@@ -73,3 +73,5 @@ try {
 O cardápio V8.12 segue separado da API. Não foram definidos cadastro público, recuperação de senha, MFA ou permissões para módulos ainda inexistentes.
 
 A V9.4 mantém o acesso de promoções, combos e imagens restrito ao proprietário com `catalog:write`. Upload e exclusão validam a origem da requisição. A auditoria guarda o identificador do recurso e a operação, sem imagens, seus metadados ou credenciais.
+
+A V9.5 concede `orders:operate` a proprietários e funcionários para pesquisar, cadastrar e acompanhar pedidos. Somente o proprietário tem `orders:discount` para descontos manuais e `orders:finance` para faturamento e ticket médio agregados. A API operacional de catálogo permite selecionar itens sem conceder permissão para editar produtos, ofertas ou categorias.

@@ -51,7 +51,7 @@ O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para
 
 ## Próximas subetapas
 
-A futura integração com Pedidos deverá registrar snapshots dos componentes, variações, preços e descontos no momento da venda. A publicação de alterações no site público exige uma etapa separada, com homologação dos produtos, regras de horário, sincronização de ativos e validação no servidor.
+O módulo de pedidos manuais registra snapshots dos componentes, variações, preços e descontos no momento do cadastro. [Regras de pedidos](pedidos.md) A publicação de alterações no site público exige uma etapa separada, com homologação dos produtos, regras de horário, sincronização de ativos e validação no servidor.
 
 ## Validação desta etapa
 

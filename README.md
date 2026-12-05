@@ -1,11 +1,11 @@
-# Órbita 088 · Mission Control V9.4
+# Órbita 088 · Mission Control V9.5
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
 
-Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe e catálogo administrativo. Pedidos e relatórios comerciais permanecem no roadmap.
+Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-A **V9.1.0** implementa a fundação do back-end, foi validada localmente no Windows e é candidata à integração. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+A **V9.5** adiciona pedidos manuais com preços calculados no servidor, histórico de status e snapshots comerciais. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -13,7 +13,7 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
-- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. O editor de produtos aplica uma máscara BRL ao preço base e aos acréscimos, mantendo centavos inteiros na API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
+- **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. O editor de produtos aplica uma máscara BRL ao preço base e aos acréscimos, mantendo centavos inteiros na API. A Visão geral exibe indicadores de pedidos e restringe os agregados financeiros ao proprietário. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
 
 O catálogo administrativo possui cinco abas. Promoções com vigência de Fortaleza, combos com componentes fixos e grupos de escolha, e imagens otimizadas em WebP são persistidos no PostgreSQL. O cardápio público continua independente.
 
@@ -28,7 +28,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.4"] --> api["API Mission Control V9.4"]
+    admin["Painel administrativo V9.5"] --> api["API Mission Control V9.5"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -152,8 +152,8 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. A publicação no cardápio público segue pendente. [Operação e API do catálogo](docs/catalogo.md)
 - **V9.3.1** — Controles de formulário padronizados, com incremento inteiro e switches acessíveis. [Design System](docs/design-system.md)
 - **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
-- **Próxima etapa operacional** — Gerenciamento de pedidos e snapshots comerciais.
-- **V9.5** — Dashboard e relatórios.
+- **V9.5** — Pedidos manuais, snapshots comerciais, histórico e indicadores operacionais. [Guia de pedidos](docs/pedidos.md)
+- **Próxima etapa operacional** — Relatórios, séries de vendas e integração comercial.
 - **V9.6** — Equipe, avaliações e configurações.
 - **V9.7** — Integração com o site público.
 - **V9.8** — Segurança, LGPD e testes.
