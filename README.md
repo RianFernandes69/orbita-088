@@ -12,7 +12,7 @@ A aplicação permite consultar o cardápio, personalizar lanches e montar um pe
 
 ## Hotfix de navegação e órbita
 
-O menu acompanha Início, Cardápio, Sobre e Contato na rolagem. A esfera da abertura percorre o anel a 1,3×, com profundidade, rastro e pulsos discretos. O site respeita a preferência por movimento reduzido. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
+O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clicar, mantém a seção escolhida mesmo quando Sobre e Contato chegam à mesma posição. A esfera da abertura percorre o anel a 1,3×, com profundidade, rastro e pulsos discretos. O site respeita a preferência por movimento reduzido. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 

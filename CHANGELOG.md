@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## Navegação do site
+
+- O menu mantém Sobre selecionado após o clique, mesmo quando a âncora chega ao fim da página. A rolagem manual continua destacando Contato ao alcançar o rodapé.
+
 ## Animações do Orbi
 
 - Reflexo dourado compartilhado pela seção Sobre, carrinho vazio, rodapé, notificações e favicons.

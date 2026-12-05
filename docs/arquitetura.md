@@ -60,7 +60,9 @@ A verificação final local executou 40 testes. Foram 13 unitários, 7 de integr
 
 ## Navegação e órbita
 
-O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podia aparecer na área visível sem cruzar essa linha antes da regra de fim da página. O ponto de referência agora é o centro da área útil abaixo do cabeçalho. Contato assume no fim real da página. O recalculo por quadro também atende redimensionamentos.
+O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podia aparecer na área visível sem cruzar essa linha antes da regra de fim da página. O ponto de referência agora é o centro da área útil abaixo do cabeçalho. Contato assume ao fim da rolagem manual. O recalculo por quadro também atende redimensionamentos.
+
+O clique em um link do menu mantém a seção escolhida ativa durante a rolagem da âncora nativa. Sobre e Contato podem alcançar a mesma posição máxima, então a regra do rodapé se aplica à rolagem manual. Uma nova rolagem do usuário ou a mudança de âncora fora do menu devolve a seleção ao scroll spy.
 
 `js/interface/orbita.js` calcula a distância ao longo das curvas frontais e traseiras do anel em SVG. A camada traseira usa uma máscara vetorial da silhueta do hambúrguer. O rastro, o halo, a onda, o reflexo e as partículas acompanham a mesma trajetória. As configurações de velocidade (1,3×) e intensidade ficam na constante `ORBITA`. O efeito reutiliza os elementos SVG e pausa fora da área visível, em abas ocultas e com movimento reduzido.
 
