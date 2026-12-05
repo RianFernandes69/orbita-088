@@ -1,10 +1,10 @@
-"""Importa explicitamente um snapshot do cardápio público em um catálogo vazio."""
+"""Importa explicitamente um snapshot do cardápio público sem alterar registros existentes."""
 
 import argparse
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -27,44 +27,65 @@ class Snapshot(Input):
     products: list[dict]
 
 
-def import_snapshot(db: Session, snapshot: Snapshot) -> None:
+def import_snapshot(db: Session, snapshot: Snapshot) -> tuple[int, int]:
     db.execute(
         text(
             "LOCK TABLE catalog_categories, catalog_products IN SHARE ROW EXCLUSIVE MODE"
         )
     )
-    if db.scalar(select(func.count()).select_from(Category)) or db.scalar(
-        select(func.count()).select_from(Product)
-    ):
-        raise ValueError("O catálogo já contém registros.")
-    ids = {
-        category.name: uuid5(
-            NAMESPACE_URL, f"orbita088/catalog/categories/{category.name}"
-        )
-        for category in snapshot.categories
-    }
-    db.add_all(
-        Category(id=ids[item.name], **item.model_dump()) for item in snapshot.categories
-    )
+
+    def normalize(name: str) -> str:
+        return name.strip().casefold()
+
+    existing_categories = list(db.scalars(select(Category).order_by(Category.id)))
+    known_ids = {row.id for row in existing_categories}
+    categories = {normalize(row.name): row.id for row in existing_categories}
+    ids = {}
+    inserted_categories = 0
+    for item in snapshot.categories:
+        label = normalize(item.name)
+        key = uuid5(NAMESPACE_URL, f"orbita088/catalog/categories/{item.name}")
+        if key in known_ids:
+            ids[item.name] = key
+            continue
+        if label not in categories:
+            db.add(Category(id=key, **item.model_dump()))
+            categories[label] = key
+            inserted_categories += 1
+        ids[item.name] = categories[label]
     db.flush()
+
+    existing = db.execute(
+        select(Product.source_id, Product.category_id, Product.name)
+    ).all()
+    sources = {source for source, _, _ in existing if source is not None}
+    names = {(category, normalize(name)) for _, category, name in existing}
+    inserted_products = 0
     for item in snapshot.products:
         if item["category"] not in ids:
             raise ValueError("Categoria ausente no snapshot.")
         product = SourceProduct.model_validate(
             {**item, "category_id": ids[item["category"]]}
         )
+        key = product.category_id, normalize(product.name)
+        if product.source in sources or key in names:
+            continue
         if product.image and not image_path(product.image):
             raise ValueError("Imagem ausente no checkout.")
-        key = uuid5(NAMESPACE_URL, f"orbita088/catalog/products/{product.source}")
         db.add(
             Product(
-                id=key,
+                id=uuid5(NAMESPACE_URL, f"orbita088/catalog/products/{product.source}"),
                 source_id=product.source,
                 **product.model_dump(exclude={"source", "category"}),
             )
         )
-    audit(db, "catalog_imported", None)
+        sources.add(product.source)
+        names.add(key)
+        inserted_products += 1
+    if inserted_products or inserted_categories:
+        audit(db, "catalog_imported", None)
     db.commit()
+    return inserted_categories, inserted_products
 
 
 def main() -> int:
@@ -81,14 +102,14 @@ def main() -> int:
         if engine is None:
             raise ValueError("Banco não configurado.")
         with Session(engine) as db:
-            import_snapshot(db, snapshot)
+            categories, products = import_snapshot(db, snapshot)
     except Exception as exc:
         print(
-            f"Importação recusada ({type(exc).__name__}). Verifique a migration, o snapshot e se o banco está vazio."
+            f"Importação recusada ({type(exc).__name__}). Verifique a conexão, a migration e o snapshot."
         )
         return 1
     print(
-        f"Importação concluída. {len(snapshot.products)} produtos em {len(snapshot.categories)} categorias."
+        f"Importação concluída. {products} produtos e {categories} categorias adicionados; registros existentes foram preservados."
     )
     return 0
 

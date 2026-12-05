@@ -1,8 +1,15 @@
-from fastapi import APIRouter, HTTPException, Request, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.routing import APIRoute
 from sqlalchemy import select
 
-from app.api.access_dependencies import Database, Identity, protect_origin
+from app.api.access_dependencies import (
+    Database,
+    Identity,
+    protect_origin,
+    session_profile,
+)
 from app.core.access import (
     COOKIE,
     DUMMY_HASH,
@@ -98,8 +105,8 @@ def login(payload: Login, request: Request, response: Response, db: Database):
 
 
 @router.get("/me", response_model=UserView)
-def me(identity: Identity):
-    return identity[0]
+def me(user: Annotated[User, Depends(session_profile)]):
+    return user
 
 
 @router.post("/logout", status_code=204)

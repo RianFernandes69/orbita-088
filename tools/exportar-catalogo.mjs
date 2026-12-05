@@ -31,7 +31,7 @@ const data = {
             source: product.id,
             category: product.cat,
             name: product.nome,
-            description: product.desc,
+            description: product.desc ?? '',
             price_cents: price,
             image: image.replace(/^images\//, ''),
             position,
@@ -43,7 +43,7 @@ const data = {
                           minimum: 1,
                           maximum: 1,
                           options: options.map((option) => ({
-                              name: option.opcao,
+                              name: [option.grupo, option.opcao].filter(Boolean).join(' · '),
                               surcharge_cents: cents(option.preco) - price
                           }))
                       }

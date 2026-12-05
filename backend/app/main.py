@@ -37,7 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Órbita 088 — Mission Control",
-        version="9.5.0",
+        version="9.5.1",
         lifespan=lifespan,
         docs_url="/docs" if config.docs_enabled else None,
         redoc_url=None,
