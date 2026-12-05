@@ -6,6 +6,14 @@
 - Seção Sobre com o mascote original em camadas, flutuação, órbita de 6 s a 1,3×, pulsos e reações ao cursor e ao toque.
 - Os efeitos pausam fora da tela ou em aba oculta e respeitam a preferência por movimento reduzido.
 
+## V9.4 · Promoções, combos e imagens
+
+- Catálogo em cinco abas com navegação por teclado e seleção mantida na sessão da aba.
+- Promoções com período comercial em Fortaleza, prévia em centavos e escolha de uma única oferta pelo menor preço.
+- Combos com componentes fixos, substituições em grupos e cálculo de disponibilidade e economia.
+- Biblioteca privada com validação raster nos uploads, conversão em WebP, deduplicação e bloqueio de remoção de imagens em uso.
+- Migração `0004_merchandising`, sem mudanças no cardápio público.
+
 ## Em desenvolvimento
 
 - Orb Energy System do login com velocidade de 1,3×.
@@ -22,7 +30,7 @@
 
 - Produtos e categorias persistidos no PostgreSQL, com filtros, paginação, edição, disponibilidade e grupos de variações e adicionais.
 - Preços em centavos, revisão otimista, auditoria, permissão OWNER e migration protegida contra reversão com dados.
-- Importação opcional do catálogo existente para banco de teste ou desenvolvimento. Promoções, combos e publicação no site público seguem no roadmap. [Guia do catálogo](docs/catalogo.md)
+- Importação opcional do catálogo existente para banco de teste ou desenvolvimento. Promoções, combos e publicação no site público estavam no roadmap desta versão. [Guia do catálogo](docs/catalogo.md)
 - Iconografia linear centralizada no painel, com símbolos distintos para receita, ticket, estados de pedidos, disponibilidade de produtos, categorias e relatórios.
 - Máscara BRL reutilizável no preço base e nos acréscimos, com edição por teclado, colagem validada e contrato em centavos inteiros.
 

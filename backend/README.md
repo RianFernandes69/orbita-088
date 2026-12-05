@@ -1,4 +1,4 @@
-# Mission Control V9.3.1
+# Mission Control V9.4
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -90,6 +90,8 @@ Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1
 A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
 
 ### Catálogo administrativo
+
+A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 
 Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para carregar a cópia inicial dos itens reais em um banco local vazio. Os campos de preço base e acréscimos exibem BRL com duas casas decimais. A API recebe inteiros em centavos de 0 a 9.999.999, e as edições exigem a revisão vigente. O cardápio público continua independente.
 

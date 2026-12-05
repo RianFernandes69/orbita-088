@@ -59,3 +59,7 @@ Em movimento reduzido, o mascote e o traço ficam estáticos. Os olhos piscam ma
 Os testes de regressão cobrem o layout estático em 320, 390, 768, 1024, 1440 e 1920 px, a validade geométrica da trajetória, a alternância das camadas, a posição da antena, o rastro e a pausa fora da tela. Os testes de interação cobrem cursor e toque.
 
 Na validação local, passaram 13 testes unitários e 40 testes de navegador do site, além de 29 testes do backend com PostgreSQL e 7 testes de navegador do painel na branch administrativa. Os testes do painel foram executados com contas descartáveis.
+
+## Ofertas e biblioteca administrativa
+
+Os endpoints de ofertas e imagens complementam o catálogo sob `/api/v1/admin/catalog`. A migração `0004_merchandising` preserva as tabelas existentes e acrescenta ofertas com revisões otimistas, vínculos referenciais e imagens WebP persistidas no PostgreSQL. A camada de armazenamento tem contrato próprio para futura adoção de um provedor de objetos. O catálogo público continua estático e não consulta essas rotas. [Operação, API e limites](catalogo.md#promoções-combos-e-imagens)

@@ -28,3 +28,5 @@ As listas de seleção usam `appearance: base-select` onde há suporte. Nos dema
 ## Validação da V9.3.1
 
 Passaram 29 testes Python com PostgreSQL, 7 testes Playwright do painel e 40 testes do cardápio público. O cenário do catálogo cobre os limites dos controles inteiros, edição por teclado, os botões de incremento e decremento, a persistência da ordem e a disponibilidade pela API. O formulário aberto foi conferido nos dois temas, sem rolagem horizontal a 320 px e sem violações detectadas pelo axe-core na revisão. O esquema passou em `alembic check`. Esta etapa mantém as migrations existentes.
+
+A V9.4 reutiliza seletores, switches, campos BRL e controles inteiros nas cinco abas do catálogo. Para navegar pelas abas, use as setas ou Home e End. A biblioteca e o editor usam os diálogos modais existentes e retornam o foco ao controle de origem.

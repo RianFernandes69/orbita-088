@@ -71,3 +71,5 @@ try {
 - A migração reversível `0002_access` cria contas, sessões, auditoria e contadores. Downgrade remove essas tabelas. Teste a reversão somente em banco descartável. A validação de integração usa um banco migrado informado por `MISSION_CONTROL_TEST_DATABASE_URL` e esquemas temporários isolados.
 
 O cardápio V8.12 segue separado da API. Não foram definidos cadastro público, recuperação de senha, MFA ou permissões para módulos ainda inexistentes.
+
+A V9.4 mantém o acesso de promoções, combos e imagens restrito ao proprietário com `catalog:write`. Upload e exclusão validam a origem da requisição. A auditoria guarda o identificador do recurso e a operação, sem imagens, seus metadados ou credenciais.

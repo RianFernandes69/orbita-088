@@ -1,10 +1,10 @@
-# Catálogo administrativo · Mission Control V9.3
+# Catálogo administrativo · Mission Control V9.4
 
 ## Operação
 
 No painel, abra **Produtos** com uma conta OWNER. A listagem pesquisa nomes e descrições, filtra por categoria e disponibilidade e ordena por nome, preço ou categoria. Os indicadores contam todo o catálogo. A paginação mostra a contagem filtrada.
 
-Produtos reúnem nome, descrição, categoria, preço base, imagem, ordem, disponibilidade e grupos de variações ou adicionais. Em **Gerenciar categorias**, o proprietário consulta a quantidade de produtos associados, ajusta a ordem, altera a categoria e configura grupos compartilhados. A ordem de exibição e os limites dos grupos usam controles inteiros com botões de menos e mais. Os campos de ativação do editor usam switches. Desativar uma categoria torna seus produtos indisponíveis enquanto ela permanecer inativa. O estado individual é preservado.
+Produtos reúnem nome, descrição, categoria, preço base, imagem, ordem, disponibilidade e grupos de variações ou adicionais. Na aba **Categorias**, o proprietário consulta a quantidade de produtos associados, ajusta a ordem, altera a categoria e configura grupos compartilhados. A ordem de exibição e os limites dos grupos usam controles inteiros com botões de menos e mais. Os campos de ativação do editor usam switches. Desativar uma categoria torna seus produtos indisponíveis enquanto ela permanecer inativa. O estado individual é preservado.
 
 O editor formata preço base e acréscimos como BRL. Ao digitar, os dígitos entram da direita para a esquerda na escala monetária, começando pelos centavos. Colar um valor completo como `R$ 1.234,56`, `1234,56` ou `1234.56` substitui o conteúdo do campo. A máscara rejeita sinais negativos, texto, notação científica e entradas acima de `R$ 99.999,99`. A API valida separadamente os inteiros em centavos de `0` a `9.999.999` nos dois campos. Os contratos e as migrations permanecem iguais.
 
@@ -24,7 +24,7 @@ Rotas relativas a `/api/v1/admin/catalog`. Todas exigem sessão OWNER. Mutaçõe
 | GET    | `/categories`                 | Lista categorias, ordem, status, grupos e quantidade de produtos.                         |
 | POST   | `/categories`                 | Cria uma categoria.                                                                       |
 | PATCH  | `/categories/{id}`            | Edita categoria, ordem, estado e grupos com a revisão esperada.                           |
-| GET    | `/images/{caminho}`           | Entrega uma imagem permitida já existente no checkout.                                    |
+| GET    | `/images/{caminho}`           | Entrega uma imagem do projeto ou da biblioteca privada.                                   |
 
 `availability` aceita `all`, `available` e `unavailable`. `sort` aceita `name`, `price` e `category`. A API retorna 401 sem sessão, 403 sem permissão ou com origem inválida, 404 para registro ausente, 409 para conflitos de revisão ou unicidade, 413 para corpo acima de 16 KiB e 422 para dados inválidos. O erro inclui identificador de requisição. O OpenAPI local detalha os schemas quando habilitado.
 
@@ -51,8 +51,28 @@ O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para
 
 ## Próximas subetapas
 
-Promoções e combos seguem pendentes. A implementação deve vincular seus componentes a IDs existentes, validar vigência e preços em centavos, manter disponibilidade independente e capturar os valores efetivamente cobrados em pedidos. A publicação de alterações no site público exige uma etapa separada, com homologação dos produtos, regras de horário, sincronização de ativos e validação no servidor.
+A futura integração com Pedidos deverá registrar snapshots dos componentes, variações, preços e descontos no momento da venda. A publicação de alterações no site público exige uma etapa separada, com homologação dos produtos, regras de horário, sincronização de ativos e validação no servidor.
 
 ## Validação desta etapa
 
 No ambiente Cloud, passaram 29 testes Python com PostgreSQL real, 7 testes de navegador do painel e os 40 testes do site público. Os cenários cobrem permissões, gravação, preços, variações, revisões concorrentes, recuperação após falha da API, responsividade e máscara BRL com digitação, colagem, edição, exclusão e limites. O downgrade passou em banco vazio e foi recusado após importar 45 produtos de seis categorias. O esquema final passou em `alembic check`. O procedimento PowerShell foi documentado para reprodução local.
+
+## Promoções, combos e imagens
+
+As rotas a seguir são relativas a `/api/v1/admin/catalog` e exigem sessão de proprietário.
+
+- `GET /offers/promotions` e `GET /offers/combos` listam registros com `q`, `status`, `sort`, `limit` e `offset`.
+- `POST /offers/promotions` e `POST /offers/combos` cadastram. `PATCH /offers/{tipo}/{id}` edita com `revision`.
+- `POST /offers/{tipo}/{id}/archive` arquiva com `revision`. Promoções só podem ser arquivadas após o fim da vigência.
+- `POST /offers/promotions/preview` e `POST /offers/combos/preview` simulam o preço sem gravar. `GET /products/{id}/promotion` consulta a melhor oferta vigente.
+- `GET /library` pesquisa imagens da biblioteca ou dos arquivos do projeto. `POST /library?name=...` aceita o binário bruto. `DELETE /library/{id}` remove um upload desassociado. `GET /library/usage/{asset}` consulta o uso. `GET /images/{asset}` serve o conteúdo ao proprietário autenticado.
+
+Promoções aceitam início imediato ou agendado, alvos por produto ou categoria e três tipos de desconto. Datas do formulário são interpretadas em `America/Fortaleza` e gravadas em UTC. O preço percentual é arredondado ao centavo mais próximo. Desconto fixo tem piso zero, e um preço promocional acima do preço base preserva o valor mais baixo. Se duas ofertas coincidirem, prevalece o menor preço final, depois o início mais antigo e, no último empate, o UUID. Não há acúmulo de descontos.
+
+Cada grupo do combo exige a escolha de uma alternativa. As alternativas podem indicar uma variação do produto ou o preço base. Componentes são produtos do catálogo, o que impede ciclos entre combos. Se um produto fixo ficar indisponível ou um grupo perder todas as alternativas disponíveis, o combo se torna indisponível nas consultas. A comparação com o preço separado usa o intervalo de preços das opções elegíveis. O preço do combo permanece fixo, e a economia pode ser negativa. As ofertas e os combos ainda não alimentam o cardápio público.
+
+### Armazenamento e migração
+
+O upload aceita JPEG, PNG e WebP estáticos de até 8 MiB, 24 megapixels e 8192 px no maior lado. O servidor inspeciona o formato real, decodifica o conteúdo, normaliza a orientação, reduz até 1920 px em cada lado e gera WebP preservando transparência. Metadados, incluindo EXIF, são descartados. O identificador do arquivo é um UUID e o hash do WebP evita duplicatas. Uploads em uso não podem ser removidos, inclusive quando vinculados a combos arquivados.
+
+A revisão `0004_merchandising` cria `catalog_images`, `catalog_offers` e `catalog_offer_targets`. Os bytes vivem no PostgreSQL e integram seus backups. A interface `ImageStorage` é o ponto de extensão para armazenamento de objetos, ainda não configurado. A V9.4 não inclui quotas de uso, CDN pública ou política de retenção. O downgrade on-line recusa tabelas V9.4 com registros. Para desenvolvimento, use um banco descartável e execute `python -m alembic upgrade head` no diretório `backend`.

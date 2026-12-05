@@ -1,4 +1,4 @@
-# Órbita 088 · Mission Control V9.3.1
+# Órbita 088 · Mission Control V9.4
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
@@ -14,6 +14,8 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 - **Site público.** Cardápio responsivo com busca e categorias, carrinho sincronizado entre abas, adicionais e observações por unidade, entrega em Tianguá ou retirada, horário de funcionamento, totais e troco em centavos. O checkout prepara a mensagem para envio ou cópia. A hamburgueria confirma o pedido na conversa.
 - **Mission Control.** API FastAPI com configuração centralizada, SQLAlchemy, PostgreSQL 17 e histórico de migrações iniciado pelo Alembic. A API oferece sondas de saúde, erros estruturados e logs com identificador de requisição. A migração inicial estabelece a revisão do esquema sem criar tabelas de negócio.
 - **Painel administrativo.** Login, sessão, equipe, auditoria e configurações da conta e catálogo conectados à API. O editor de produtos aplica uma máscara BRL ao preço base e aos acréscimos, mantendo centavos inteiros na API. A visão geral identifica os dados ainda indisponíveis. O cardápio público opera de forma independente. [Executar o painel](backend/README.md#painel-administrativo)
+
+O catálogo administrativo possui cinco abas. Promoções com vigência de Fortaleza, combos com componentes fixos e grupos de escolha, e imagens otimizadas em WebP são persistidos no PostgreSQL. O cardápio público continua independente.
 
 ## Arquitetura e tecnologias
 
@@ -147,9 +149,10 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.1** — Fundação do back-end implementada e validada localmente.
 - **V9.2** — API de autenticação, sessões e controle de acesso.
 - **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
-- **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. Promoções, combos e publicação no cardápio público seguem pendentes. [Operação e API do catálogo](docs/catalogo.md)
+- **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. A publicação no cardápio público segue pendente. [Operação e API do catálogo](docs/catalogo.md)
 - **V9.3.1** — Controles de formulário padronizados, com incremento inteiro e switches acessíveis. [Design System](docs/design-system.md)
-- **V9.4** — Gerenciamento de pedidos.
+- **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
+- **Próxima etapa operacional** — Gerenciamento de pedidos e snapshots comerciais.
 - **V9.5** — Dashboard e relatórios.
 - **V9.6** — Equipe, avaliações e configurações.
 - **V9.7** — Integração com o site público.
