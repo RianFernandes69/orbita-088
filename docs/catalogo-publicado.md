@@ -8,7 +8,7 @@ A migração e a publicação, leitura anônima, cache, controle de acesso e rev
 
 ## Etapas posteriores
 
-V9.7 cobre relatórios e custos. V9.8 cobre avaliações, equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.
+V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](#avaliações-integradas-na-v98), equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.
 
 ## Reparo do catálogo existente
 
@@ -24,3 +24,13 @@ Set-Location backend
 Confira 45 produtos e seis categorias, investigue eventuais conflitos e confirme o backup antes de repetir o último comando com `--apply`. O reparo corrige somente textos que correspondem a codificações conhecidas do original. Preços, IDs, vínculos e edições manuais são preservados. A saída contém apenas contagens.
 
 Se a Vercel empacotar exclusivamente o backend, fotografias oficiais da lista permitida são servidas pelo endereço público original. Fotografias carregadas no painel continuam no PostgreSQL.
+
+## Avaliações integradas na V9.8
+
+Esta etapa começa após a validação da V9.7. A seção fica entre Sobre e Contato, sem nova opção no menu. O cardápio apresenta média e quantidade reais, carrossel de avaliações aprovadas e formulário aberto por ação explícita. Com zero avaliações, exibe um convite para avaliar. A homologação inclui navegação por clique e rolagem entre Sobre e Contato, gestos no celular e teclado no modal.
+
+O painel de avaliações reúne métricas, filtros e paginação. O proprietário modera com justificativa auditável, publica respostas e configura a disponibilidade da seção. Notas e comentários enviados pelo cliente são preservados. Avaliações negativas seguem os mesmos critérios de publicação aplicados às demais.
+
+O formulário aceita contribuições sem conta e permite anonimato público. Links de compra verificada serão emitidos pelo proprietário para pedidos concluídos, com token aleatório, expiração e consumo atômico de uso único. A API pública retorna apenas avaliações aprovadas e campos autorizados. Os testes devem cobrir abuso, duplicidade, concorrência no uso do link, XSS, permissões e ausência de dados de contato ou pedido nas respostas públicas.
+
+O recurso será habilitado primeiro em homologação após CI e migração verificada. A ativação comercial depende de aprovação.

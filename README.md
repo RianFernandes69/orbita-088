@@ -156,7 +156,7 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
 - **V9.6** — Publicação versionada e integração do catálogo com o site de homologação. [Estado e reparo do catálogo](docs/catalogo-publicado.md)
 - **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
-- **V9.8** — Avaliações, equipe e configurações comerciais.
+- **V9.8** — [Avaliações integradas](docs/catalogo-publicado.md#avaliações-integradas-na-v98), equipe e configurações comerciais.
 - **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
 - **V10.0** — Versão comercial.
 
