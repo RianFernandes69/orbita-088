@@ -138,6 +138,8 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da página. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
 
+A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na antena e uma órbita de 6 s a 1,3×. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
+
 ## Roadmap
 
 - **V8.12** — Site público concluído.

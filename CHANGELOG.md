@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Animações do Orbi
+
+- Seção Sobre com o mascote original em camadas, flutuação, órbita de 6 s a 1,3×, pulsos e reações ao cursor e ao toque.
+- Os efeitos pausam fora da tela ou em aba oculta e respeitam a preferência por movimento reduzido.
+
 ## Em desenvolvimento
 
 - Orb Energy System do login com velocidade de 1,3×.
