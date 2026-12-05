@@ -1,4 +1,4 @@
-# Órbita 088 · Mission Control V9.5
+# Órbita 088 · Mission Control V9.5.1
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
@@ -153,18 +153,18 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.3.1** — Controles de formulário padronizados, com incremento inteiro e switches acessíveis. [Design System](docs/design-system.md)
 - **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
 - **V9.5** — Pedidos manuais, snapshots comerciais, histórico e indicadores operacionais. [Guia de pedidos](docs/pedidos.md)
-- **Próxima etapa operacional** — Relatórios, séries de vendas e integração comercial.
-- **V9.6** — Equipe, avaliações e configurações.
-- **V9.7** — Integração com o site público.
-- **V9.8** — Segurança, LGPD e testes.
-- **V9.9** — Homologação.
+- **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
+- **V9.6** — Publicação versionada e integração do catálogo com o site de homologação.
+- **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
+- **V9.8** — Avaliações, equipe e configurações comerciais.
+- **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
 - **V10.0** — Versão comercial.
 
 O [histórico de versões](CHANGELOG.md) registra as entregas e suas referências Git. A [documentação do back-end](backend/README.md) reúne a configuração, os testes de integração e os procedimentos de diagnóstico.
 
 ## Diretriz de desenvolvimento
 
-O [guia de encerramento de versões](AGENTS.md) define testes, revisão de segredos e auditoria de todos os READMEs e documentos antes dos commits. A publicação da branch de desenvolvimento e o merge na main exigem aprovação explícita.
+O [guia de encerramento de versões](AGENTS.md) define testes, revisão de segredos e auditoria de todos os READMEs e documentos antes dos commits. A publicação rotineira segue a branch autorizada e os testes; o merge na main exige aprovação explícita.
 
 ## Autoria
 

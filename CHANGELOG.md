@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## V9.5.1 · Correções administrativas
+
+- Cabeçalhos fixos com botão X, fechamento por Esc e confirmação de descarte de alterações.
+- Favicon original do Mission Control no login e no painel.
+- Menos requisições na entrada e consulta de sessão em uma única operação de leitura.
+- Importação aditiva do cardápio oficial, com produtos disponíveis no módulo Pedidos.
+
 ## V9.5 · Gerenciamento de pedidos
 
 - Registro manual de pedidos do WhatsApp, com produtos, combos, opções, promoções e totais em centavos.

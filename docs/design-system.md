@@ -32,3 +32,5 @@ Passaram 29 testes Python com PostgreSQL, 7 testes Playwright do painel e 40 tes
 A V9.4 reutiliza seletores, switches, campos BRL e controles inteiros nas cinco abas do catálogo. Para navegar pelas abas, use as setas ou Home e End. A biblioteca e o editor usam os diálogos modais existentes e retornam o foco ao controle de origem.
 
 O módulo Pedidos da V9.5 reutiliza os modais, seletores, máscara BRL, controles inteiros, paginação e realimentação do painel. A cotação aparece no formulário e precisa estar atualizada antes de registrar o pedido.
+
+Na V9.5.1, o X permanece no cabeçalho dos modais durante a rolagem. X, botões de fechar e Esc solicitam confirmação quando há alterações pendentes. Gravações concluídas dispensam confirmação.

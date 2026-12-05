@@ -75,3 +75,5 @@ O cardápio V8.12 segue separado da API. Não foram definidos cadastro público,
 A V9.4 mantém o acesso de promoções, combos e imagens restrito ao proprietário com `catalog:write`. Upload e exclusão validam a origem da requisição. A auditoria guarda o identificador do recurso e a operação, sem imagens, seus metadados ou credenciais.
 
 A V9.5 concede `orders:operate` a proprietários e funcionários para pesquisar, cadastrar e acompanhar pedidos. Somente o proprietário tem `orders:discount` para descontos manuais e `orders:finance` para faturamento e ticket médio agregados. A API operacional de catálogo permite selecionar itens sem conceder permissão para editar produtos, ofertas ou categorias.
+
+Na V9.5.1, o login redireciona ao painel após receber a resposta do servidor. O painel valida a sessão antes de liberar a interface, com uma única consulta de perfil no PostgreSQL. Limites de tentativa, parâmetros Argon2, validade do cookie, revogação e travas nas operações de escrita permanecem aplicados. A persistência de contas depende de reutilizar o mesmo banco PostgreSQL ao atualizar a aplicação, sem executar seed de usuários em ambiente hospedado.
