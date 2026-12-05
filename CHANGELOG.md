@@ -2,6 +2,7 @@
 
 ## Animações do Orbi
 
+- Reflexo dourado redesenhado dentro da silhueta do capacete na seção Sobre.
 - Traço luminoso centralizado abaixo do subtítulo da seção Sobre.
 - Arte original em camadas, com flutuação, sombra sincronizada, esfera orbital a 1,3×, pulsos na antena, piscadas e reação ao cursor e ao toque.
 - Animações pausadas fora da seção, em aba oculta e com movimento reduzido.
