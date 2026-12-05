@@ -74,17 +74,18 @@ def library(
             ),
             key=lambda p: (p.stem.casefold(), p.parent.name, p.suffix),
         )
-        return {
-            "total": len(items),
-            "items": [
+        page = []
+        for item in items[offset : offset + limit]:
+            asset = item.relative_to(IMAGE_ROOT).as_posix()
+            page.append(
                 {
-                    "asset": p.relative_to(IMAGE_ROOT).as_posix(),
-                    "name": p.stem,
+                    "asset": asset,
+                    "name": item.stem,
                     "managed": False,
+                    "used": db.scalar(select(usage(asset))),
                 }
-                for p in items[offset : offset + limit]
-            ],
-        }
+            )
+        return {"total": len(items), "items": page}
     rows = select(CatalogImage).where(
         CatalogImage.name.icontains(q.strip(), autoescape=True)
     )

@@ -215,6 +215,15 @@ async def test_upload_security_storage_and_audit(access, api_client):
         assert (await client.delete(endpoint)).status_code == 403
         group = await category(client)
         item = await product(client, group["id"], image=image["asset"])
+        legacy_asset = "produtos/batata-simples.webp"
+        await product(client, group["id"], image=legacy_asset)
+        project = await client.get(
+            path, params={"source": "project", "q": "batata-simples"}
+        )
+        assert any(
+            record["asset"] == legacy_asset and record["used"]
+            for record in project.json()["items"]
+        )
         assert (await client.get(path)).json()["items"][0]["used"]
         assert (await client.delete(endpoint, headers=ORIGIN)).status_code == 409
         updated = await client.patch(

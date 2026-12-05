@@ -89,7 +89,7 @@ function buildLibrary(container, showError, selectImage) {
                 photo.alt = '';
                 photo.loading = 'lazy';
                 card.append(photo, element('strong', item.name));
-                if (item.managed) card.append(element('small', item.used ? 'Em uso' : 'Sem vínculos', 'muted'));
+                card.append(element('small', item.used ? 'Em uso' : 'Sem vínculos', 'muted'));
                 if (selectImage) card.append(action('Selecionar ' + item.name, () => selectImage(item.asset)));
                 if (item.managed && !item.used && !selectImage) {
                     const remove = action('Remover imagem', async () => {
