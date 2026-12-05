@@ -43,7 +43,7 @@ AVAILABLE = Product.active & Category.active
 ORDER = {
     "name": (func.lower(Product.name),),
     "price": (Product.price_cents, func.lower(Product.name)),
-    "category": (func.lower(Category.name), Product.position, func.lower(Product.name)),
+    "category": (Product.position, func.lower(Product.name)),
 }
 
 
@@ -114,6 +114,7 @@ def products(
     category_id: UUID | None = None,
     availability: ActiveFilter = "all",
     sort: Sort = "name",
+    grouped: bool = False,
     limit: Limit = 20,
     offset: Offset = 0,
 ):
@@ -137,7 +138,14 @@ def products(
     if availability != "all":
         joined = joined.where(AVAILABLE if availability == "available" else ~AVAILABLE)
     matched = db.scalar(select(func.count()).select_from(joined.subquery()))
-    page = joined.order_by(*ORDER[sort], Product.id).limit(limit).offset(offset)
+    order = (
+        (Category.position, Category.name, Category.id, *ORDER[sort])
+        if grouped
+        else (func.lower(Category.name), *ORDER[sort])
+        if sort == "category"
+        else ORDER[sort]
+    )
+    page = joined.order_by(*order, Product.id).limit(limit).offset(offset)
     return CatalogPage(
         items=[
             product_view(product, category) for product, category in db.execute(page)

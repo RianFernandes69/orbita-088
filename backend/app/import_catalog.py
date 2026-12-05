@@ -13,7 +13,7 @@ from app.models.catalog import Category, Product
 from app.schemas.catalog import CategoryInput, Input, ProductInput
 from app.services.access import audit
 from app.services.catalog import image_path
-from app.services.official_photos import OFFICIAL_IMAGES
+from app.services.official_photos import OFFICIAL_REFERENCES
 
 # IMPORTAÇÃO CONTROLADA
 
@@ -73,7 +73,7 @@ def import_snapshot(db: Session, snapshot: Snapshot) -> tuple[int, int]:
             continue
         if (
             product.image
-            and product.image not in OFFICIAL_IMAGES
+            and product.image not in OFFICIAL_REFERENCES
             and not image_path(product.image)
         ):
             raise ValueError("Imagem ausente no checkout.")

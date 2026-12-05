@@ -284,6 +284,18 @@
                             >
                                 Imagens
                             </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="publication"
+                                id="tab-publication"
+                                aria-controls="catalog-publication"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Publicação
+                            </button>
                         </div>
                         <div id="catalog-products" role="tabpanel" aria-labelledby="tab-products">
                             <div class="catalog-metrics">
@@ -336,9 +348,9 @@
                                         >Ordenar por
                                         <span class="select-field"
                                             ><select name="sort">
-                                                <option value="name">Nome</option>
-                                                <option value="price">Preço crescente</option>
-                                                <option value="category">Categoria</option>
+                                                <option value="category">Ordem do cardápio</option>
+                                                <option value="name">Nome dentro da categoria</option>
+                                                <option value="price">Preço dentro da categoria</option>
                                             </select></span
                                         ></label
                                     >
@@ -346,7 +358,12 @@
                                 </form>
                                 <p id="catalog-status" class="muted" role="status"></p>
                                 <button class="button" id="catalog-retry" type="button" hidden>Tentar novamente</button>
-                                <ul class="catalog-rows" id="catalog-rows"></ul>
+                                <nav
+                                    id="catalog-category-navigation"
+                                    class="catalog-actions"
+                                    aria-label="Ir para categoria"
+                                ></nav>
+                                <div id="catalog-rows"></div>
                                 <div class="pagination" id="catalog-pagination" hidden>
                                     <button class="button" type="button" id="catalog-previous">Anterior</button>
                                     <button class="button" type="button" id="catalog-next">Próxima</button>
@@ -387,6 +404,13 @@
                             class="panel catalog-list"
                             role="tabpanel"
                             aria-labelledby="tab-images"
+                            hidden
+                        ></section>
+                        <section
+                            id="catalog-publication"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="tab-publication"
                             hidden
                         ></section>
                     </section>
@@ -620,6 +644,7 @@
                             </div>
                             <label>Descrição <textarea name="description" maxlength="1500" rows="3"></textarea></label>
                             <div class="form-stack">
+                                <div id="catalog-photo-preview"></div>
                                 <label
                                     >Imagem do catálogo
                                     <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />

@@ -14,6 +14,7 @@ from app.models.merchandising import Offer
 from app.models.orders import STATES, Order
 from app.schemas.merchandising import FORTALEZA, Combo
 from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
+from app.services.catalog_photos import photo_response
 from app.services.order_pricing import price_order
 from app.services.orders import (
     create_order,
@@ -78,10 +79,23 @@ def product_entry(product: Product, category: Category) -> dict:
         "id": product.id,
         "revision": product.revision,
         "name": product.name,
+        "image": bool(product.image),
         "price_cents": product.price_cents,
         "available": product.active and category.active,
         "groups": {"product": product.groups, "category": category.groups},
     }
+
+
+@router.get("/catalog/products/{key}/image")
+def order_product_image(key: UUID, _: Operator, db: Database):
+    asset = db.scalar(
+        select(Product.image)
+        .join(Category)
+        .where(Product.id == key, Product.active, Category.active)
+    )
+    if not asset:
+        raise HTTPException(404)
+    return photo_response(db, asset)
 
 
 @router.get("/catalog")

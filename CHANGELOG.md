@@ -2,6 +2,8 @@
 
 ## V9.6 · Em desenvolvimento
 
+- Produtos agrupados por categoria do cardápio, com miniaturas no painel e nos seletores de pedidos e combos. Aba Publicação com prévia, histórico e reversão.
+
 - Exportação explícita em UTF-8, reparo incremental com simulação e acesso às fotografias oficiais quando o pacote da Vercel não contém os arquivos estáticos.
 
 ## V9.5.1 · Correções administrativas

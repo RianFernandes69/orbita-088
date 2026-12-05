@@ -91,6 +91,8 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
+Produtos são agrupados pela ordem das categorias. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Estado da integração](../docs/catalogo-publicado.md)
+
 A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 
 Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para adicionar os itens oficiais ausentes ao PostgreSQL e disponibilizá-los no módulo Pedidos. Os campos de preço base e acréscimos exibem BRL com duas casas decimais. A API recebe inteiros em centavos de 0 a 9.999.999, e as edições exigem a revisão vigente. O cardápio público continua independente.

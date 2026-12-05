@@ -1,6 +1,6 @@
 import { openDialog, requestDialogClose, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
-import { action, field, selectField } from './catalog-library.js';
+import { action, field, imageUrl, selectField, setThumbnail, thumbnail } from './catalog-library.js';
 import { byId, element, showFeedback } from './dashboard-ui.js';
 import { bindInteger } from './form-controls.js';
 import { bindMoney, formatMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
@@ -103,11 +103,15 @@ function componentRow(target, { products, categories }, record) {
         ...products.map((product) => [product.id, product.name + (product.effective_active ? '' : ' (indisponível)')])
     ];
     const productField = selectField(options);
+    const photo = thumbnail();
+    const productLabel = field('Produto', productField.wrapper);
+    productLabel.append(photo);
     const variation = selectField([['', 'Preço base']]);
     productField.control.required = true;
     productField.control.value = record?.product_id ?? '';
     const variantOptions = () => {
         const product = products.find(({ id }) => id === productField.control.value);
+        setThumbnail(photo, product?.image ? imageUrl(product.image) : null);
         const category = categories.find(({ id }) => id === product?.category_id);
         const groups = [...(product?.groups ?? []), ...(category?.groups ?? [])];
         const unique = new Map();
@@ -140,7 +144,7 @@ function componentRow(target, { products, categories }, record) {
     integer.append(label, quantity);
     bindInteger(quantity);
     row.append(
-        field('Produto', productField.wrapper),
+        productLabel,
         field('Variação', variation.wrapper),
         integer,
         action('Remover componente', () => row.remove())

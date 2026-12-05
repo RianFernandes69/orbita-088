@@ -1,6 +1,6 @@
 import { openDialog, requestDialogClose } from './modal.js';
 import { api, ApiError } from './api.js';
-import { action, field, selectField } from './catalog-library.js';
+import { action, field, selectField, setThumbnail, thumbnail } from './catalog-library.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
 import { bindInteger } from './form-controls.js';
 import { bindMoney, formatMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
@@ -15,6 +15,8 @@ const quote = byId('order-quote');
 const kind = byId('order-kind');
 const query = byId('order-product-query');
 const product = byId('order-catalog-option');
+const productPhoto = thumbnail();
+product.closest('.select-field').after(productPhoto);
 
 function choiceGroups(container, record, preset) {
     const readers = [];
@@ -180,6 +182,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         const id = ++catalogRequest;
         const searchValue = query.value.trim();
         catalog = [];
+        setThumbnail(productPhoto, null);
         product.replaceChildren(new Option('Carregando…', ''));
         add.disabled = true;
         catalogStatus.textContent = '';
@@ -297,6 +300,11 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     });
     product.addEventListener('change', () => {
         add.disabled = product.value === '';
+        const selected = catalog[product.value];
+        setThumbnail(
+            productPhoto,
+            selected?.image ? '/api/v1' + ORDERS + '/catalog/products/' + selected.id + '/image' : null
+        );
     });
     add.addEventListener('click', () => {
         const item = catalog[product.value];

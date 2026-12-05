@@ -1,10 +1,10 @@
 # Catálogo publicado · retomada da V9.6
 
-A fundação local da V9.6 inclui a migração `0006_public_menu`, prévia autenticada, publicação pelo proprietário, histórico e reversão. O PostgreSQL mantém snapshots com campos comerciais permitidos. A publicação compara o digest da prévia para detectar mudanças antes da confirmação. Alterações administrativas ainda não publicadas ficam fora da resposta pública.
+A fundação da V9.6 inclui a migração `0006_public_menu`, prévia autenticada, publicação pelo proprietário, histórico e reversão. O PostgreSQL mantém snapshots com campos comerciais permitidos. A publicação compara o digest da prévia para detectar mudanças antes da confirmação. Alterações administrativas ainda não publicadas ficam fora da resposta pública.
 
 A API de leitura está desativada por padrão. `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` destina-se inicialmente a um ambiente isolado. A leitura usa ETag, cache curto e aplica a vigência das promoções ao consultar cada versão. Imagens associadas a snapshots são mantidas para permitir reversão.
 
-A migração e a publicação, leitura anônima, cache, controle de acesso e reversão passaram em PostgreSQL descartável. A próxima tarefa é conectar o cardápio de homologação à leitura publicada, incluindo adaptação das escolhas do carrinho, último snapshot válido no navegador e revalidação server-side antes de preparar a mensagem do WhatsApp. Também falta adicionar os controles de publicação ao painel e validar o fluxo ponta a ponta. A etapa ainda não está pronta para promover ao staging nem aplicar a migration no Neon.
+A migração e a publicação, leitura anônima, cache, controle de acesso e reversão passaram em PostgreSQL descartável. A próxima tarefa é conectar o cardápio de homologação à leitura publicada, incluindo adaptação das escolhas do carrinho, último snapshot válido no navegador e revalidação server-side antes de preparar a mensagem do WhatsApp. O painel tem prévia, publicação, histórico e reversão na aba Publicação, após aplicar a migração. A integração do cardápio em homologação ainda precisa de validação ponta a ponta. A etapa ainda não está pronta para promover ao staging nem aplicar a migration no Neon.
 
 ## Etapas posteriores
 
@@ -34,3 +34,13 @@ O painel de avaliações reúne métricas, filtros e paginação. O proprietári
 O formulário aceita contribuições sem conta e permite anonimato público. Links de compra verificada serão emitidos pelo proprietário para pedidos concluídos, com token aleatório, expiração e consumo atômico de uso único. A API pública retorna apenas avaliações aprovadas e campos autorizados. Os testes devem cobrir abuso, duplicidade, concorrência no uso do link, XSS, permissões e ausência de dados de contato ou pedido nas respostas públicas.
 
 O recurso será habilitado primeiro em homologação após CI e migração verificada. A ativação comercial depende de aprovação.
+
+## Expansão após a V10.3
+
+| Versão              | Escopo planejado                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V10.4 · Clientes    | CRM com deduplicação, pedidos e avaliações, segmentação, retenção, preferências, endereços necessários e exercício de direitos de privacidade.                                 |
+| V10.5 · Fidelização | Cupons e pontos com limites e elegibilidade, recompensas, expiração e estornos auditados. Programas desativados até configuração pelo proprietário.                            |
+| V10.6 · Compras     | Fornecedores e insumos, custos, pedidos de compra, recebimentos parciais, lotes e reposição sugerida. Estoque e despesas atualizados uma única vez por recebimento confirmado. |
+
+Cada etapa depende da validação da anterior. Os módulos devem reutilizar permissões, auditoria e Design System, agrupar a navegação e preservar a integridade transacional. Contatos comerciais, disparos e compras automáticas ficam fora do escopo.
