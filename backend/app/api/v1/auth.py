@@ -19,15 +19,17 @@ from app.services.access import allow_login, audit, issue_session, now, revoke_s
 
 
 class PrivateRoute(APIRoute):
+    body_limit = 16_384
+
     def get_route_handler(self):
         handler = super().get_route_handler()
 
         async def handle(request: Request) -> Response:
-            if request.method in {"POST", "PATCH"}:
+            if request.method in {"POST", "PATCH", "DELETE"}:
                 protect_origin(request)
                 body = bytearray()
                 async for chunk in request.stream():
-                    if len(body) + len(chunk) > 16_384:
+                    if len(body) + len(chunk) > self.body_limit:
                         raise HTTPException(413)
                     body.extend(chunk)
 

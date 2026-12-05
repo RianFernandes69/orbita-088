@@ -18,7 +18,7 @@ Asset = Annotated[
     str,
     StringConstraints(
         max_length=220,
-        pattern=r"^(categorias|produtos|v811)/[a-zA-Z0-9_-]+\.(webp|png|jpg|jpeg)$",
+        pattern=r"^(categorias|produtos|v811|biblioteca)/[a-zA-Z0-9_-]+\.(webp|png|jpg|jpeg)$",
     ),
 ]
 IMAGE_ROOT = Path(__file__).resolve().parents[3] / "images"

@@ -1,10 +1,9 @@
 from alembic import context
-
 from app.core.config import Settings
 from app.core.diagnostics import safe_traceback
 from app.db.base import Base
 from app.db.session import build_engine
-from app.models import access, catalog  # noqa: F401 — registra as tabelas no metadata
+from app.models import access, catalog, merchandising  # noqa: F401 — registra as tabelas no metadata
 
 # EXECUÇÃO DAS MIGRAÇÕES
 

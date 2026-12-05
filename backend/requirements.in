@@ -6,3 +6,6 @@ alembic
 pydantic-settings
 
 argon2-cffi
+
+Pillow>=12
+tzdata; sys_platform == "win32"

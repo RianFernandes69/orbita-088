@@ -9,20 +9,22 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from app.models.access import User
 from app.models.catalog import Category, Product
+from app.models.merchandising import Offer
 from app.schemas.catalog import IMAGE_ROOT
 from app.services.access import audit
+from app.services.catalog_images import LIBRARY, asset_key, image_asset, lock_image
 
 # PERSISTÊNCIA E AUDITORIA
 
 
-def find(db: Session, model: type[Category] | type[Product], key: UUID):
+def find(db: Session, model: type[Category] | type[Product] | type[Offer], key: UUID):
     record = db.get(model, key)
     if record is None:
         raise HTTPException(404)
     return record
 
 
-def check_revision(record: Category | Product, revision: int) -> None:
+def check_revision(record: Category | Product | Offer, revision: int) -> None:
     if record.revision != revision:
         raise HTTPException(409)
 
@@ -41,7 +43,11 @@ def image_path(asset: str) -> Path | None:
 
 
 def save(
-    db: Session, record: Category | Product, actor: User, request: Request, action: str
+    db: Session,
+    record: Category | Product | Offer,
+    actor: User,
+    request: Request,
+    action: str,
 ) -> None:
     try:
         db.flush()
@@ -63,3 +69,15 @@ def validated_category(db: Session, category_id: UUID) -> Category:
     if category is None:
         raise HTTPException(422)
     return category
+
+
+def validate_image(db: Session, image: str | None) -> None:
+    if image is None:
+        return
+    if image.startswith(LIBRARY):
+        key = asset_key(image)
+        if key and image == image_asset(key) and lock_image(db, key):
+            return
+    elif image_path(image):
+        return
+    raise HTTPException(422)

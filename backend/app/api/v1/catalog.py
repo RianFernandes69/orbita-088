@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 
@@ -25,7 +25,14 @@ from app.services.catalog import (
     find,
     image_path,
     save,
+    validate_image,
     validated_category,
+)
+from app.services.catalog_images import (
+    LIBRARY,
+    asset_key,
+    image_asset,
+    image_storage,
 )
 
 # CONTRATOS E CONSULTAS
@@ -154,8 +161,7 @@ def product_details(key: UUID, _: Owner, db: Database):
 
 
 def validate_product(db: Database, payload: ProductInput) -> Category:
-    if payload.image is not None and not image_path(payload.image):
-        raise HTTPException(422)
+    validate_image(db, payload.image)
     return validated_category(db, payload.category_id)
 
 
@@ -195,7 +201,17 @@ def set_availability(
 
 
 @router.get("/images/{asset:path}", response_class=FileResponse)
-def image(asset: Asset, _: Owner):
+def image(asset: Asset, _: Owner, db: Database):
+    if asset.startswith(LIBRARY):
+        key = asset_key(asset)
+        data = (
+            image_storage(db).read(key) if key and asset == image_asset(key) else None
+        )
+        if data is None:
+            raise HTTPException(404)
+        return Response(
+            data, media_type="image/webp", headers={"X-Content-Type-Options": "nosniff"}
+        )
     path = image_path(asset)
     if path is None:
         raise HTTPException(404)
