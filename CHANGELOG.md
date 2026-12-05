@@ -3,7 +3,9 @@
 ## Em desenvolvimento
 
 - Orb Energy System do login com velocidade de 1,3×.
-- Site público com scroll spy por área útil e órbita do hambúrguer a 1,3×, com profundidade, rastro, halo, ondas, reflexo e partículas. Publicação pública pendente.
+- Site público com scroll spy por área útil e órbita do hambúrguer a 1,3×, com profundidade, rastro, halo, ondas, reflexo e partículas.
+
+- Seis SVGs gastronômicos na barra de categorias do cardápio público.
 
 ## V9.3.1 · Controles de formulário
 

@@ -43,3 +43,7 @@ Os testes interceptam o WhatsApp. O axe-core é carregado em contexto separado, 
 ## Fronteira administrativa
 
 O Mission Control mantém autenticação, permissões e auditoria em uma API independente. Contas e sessões ficam no PostgreSQL. O cardápio mantém o carrinho no navegador. [Arquitetura de autenticação](autenticacao.md)
+
+## Ícones das categorias
+
+A barra usa símbolos SVG locais de 24 × 24 em `index.html`, renderizados a 17 px pelo componente de ícones existente. O traço passa por `currentColor` para acompanhar as cores e a transição do botão. Os símbolos são decorativos, e o nome da categoria continua sendo o rótulo acessível do filtro.

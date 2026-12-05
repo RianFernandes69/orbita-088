@@ -136,7 +136,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 ## Hotfix do site público
 
-Em revisão privada, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da página. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A etapa permanece separada da publicação do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da página. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
 
 ## Roadmap
 
