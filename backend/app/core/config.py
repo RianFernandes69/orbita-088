@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     cors_origins: list[str] = []
     docs_enabled: bool = False
+    public_catalog_enabled: bool = False
     auth_origin: str | None = None
     auth_secure_cookie: bool = True
 

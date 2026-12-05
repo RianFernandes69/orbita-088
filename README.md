@@ -154,7 +154,7 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
 - **V9.5** — Pedidos manuais, snapshots comerciais, histórico e indicadores operacionais. [Guia de pedidos](docs/pedidos.md)
 - **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
-- **V9.6** — Publicação versionada e integração do catálogo com o site de homologação.
+- **V9.6** — Publicação versionada e integração do catálogo com o site de homologação. [Ponto de retomada](docs/catalogo-publicado.md)
 - **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
 - **V9.8** — Avaliações, equipe e configurações comerciais.
 - **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
