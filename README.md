@@ -28,7 +28,7 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.3.1"] --> api["API Mission Control V9.3.1"]
+    admin["Painel administrativo V9.4"] --> api["API Mission Control V9.4"]
     site -.->|Integração prevista na V9.7| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db

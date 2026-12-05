@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.3.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
+O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.4](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe e catálogo independente do site público.
 
 ## Site público
 
