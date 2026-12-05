@@ -15,6 +15,7 @@ import { criarCarrinhoUI } from './interface/carrinho.js';
 import { criarCheckoutUI } from './interface/checkout.js';
 import { criarEstadoCarrinho } from './carrinho.js';
 import { iniciarOrbita } from './interface/orbita.js';
+import { iniciarOrbi } from './interface/orbi.js';
 import { criarNavegacao } from './interface/navegacao.js';
 import { criarPersistencia } from './dados/persistencia.js';
 import { registrarFalha } from './diagnostico.js';
@@ -77,6 +78,7 @@ function iniciarSistema() {
 
     document.documentElement.classList.add('js');
     iniciarOrbita($('.orbit-fx'));
+    iniciarOrbi($('#sobre'));
     navegacao.iniciarAnimacoes();
     navegacao.iniciarAlturaCabecalho();
     navegacao.iniciarAlinhamento();
