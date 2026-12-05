@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.6 · Em desenvolvimento
+
+- Exportação explícita em UTF-8, reparo incremental com simulação e acesso às fotografias oficiais quando o pacote da Vercel não contém os arquivos estáticos.
+
 ## V9.5.1 · Correções administrativas
 
 - Cabeçalhos fixos com botão X, fechamento por Esc e confirmação de descarte de alterações.

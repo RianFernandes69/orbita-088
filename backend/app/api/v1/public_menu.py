@@ -3,7 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 from sqlalchemy import select, text, update
 
@@ -14,8 +14,7 @@ from app.models.public_menu import MenuRelease
 from app.schemas.access import Input
 from app.schemas.catalog import Asset
 from app.services.access import audit
-from app.services.catalog import image_path
-from app.services.catalog_images import LIBRARY, asset_key, image_asset, image_storage
+from app.services.catalog_photos import photo_response
 from app.services.order_pricing import signature
 from app.services.public_menu import compile_catalog, priced_catalog
 
@@ -157,19 +156,4 @@ def photo(asset: Asset, _: PublicEnabled, db: Database):
         select(MenuRelease.id).where(MenuRelease.assets.contains([asset])).limit(1)
     ):
         raise HTTPException(404)
-    headers = {
-        "Cache-Control": "public, max-age=86400",
-        "X-Content-Type-Options": "nosniff",
-    }
-    if asset.startswith(LIBRARY):
-        key = asset_key(asset)
-        data = (
-            image_storage(db).read(key) if key and asset == image_asset(key) else None
-        )
-        if data is None:
-            raise HTTPException(404)
-        return Response(data, media_type="image/webp", headers=headers)
-    path = image_path(asset)
-    if not path:
-        raise HTTPException(404)
-    return FileResponse(path, headers=headers)
+    return photo_response(db, asset, cache="public, max-age=86400")

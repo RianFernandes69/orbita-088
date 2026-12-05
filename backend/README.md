@@ -198,3 +198,5 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Encerre sua própria instância de Uvicorn ou pare a API em contêiner com `docker compose stop api`. Outra opção local é `--port 8011`, ajustando as URLs de diagnóstico.
 - **Uvicorn encerra.** Confira `$LASTEXITCODE`, o terminal e a disponibilidade da porta. Rode novamente em primeiro plano com o comando sem `--reload` deste guia. Na primeira simulação manual registrada na V9.1, o processo encerrou sem traceback e a causa ficou indeterminada. As verificações posteriores passaram após reiniciar sem `--reload`.
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
+
+Para corrigir textos corrompidos em registros já importados, consulte o [reparo com simulação](../docs/catalogo-publicado.md#reparo-do-catálogo-existente).

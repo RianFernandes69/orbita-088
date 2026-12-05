@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 
@@ -23,17 +23,11 @@ from app.schemas.catalog import (
 from app.services.catalog import (
     check_revision,
     find,
-    image_path,
     save,
     validate_image,
     validated_category,
 )
-from app.services.catalog_images import (
-    LIBRARY,
-    asset_key,
-    image_asset,
-    image_storage,
-)
+from app.services.catalog_photos import photo_response
 
 # CONTRATOS E CONSULTAS
 
@@ -202,17 +196,4 @@ def set_availability(
 
 @router.get("/images/{asset:path}", response_class=FileResponse)
 def image(asset: Asset, _: Owner, db: Database):
-    if asset.startswith(LIBRARY):
-        key = asset_key(asset)
-        data = (
-            image_storage(db).read(key) if key and asset == image_asset(key) else None
-        )
-        if data is None:
-            raise HTTPException(404)
-        return Response(
-            data, media_type="image/webp", headers={"X-Content-Type-Options": "nosniff"}
-        )
-    path = image_path(asset)
-    if path is None:
-        raise HTTPException(404)
-    return FileResponse(path, headers={"X-Content-Type-Options": "nosniff"})
+    return photo_response(db, asset)
