@@ -1,3 +1,5 @@
+import { configurarPublicado } from '../catalogo-publicado.js';
+import { catalogoPublicado } from '../catalogo.js';
 /* IMPORTAÇÕES */
 
 import { $, $$, definirOculto, definirTexto, icone, mediaCarrinho } from './dom.js';
@@ -216,7 +218,7 @@ export function criarCarrinhoUI({
                      alt="" width="72" height="72" loading="lazy" decoding="async">
                 <div class="item-info">
                     <b>${esc(nome)}</b>
-                    ${opcoesDoItem(p, item, id)}
+                    ${item.publicado ? '<small>' + esc(item.publicado.label) + '</small>' : opcoesDoItem(p, item, id)}
                     ${varias ? '' : campoObservacao(p, item, id)}
                     <small>Quantidade: ${quantidade}</small>
                     <span id="opcao-pendente-${id}" class="vl ${escolha ? '' : 'pendente'}">${subtotalGrupo(p, registros, escolha)}</span>
@@ -543,12 +545,19 @@ export function criarCarrinhoUI({
             if (!botao || botao.disabled) return;
 
             if (botao.classList.contains('adicionar-carrinho')) {
-                const id = Number(botao.dataset.id);
-                alterarCarrinho(() => {
-                    if (adicionar(id) === false) return false;
-                    feedbackAdd(botao);
-                    pulsar($('.finalizacao-mobile-conteudo'));
-                });
+                const id = botao.dataset.id;
+                const p = porBase(id);
+                const publicar = (publicado) =>
+                    alterarCarrinho(() => {
+                        const result = publicado
+                            ? adicionarUnidade({ produtoId: p.id, opcaoId: p.id, grupo: '', publicado })
+                            : adicionar(id);
+                        if (result === false) return false;
+                        feedbackAdd(botao);
+                        pulsar($('.finalizacao-mobile-conteudo'));
+                    });
+                if (p?.publicado) configurarPublicado(p, catalogoPublicado.snapshot.release_id, publicar);
+                else publicar();
                 return;
             }
 

@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { ADICIONAIS_POR_CATEGORIA, CARDAPIO, IMAGENS_OTIMIZADAS } from '../js/produtos.js';
 
 // EXPORTAÇÃO DO CATÁLOGO EXISTENTE
@@ -52,4 +53,8 @@ const data = {
         };
     })
 };
-process.stdout.write(JSON.stringify(data, null, 2));
+const json = JSON.stringify(data, null, 2) + '\n';
+const [, , option, output] = process.argv;
+if (option === '--output' && output) writeFileSync(output, json, 'utf8');
+else if (option === undefined) process.stdout.write(json);
+else throw Error('Uso: node tools/exportar-catalogo.mjs [--output arquivo.json]');

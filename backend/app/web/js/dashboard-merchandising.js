@@ -1,3 +1,4 @@
+import { setupPublication } from './catalog-publication.js';
 import { api, ApiError } from './api.js';
 import { action, field, selectField, setupLibrary } from './catalog-library.js';
 import { setupOfferEditor } from './catalog-offer-editor.js';
@@ -178,7 +179,7 @@ export function setupMerchandising({ onExpired }) {
         // O catálogo continua navegável se o navegador bloquear armazenamento.
     }
     const library = setupLibrary(showError);
-    const reloads = { images: library.load };
+    const reloads = { images: library.load, publication: setupPublication(showError) };
     const open = setupOfferEditor(library.pickImage, showError, () => reloads[selected]?.());
     reloads.promotions = buildOffers('promotions', open, showError);
     reloads.combos = buildOffers('combos', open, showError);

@@ -14,6 +14,7 @@ from app.models.merchandising import Offer
 from app.models.orders import STATES, Order
 from app.schemas.merchandising import FORTALEZA, Combo
 from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
+from app.services.catalog_photos import photo_response
 from app.services.order_pricing import price_order
 from app.services.orders import (
     create_order,
@@ -78,10 +79,40 @@ def product_entry(product: Product, category: Category) -> dict:
         "id": product.id,
         "revision": product.revision,
         "name": product.name,
+        "image": bool(product.image),
+        "category_id": category.id,
+        "category_name": category.name,
         "price_cents": product.price_cents,
         "available": product.active and category.active,
         "groups": {"product": product.groups, "category": category.groups},
     }
+
+
+@router.get("/catalog/products/{key}/image")
+def order_product_image(key: UUID, _: Operator, db: Database):
+    asset = db.scalar(
+        select(Product.image)
+        .join(Category)
+        .where(Product.id == key, Product.active, Category.active)
+    )
+    if not asset:
+        raise HTTPException(404)
+    return photo_response(db, asset)
+
+
+@router.get("/catalog/combos/{key}/image")
+def order_combo_image(key: UUID, _: Operator, db: Database):
+    offer = db.scalar(
+        select(Offer).where(
+            Offer.id == key,
+            Offer.kind == "combo",
+            Offer.active,
+            Offer.archived_at.is_(None),
+        )
+    )
+    if not offer or not (asset := Combo.model_validate(offer.configuration).image):
+        raise HTTPException(404)
+    return photo_response(db, asset)
 
 
 @router.get("/catalog")
@@ -106,10 +137,20 @@ def order_catalog(
         )
         return {
             "total": db.scalar(select(func.count()).select_from(query.subquery())),
+            "catalog_count": db.scalar(select(func.count()).select_from(Product)),
             "items": [
                 product_entry(p, c)
                 for p, c in db.execute(
-                    query.order_by(Product.name, Product.id).limit(limit).offset(offset)
+                    query.order_by(
+                        Category.position,
+                        Category.name,
+                        Category.id,
+                        Product.position,
+                        Product.name,
+                        Product.id,
+                    )
+                    .limit(limit)
+                    .offset(offset)
                 )
             ],
         }
@@ -151,6 +192,7 @@ def order_catalog(
                 "id": offer.id,
                 "revision": offer.revision,
                 "name": offer.name,
+                "image": bool(combo.image),
                 "price_cents": combo.price_cents,
                 "fixed": [option_entry(option) for option in combo.fixed],
                 "groups": [

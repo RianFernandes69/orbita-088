@@ -91,6 +91,8 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
+Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
+
 A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 
 Aplique `alembic upgrade head` para criar o esquema da V9.3. Abra **Produtos** com uma conta OWNER para cadastrar categorias, produtos, variações e adicionais. Siga o [guia de importação](../docs/catalogo.md#importar-os-produtos-existentes) para adicionar os itens oficiais ausentes ao PostgreSQL e disponibilizá-los no módulo Pedidos. Os campos de preço base e acréscimos exibem BRL com duas casas decimais. A API recebe inteiros em centavos de 0 a 9.999.999, e as edições exigem a revisão vigente. O cardápio público continua independente.
@@ -198,3 +200,5 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Encerre sua própria instância de Uvicorn ou pare a API em contêiner com `docker compose stop api`. Outra opção local é `--port 8011`, ajustando as URLs de diagnóstico.
 - **Uvicorn encerra.** Confira `$LASTEXITCODE`, o terminal e a disponibilidade da porta. Rode novamente em primeiro plano com o comando sem `--reload` deste guia. Na primeira simulação manual registrada na V9.1, o processo encerrou sem traceback e a causa ficou indeterminada. As verificações posteriores passaram após reiniciar sem `--reload`.
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
+
+Para corrigir textos corrompidos em registros já importados, consulte o [reparo com simulação](../docs/catalogo-publicado.md#reparo-do-catálogo-existente).

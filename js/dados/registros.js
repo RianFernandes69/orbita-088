@@ -20,9 +20,20 @@ export function normalizarRegistros(dados) {
         const [id, item] = registro;
         const produtoId = item?.produtoId;
         const idProduto = typeof produtoId === 'string' && /^\d+$/.test(produtoId) ? Number(produtoId) : produtoId;
-        const p = Number.isSafeInteger(idProduto) ? produtoDoItem({ produtoId: idProduto }) : null;
+        const p = produtoDoItem({ produtoId: idProduto });
+        const publicado = item?.publicado;
+        const validPublished =
+            typeof idProduto === 'string' &&
+            /^[a-f0-9-]{36}$/i.test(idProduto) &&
+            typeof publicado?.release === 'string' &&
+            typeof publicado?.label === 'string' &&
+            Number.isSafeInteger(publicado.line?.expected_unit_cents) &&
+            publicado.line.expected_unit_cents >= 0 &&
+            publicado.line.expected_unit_cents <= 99_999_999 &&
+            ['product', 'combo'].includes(publicado.line.kind);
         if (
-            !p ||
+            (!p && !validPublished) ||
+            (p?.publicado && !validPublished) ||
             !Number.isSafeInteger(id) ||
             id < 1 ||
             id >= LIMITE_ID_CARRINHO ||
@@ -33,6 +44,19 @@ export function normalizarRegistros(dados) {
             continue;
         }
 
+        if (validPublished) {
+            restaurados.set(id, {
+                produtoId: idProduto,
+                quantidade: item.quantidade,
+                opcaoId: idProduto,
+                grupo: '',
+                adicionais: [],
+                observacao: typeof item.observacao === 'string' ? item.observacao.slice(0, LIMITE_OBSERVACAO) : '',
+                publicado
+            });
+            seguinte = Math.max(seguinte, id + 1);
+            continue;
+        }
         const grupo = p.agrupado && p.opcoes.some((o) => o.grupo === item.grupo) ? item.grupo : '';
         const opcaoId = p.opcoes
             ? (p.opcoes.find((o) => o.id === item.opcaoId && precoValido(o.preco) && (!p.agrupado || o.grupo === grupo))
@@ -73,9 +97,11 @@ export function normalizarRegistros(dados) {
     return { itens: carrinho, proximoId, houveAjustes };
 }
 export function serializarCarrinho({ itens: carrinho, proximoId }, revisao) {
-    const itens = [...carrinho].map(([id, { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }]) => [
-        id,
-        { produtoId, quantidade, opcaoId, grupo, adicionais, observacao }
-    ]);
+    const itens = [...carrinho].map(
+        ([id, { produtoId, quantidade, opcaoId, grupo, adicionais, observacao, publicado }]) => [
+            id,
+            { produtoId, quantidade, opcaoId, grupo, adicionais, observacao, publicado }
+        ]
+    );
     return JSON.stringify({ itens, proximoId, revisao });
 }

@@ -3,12 +3,13 @@
 import { $, comportamentoRolagem, definirOculto, icone } from './dom.js';
 import { IMAGENS_OTIMIZADAS, IMG_PADRAO } from '../catalogo.js';
 import { INTERFACE } from '../config.js';
-import { catalogo } from '../catalogo.js';
+import { catalogo, catalogoPublicado } from '../catalogo.js';
 import { esc, normalizarBusca } from '../util.js';
 import { formatarMoeda } from '../monetario.js';
 
 export const imagemProduto = (p) => {
     const caminho = p.img || '';
+    if (p.publicado && /^\/api\/v1\/catalog\/images\/[a-z0-9/%_.-]+$/i.test(caminho)) return caminho;
     return /^images\/(?:[\p{L}\p{N}_-]+\/)*[\p{L}\p{N}_.-]+\.(?:png|jpe?g|webp)$/iu.test(caminho)
         ? caminho
         : IMG_PADRAO;
@@ -43,13 +44,20 @@ const icCat = {
     Bebidas: 'cat-drink',
     Refrigerantes: 'cat-drink',
     Sucos: 'cat-juice',
-    Sobremesas: 'cat-ice-cream'
+    Sobremesas: 'cat-ice-cream',
+    Combos: 'cat-burger'
 };
 /* RENDERIZAÇÃO DO CARDÁPIO */
 
 export function renderizarCardapio() {
     const grid = $('#grid');
     if (!grid) return;
+    if (catalogoPublicado?.offline && catalogoPublicado.snapshot) {
+        const status = document.createElement('p');
+        status.className = 'nada';
+        status.textContent = 'Exibindo o último cardápio disponível. Os itens serão validados antes do envio.';
+        grid.before(status);
+    }
 
     grid.innerHTML = catalogo
         .map((p) => {

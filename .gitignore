@@ -14,3 +14,5 @@ coverage/
 *.sqlite3
 __pycache__/
 .pytest_cache/
+
+/backend/app/homologacao_assets/

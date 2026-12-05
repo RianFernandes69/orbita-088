@@ -1,3 +1,4 @@
+import { carregarPublicado, codificarCatalogo, emHomologacao } from './catalogo-publicado.js';
 import { emCentavos, precoValido } from './monetario.js';
 import { normalizarBusca } from './util.js';
 
@@ -9,20 +10,22 @@ const ADICIONAIS_AVULSOS = produtos.ADICIONAIS_AVULSOS ?? [];
 const ADICIONAIS_POR_CATEGORIA = produtos.ADICIONAIS_POR_CATEGORIA ?? {};
 export const IMAGENS_OTIMIZADAS = produtos.IMAGENS_OTIMIZADAS ?? {};
 export const IMG_PADRAO = produtos.IMG_PADRAO ?? 'images/produto-provisorio.png';
-export const catalogo = produtos.CARDAPIO ?? [];
-const produtosCarrinho = new Map([...catalogo, ...ADICIONAIS_AVULSOS].map((p) => [p.id, p]));
+export const catalogoPublicado = await carregarPublicado();
+export const catalogo = emHomologacao ? codificarCatalogo(catalogoPublicado.snapshot) : (produtos.CARDAPIO ?? []);
+const produtosCarrinho = new Map([...catalogo, ...(emHomologacao ? [] : ADICIONAIS_AVULSOS)].map((p) => [p.id, p]));
 
 /* CONSULTAS E VARIANTES */
 
-export const porBase = (id) => catalogo.find((p) => p.id === Number(id));
+export const porBase = (id) => catalogo.find((p) => p.id === id || p.id === Number(id));
 export const produtoDoItem = (item) => produtosCarrinho.get(item.produtoId);
-export const adicionaisDisponiveis = (p) => ADICIONAIS_POR_CATEGORIA[p?.cat] || [];
+export const adicionaisDisponiveis = (p) => (p?.publicado ? [] : ADICIONAIS_POR_CATEGORIA[p?.cat] || []);
 export const adicionaisSelecionados = (p, ids) =>
     Array.isArray(ids) ? adicionaisDisponiveis(p).filter((a) => ids.includes(a.id) && precoValido(a.preco)) : [];
 export const adicionaisCentavos = (p, item) =>
     adicionaisSelecionados(p, item.adicionais).reduce((total, adicional) => total + emCentavos(adicional.preco), 0);
 export function variante(p, item) {
     if (!p) return null;
+    if (p.publicado) return item.publicado ? { preco: item.publicado.line.expected_unit_cents / 100 } : null;
     if (!p.opcoes) return p;
 
     return p.opcoes.find((o) => o.id === item.opcaoId && (!p.agrupado || o.grupo === item.grupo)) || null;
@@ -42,7 +45,8 @@ export function nomeProdutoCompleto(p) {
 
 export const CATEGORIAS_COM_OBSERVACAO = new Set(['hamburgueres', 'sanduiches', 'sucos']);
 
-export const aceitaObservacao = (p) => !!p && CATEGORIAS_COM_OBSERVACAO.has(normalizarBusca(p.cat));
+export const aceitaObservacao = (p) =>
+    !!p && (Boolean(p.publicado) || CATEGORIAS_COM_OBSERVACAO.has(normalizarBusca(p.cat)));
 
 export const exemploObservacao = (p) =>
     normalizarBusca(p.cat) === 'sucos' ? 'Ex.: com açúcar ou sem açúcar' : 'Ex.: retirar salada, mais maionese';

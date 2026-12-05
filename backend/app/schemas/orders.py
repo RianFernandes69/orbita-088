@@ -34,12 +34,10 @@ class ComponentSelection(Input):
     )
 
 
-class OrderLine(Input):
+class CatalogLine(Input):
     kind: Literal["product", "combo"]
     catalog_id: UUID
-    revision: Revision
     quantity: Quantity
-    note: OrderNote = ""
     selections: Annotated[list[OptionSelection], Field(max_length=24)] = Field(
         default_factory=list
     )
@@ -54,6 +52,11 @@ class OrderLine(Input):
         ):
             raise ValueError("Seleções incompatíveis com o tipo da linha.")
         return self
+
+
+class OrderLine(CatalogLine):
+    revision: Revision
+    note: OrderNote = ""
 
 
 class QuoteInput(Input):

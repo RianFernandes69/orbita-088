@@ -3,7 +3,10 @@
 export const VERSAO = '8.12';
 export const MODO_DEMO = false;
 export const WHATSAPP = '5588996344919';
-export const CHAVE_CARRINHO = 'orbita088-carrinho-v841';
+export const CHAVE_CARRINHO =
+    typeof location !== 'undefined' && location.pathname.startsWith('/homologacao/')
+        ? 'orbita088-carrinho-homologacao-v1'
+        : 'orbita088-carrinho-v841';
 export const LIMITE_OBSERVACAO = 500;
 export const LIMITE_QUANTIDADE = 99;
 export const LIMITE_ID_CARRINHO = Number.MAX_SAFE_INTEGER - 1_000_000;

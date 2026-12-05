@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## V9.6 · Homologação
+
+- Cardápio de homologação com catálogo publicado, recuperação do último snapshot válido e validação antes de preparar o pedido no WhatsApp.
+
+- API de cotação do catálogo publicado, com recálculo de preços e rejeição de versões ou preços desatualizados.
+
+- Seletor interativo de pedidos com fotos, pesquisa, filtros por categoria e tipo e cotação automática. Orientações nos formulários de pedidos, catálogo e publicação.
+
+- Produtos agrupados por categoria do cardápio, com miniaturas no painel e nos seletores de pedidos e combos. Aba Publicação com prévia, histórico e reversão.
+
+- Exportação explícita em UTF-8, reparo incremental com simulação e acesso às fotografias oficiais quando o pacote da Vercel não contém os arquivos estáticos.
+
 ## V9.5.1 · Correções administrativas
 
 - Cabeçalhos fixos com botão X, fechamento por Esc e confirmação de descarte de alterações.

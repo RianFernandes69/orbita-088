@@ -1,3 +1,5 @@
+import { cotarPublicado, emHomologacao } from '../catalogo-publicado.js';
+import { catalogoPublicado } from '../catalogo.js';
 /* IMPORTAÇÕES */
 
 import { criarMascaraDinheiro } from './mascara.js';
@@ -559,13 +561,13 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         definirOculto('#pedido-preparado', true);
     }
 
-    function abrirWhatsApp(mensagem) {
-        let janela;
+    function abrirWhatsApp(mensagem, reservada) {
+        let janela = reservada;
         try {
             const destino = criarUrlWhatsApp(mensagem);
             if (!destino) return false;
 
-            janela = window.open('about:blank', '_blank');
+            janela ??= window.open('about:blank', '_blank');
             if (!janela || janela.closed) return false;
 
             // Desvincula a janela antes de navegar para o serviço externo.
@@ -612,8 +614,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         return '';
     }
 
-    function tentarAbrirWhatsApp(mensagem) {
-        const abriu = abrirWhatsApp(mensagem);
+    function tentarAbrirWhatsApp(mensagem, janela) {
+        const abriu = abrirWhatsApp(mensagem, janela);
         definirTexto(
             '#estado-pedido',
             abriu
@@ -622,8 +624,37 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         );
     }
 
+    let validando = false;
+
+    function validarAntes(acao, { popup = false, preparado = false } = {}) {
+        if (!emHomologacao) return () => acao();
+        return async () => {
+            if (validando) return;
+            const obterMensagem = preparado ? pedidoPreparadoAtual : pedidoAtual;
+            const inicial = obterMensagem();
+            if (!inicial) return;
+            const estado = () => JSON.stringify([...carrinho]);
+            const original = estado();
+            const janela = popup ? window.open('about:blank', '_blank') : null;
+            if (janela) janela.opener = null;
+            validando = true;
+            try {
+                await cotarPublicado(catalogoPublicado.snapshot, carrinho);
+                if (obterMensagem() !== inicial || estado() !== original)
+                    throw new Error('O carrinho mudou. Valide novamente.');
+                await acao(popup ? (janela ?? false) : undefined);
+            } catch (error) {
+                janela?.close();
+                limparPedidoPreparado();
+                aviso(error.message);
+            } finally {
+                validando = false;
+            }
+        };
+    }
+
     function iniciarWhatsApp() {
-        const preparar = (preencher) => {
+        const preparar = (preencher, janela) => {
             const mensagem = pedidoAtual();
             if (!mensagem) return;
 
@@ -631,53 +662,77 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             mensagemPreparada = mensagem;
             definirOculto('#pedido-preparado', false);
             definirOculto('#reabrir-whatsapp', !preencher);
-            if (preencher) tentarAbrirWhatsApp(mensagem);
+            if (preencher) tentarAbrirWhatsApp(mensagem, janela);
             else definirTexto('#estado-pedido', 'Pedido preparado. Copie o texto e abra a conversa sem preencher.');
             $('#estado-pedido').focus();
         };
-        $('#finalizar')?.addEventListener('click', () => preparar(true));
-        $('#preparar-sem-url')?.addEventListener('click', () => preparar(false));
-        $('#whatsapp-sem-texto')?.addEventListener('click', () => {
-            if (!pedidoPreparadoAtual()) return;
-            definirTexto(
-                '#estado-pedido',
-                abrirWhatsApp('')
-                    ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
-                    : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
-            );
-        });
+        $('#finalizar')?.addEventListener(
+            'click',
+            validarAntes((janela) => preparar(true, janela), { popup: true })
+        );
+        $('#preparar-sem-url')?.addEventListener(
+            'click',
+            validarAntes(() => preparar(false))
+        );
+        $('#whatsapp-sem-texto')?.addEventListener(
+            'click',
+            validarAntes(
+                (janela) => {
+                    if (!pedidoPreparadoAtual()) return;
+                    definirTexto(
+                        '#estado-pedido',
+                        abrirWhatsApp('', janela)
+                            ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
+                            : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+                    );
+                },
+                { popup: true, preparado: true }
+            )
+        );
 
-        $('#reabrir-whatsapp')?.addEventListener('click', () => {
-            const mensagem = pedidoPreparadoAtual();
-            if (mensagem) tentarAbrirWhatsApp(mensagem);
-        });
+        $('#reabrir-whatsapp')?.addEventListener(
+            'click',
+            validarAntes(
+                (janela) => {
+                    const mensagem = pedidoPreparadoAtual();
+                    if (mensagem) tentarAbrirWhatsApp(mensagem, janela);
+                },
+                { popup: true, preparado: true }
+            )
+        );
 
-        $('#copiar-pedido')?.addEventListener('click', async () => {
-            const mensagem = pedidoPreparadoAtual();
-            if (!mensagem) return;
+        $('#copiar-pedido')?.addEventListener(
+            'click',
+            validarAntes(
+                async () => {
+                    const mensagem = pedidoPreparadoAtual();
+                    if (!mensagem) return;
 
-            try {
-                await navigator.clipboard.writeText(mensagem);
-                if (mensagem !== mensagemPreparada) return;
-                $('#estado-copia').dataset.resultado = 'sucesso';
-                definirTexto('#estado-copia', 'Pedido copiado.');
-                definirOculto('#copia-manual', true);
-                $('#texto-pedido').value = '';
-            } catch {
-                registrarFalha('copia-pedido');
-                if (mensagem !== mensagemPreparada) return;
-                $('#estado-copia').dataset.resultado = 'aviso';
-                definirTexto(
-                    '#estado-copia',
-                    'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.'
-                );
-                const campo = $('#texto-pedido');
-                campo.value = mensagem;
-                definirOculto('#copia-manual', false);
-                campo.focus();
-                campo.select();
-            }
-        });
+                    try {
+                        await navigator.clipboard.writeText(mensagem);
+                        if (mensagem !== mensagemPreparada) return;
+                        $('#estado-copia').dataset.resultado = 'sucesso';
+                        definirTexto('#estado-copia', 'Pedido copiado.');
+                        definirOculto('#copia-manual', true);
+                        $('#texto-pedido').value = '';
+                    } catch {
+                        registrarFalha('copia-pedido');
+                        if (mensagem !== mensagemPreparada) return;
+                        $('#estado-copia').dataset.resultado = 'aviso';
+                        definirTexto(
+                            '#estado-copia',
+                            'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.'
+                        );
+                        const campo = $('#texto-pedido');
+                        campo.value = mensagem;
+                        definirOculto('#copia-manual', false);
+                        campo.focus();
+                        campo.select();
+                    }
+                },
+                { preparado: true }
+            )
+        );
 
         $('#pedir-hero')?.addEventListener('click', () => {
             if (!lojaAberta()) atualizarFuncionamento();

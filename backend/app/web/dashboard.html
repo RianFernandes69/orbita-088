@@ -284,6 +284,18 @@
                             >
                                 Imagens
                             </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="publication"
+                                id="tab-publication"
+                                aria-controls="catalog-publication"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Publicação
+                            </button>
                         </div>
                         <div id="catalog-products" role="tabpanel" aria-labelledby="tab-products">
                             <div class="catalog-metrics">
@@ -336,9 +348,9 @@
                                         >Ordenar por
                                         <span class="select-field"
                                             ><select name="sort">
-                                                <option value="name">Nome</option>
-                                                <option value="price">Preço crescente</option>
-                                                <option value="category">Categoria</option>
+                                                <option value="category">Ordem do cardápio</option>
+                                                <option value="name">Nome dentro da categoria</option>
+                                                <option value="price">Preço dentro da categoria</option>
                                             </select></span
                                         ></label
                                     >
@@ -346,7 +358,12 @@
                                 </form>
                                 <p id="catalog-status" class="muted" role="status"></p>
                                 <button class="button" id="catalog-retry" type="button" hidden>Tentar novamente</button>
-                                <ul class="catalog-rows" id="catalog-rows"></ul>
+                                <nav
+                                    id="catalog-category-navigation"
+                                    class="catalog-actions"
+                                    aria-label="Ir para categoria"
+                                ></nav>
+                                <div id="catalog-rows"></div>
                                 <div class="pagination" id="catalog-pagination" hidden>
                                     <button class="button" type="button" id="catalog-previous">Anterior</button>
                                     <button class="button" type="button" id="catalog-next">Próxima</button>
@@ -387,6 +404,13 @@
                             class="panel catalog-list"
                             role="tabpanel"
                             aria-labelledby="tab-images"
+                            hidden
+                        ></section>
+                        <section
+                            id="catalog-publication"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="tab-publication"
                             hidden
                         ></section>
                     </section>
@@ -533,29 +557,8 @@
                     </fieldset>
                     <fieldset class="catalog-editor-fields form-stack">
                         <legend>Itens</legend>
-                        <div class="catalog-fields-row">
-                            <label
-                                >Tipo de item
-                                <span class="select-field"
-                                    ><select id="order-kind">
-                                        <option value="product">Produto</option>
-                                        <option value="combo">Combo</option>
-                                    </select></span
-                                ></label
-                            >
-                            <label
-                                >Nome no catálogo <input id="order-product-query" type="search" maxlength="120"
-                            /></label>
-                            <button id="order-product-search" class="button" type="button">Buscar no catálogo</button>
-                        </div>
-                        <div class="catalog-fields-row">
-                            <label
-                                >Item do catálogo
-                                <span class="select-field"><select id="order-catalog-option"></select></span
-                            ></label>
-                            <button class="button" id="order-add-line" type="button" disabled>Adicionar item</button>
-                        </div>
-                        <p class="muted" id="order-catalog-status" role="status"></p>
+                        <div id="order-item-picker" class="form-stack"></div>
+                        <p class="muted">Ajuste quantidades, opções e observações nos itens adicionados.</p>
                         <div id="order-lines" class="form-stack"></div>
                     </fieldset>
                     <div class="catalog-fields-row">
@@ -565,8 +568,16 @@
                         /></label>
                         <label id="order-discount-field" hidden
                             >Desconto manual
-                            <input name="discount_cents" inputmode="numeric" autocomplete="off" data-money
-                        /></label>
+                            <input
+                                name="discount_cents"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                aria-describedby="order-discount-help"
+                                data-money
+                            /><small class="muted" id="order-discount-help"
+                                >Abate do subtotal dos itens após as promoções.</small
+                            ></label
+                        >
                     </div>
                     <div id="order-quote-output" class="form-stack" aria-live="polite"></div>
                     <p class="feedback" id="order-editor-error" role="alert" hidden></p>
@@ -586,8 +597,13 @@
                     <div id="order-detail-content" class="form-stack"></div>
                     <form id="order-transition" class="form-stack" hidden>
                         <label
-                            >Próximo status <span class="select-field"><select name="status"></select></span
+                            >Próximo status
+                            <span class="select-field"
+                                ><select name="status" aria-describedby="order-status-help"></select></span
                         ></label>
+                        <p id="order-status-help" class="muted">
+                            As opções dependem da etapa atual. Cancelamentos exigem motivo.
+                        </p>
                         <label>Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea></label>
                         <button class="button primary" type="submit">Atualizar status</button>
                     </form>
@@ -620,10 +636,19 @@
                             </div>
                             <label>Descrição <textarea name="description" maxlength="1500" rows="3"></textarea></label>
                             <div class="form-stack">
+                                <div id="catalog-photo-preview"></div>
                                 <label
                                     >Imagem do catálogo
-                                    <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />
+                                    <input
+                                        name="image"
+                                        maxlength="220"
+                                        aria-describedby="catalog-image-help"
+                                        placeholder="produtos/exemplo.webp"
+                                    />
                                 </label>
+                                <small class="muted" id="catalog-image-help"
+                                    >Escolha uma foto existente ou envie uma nova pela biblioteca.</small
+                                >
                                 <button class="button" id="catalog-pick-image" type="button">
                                     Escolher na biblioteca
                                 </button>
@@ -632,6 +657,7 @@
                         <div class="catalog-fields-row">
                             <div class="integer-field">
                                 <label data-integer-label>Ordem de exibição</label>
+                                <small class="muted">Os menores números aparecem primeiro.</small>
                                 <input
                                     name="position"
                                     inputmode="numeric"
@@ -650,6 +676,10 @@
                     </fieldset>
                     <fieldset class="catalog-editor-fields">
                         <legend>Variações e adicionais</legend>
+                        <p class="muted">
+                            Use variações para tamanhos ou sabores. Use adicionais para extras. Um mínimo de zero torna
+                            o grupo opcional.
+                        </p>
                         <div id="catalog-groups"></div>
                         <button class="button" id="catalog-add-group" type="button">Adicionar grupo</button>
                     </fieldset>

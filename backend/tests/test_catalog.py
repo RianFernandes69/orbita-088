@@ -286,3 +286,49 @@ async def test_concurrent_editors_cannot_overwrite_fresh_revision(access, api_cl
         assert sorted(response.status_code for response in responses) == [200, 409]
         current = (await first.get(ROOT + "/categories")).json()[0]
         assert current["revision"] == item["revision"] + 1
+
+
+async def test_grouped_products_and_operator_photo(access, api_client, monkeypatch):
+    from app.services import catalog_photos
+
+    app, engine = access
+    owner = create_account(engine, "OWNER")
+    employee = create_account(engine, "EMPLOYEE")
+    path = "categorias/hamburgueres.jpg"
+    monkeypatch.setattr(catalog_photos, "image_path", lambda _: None)
+    async with api_client(app) as client:
+        await sign_in(client, owner)
+        first = await category(client, "Bebidas")
+        second = await category(client, "Entradas")
+        for group, name, position in (
+            (second, "A entrada", 0),
+            (first, "A bebida", 2),
+            (first, "Z bebida", 1),
+        ):
+            result = await client.post(
+                ROOT + "/products",
+                headers=ORIGIN,
+                json={
+                    "category_id": group["id"],
+                    "name": name,
+                    "price_cents": 900,
+                    "position": position,
+                    "image": path,
+                },
+            )
+            assert result.status_code == 201
+        results = await client.get(ROOT + "/products?grouped=true&sort=category")
+        assert [item["name"] for item in results.json()["items"]] == [
+            "Z bebida",
+            "A bebida",
+            "A entrada",
+        ]
+        key = results.json()["items"][0]["id"]
+        photo = "/api/v1/admin/orders/catalog/products/" + key + "/image"
+        await sign_in(client, employee)
+        assert (await client.get(ROOT + "/images/" + path)).status_code == 403
+        response = await client.get(photo, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == (
+            "https://orbita088.vercel.app/images/v811/hamburgueres-240.webp"
+        )
