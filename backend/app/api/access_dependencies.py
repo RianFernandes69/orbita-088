@@ -50,6 +50,31 @@ def current_session(request: Request, db: Database) -> tuple[User, LoginSession]
     return user, session
 
 
+def session_profile(request: Request, db: Database) -> User:
+    token = request.cookies.get(COOKIE, "")
+    if (
+        request.app.state.settings.auth_origin is None
+        or len(token) != 43
+        or not token.isascii()
+    ):
+        raise HTTPException(401)
+    result = db.execute(
+        select(User, LoginSession)
+        .join(LoginSession, LoginSession.user_id == User.id)
+        .where(LoginSession.digest == digest(token))
+    ).one_or_none()
+    if not result:
+        raise HTTPException(401)
+    user, session = result
+    if not user.active or min(session.expires_at, session.deadline) <= now():
+        audit(
+            db, "session_denied", request.state.request_id, actor=user.id, success=False
+        )
+        db.commit()
+        raise HTTPException(401)
+    return user
+
+
 Identity = Annotated[tuple[User, LoginSession], Depends(current_session)]
 
 

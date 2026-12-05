@@ -164,16 +164,7 @@ async function handleLogin(event) {
 
         elements.password.value = '';
 
-        /* Confirma se a sessão foi estabelecida. */
-
-        const user = await auth.getCurrentUser();
-
-        if (!user) {
-            showFeedback('Não foi possível estabelecer uma sessão. Verifique a configuração dos cookies.');
-
-            return;
-        }
-
+        // O dashboard verifica a nova sessão antes de exibir conteúdo autenticado.
         showFeedback('Autenticação realizada com sucesso.', 'success');
 
         auth.redirectToDashboard();

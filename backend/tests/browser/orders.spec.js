@@ -63,7 +63,7 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     }
     await expect(detail.locator('#order-transition')).toBeHidden();
     await expect(detail).toContainText('Concluído');
-    await detail.getByRole('button', { name: 'Fechar' }).click();
+    await detail.getByRole('button', { name: 'Fechar', exact: true }).click();
     await page.getByRole('button', { name: 'Ativar tema claro' }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('searchbox', { name: 'Buscar pedido' }).fill(name);

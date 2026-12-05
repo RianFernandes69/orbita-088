@@ -89,3 +89,8 @@ def mount_web_assets(app) -> None:
         StaticFiles(directory=WEB_DIRECTORY / "js"),
         name="mission-control-js",
     )
+    app.mount(
+        "/mission-control/assets/images",
+        StaticFiles(directory=WEB_DIRECTORY / "images"),
+        name="mission-control-images",
+    )

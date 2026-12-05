@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose } from './modal.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { byId, dateTime, element, message, showFeedback } from './dashboard-ui.js';
@@ -142,7 +143,7 @@ function openUserDialog(mode, user) {
     detail.hidden = !changingStatus;
     detail.textContent = changingStatus ? `Conta de ${user.name}.` : '';
     showFeedback('', { target: byId('dialog-error') });
-    byId('user-dialog').showModal();
+    openDialog(byId('user-dialog'));
     (changingStatus ? byId('cancel-user') : fields.name).focus();
 }
 
@@ -167,7 +168,7 @@ export function setupTeam({ onExpired, onAccountChanged }) {
     const cancel = byId('cancel-user');
     const errorTarget = byId('dialog-error');
     byId('create-user').addEventListener('click', () => openUserDialog('create'));
-    cancel.addEventListener('click', () => dialog.close());
+    cancel.addEventListener('click', () => requestDialogClose(dialog));
     dialog.addEventListener('cancel', (event) => {
         if (confirm.disabled) event.preventDefault();
     });

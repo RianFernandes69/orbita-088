@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose } from './modal.js';
 import { api } from './api.js';
 import { byId, element } from './dashboard-ui.js';
 
@@ -45,6 +46,7 @@ function buildLibrary(container, showError, selectImage) {
     file.accept = 'image/jpeg,image/png,image/webp';
     file.required = true;
     const send = element('button', 'Enviar imagem', 'button primary');
+    send.dataset.modalClose = '';
     const preview = element('canvas', undefined, 'library-preview');
     preview.hidden = true;
     preview.setAttribute('role', 'img');
@@ -182,7 +184,7 @@ function buildLibrary(container, showError, selectImage) {
 
 export function setupLibrary(showError) {
     const picker = byId('library-picker');
-    byId('library-close').addEventListener('click', () => picker.close());
+    byId('library-close').addEventListener('click', () => requestDialogClose(picker));
     return {
         load: buildLibrary(byId('catalog-images'), showError),
         pickImage(selectImage) {
@@ -190,7 +192,7 @@ export function setupLibrary(showError) {
                 selectImage(asset);
                 picker.close();
             });
-            picker.showModal();
+            openDialog(picker);
             void load();
         }
     };

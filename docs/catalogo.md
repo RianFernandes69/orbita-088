@@ -36,7 +36,7 @@ A API oferece desativação e preserva IDs. A reversão é bloqueada se houver d
 
 ## Importar os produtos existentes
 
-A migration cria tabelas vazias. O importador explícito usa `js/produtos.js` como fonte, mantém IDs de origem e recusa catálogos já preenchidos. Os adicionais compartilhados ficam associados à categoria. O site público continua lendo diretamente o catálogo existente.
+A migration cria tabelas vazias. O importador explícito usa `js/produtos.js` como fonte, preserva registros existentes e adiciona somente os itens ausentes. Reconhece produtos pelo ID de origem ou pelo nome na mesma categoria. Uma segunda execução sobre o mesmo catálogo não cria novos registros. Os adicionais compartilhados ficam associados à categoria. O site público continua lendo diretamente o catálogo existente.
 
 No PowerShell, a partir da raiz, após configurar o ambiente Python e migrar um banco local de desenvolvimento:
 
@@ -47,7 +47,7 @@ Set-Location backend
 .\.venv\Scripts\python.exe -m app.import_catalog $snapshot
 ```
 
-O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para um arquivo temporário e execute `.venv/bin/python -m app.import_catalog` em `backend/`. As imagens devem vir de `images/categorias`, `images/produtos` ou `images/v811`. A API valida extensão, arquivo existente e confinamento de caminho. O Compose monta `images/` em modo somente leitura. Upload, conversão e armazenamento de fotos aguardam uma etapa própria.
+O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para um arquivo temporário e execute `.venv/bin/python -m app.import_catalog` em `backend/`. As imagens devem vir de `images/categorias`, `images/produtos` ou `images/v811`. A API valida extensão, arquivo existente e confinamento de caminho. O Compose monta `images/` em modo somente leitura. Produtos ativos de categorias ativas ficam disponíveis em Pedidos após a importação. Para Neon, use o checkout da versão publicada e configure previamente `MISSION_CONTROL_DATABASE_URL` via ambiente seguro. A importação não executa migrations nem altera contas e sessões.
 
 ## Próximas subetapas
 

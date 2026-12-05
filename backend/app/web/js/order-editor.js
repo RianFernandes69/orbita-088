@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose } from './modal.js';
 import { api, ApiError } from './api.js';
 import { action, field, selectField } from './catalog-library.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
@@ -316,7 +317,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         if (locked) event.preventDefault();
     });
     dialog.addEventListener('close', () => clearTimeout(automaticQuote));
-    close.addEventListener('click', () => dialog.close());
+    close.addEventListener('click', () => requestDialogClose(dialog));
     quote.addEventListener('click', () => void operate(false));
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -333,7 +334,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         f.discount_cents.disabled = byId('order-discount-field').hidden = !isOwner();
         updateFulfillment();
         idempotencyKey = crypto.randomUUID();
-        dialog.showModal();
+        openDialog(dialog);
         void search();
     };
 }

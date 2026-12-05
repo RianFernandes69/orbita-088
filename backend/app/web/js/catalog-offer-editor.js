@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
 import { action, field, selectField } from './catalog-library.js';
 import { byId, element, showFeedback } from './dashboard-ui.js';
@@ -209,7 +210,7 @@ export function setupOfferEditor(pickImage, showError, reload) {
     let current;
     let openRequest = 0;
     let busy = false;
-    cancel.addEventListener('click', () => dialog.close());
+    cancel.addEventListener('click', () => requestDialogClose(dialog));
     dialog.addEventListener('cancel', (event) => {
         if (busy) event.preventDefault();
     });
@@ -283,13 +284,16 @@ export function setupOfferEditor(pickImage, showError, reload) {
         form.elements.name.value = record?.name ?? '';
         form.elements.description.value = record?.description ?? '';
         form.elements.active.checked = record?.active ?? true;
-        dialog.showModal();
+        for (const name of ['name', 'description', 'active']) form.elements[name].disabled = true;
+        openDialog(dialog);
         try {
             const references = await referenceData();
             if (token !== openRequest) return;
             const key = promotion ? 'promotion' : 'combo';
             fields.append(byId('offer-' + key + '-template').content.cloneNode(true));
             const read = promotion ? promotionFields(record, references) : comboFields(record, references, pickImage);
+            for (const name of ['name', 'description', 'active']) form.elements[name].disabled = false;
+            resetDialogBaseline(dialog);
             current = { endpoint: BASE + '/offers/' + kind, read, record };
             preview.replaceChildren();
             submit.disabled = quote.disabled = false;

@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" type="image/svg+xml" href="/mission-control/assets/images/mission-control.svg" />
         <title>Mission Control | Órbita 088</title>
         <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/form-controls.css" />
@@ -21,14 +22,23 @@
             <a class="skip-link" href="#main">Ir para o conteúdo</a>
             <div class="sidebar-host" id="sidebar-host">
                 <aside class="sidebar" id="sidebar" aria-label="Menu administrativo">
-                    <div class="brand">
-                        <svg viewBox="0 0 36 36" aria-hidden="true">
-                            <circle cx="18" cy="18" r="8" />
-                            <ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(-36 18 18)" />
-                        </svg>
-                        <div class="sidebar-label"><strong>ÓRBITA 088</strong><small>MISSION CONTROL</small></div>
+                    <div class="sidebar-header">
+                        <div class="brand">
+                            <svg viewBox="0 0 36 36" aria-hidden="true">
+                                <circle cx="18" cy="18" r="8" />
+                                <ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(-36 18 18)" />
+                            </svg>
+                            <div class="sidebar-label"><strong>ÓRBITA 088</strong><small>MISSION CONTROL</small></div>
+                        </div>
+                        <button
+                            class="button mobile-close modal-x"
+                            id="close-nav"
+                            type="button"
+                            aria-label="Fechar menu"
+                        >
+                            ×
+                        </button>
                     </div>
-                    <button class="button mobile-close" id="close-nav" type="button">Fechar menu</button>
                     <nav class="nav" id="nav" aria-label="Seções administrativas"></nav>
                     <div class="sidebar-footer">
                         <div class="identity">
@@ -561,7 +571,7 @@
                     <div id="order-quote-output" class="form-stack" aria-live="polite"></div>
                     <p class="feedback" id="order-editor-error" role="alert" hidden></p>
                     <div class="modal-actions">
-                        <button class="button" id="order-editor-close" type="button">Fechar</button>
+                        <button class="button" id="order-editor-close" data-modal-close type="button">Fechar</button>
                         <button class="button" id="order-quote" type="button">Calcular total</button>
                         <button class="button primary" id="order-save" type="submit" disabled>Registrar pedido</button>
                     </div>
@@ -571,7 +581,7 @@
                 <div class="form-stack">
                     <div class="panel-heading">
                         <h2 id="order-detail-title">Detalhes do pedido</h2>
-                        <button class="button" type="button" id="order-detail-close">Fechar</button>
+                        <button class="button" type="button" id="order-detail-close" data-modal-close>Fechar</button>
                     </div>
                     <div id="order-detail-content" class="form-stack"></div>
                     <form id="order-transition" class="form-stack" hidden>
@@ -645,7 +655,7 @@
                     </fieldset>
                     <p id="catalog-editor-error" class="feedback" role="alert" hidden></p>
                     <div class="dialog-actions">
-                        <button class="button" id="catalog-cancel" type="button">Cancelar</button>
+                        <button class="button" id="catalog-cancel" data-modal-close type="button">Cancelar</button>
                         <button class="button primary" type="submit">Salvar</button>
                     </div>
                 </form>
@@ -660,7 +670,7 @@
                     <section aria-label="Prévia do preço" id="offer-preview" class="muted" aria-live="polite"></section>
                     <p id="offer-error" class="feedback" role="alert" hidden></p>
                     <div class="modal-actions">
-                        <button class="button" id="offer-cancel" type="button">Cancelar</button>
+                        <button class="button" id="offer-cancel" data-modal-close type="button">Cancelar</button>
                         <button class="button" id="offer-quote" type="button">Prévia de preços</button>
                         <button class="button primary" type="submit">Salvar</button>
                     </div>
@@ -826,7 +836,7 @@
                     </div>
                     <p id="dialog-error" class="feedback" role="alert" hidden></p>
                     <div class="dialog-actions">
-                        <button class="button" id="cancel-user" type="button">Cancelar</button
+                        <button class="button" id="cancel-user" data-modal-close type="button">Cancelar</button
                         ><button class="button primary" type="submit">Confirmar</button>
                     </div>
                 </form>

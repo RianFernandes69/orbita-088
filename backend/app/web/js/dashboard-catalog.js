@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose } from './modal.js';
 import { setupMerchandising } from './dashboard-merchandising.js';
 import { api, ApiError } from './api.js';
 import { loadGroups, readGroups } from './catalog-groups.js';
@@ -149,7 +150,7 @@ function openEditor(kind, record) {
           ? 'Novo produto'
           : 'Nova categoria';
     showFeedback('', { target: formError });
-    dialog.showModal();
+    openDialog(dialog);
     fields.name.focus();
 }
 
@@ -258,7 +259,7 @@ export function setupCatalog(onExpired) {
     byId('catalog-new-category').addEventListener('click', () => openEditor('categories'));
     const cancel = byId('catalog-cancel');
     const save = form.querySelector('button[type="submit"]');
-    cancel.addEventListener('click', () => dialog.close());
+    cancel.addEventListener('click', () => requestDialogClose(dialog));
     dialog.addEventListener('cancel', (event) => {
         if (save.disabled) event.preventDefault();
     });

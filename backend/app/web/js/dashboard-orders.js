@@ -1,3 +1,4 @@
+import { openDialog, requestDialogClose, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
 import { action } from './catalog-library.js';
 import { byId, dateTime, element, icon, message, showFeedback } from './dashboard-ui.js';
@@ -160,6 +161,7 @@ export function setupOrders({ onExpired, isOwner }) {
         status.replaceChildren(...order.next_statuses.map((value) => new Option(STATUS[value], value)));
         transition.hidden = !order.next_statuses.length;
         transition.elements.reason.required = status.value === 'cancelled';
+        resetDialogBaseline(detail);
     }
 
     async function openDetail(id) {
@@ -168,7 +170,7 @@ export function setupOrders({ onExpired, isOwner }) {
         content.replaceChildren(element('p', 'Carregando pedido…'));
         transition.hidden = true;
         showFeedback('', { target: detailError });
-        if (!detail.open) detail.showModal();
+        if (!detail.open) openDialog(detail);
         try {
             const order = await api.get(ORDERS + '/' + id);
             if (detail.open && request === detailRequest) displayDetail(order);
@@ -189,7 +191,7 @@ export function setupOrders({ onExpired, isOwner }) {
         }
     });
     byId('order-new').addEventListener('click', openEditor);
-    detailClose.addEventListener('click', () => detail.close());
+    detailClose.addEventListener('click', () => requestDialogClose(detail));
     detail.addEventListener('cancel', (event) => {
         if (saving) event.preventDefault();
     });
