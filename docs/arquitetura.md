@@ -57,3 +57,11 @@ A suíte visual extrai o commit da referência para uma pasta temporária, serve
 Os testes de navegador interceptam o WhatsApp. O axe-core usa um contexto separado para carregar a ferramenta sem afrouxar a CSP nos testes de checkout. A suíte automatizada cobre os estados enumerados nos arquivos de teste e deixa pendentes leitores de tela e dispositivos físicos. A validação comercial, a revisão jurídica, o teste dos cabeçalhos na hospedagem e a validação definitiva de pedidos no servidor continuam pendentes.
 
 A verificação final local executou 40 testes. Foram 13 unitários, 7 de integração, 18 E2E e 2 casos visuais com 10 quadros cada. O resultado final foi 40 aprovados, sem casos reprovados ou ignorados. Não houve diferenças acima da tolerância de cor de 0,1 nos 20 quadros comparados. Durante o desenvolvimento, uma execução concorrente competiu pela pasta de artefatos e uma captura incluiu um aviso temporário em apenas uma versão. As saídas de teste foram separadas e a suíte visual passou a esperar o aviso desaparecer em ambas as versões. Cobertura de código não foi medida.
+
+## Navegação e órbita
+
+O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podia aparecer na área visível sem cruzar essa linha antes da regra de fim da página. O ponto de referência agora é o centro da área útil abaixo do cabeçalho. Contato assume no fim real da página. O recalculo por quadro também atende redimensionamentos.
+
+`js/interface/orbita.js` calcula a distância ao longo das curvas frontais e traseiras do anel em SVG. A camada traseira usa uma máscara vetorial da silhueta do hambúrguer. O rastro, o halo, a onda, o reflexo e as partículas acompanham a mesma trajetória. As configurações de velocidade (1,3×) e intensidade ficam na constante `ORBITA`. O efeito reutiliza os elementos SVG e pausa fora da área visível, em abas ocultas e com movimento reduzido.
+
+A validação da integração na base da main passou com 13 testes unitários e 31 testes Playwright. A verificação adicional em Chromium cobriu navegação por rolagem e clique em 1440 × 900, 768 × 1024 e 390 × 844, um ciclo orbital, movimento reduzido e ausência de erros no console.

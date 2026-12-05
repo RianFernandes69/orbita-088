@@ -8,7 +8,11 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.12** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A disponibilidade pública da demonstração ainda não foi confirmada.
+**Status da V8.12** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A demonstração está disponível na Vercel. [Site público](https://orbita088.vercel.app/)
+
+## Hotfix de navegação e órbita
+
+O menu acompanha Início, Cardápio, Sobre e Contato na rolagem. A esfera da abertura percorre o anel a 1,3×, com profundidade, rastro e pulsos discretos. O site respeita a preferência por movimento reduzido. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
 
 ## Funcionalidades
 
@@ -263,3 +267,7 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 ## Autoria
 
 Desenvolvido individualmente por **Rian Fernandes** · **RF.dev** · [GitHub](https://github.com/RianFernandes69)
+
+## Roadmap do site público
+
+A próxima etapa é homologar os dados comerciais, horários, taxas e atendimento pelo WhatsApp com a hamburgueria. A validação de preços e pedidos no servidor permanece planejada.
