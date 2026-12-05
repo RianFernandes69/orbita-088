@@ -297,10 +297,10 @@
                         >
                             <defs>
                                 <path
-                                    id="orbit-track"
-                                    d="M 18 335 C 55 395, 267 387, 456 298 S 763 105, 707 101
-                                     C 620 69, 204 145, 18 335 Z"
+                                    id="orbit-track-front"
+                                    d="M 18 335 C 55 395, 267 387, 456 298 S 763 105, 707 101"
                                 />
+                                <path id="orbit-track-back" d="M 707 101 C 620 69, 204 145, 18 335" />
 
                                 <mask id="burger-occlusion" maskUnits="userSpaceOnUse">
                                     <rect x="0" y="0" width="900" height="472" fill="white" />
@@ -318,69 +318,8 @@
                                 </filter>
                             </defs>
 
-                            <!-- Luz frontal -->
-
-                            <g class="orbit-front">
-                                <circle r="17" fill="#FF8A24" opacity=".75" filter="url(#spark-glow)">
-                                    <animateMotion dur="11s" repeatCount="indefinite">
-                                        <mpath href="#orbit-track" />
-                                    </animateMotion>
-                                    <animate
-                                        attributeName="opacity"
-                                        values=".75;0;.75"
-                                        keyTimes="0;.53;1"
-                                        calcMode="discrete"
-                                        dur="11s"
-                                        repeatCount="indefinite"
-                                    />
-                                </circle>
-
-                                <circle r="5" fill="#FFF3CF">
-                                    <animateMotion dur="11s" repeatCount="indefinite">
-                                        <mpath href="#orbit-track" />
-                                    </animateMotion>
-                                    <animate
-                                        attributeName="opacity"
-                                        values="1;0;1"
-                                        keyTimes="0;.53;1"
-                                        calcMode="discrete"
-                                        dur="11s"
-                                        repeatCount="indefinite"
-                                    />
-                                </circle>
-                            </g>
-
-                            <!-- Luz traseira -->
-
-                            <g class="orbit-back" mask="url(#burger-occlusion)">
-                                <circle r="14" fill="#FF8A24" opacity="0" filter="url(#spark-glow)">
-                                    <animateMotion dur="11s" repeatCount="indefinite">
-                                        <mpath href="#orbit-track" />
-                                    </animateMotion>
-                                    <animate
-                                        attributeName="opacity"
-                                        values="0;.65;0"
-                                        keyTimes="0;.53;1"
-                                        calcMode="discrete"
-                                        dur="11s"
-                                        repeatCount="indefinite"
-                                    />
-                                </circle>
-
-                                <circle r="4" fill="#F3D58A" opacity="0">
-                                    <animateMotion dur="11s" repeatCount="indefinite">
-                                        <mpath href="#orbit-track" />
-                                    </animateMotion>
-                                    <animate
-                                        attributeName="opacity"
-                                        values="0;.8;0"
-                                        keyTimes="0;.53;1"
-                                        calcMode="discrete"
-                                        dur="11s"
-                                        repeatCount="indefinite"
-                                    />
-                                </circle>
-                            </g>
+                            <g class="orbit-back" mask="url(#burger-occlusion)"></g>
+                            <g class="orbit-front"></g>
                         </svg>
                     </div>
                 </div>
