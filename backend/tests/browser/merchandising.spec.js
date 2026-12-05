@@ -62,13 +62,20 @@ test('gerencia promoções, combos e imagens com teclado e no celular', async ({
     await expect(page.locator('#offer-preview')).toContainText(/Economia:.*4,00/);
     await editor.getByRole('button', { name: 'Escolher na biblioteca' }).click();
     const picker = page.getByRole('dialog', { name: 'Escolher imagem' });
+    const image = await page.evaluate((tag) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 120;
+        canvas.height = 48;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#ffa347';
+        context.font = '16px sans-serif';
+        context.fillText(tag, 8, 24);
+        return canvas.toDataURL('image/png').split(',')[1];
+    }, suffix);
     await picker.locator('input[type="file"]').setInputFiles({
         name: 'foto-teste-' + suffix + '.png',
         mimeType: 'image/png',
-        buffer: Buffer.from(
-            'iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAYAAACbU/80AAAAL0lEQVR4nO3OQQEAMAjEsGM6JnYScDxk8EkNNPX7vix2NucAAAAAAAAAAAAAAEkyY4ICW+3HsKAAAAAASUVORK5CYII=',
-            'base64'
-        )
+        buffer: Buffer.from(image, 'base64')
     });
     await expect(picker.locator('canvas')).toBeVisible();
     await picker.getByRole('button', { name: 'Enviar imagem' }).click();

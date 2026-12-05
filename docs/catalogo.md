@@ -76,3 +76,7 @@ Cada grupo do combo exige a escolha de uma alternativa. As alternativas podem in
 O upload aceita JPEG, PNG e WebP estáticos de até 8 MiB, 24 megapixels e 8192 px no maior lado. O servidor inspeciona o formato real, decodifica o conteúdo, normaliza a orientação, reduz até 1920 px em cada lado e gera WebP preservando transparência. Metadados, incluindo EXIF, são descartados. O identificador do arquivo é um UUID e o hash do WebP evita duplicatas. Uploads em uso não podem ser removidos, inclusive quando vinculados a combos arquivados.
 
 A revisão `0004_merchandising` cria `catalog_images`, `catalog_offers` e `catalog_offer_targets`. Os bytes vivem no PostgreSQL e integram seus backups. A interface `ImageStorage` é o ponto de extensão para armazenamento de objetos, ainda não configurado. A V9.4 não inclui quotas de uso, CDN pública ou política de retenção. O downgrade on-line recusa tabelas V9.4 com registros. Para desenvolvimento, use um banco descartável e execute `python -m alembic upgrade head` no diretório `backend`.
+
+### Validação da V9.4
+
+No ambiente local, passaram 32 testes Python com PostgreSQL, oito testes de navegador do Mission Control e as suítes do site público com 13 testes unitários e 42 de navegador. A migração foi aplicada e revertida em um banco descartável vazio, reaplicada e conferida com `alembic check`. A prévia usa outro banco descartável e contas próprias de proprietário e funcionário.

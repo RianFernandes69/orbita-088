@@ -1,9 +1,8 @@
 """Ofertas, vínculos do catálogo e biblioteca de imagens."""
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision = "0004_merchandising"
 down_revision = "0003_catalog"
