@@ -198,96 +198,171 @@
                         </article>
                     </section>
                     <section id="catalog" aria-labelledby="title" hidden>
-                        <div class="catalog-metrics">
-                            <div class="panel">
-                                <span data-icon-placeholder="package" aria-hidden="true"></span
-                                ><span>Total de produtos</span><strong id="catalog-total">—</strong>
-                            </div>
-                            <div class="panel">
-                                <span data-icon-placeholder="packageCheck" aria-hidden="true"></span
-                                ><span>Disponíveis</span><strong id="catalog-available">—</strong>
-                            </div>
-                            <div class="panel">
-                                <span data-icon-placeholder="packageX" aria-hidden="true"></span
-                                ><span>Indisponíveis</span><strong id="catalog-unavailable">—</strong>
-                            </div>
-                        </div>
-                        <article class="panel catalog-list">
-                            <div class="panel-heading">
-                                <h2>Catálogo administrativo</h2>
-                                <div class="catalog-actions">
-                                    <button
-                                        class="button"
-                                        id="catalog-categories"
-                                        type="button"
-                                        aria-expanded="false"
-                                        aria-controls="catalog-category-panel"
-                                    >
-                                        <span data-icon-placeholder="layers" aria-hidden="true"></span>
-                                        Gerenciar categorias
-                                    </button>
-                                    <button class="button primary" id="catalog-create" type="button" disabled>
-                                        Novo produto
-                                    </button>
-                                </div>
-                            </div>
-                            <section
-                                id="catalog-category-panel"
-                                class="catalog-category-panel"
-                                aria-labelledby="catalog-category-title"
-                                hidden
+                        <div class="catalog-tabs" role="tablist" aria-label="Áreas do catálogo">
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="products"
+                                id="tab-products"
+                                aria-controls="catalog-products"
+                                aria-selected="true"
                             >
-                                <div class="panel-heading">
-                                    <h3 id="catalog-category-title">Categorias</h3>
-                                    <button class="button" id="catalog-new-category" type="button">
-                                        Nova categoria
-                                    </button>
+                                Produtos
+                            </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="categories"
+                                id="catalog-categories"
+                                aria-controls="catalog-category-panel"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Categorias
+                            </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="promotions"
+                                id="tab-promotions"
+                                aria-controls="catalog-promotions"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Promoções
+                            </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="combos"
+                                id="tab-combos"
+                                aria-controls="catalog-combos"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Combos
+                            </button>
+                            <button
+                                class="button"
+                                type="button"
+                                role="tab"
+                                data-catalog-tab="images"
+                                id="tab-images"
+                                aria-controls="catalog-images"
+                                aria-selected="false"
+                                tabindex="-1"
+                            >
+                                Imagens
+                            </button>
+                        </div>
+                        <div id="catalog-products" role="tabpanel" aria-labelledby="tab-products">
+                            <div class="catalog-metrics">
+                                <div class="panel">
+                                    <span data-icon-placeholder="package" aria-hidden="true"></span
+                                    ><span>Total de produtos</span><strong id="catalog-total">—</strong>
                                 </div>
-                                <ul class="data-list" id="catalog-category-list"></ul>
-                            </section>
-                            <form id="catalog-filters" class="catalog-filters">
-                                <label
-                                    >Pesquisar
-                                    <input type="search" name="q" maxlength="120" placeholder="Nome ou descrição"
-                                /></label>
-                                <label
-                                    >Categoria
-                                    <span class="select-field"
-                                        ><select name="category_id">
-                                            <option value="">Todas</option>
-                                        </select></span
-                                    ></label
-                                >
-                                <label
-                                    >Disponibilidade
-                                    <span class="select-field"
-                                        ><select name="availability">
-                                            <option value="all">Todas</option>
-                                            <option value="available">Disponíveis</option>
-                                            <option value="unavailable">Indisponíveis</option>
-                                        </select></span
-                                    ></label
-                                >
-                                <label
-                                    >Ordenar por
-                                    <span class="select-field"
-                                        ><select name="sort">
-                                            <option value="name">Nome</option>
-                                            <option value="price">Preço crescente</option>
-                                            <option value="category">Categoria</option>
-                                        </select></span
-                                    ></label
-                                >
-                                <button class="button" type="submit">Filtrar</button>
-                            </form>
-                            <p id="catalog-status" class="muted" role="status"></p>
-                            <button class="button" id="catalog-retry" type="button" hidden>Tentar novamente</button>
-                            <ul class="catalog-rows" id="catalog-rows"></ul>
-                            <div class="pagination" id="catalog-pagination" hidden>
-                                <button class="button" type="button" id="catalog-previous">Anterior</button>
-                                <button class="button" type="button" id="catalog-next">Próxima</button>
+                                <div class="panel">
+                                    <span data-icon-placeholder="packageCheck" aria-hidden="true"></span
+                                    ><span>Disponíveis</span><strong id="catalog-available">—</strong>
+                                </div>
+                                <div class="panel">
+                                    <span data-icon-placeholder="packageX" aria-hidden="true"></span
+                                    ><span>Indisponíveis</span><strong id="catalog-unavailable">—</strong>
+                                </div>
                             </div>
-                        </article>
+                            <article class="panel catalog-list">
+                                <div class="panel-heading">
+                                    <h2>Catálogo administrativo</h2>
+                                    <div class="catalog-actions">
+                                        <button class="button primary" id="catalog-create" type="button" disabled>
+                                            Novo produto
+                                        </button>
+                                    </div>
+                                </div>
+                                <form id="catalog-filters" class="catalog-filters">
+                                    <label
+                                        >Pesquisar
+                                        <input type="search" name="q" maxlength="120" placeholder="Nome ou descrição"
+                                    /></label>
+                                    <label
+                                        >Categoria
+                                        <span class="select-field"
+                                            ><select name="category_id">
+                                                <option value="">Todas</option>
+                                            </select></span
+                                        ></label
+                                    >
+                                    <label
+                                        >Disponibilidade
+                                        <span class="select-field"
+                                            ><select name="availability">
+                                                <option value="all">Todas</option>
+                                                <option value="available">Disponíveis</option>
+                                                <option value="unavailable">Indisponíveis</option>
+                                            </select></span
+                                        ></label
+                                    >
+                                    <label
+                                        >Ordenar por
+                                        <span class="select-field"
+                                            ><select name="sort">
+                                                <option value="name">Nome</option>
+                                                <option value="price">Preço crescente</option>
+                                                <option value="category">Categoria</option>
+                                            </select></span
+                                        ></label
+                                    >
+                                    <button class="button" type="submit">Filtrar</button>
+                                </form>
+                                <p id="catalog-status" class="muted" role="status"></p>
+                                <button class="button" id="catalog-retry" type="button" hidden>Tentar novamente</button>
+                                <ul class="catalog-rows" id="catalog-rows"></ul>
+                                <div class="pagination" id="catalog-pagination" hidden>
+                                    <button class="button" type="button" id="catalog-previous">Anterior</button>
+                                    <button class="button" type="button" id="catalog-next">Próxima</button>
+                                </div>
+                            </article>
+                        </div>
+                        <section
+                            id="catalog-category-panel"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="catalog-categories"
+                            hidden
+                        >
+                            <div class="panel-heading">
+                                <h2>Categorias</h2>
+                                <button class="button primary" id="catalog-new-category" type="button">
+                                    Nova categoria
+                                </button>
+                            </div>
+                            <ul class="data-list" id="catalog-category-list"></ul>
+                        </section>
+                        <section
+                            id="catalog-promotions"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="tab-promotions"
+                            hidden
+                        ></section>
+                        <section
+                            id="catalog-combos"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="tab-combos"
+                            hidden
+                        ></section>
+                        <section
+                            id="catalog-images"
+                            class="panel catalog-list"
+                            role="tabpanel"
+                            aria-labelledby="tab-images"
+                            hidden
+                        ></section>
                     </section>
                     <section id="settings" class="settings-grid" aria-labelledby="title" hidden>
                         <article class="panel settings-card">
@@ -409,14 +484,15 @@
                                 /></label>
                             </div>
                             <label>Descrição <textarea name="description" maxlength="1500" rows="3"></textarea></label>
-                            <label
-                                >Imagem do catálogo
-                                <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />
-                                <small
-                                    >Use o caminho de uma imagem JPG, PNG ou WebP já presente no projeto, sem o prefixo
-                                    images/.</small
-                                ></label
-                            >
+                            <div class="form-stack">
+                                <label
+                                    >Imagem do catálogo
+                                    <input name="image" maxlength="220" placeholder="produtos/exemplo.webp" />
+                                </label>
+                                <button class="button" id="catalog-pick-image" type="button">
+                                    Escolher na biblioteca
+                                </button>
+                            </div>
                         </div>
                         <div class="catalog-fields-row">
                             <div class="integer-field">
@@ -449,6 +525,84 @@
                     </div>
                 </form>
             </dialog>
+            <dialog id="offer-editor" class="modal catalog-editor" aria-labelledby="offer-title">
+                <form id="offer-form" class="form-stack">
+                    <h2 id="offer-title"></h2>
+                    <label>Nome <input name="name" maxlength="120" required /></label>
+                    <label>Descrição <textarea name="description" maxlength="1500" rows="3"></textarea></label>
+                    <label class="form-choice"><input type="checkbox" name="active" role="switch" /> Ativo</label>
+                    <div id="offer-fields" class="form-stack"></div>
+                    <section aria-label="Prévia do preço" id="offer-preview" class="muted" aria-live="polite"></section>
+                    <p id="offer-error" class="feedback" role="alert" hidden></p>
+                    <div class="modal-actions">
+                        <button class="button" id="offer-cancel" type="button">Cancelar</button>
+                        <button class="button" id="offer-quote" type="button">Prévia de preços</button>
+                        <button class="button primary" type="submit">Salvar</button>
+                    </div>
+                </form>
+            </dialog>
+            <dialog id="library-picker" class="modal catalog-editor" aria-labelledby="library-picker-title">
+                <div class="panel-heading">
+                    <h2 id="library-picker-title">Escolher imagem</h2>
+                    <button class="button" id="library-close" type="button">Fechar</button>
+                </div>
+                <div id="library-picker-content"></div>
+            </dialog>
+            <template id="offer-promotion-template">
+                <div class="catalog-fields-row">
+                    <label
+                        >Tipo de desconto
+                        <span class="select-field"
+                            ><select name="mode">
+                                <option value="percent">Percentual</option>
+                                <option value="fixed">Desconto em reais</option>
+                                <option value="price">Preço promocional</option>
+                            </select></span
+                        >
+                    </label>
+                    <div class="integer-field">
+                        <label data-integer-label>Desconto (%)</label
+                        ><input name="percent" inputmode="numeric" data-min="1" data-max="100" />
+                    </div>
+                    <label>Valor (R$) <input name="amount" inputmode="numeric" autocomplete="off" /></label>
+                </div>
+                <div class="catalog-fields-row">
+                    <label
+                        >Início (Fortaleza) <input type="datetime-local" name="starts_at" /><small
+                            >Deixe em branco para iniciar agora.</small
+                        ></label
+                    >
+                    <label>Fim (Fortaleza) <input type="datetime-local" name="ends_at" required /></label>
+                </div>
+                <fieldset class="catalog-editor-fields">
+                    <legend>Participantes</legend>
+                    <div class="offer-targets" id="offer-targets"></div>
+                </fieldset>
+            </template>
+            <template id="offer-combo-template">
+                <div class="catalog-fields-row">
+                    <label
+                        >Preço do combo (R$) <input name="price" inputmode="numeric" autocomplete="off" required
+                    /></label>
+                    <div class="integer-field">
+                        <label data-integer-label>Ordem de exibição</label
+                        ><input name="position" inputmode="numeric" data-min="0" data-max="99999" required />
+                    </div>
+                </div>
+                <label>Imagem <input name="image" readonly /></label>
+                <div class="catalog-actions">
+                    <button class="button" id="combo-pick-image" type="button">Escolher na biblioteca</button>
+                    <button class="button" id="combo-clear-image" type="button">Limpar imagem</button>
+                </div>
+                <fieldset class="catalog-editor-fields">
+                    <legend>Componentes fixos</legend>
+                    <div id="combo-fixed" class="form-stack"></div>
+                    <button class="button" id="combo-add-fixed" type="button">Adicionar produto</button>
+                </fieldset>
+                <div id="combo-groups" class="form-stack"></div>
+                <button class="button" id="combo-add-group" type="button">Adicionar grupo de escolha</button>
+            </template>
+
             <template id="catalog-group-template">
                 <fieldset class="catalog-group">
                     <legend>Grupo de opções</legend>

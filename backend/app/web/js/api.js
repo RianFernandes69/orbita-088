@@ -121,9 +121,9 @@ export async function apiRequest(endpoint, { method = 'GET', body = undefined } 
 
     try {
         if (body !== undefined) {
-            headers['Content-Type'] = 'application/json';
+            headers['Content-Type'] = body instanceof Blob ? 'application/octet-stream' : 'application/json';
 
-            options.body = JSON.stringify(body);
+            options.body = body instanceof Blob ? body : JSON.stringify(body);
         }
 
         const response = await fetch(url, options);

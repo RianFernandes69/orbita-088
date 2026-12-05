@@ -251,12 +251,13 @@ test.describe('dashboard com API e banco reais', () => {
         await expect(page.locator('#catalog-status')).toContainText('Não foi possível');
         await page.getByRole('button', { name: 'Tentar novamente' }).click();
         await expect(page.locator('#catalog-status')).not.toContainText('Carregando');
-        await page.getByRole('button', { name: 'Gerenciar categorias' }).click();
+        await page.getByRole('tab', { name: 'Categorias' }).click();
         await page.getByRole('button', { name: 'Nova categoria' }).click();
         const editor = page.locator('#catalog-editor');
         await editor.getByLabel('Nome', { exact: true }).fill(stem);
         await editor.getByRole('button', { name: 'Salvar' }).click();
         await expect(page.locator('#catalog-category-list')).toContainText(stem);
+        await page.getByRole('tab', { name: 'Produtos' }).click();
         await page.getByRole('button', { name: 'Novo produto' }).click();
         await editor.getByLabel('Nome', { exact: true }).fill(stem + ' produto');
         await editor.getByRole('combobox', { name: 'Categoria' }).selectOption({ label: stem });

@@ -1,3 +1,4 @@
+import { setupMerchandising } from './dashboard-merchandising.js';
 import { api, ApiError } from './api.js';
 import { loadGroups, readGroups } from './catalog-groups.js';
 import { bindInteger, setInteger } from './form-controls.js';
@@ -10,8 +11,6 @@ const ENDPOINT = '/admin/catalog';
 const PAGE = 12;
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const filters = byId('catalog-filters');
-const panel = byId('catalog-category-panel');
-const panelToggle = byId('catalog-categories');
 const form = byId('catalog-form');
 bindMoney(form.elements.price, { max: MAX_CATALOG_CENTS });
 bindInteger(form.elements.position);
@@ -64,6 +63,7 @@ function categoryRow(category) {
     actions.append(
         button('Editar', () => openEditor('categories', category)),
         button('Ver produtos', () => {
+            byId('tab-products').click();
             filters.reset();
             filters.elements.category_id.value = category.id;
             filters.requestSubmit();
@@ -250,10 +250,6 @@ export function setupCatalog(onExpired) {
         offset += PAGE;
         void load();
     });
-    panelToggle.addEventListener('click', () => {
-        panel.hidden = !panel.hidden;
-        panelToggle.setAttribute('aria-expanded', String(!panel.hidden));
-    });
     retry.addEventListener('click', () => {
         showFeedback('');
         void load({ refreshCategories: true });
@@ -302,5 +298,14 @@ export function setupCatalog(onExpired) {
         }
     });
 
-    return () => load({ refreshCategories: true });
+    const merchandising = setupMerchandising({ onExpired });
+    byId('catalog-pick-image').addEventListener('click', () =>
+        merchandising.pickImage((asset) => {
+            form.elements.image.value = asset;
+        })
+    );
+    return () => {
+        merchandising.restore();
+        return load({ refreshCategories: true });
+    };
 }
