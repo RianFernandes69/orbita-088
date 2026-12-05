@@ -134,6 +134,10 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 - **Site.** O checkout valida entradas no navegador. Nome, endereço e pagamento do formulário permanecem em memória. O carrinho e as observações podem persistir localmente e ser limpos pela interface. O fluxo por cópia permite abrir o WhatsApp sem incluir o pedido na URL. A configuração de hospedagem inclui CSP, controle de enquadramento, HSTS e diretiva `noindex` para homologação. [Aviso de privacidade](privacidade.html) · [Cabeçalhos](vercel.json)
 - **Antes da operação comercial.** A hamburgueria precisa homologar o atendimento e definir finalidade, base legal, acesso, retenção e atendimento a titulares antes de armazenar dados pessoais. A futura integração deve validar preços e pedidos no servidor. As medidas atuais são a base técnica da homologação.
 
+## Hotfix do site público
+
+Em revisão privada, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da página. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A etapa permanece separada da publicação do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+
 ## Roadmap
 
 - **V8.12** — Site público concluído.

@@ -72,6 +72,8 @@ O Compose publica as portas 5432 e 8010 apenas no loopback. `docker compose down
 
 ## Painel administrativo
 
+O Orb Energy System do login usa velocidade de 1,3× na revisão local. A órbita do hambúrguer é um efeito independente, no site público.
+
 Com o banco local pronto, configure `MISSION_CONTROL_AUTH_ORIGIN=http://127.0.0.1:8000` e `MISSION_CONTROL_AUTH_SECURE_COOKIE=false` no `backend/.env`. A origem precisa corresponder ao endereço usado no navegador. Use HTTPS e cookie Secure fora do loopback.
 
 No PowerShell, a partir de `backend/`:

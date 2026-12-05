@@ -14,6 +14,14 @@ O ponto de entrada `js/script.js` inicializa o estado e conecta os controladores
 
 O registro do carrinho contém `{ itens, proximoId, revisao }`. Cada entrada associa um ID a produto, quantidade, variante, grupo, adicionais e observação. A hidratação resolve e valida os identificadores no catálogo. Nome, endereço e pagamento ficam no estado transitório do checkout. O pedido preparado pode ser copiado, e a confirmação ocorre na conversa com a hamburgueria.
 
+## Navegação e órbita do site público
+
+O scroll spy em `js/interface/navegacao.js` usava uma linha fixa 40 px abaixo do cabeçalho. Uma seção curta próxima do rodapé podia ocupar a tela sem cruzar essa linha antes da regra de fim de página. Agora a referência é o centro da área útil abaixo do cabeçalho. Scroll e redimensionamento compartilham o mesmo processamento por quadro. No fim real da página, Contato tem precedência.
+
+`js/interface/orbita.js` usa as duas curvas Bézier já presentes no SVG. Ele calcula a distância percorrida pelo comprimento dos caminhos e usa a própria junção das curvas para alternar a profundidade. A máscara vetorial traseira acompanha a silhueta do hambúrguer original. O WebP é RGB, por isso a máscara usa um contorno vetorial e precisa ser revista se a imagem mudar. O rastro, o reflexo e as partículas usam os mesmos trechos mascarados. O código cria os elementos uma vez e pausa a atualização quando o efeito sai da tela, a aba fica oculta ou o usuário pede movimento reduzido. Velocidade e intensidade ficam na constante `ORBITA`.
+
+A regressão de navegação foi testada em 1440 × 900, 768 × 1024 e 390 × 844, com rolagem nos dois sentidos e clique em Contato. O teste da órbita verifica a passagem pelas duas camadas, a máscara traseira, a reutilização de elementos e o movimento reduzido. Nesta revisão, passaram 13 testes unitários e 31 testes de navegador do site, 29 testes Python com PostgreSQL e 7 testes de navegador do Mission Control.
+
 ## Mission Control e integração futura
 
 A API FastAPI valida a configuração via Pydantic Settings, gerencia sessões do SQLAlchemy com PostgreSQL 17 e versiona o esquema com Alembic. O PostgreSQL armazena o catálogo administrativo, com categorias relacionais, preços em centavos e grupos de opções documentados no [contrato do catálogo](catalogo.md). Os pedidos comerciais continuam no cardápio. A prontidão consulta o banco e a liveness verifica somente o processo. Saiba como [configurar, testar e diagnosticar a API](../backend/README.md).
