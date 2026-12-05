@@ -35,13 +35,13 @@ const categoriaInicial =
 const filtro = { cat: categoriaInicial, q: '' };
 
 const icCat = {
-    Hambúrgueres: 'burger',
-    Entradas: 'bolt',
-    Sanduíches: 'layers',
-    Bebidas: 'bolt',
-    Refrigerantes: 'bolt',
-    Sucos: 'leaf',
-    Sobremesas: 'star'
+    Hambúrgueres: 'cat-burger',
+    Entradas: 'cat-fries',
+    Sanduíches: 'cat-sandwich',
+    Bebidas: 'cat-drink',
+    Refrigerantes: 'cat-drink',
+    Sucos: 'cat-juice',
+    Sobremesas: 'cat-ice-cream'
 };
 /* 06. RENDERIZAÇÃO DO CARDÁPIO */
 
@@ -96,7 +96,7 @@ export function renderizarCategorias() {
             (cat) => `
         <button type="button" class="chip" data-cat="${esc(cat)}"
                 aria-pressed="${cat === filtro.cat}">
-            ${icone(icCat[cat] || 'burger')} ${esc(cat)}
+            ${icone(icCat[cat] || 'cat-burger')} ${esc(cat)}
         </button>`
         )
         .join('');

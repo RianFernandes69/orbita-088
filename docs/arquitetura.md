@@ -65,3 +65,7 @@ O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podi
 `js/interface/orbita.js` calcula a distância ao longo das curvas frontais e traseiras do anel em SVG. A camada traseira usa uma máscara vetorial da silhueta do hambúrguer. O rastro, o halo, a onda, o reflexo e as partículas acompanham a mesma trajetória. As configurações de velocidade (1,3×) e intensidade ficam na constante `ORBITA`. O efeito reutiliza os elementos SVG e pausa fora da área visível, em abas ocultas e com movimento reduzido.
 
 A validação da integração na base da main passou com 13 testes unitários e 31 testes Playwright. A verificação adicional em Chromium cobriu navegação por rolagem e clique em 1440 × 900, 768 × 1024 e 390 × 844, um ciclo orbital, movimento reduzido e ausência de erros no console.
+
+## Ícones das categorias
+
+A barra usa símbolos SVG locais de 24 × 24 em `index.html`, renderizados a 17 px pelo componente de ícones existente. O traço passa por `currentColor` para acompanhar as cores e a transição do botão. Os símbolos são decorativos, e o nome da categoria continua sendo o rótulo acessível do filtro.

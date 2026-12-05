@@ -38,7 +38,9 @@ async function capturar(page, url) {
                 return e.decode();
             });
         }
-        telas.set(nome, await alvo.screenshot({ animations: 'disabled' }));
+        // A referência histórica precede os desenhos gastronômicos. Só os SVGs são mascarados.
+        const mask = nome === 'categorias' ? [alvo.locator('.chip .ic')] : [];
+        telas.set(nome, await alvo.screenshot({ animations: 'disabled', mask }));
     };
     await quadro('inicio', '#inicio');
     await quadro('categorias', '.categorias-fixas');

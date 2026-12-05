@@ -16,7 +16,7 @@ O menu acompanha Início, Cardápio, Sobre e Contato na rolagem. A esfera da abe
 
 ## Funcionalidades
 
-- **Cardápio responsivo** com navegação por categorias fixa durante a rolagem, pesquisa de produtos e botão de voltar ao topo.
+- **Cardápio responsivo** com navegação por categorias fixa durante a rolagem, ícones gastronômicos em SVG e pesquisa de produtos e botão de voltar ao topo.
 - **Carrinho persistente e sincronizado** entre abas da mesma origem. Alterações simultâneas são aplicadas à revisão mais recente. Em caso de conflito, a interface solicita revisão e mantém rascunhos de observações disponíveis para recuperação.
 - **Agrupamento por produto e variação** com uma foto, um controle de quantidade e um subtotal por card. Unidades do mesmo grupo podem ter preços e observações diferentes. Ao reduzir um grupo com personalizações diferentes, o carrinho pede que o cliente escolha qual unidade remover.
 - **Personalização por unidade** com observações individuais e 42 adicionais cadastrados para hambúrgueres e sanduíches. Para grupos com mais de um lanche, **Personalizar unidades** abre os resumos e preços individuais. Uma lista de adicionais fica aberta por vez. Novas unidades começam sem adicionais nem observações.

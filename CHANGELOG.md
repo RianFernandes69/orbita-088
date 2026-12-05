@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## Em revisão
+
+- Seis ícones gastronômicos em SVG na barra de categorias, com traço uniforme e cor herdada da categoria selecionada.
+
 ## Hotfix da V8.12
 
 - Scroll spy corrigido na transição entre Sobre e Contato, nos dois sentidos.
