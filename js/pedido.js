@@ -87,6 +87,7 @@ export function mensagemPedido(carrinho, d, pagamento) {
 
         msg.push(`*${++indice}. ${nomeProdutoCompleto(p)}*`, `Quantidade: ${quantidadeGrupo(registros)}x`);
 
+        if (item.publicado?.label) msg.push('Opções: ' + item.publicado.label);
         if (p.agrupado) {
             if (escolha.grupo) msg.push(`${p.rotulo || 'Marca / sabor'}: ${escolha.grupo}`);
             if (escolha.volume) msg.push(`Tamanho / volume: ${escolha.volume}`);

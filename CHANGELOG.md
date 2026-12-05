@@ -1,6 +1,8 @@
 # Histórico de versões
 
-## V9.6 · Em desenvolvimento
+## V9.6 · Homologação
+
+- Cardápio de homologação com catálogo publicado, recuperação do último snapshot válido e validação antes de preparar o pedido no WhatsApp.
 
 - API de cotação do catálogo publicado, com recálculo de preços e rejeição de versões ou preços desatualizados.
 

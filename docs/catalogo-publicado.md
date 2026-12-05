@@ -4,13 +4,36 @@ A fundação da V9.6 inclui a migração `0006_public_menu`, prévia autenticada
 
 A API de leitura está desativada por padrão. `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` destina-se inicialmente a um ambiente isolado. A leitura usa ETag, cache curto e aplica a vigência das promoções ao consultar cada versão. Imagens associadas a snapshots são mantidas para permitir reversão.
 
-A migração e a publicação, leitura anônima, cache, controle de acesso e reversão passaram em PostgreSQL descartável. A próxima tarefa é conectar o cardápio de homologação à leitura publicada, incluindo adaptação das escolhas do carrinho, último snapshot válido no navegador e revalidação server-side antes de preparar a mensagem do WhatsApp. O painel tem prévia, publicação, histórico e reversão na aba Publicação, após aplicar a migração. A integração do cardápio em homologação ainda precisa de validação ponta a ponta. O seletor administrativo dos pedidos usa o catálogo operacional, incluindo categorias, combos, fotos e cotação server-side. O carrinho comercial tem integração própria ainda pendente. A etapa ainda não está pronta para promover ao staging nem aplicar a migração no Neon.
+O painel oferece prévia, publicação, histórico e reversão. Em homologação, `/homologacao/` usa o frontend do cardápio e a API na mesma origem. O navegador guarda o último catálogo válido em uma chave própria, com aviso de indisponibilidade. Carrinho e cache de homologação têm chaves distintas do cardápio comercial.
 
 ## Cotação do carrinho
 
-`POST /api/v1/catalog/quote` recebe a versão do catálogo, os itens, quantidades, seleções e o preço unitário esperado em centavos. Usa as regras de opções e combos dos pedidos e recalcula promoções vigentes a partir do catálogo publicado. Versões e preços desatualizados recebem 409. A resposta de mudança de preço inclui os novos valores. O endpoint exige a origem configurada da homologação e o cabeçalho `X-Mission-Control: 1`. Não usa sessão e não recebe dados do cliente. A conexão com o carrinho do site e o cache local ainda estão pendentes.
+`POST /api/v1/catalog/quote` recebe a versão do catálogo, os itens, quantidades, seleções e o preço unitário esperado em centavos. Usa as regras de opções e combos dos pedidos e recalcula promoções vigentes a partir do catálogo publicado. Versões e preços desatualizados recebem 409. A resposta de mudança de preço inclui os novos valores. O endpoint exige a origem configurada da homologação e o cabeçalho `X-Mission-Control: 1`. Não usa sessão e não recebe dados do cliente. Todas as ações de preparar, copiar ou abrir o pedido no WhatsApp em homologação exigem nova cotação. Se preço, versão ou disponibilidade mudarem, atualize o cardápio e adicione novamente os itens afetados. Falha de rede bloqueia a mensagem, mesmo quando o catálogo em cache ainda está disponível.
 
 A versão hospedada continua sendo a V9.5.1. O JavaScript obtido na Vercel ainda contém a paginação de 12 itens e o seletor antigo. A validação visual do código mais recente depende da promoção de staging, após a integração, CI e confirmação da migração.
+
+## Migração e promoção do staging
+
+Após aprovação do CI, na raiz do checkout da V9.6, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+
+```powershell
+Set-Location backend
+$alembic = '.\.venv\Scripts\alembic.exe'
+$current = & $alembic current
+if ($LASTEXITCODE -ne 0 -or $current -notmatch '^0005_admin_orders(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
+
+$backup = Join-Path $env:LOCALAPPDATA ("orbita088-staging-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
+pg_dump --format=custom --no-password --file="$backup"
+if ($LASTEXITCODE -ne 0) { throw 'Backup falhou. Interrompa a migração.' }
+pg_restore --list "$backup" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Backup ilegível. Interrompa a migração.' }
+
+& $alembic upgrade 0006_public_menu
+if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão antes de tentar novamente.' }
+& $alembic current
+```
+
+Confirme a revisão `0006_public_menu`. Após a confirmação, o staging pode receber a V9.6. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. A migração adiciona a tabela de versões e seu índice. Para reverter o código, preserve a tabela e o histórico de publicação.
 
 ## Etapas posteriores
 

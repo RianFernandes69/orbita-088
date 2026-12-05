@@ -161,7 +161,11 @@ class PublicQuote(Input):
 
 
 # A cotação é somente leitura e roda na mesma origem da homologação.
-quotes = APIRouter(route_class=PrivateRoute)
+class PublicQuoteRoute(PrivateRoute):
+    body_limit = 128 * 1024
+
+
+quotes = APIRouter(route_class=PublicQuoteRoute)
 
 
 @quotes.post("/quote")

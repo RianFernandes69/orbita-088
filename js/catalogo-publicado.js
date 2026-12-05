@@ -1,0 +1,296 @@
+import { formatarMoeda } from './monetario.js';
+
+const ENDPOINT = '/api/v1/catalog';
+const CACHE = 'orbita088-catalogo-homologacao-v1';
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const emHomologacao = typeof location !== 'undefined' && location.pathname.startsWith('/homologacao/');
+
+const cents = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 99_999_999;
+const record = (value) => value && typeof value.name === 'string' && uuid.test(value.id);
+
+function validGroups(groups) {
+    return ['product', 'category'].every(
+        (source) =>
+            Array.isArray(groups?.[source]) &&
+            groups[source].every(
+                (group) =>
+                    typeof group?.name === 'string' &&
+                    ['variation', 'addon'].includes(group.kind) &&
+                    Number.isInteger(group.minimum) &&
+                    Number.isInteger(group.maximum) &&
+                    group.minimum >= 0 &&
+                    group.minimum <= group.maximum &&
+                    Array.isArray(group.options) &&
+                    group.options.every((option) => typeof option?.name === 'string' && cents(option.surcharge_cents))
+            )
+    );
+}
+
+function valido(snapshot) {
+    if (
+        !uuid.test(snapshot?.release_id) ||
+        !['categories', 'products', 'combos'].every((key) => Array.isArray(snapshot[key])) ||
+        !snapshot.categories.every(record)
+    )
+        return false;
+    const categories = new Set(snapshot.categories.map(({ id }) => id));
+    const products = new Set(snapshot.products.map((item) => item?.id));
+    const component = (item) =>
+        products.has(item?.product_id) && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 30;
+    const item = (value) =>
+        record(value) &&
+        cents(value.price_cents) &&
+        typeof value.description === 'string' &&
+        (value.image === null || typeof value.image === 'string');
+    return (
+        snapshot.products.every(
+            (value) =>
+                item(value) &&
+                categories.has(value.category_id) &&
+                cents(value.effective_cents) &&
+                validGroups(value.groups)
+        ) &&
+        snapshot.combos.every(
+            (value) =>
+                item(value) &&
+                Array.isArray(value.fixed) &&
+                value.fixed.every(component) &&
+                Array.isArray(value.groups) &&
+                value.groups.every(
+                    (group) =>
+                        typeof group?.name === 'string' &&
+                        Array.isArray(group.options) &&
+                        group.options.length > 0 &&
+                        group.options.every(component)
+                )
+        )
+    );
+}
+
+export async function carregarPublicado() {
+    if (!emHomologacao) return null;
+    try {
+        const response = await fetch(ENDPOINT, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error();
+        const snapshot = await response.json();
+        if (!valido(snapshot)) throw new Error();
+        try {
+            localStorage.setItem(CACHE, JSON.stringify(snapshot));
+        } catch {
+            /* Cache opcional. */
+        }
+        return { snapshot, offline: false };
+    } catch {
+        try {
+            const snapshot = JSON.parse(localStorage.getItem(CACHE));
+            if (valido(snapshot)) return { snapshot, offline: true };
+        } catch {
+            /* Cache inválido ou indisponível. */
+        }
+        return { snapshot: null, offline: true };
+    }
+}
+
+export function codificarCatalogo(snapshot) {
+    if (!snapshot) return [];
+    const products = new Map(snapshot.products.map((item) => [item.id, item]));
+    const categories = new Map(snapshot.categories.map((item) => [item.id, item.name]));
+    return [...snapshot.products, ...snapshot.combos]
+        .map((item) => {
+            const combo = Array.isArray(item.fixed);
+            return {
+                id: item.id,
+                cat: combo ? 'Combos' : categories.get(item.category_id),
+                nome: item.name,
+                desc: item.description,
+                img: item.image ? ENDPOINT + '/images/' + item.image.split('/').map(encodeURIComponent).join('/') : '',
+                preco: (item.effective_cents ?? item.price_cents) / 100,
+                publicado: { item, combo, products }
+            };
+        })
+        .filter(({ cat }) => cat);
+}
+
+export async function cotarPublicado(snapshot, carrinho) {
+    if (!snapshot || !carrinho.size) throw new Error('O catálogo ainda não está disponível para pedidos.');
+    const lines = [...carrinho.values()].map(({ produtoId, quantidade, publicado }) => {
+        if (!publicado || publicado.release !== snapshot.release_id) {
+            throw new Error('O catálogo mudou. Retire os itens antigos e adicione-os novamente.');
+        }
+        return { ...publicado.line, catalog_id: produtoId, quantity: quantidade };
+    });
+    let response;
+    try {
+        response = await fetch(ENDPOINT + '/quote', {
+            method: 'POST',
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(8000),
+            headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
+            body: JSON.stringify({ release_id: snapshot.release_id, lines })
+        });
+    } catch {
+        throw new Error('Não foi possível validar o carrinho. Tente novamente quando a conexão voltar.');
+    }
+    if ([409, 422].includes(response.status)) {
+        throw new Error(
+            'Preços, opções ou disponibilidade mudaram. Atualize o cardápio e adicione novamente os itens afetados.'
+        );
+    }
+    if (!response.ok) throw new Error('Não foi possível validar o carrinho. Tente novamente.');
+    const quote = await response.json();
+    if (
+        quote.release_id !== snapshot.release_id ||
+        quote.items?.length !== lines.length ||
+        !quote.items.every(
+            (item, index) =>
+                item.catalog_id === lines[index].catalog_id &&
+                item.unit_cents === lines[index].expected_unit_cents &&
+                item.quantity === lines[index].quantity
+        )
+    ) {
+        throw new Error('A cotação não corresponde ao carrinho. Atualize o cardápio e tente novamente.');
+    }
+}
+
+function controles(form, groups, preset, nomes) {
+    const leitores = [];
+    for (const [source, collection] of Object.entries(groups)) {
+        for (const [group, spec] of collection.entries()) {
+            if (spec.kind === 'variation' && spec.name === preset?.variant_group) {
+                nomes.push(preset.variation);
+                continue;
+            }
+            const fieldset = document.createElement('fieldset');
+            const legend = document.createElement('legend');
+            legend.textContent = spec.name + ' (' + spec.minimum + '–' + spec.maximum + ')';
+            fieldset.append(legend);
+            const options = spec.options.map((option) => {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                label.append(
+                    input,
+                    ' ' +
+                        option.name +
+                        (option.surcharge_cents ? ' +' + formatarMoeda(option.surcharge_cents / 100) : '')
+                );
+                fieldset.append(label);
+                return { input, option };
+            });
+            form.append(fieldset);
+            leitores.push(() => {
+                const chosen = options.filter(({ input }) => input.checked).map(({ option }) => option);
+                if (chosen.length < spec.minimum || chosen.length > spec.maximum)
+                    throw new Error('Confira a quantidade de opções em ' + spec.name + '.');
+                return {
+                    selection: chosen.length ? { source, group, options: chosen.map(({ name }) => name) } : null,
+                    cents: chosen.reduce((sum, option) => sum + option.surcharge_cents, 0),
+                    names: chosen.map(({ name }) => name)
+                };
+            });
+        }
+    }
+    return () => {
+        const rows = leitores.map((read) => read());
+        return {
+            selections: rows.flatMap(({ selection }) => (selection ? [selection] : [])),
+            cents: rows.reduce((sum, row) => sum + row.cents, 0),
+            names: [...nomes, ...rows.flatMap((row) => row.names)]
+        };
+    };
+}
+
+export function configurarPublicado(product, release, submit) {
+    const { item, combo, products } = product.publicado;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'configuracao-publicada';
+    const form = document.createElement('form');
+    const title = document.createElement('h2');
+    title.id = 'titulo-configuracao-publicada';
+    title.textContent = item.name;
+    dialog.setAttribute('aria-labelledby', title.id);
+    const options = document.createElement('div');
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'alert');
+    const actions = document.createElement('div');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Cancelar';
+    close.addEventListener('click', () => dialog.close());
+    const add = document.createElement('button');
+    add.textContent = 'Adicionar ao carrinho';
+    actions.append(close, add);
+    form.append(title, options, feedback, actions);
+    dialog.append(form);
+    const leitores = [];
+    if (combo) {
+        function component(group, index, spec, panel) {
+            const p = products.get(spec.product_id);
+            const names = [spec.quantity + ' × ' + p.name];
+            const read = controles(panel, p.groups, spec, names);
+            return () => {
+                const result = read();
+                return {
+                    ...result,
+                    cents: result.cents * spec.quantity,
+                    component: { group, option: index, selections: result.selections }
+                };
+            };
+        }
+        item.fixed.forEach((spec, index) => {
+            const panel = document.createElement('section');
+            const title = document.createElement('h3');
+            title.textContent = spec.quantity + ' × ' + products.get(spec.product_id).name;
+            panel.append(title);
+            options.append(panel);
+            leitores.push(component(-1, index, spec, panel));
+        });
+        item.groups.forEach((group, index) => {
+            const label = document.createElement('label');
+            label.textContent = group.name;
+            const select = document.createElement('select');
+            select.append(...group.options.map((spec, i) => new Option(products.get(spec.product_id).name, String(i))));
+            label.append(select);
+            const panel = document.createElement('section');
+            options.append(label, panel);
+            let read;
+            const update = () => {
+                panel.replaceChildren();
+                const choice = Number(select.value);
+                read = component(index, choice, group.options[choice], panel);
+            };
+            select.addEventListener('change', update);
+            update();
+            leitores.push(() => read());
+        });
+    } else {
+        leitores.push(controles(options, item.groups, null, []));
+    }
+    function config() {
+        const rows = leitores.map((read) => read());
+        return {
+            release,
+            label: rows.flatMap((row) => row.names).join(' · '),
+            line: {
+                kind: combo ? 'combo' : 'product',
+                expected_unit_cents:
+                    (item.effective_cents ?? item.price_cents) + rows.reduce((sum, row) => sum + row.cents, 0),
+                ...(combo ? { components: rows.map(({ component }) => component) } : { selections: rows[0].selections })
+            }
+        };
+    }
+    if (!combo && Object.values(item.groups).every((group) => !group.length)) return submit(config());
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+            submit(config());
+            dialog.close();
+        } catch (error) {
+            feedback.textContent = error.message;
+        }
+    });
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+}

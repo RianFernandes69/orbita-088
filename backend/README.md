@@ -91,7 +91,7 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
-Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Estado da integração](../docs/catalogo-publicado.md)
+Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
 
 A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 

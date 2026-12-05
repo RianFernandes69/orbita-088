@@ -13,6 +13,7 @@ from app.core.http import (
     register_exception_handlers,
 )
 from app.db.session import build_engine
+from app.homologacao import mount_homologacao
 from app.web_routes import mount_web_assets
 from app.web_routes import router as web_router
 
@@ -53,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Interface administrativa
     app.include_router(web_router)
     mount_web_assets(app)
+    mount_homologacao(app)
 
     # ==================== TRATAMENTO DE ERROS ====================
 
