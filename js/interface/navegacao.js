@@ -208,7 +208,33 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     function iniciarMenu() {
         $('#menu-btn')?.addEventListener('click', () => menu(!$('#nav')?.classList.contains('aberto')));
 
-        $$('#nav a').forEach((link) => link.addEventListener('click', () => menu(false)));
+        $$('#nav a').forEach((link) =>
+            link.addEventListener('click', (e) => {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                destinoMenu = link.hash;
+                posicaoAposMenu = undefined;
+                menu(false);
+                atualizarNavegacao();
+            })
+        );
+
+        // A âncora nativa pode alcançar o fim da página tanto para Sobre como para Contato.
+        window.addEventListener('wheel', liberarDestinoMenu, { passive: true });
+        window.addEventListener('touchmove', liberarDestinoMenu, { passive: true });
+        document.addEventListener('scrollend', () => {
+            if (destinoMenu && posicaoAposMenu === undefined) posicaoAposMenu = window.scrollY;
+        });
+        window.addEventListener('hashchange', () => {
+            if (destinoMenu !== location.hash) liberarDestinoMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+            const teclasDeRolagem = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '];
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !teclasDeRolagem.includes(e.key)) return;
+            if (e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]')) return;
+            if (e.key === ' ' && e.target instanceof Element && e.target.closest('button, summary, [role="button"]'))
+                return;
+            liberarDestinoMenu();
+        });
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -230,7 +256,10 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     }
 
     function iniciarBotaoTopo() {
-        botaoVoltarTopo?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: comportamentoRolagem() }));
+        botaoVoltarTopo?.addEventListener('click', () => {
+            liberarDestinoMenu();
+            window.scrollTo({ top: 0, behavior: comportamentoRolagem() });
+        });
 
         atualizarBotaoTopo();
     }
@@ -283,21 +312,34 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
     let secoesNavegacao;
     let secaoAtiva;
+    let destinoMenu;
+    let posicaoAposMenu;
 
-    function atualizarNavegacao() {
-        secoesNavegacao ??= $$('#nav a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
+    function liberarDestinoMenu() {
+        if (!destinoMenu) return;
+        destinoMenu = undefined;
+        posicaoAposMenu = undefined;
+        onScroll();
+    }
+
+    function secaoNaRolagem() {
+        const pagina = document.scrollingElement;
+        if (pagina.scrollTop > 0 && Math.ceil(pagina.scrollTop + pagina.clientHeight) >= pagina.scrollHeight) {
+            return 'contato';
+        }
+
         let atual = 'inicio';
         const alturaCabecalho = topo?.getBoundingClientRect().bottom ?? INTERFACE.alturaCabecalho;
         const limite = alturaCabecalho + (window.innerHeight - alturaCabecalho) / 2;
-
         for (const [, secao] of secoesNavegacao) {
             if (secao && secao.getBoundingClientRect().top <= limite) atual = secao.id;
         }
+        return atual;
+    }
 
-        const pagina = document.scrollingElement;
-        if (pagina.scrollTop > 0 && Math.ceil(pagina.scrollTop + pagina.clientHeight) >= pagina.scrollHeight) {
-            atual = 'contato';
-        }
+    function atualizarNavegacao() {
+        secoesNavegacao ??= $$('#nav a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
+        const atual = destinoMenu ? destinoMenu.slice(1) : secaoNaRolagem();
         if (secaoAtiva === atual) return;
 
         secaoAtiva = atual;
@@ -319,6 +361,7 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
             if (hero && !reduz) hero.style.setProperty('--sy', String(Math.min(posicao, window.innerHeight)));
 
+            if (posicaoAposMenu !== undefined && Math.abs(posicao - posicaoAposMenu) > 1) liberarDestinoMenu();
             atualizarBotaoTopo();
             atualizarNavegacao();
             ticking = false;
