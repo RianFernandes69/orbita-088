@@ -14,6 +14,8 @@ A aplicação permite consultar o cardápio, personalizar lanches e montar um pe
 
 O menu acompanha Início, Cardápio, Sobre e Contato na rolagem. A esfera da abertura percorre o anel a 1,3×, com profundidade, rastro e pulsos discretos. O site respeita a preferência por movimento reduzido. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
 
+Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
+
 ## Funcionalidades
 
 - **Cardápio responsivo** com navegação por categorias fixa durante a rolagem, ícones gastronômicos em SVG e pesquisa de produtos e botão de voltar ao topo.
@@ -260,9 +262,6 @@ A homologação comercial e o recebimento de um pedido real pelo WhatsApp contin
 - Transferir validação de preços e pedidos para o back-end.
 - Medir INP em dados de campo quando houver tráfego e validar o fluxo em leitores de tela e dispositivos reais.
 - Configurar URL canônica, sitemap e imagem de compartilhamento após aprovação de indexação.
-- Desenvolver o painel administrativo V9.0.
-- Implementar uma API com Python e FastAPI e persistência em PostgreSQL.
-- Implementar autenticação e permissões de acesso.
 
 ## Autoria
 

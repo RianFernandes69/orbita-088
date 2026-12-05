@@ -69,3 +69,15 @@ A validação da integração na base da main passou com 13 testes unitários e 
 ## Ícones das categorias
 
 A barra usa símbolos SVG locais de 24 × 24 em `index.html`, renderizados a 17 px pelo componente de ícones existente. O traço passa por `currentColor` para acompanhar as cores e a transição do botão. Os símbolos são decorativos, e o nome da categoria continua sendo o rótulo acessível do filtro.
+
+## Mascote Orbi
+
+A seção Sobre usa os elementos vetoriais do SVG original no próprio HTML, com identificadores exclusivos. O arquivo `images/mascote-orbi.svg` continua disponível para os demais usos. A esfera, o reflexo e o rastro alternam entre grupos posicionados na frente e atrás do desenho, com a mesma elipse de raios 172 e 46 e inclinação de −14°. Na metade traseira, os elementos opacos do próprio mascote fazem a ocultação.
+
+O módulo `js/interface/orbi.js` usa velocidade de 1,3× sobre um período-base de 7,8 s, completando uma volta em 6 s, com intensidade orbital de 0,82. Um único `requestAnimationFrame` movimenta os elementos reutilizados. A interseção da seção, a visibilidade da aba e a preferência de movimento reduzido controlam o quadro e as animações CSS. A levitação e a sombra compartilham um ciclo de 6,8 s. Ondas da antena, olhos, estrelas, halo e reflexo do subtítulo têm ritmos próprios.
+
+Em movimento reduzido, o mascote e o traço ficam estáticos. Os olhos piscam mantendo os vetores originais; o cursor provoca uma reação discreta no mascote inteiro. No toque, a reação retorna ao repouso sem capturar gestos de navegação.
+
+Os testes de regressão cobrem o layout estático em 320, 390, 768, 1024, 1440 e 1920 px, a validade geométrica da trajetória, a alternância das camadas, a posição da antena, o rastro e a pausa fora da tela. Os testes de interação cobrem cursor e toque.
+
+Na validação local, passaram 13 testes unitários e 40 testes de navegador do site, além de 29 testes do backend com PostgreSQL e 7 testes de navegador do painel na branch administrativa. Os testes do painel foram executados com contas descartáveis.
