@@ -294,6 +294,15 @@ export function setupOfferEditor(pickImage, showError, reload) {
             const references = await referenceData();
             if (token !== openRequest) return;
             const key = promotion ? 'promotion' : 'combo';
+            fields.append(
+                element(
+                    'p',
+                    promotion
+                        ? 'Defina o período e os itens que recebem o desconto. Confira o resultado na prévia.'
+                        : 'Adicione itens fixos ou grupos de escolha. O preço do combo é definido separadamente.',
+                    'muted'
+                )
+            );
             fields.append(byId('offer-' + key + '-template').content.cloneNode(true));
             const read = promotion ? promotionFields(record, references) : comboFields(record, references, pickImage);
             for (const name of ['name', 'description', 'active']) form.elements[name].disabled = false;

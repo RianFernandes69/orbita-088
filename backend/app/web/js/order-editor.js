@@ -1,6 +1,7 @@
+import { setupItemPicker } from './order-item-picker.js';
 import { openDialog, requestDialogClose } from './modal.js';
 import { api, ApiError } from './api.js';
-import { action, field, selectField, setThumbnail, thumbnail } from './catalog-library.js';
+import { action, field, selectField } from './catalog-library.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
 import { bindInteger } from './form-controls.js';
 import { bindMoney, formatMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
@@ -12,12 +13,6 @@ const lines = byId('order-lines');
 const total = byId('order-quote-output');
 const save = byId('order-save');
 const quote = byId('order-quote');
-const kind = byId('order-kind');
-const query = byId('order-product-query');
-const product = byId('order-catalog-option');
-const productPhoto = thumbnail();
-product.closest('.select-field').after(productPhoto);
-
 function choiceGroups(container, record, preset) {
     const readers = [];
     for (const [source, groups] of Object.entries(record.groups)) {
@@ -148,12 +143,8 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     const f = form.elements;
     const errorBox = byId('order-editor-error');
     const close = byId('order-editor-close');
-    const add = byId('order-add-line');
-    const catalogStatus = byId('order-catalog-status');
     bindMoney(f.delivery_cents, { max: MAX_CATALOG_CENTS });
     bindMoney(f.discount_cents, { max: MAX_CATALOG_CENTS });
-    let catalog = [];
-    let catalogRequest = 0;
     let quoteToken;
     let idempotencyKey;
     let locked = false;
@@ -176,43 +167,6 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     function errorFeedback(error) {
         if (error instanceof ApiError && error.status === 401) onExpired();
         else showFeedback(error instanceof ApiError ? message(error) : error.message, { target: errorBox });
-    }
-
-    async function search() {
-        const id = ++catalogRequest;
-        const searchValue = query.value.trim();
-        catalog = [];
-        setThumbnail(productPhoto, null);
-        product.replaceChildren(new Option('Carregando…', ''));
-        add.disabled = true;
-        catalogStatus.textContent = '';
-        try {
-            const params = new URLSearchParams({ kind: kind.value, q: searchValue, limit: 40 });
-            const result = await api.get(ORDERS + '/catalog?' + params);
-            if (id !== catalogRequest) return;
-            catalog = result.items;
-            product.replaceChildren(
-                new Option('Selecione um item', ''),
-                ...catalog.map((item, index) => {
-                    const option = new Option(item.name + ' · ' + formatMoney(item.price_cents), String(index));
-                    option.disabled =
-                        item.kind === 'combo' &&
-                        (item.fixed.some(({ product }) => !product?.available) ||
-                            item.groups.some((group) => !group.options.some(({ product }) => product?.available)));
-                    return option;
-                })
-            );
-            catalogStatus.textContent =
-                result.total === 0
-                    ? 'Nenhum item encontrado.'
-                    : result.total > catalog.length
-                      ? 'Mostrando os primeiros 40 resultados. Refine a busca pelo nome.'
-                      : '';
-        } catch (error) {
-            if (id !== catalogRequest) return;
-            product.replaceChildren(new Option('Catálogo indisponível', ''));
-            errorFeedback(error);
-        }
     }
 
     function updateFulfillment() {
@@ -241,7 +195,14 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
 
     async function operate(register, { automatic = false } = {}) {
         if (locked || (register && !quoteToken)) return;
-        if (!(automatic ? form.checkValidity() : form.reportValidity())) return;
+        if (automatic) {
+            if (
+                [...lines.querySelectorAll('input, select'), f.delivery_cents, f.discount_cents].some(
+                    (control) => !control.validity.valid
+                )
+            )
+                return;
+        } else if (!form.reportValidity()) return;
         clearTimeout(automaticQuote);
         showFeedback('', { target: errorBox });
         setBusy(true);
@@ -264,7 +225,11 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
                 await onCreated(result);
             } else {
                 const result = await api.post(ORDERS + '/quote', data);
-                if (!dialog.open || JSON.stringify(orderInput()) !== JSON.stringify(data)) return;
+                if (!dialog.open || !lines.children.length) return;
+                if (JSON.stringify(orderInput()) !== JSON.stringify(data)) {
+                    changed();
+                    return;
+                }
                 quoteToken = result.quote_token;
                 total.replaceChildren(
                     ...result.items.map((item) =>
@@ -290,29 +255,18 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         }
     }
 
-    byId('order-product-search').addEventListener('click', () => void search());
-    kind.addEventListener('change', () => void search());
-    query.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            void search();
+    const picker = setupItemPicker(byId('order-item-picker'), ORDERS + '/catalog', {
+        onExpired,
+        onAdd(item) {
+            if (lines.children.length >= 30) {
+                showFeedback('O pedido comporta até 30 itens diferentes.', { target: errorBox });
+                return;
+            }
+            const line = lineCard(item, changed);
+            lines.append(line);
+            line.querySelector('input:not([type="checkbox"]), select, button').focus();
+            changed();
         }
-    });
-    product.addEventListener('change', () => {
-        add.disabled = product.value === '';
-        const selected = catalog[product.value];
-        setThumbnail(
-            productPhoto,
-            selected?.image ? '/api/v1' + ORDERS + '/catalog/products/' + selected.id + '/image' : null
-        );
-    });
-    add.addEventListener('click', () => {
-        const item = catalog[product.value];
-        if (!item || lines.children.length >= 30) return;
-        const line = lineCard(item, changed);
-        lines.append(line);
-        line.querySelector('input:not([type="checkbox"]), select, button').focus();
-        changed();
     });
     f.fulfillment.addEventListener('change', () => {
         updateFulfillment();
@@ -343,6 +297,6 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         updateFulfillment();
         idempotencyKey = crypto.randomUUID();
         openDialog(dialog);
-        void search();
+        void picker.load();
     };
 }

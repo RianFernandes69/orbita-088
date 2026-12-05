@@ -106,6 +106,11 @@ export function setupPublication(showError) {
     controls.append(refresh, publish);
     panel.append(
         element('h2', 'Publicação do catálogo'),
+        element(
+            'p',
+            'A prévia mostra o que será publicado. Restaurar uma versão anterior não altera os produtos cadastrados.',
+            'muted'
+        ),
         controls,
         status,
         preview,

@@ -2,7 +2,7 @@
 
 ## Operação
 
-Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. Busque produtos e combos pelo nome, escolha as opções e informe quantidades e observações. O painel calcula a cotação com base no catálogo vigente. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
+Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. O seletor carrega automaticamente itens disponíveis na ordem do cardápio e mostra miniaturas e preços base. Pesquise pelo nome ou filtre pelo tipo e categoria. Adicione o item, escolha as opções e ajuste quantidade e observações. A cotação é calculada no servidor após mudanças nos itens, taxas ou descontos. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
 
 A referência do WhatsApp é opcional. Use um identificador estável da mensagem ou do pedido quando disponível. O painel registra a forma de pagamento informada e não cobra nem confirma liquidação.
 
@@ -32,7 +32,7 @@ Rotas sob `/api/v1/admin/orders`, restritas a operadores autenticados. Operaçõ
 | Método | Caminho        | Resultado                                                                                                     |
 | ------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
 | GET    | `/`            | Lista com busca por cliente, telefone, referência ou código, filtros por status e modalidade, limite e offset |
-| GET    | `/catalog`     | Catálogo operacional de produtos e combos, com pesquisa e paginação                                           |
+| GET    | `/catalog`     | Catálogo operacional de produtos e combos, com pesquisa, paginação e ordem por categoria.                     |
 | POST   | `/quote`       | Totais e token de cotação para confirmar o registro                                                           |
 | POST   | `/`            | Cria pedido com chave idempotente, ou retorna a repetição exata                                               |
 | GET    | `/{id}`        | Pedido, snapshots, histórico e transições disponíveis                                                         |

@@ -331,3 +331,29 @@
     height: auto;
     aspect-ratio: 4 / 3;
 }
+
+.order-picker-results {
+    max-block-size: min(42vh, 26rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.order-picker-results h3 {
+    margin-block: 8px;
+}
+
+.order-picker-results .order-picker-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.order-picker-item div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.order-picker-item p {
+    margin: 0;
+}

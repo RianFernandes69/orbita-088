@@ -2,6 +2,8 @@
 
 ## V9.6 · Em desenvolvimento
 
+- Seletor interativo de pedidos com fotos, pesquisa, filtros por categoria e tipo e cotação automática. Orientações nos formulários de pedidos, catálogo e publicação.
+
 - Produtos agrupados por categoria do cardápio, com miniaturas no painel e nos seletores de pedidos e combos. Aba Publicação com prévia, histórico e reversão.
 
 - Exportação explícita em UTF-8, reparo incremental com simulação e acesso às fotografias oficiais quando o pacote da Vercel não contém os arquivos estáticos.
