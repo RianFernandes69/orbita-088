@@ -2,6 +2,7 @@
 
 ## Animações do Orbi
 
+- Reflexo dourado redesenhado dentro da silhueta do capacete na seção Sobre.
 - Seção Sobre com o mascote original em camadas, flutuação, órbita de 6 s a 1,3×, pulsos e reações ao cursor e ao toque.
 - Os efeitos pausam fora da tela ou em aba oculta e respeitam a preferência por movimento reduzido.
 
