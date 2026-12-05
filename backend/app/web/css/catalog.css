@@ -285,3 +285,27 @@
 .library-controls input[type='file']::file-selector-button:hover {
     border-color: var(--brand-ink);
 }
+
+/* PEDIDOS */
+
+.order-editor {
+    width: min(50rem, calc(100% - 1.5rem));
+}
+
+.order-editor .order-line {
+    background: var(--color-surface-hover);
+}
+
+.order-options {
+    display: grid;
+    gap: 0.65rem;
+}
+
+#order-rows li > div,
+#order-detail-content {
+    overflow-wrap: anywhere;
+}
+
+#order-quote-output:empty {
+    display: none;
+}

@@ -90,6 +90,7 @@
                     </div>
                     <p class="feedback" id="feedback" role="status" hidden></p>
                     <section id="overview" aria-labelledby="title" hidden>
+                        <p class="muted" id="overview-status" role="status"></p>
                         <div class="metrics" id="metrics"></div>
                         <div class="overview-grid">
                             <article class="panel sales-panel" data-owner>
@@ -99,10 +100,10 @@
                                         <label for="period">Período</label>
                                         <span class="select-field"
                                             ><select id="period">
-                                                <option>Hoje</option>
-                                                <option>Últimos 7 dias</option>
-                                                <option>Últimos 30 dias</option>
-                                                <option>Mês atual</option>
+                                                <option value="today">Hoje</option>
+                                                <option value="week">Últimos 7 dias</option>
+                                                <option value="month30">Últimos 30 dias</option>
+                                                <option value="month">Mês atual</option>
                                                 <option value="custom">Período personalizado</option>
                                             </select></span
                                         >
@@ -115,45 +116,19 @@
                                 </form>
                                 <div class="empty-chart">
                                     <span data-icon-placeholder="trend" aria-hidden="true"></span>
-                                    <strong>Dados de vendas indisponíveis</strong>
+                                    <strong>Resultados do período</strong>
                                     <p id="period-status" role="status"></p>
                                 </div>
                             </article>
                             <article class="panel">
                                 <h2>Pedidos por status</h2>
-                                <p class="muted">O histórico de pedidos ainda não está integrado.</p>
-                                <dl class="order-status">
-                                    <div>
-                                        <dt><span data-icon-placeholder="clock" aria-hidden="true"></span>Pendentes</dt>
-                                        <dd aria-label="Indisponível">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>
-                                            <span data-icon-placeholder="preparing" aria-hidden="true"></span>Em
-                                            preparação
-                                        </dt>
-                                        <dd aria-label="Indisponível">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>
-                                            <span data-icon-placeholder="circleCheck" aria-hidden="true"></span
-                                            >Concluídos
-                                        </dt>
-                                        <dd aria-label="Indisponível">—</dd>
-                                    </div>
-                                    <div>
-                                        <dt>
-                                            <span data-icon-placeholder="circleX" aria-hidden="true"></span>Cancelados
-                                        </dt>
-                                        <dd aria-label="Indisponível">—</dd>
-                                    </div>
-                                </dl>
+                                <dl class="order-status" id="overview-order-status"></dl>
                             </article>
                         </div>
                         <div class="summary-grid">
                             <article class="panel">
                                 <h2>Pedidos recentes</h2>
-                                <p class="muted">O registro de pedidos pelo painel ainda está indisponível.</p>
+                                <ul class="data-list" id="overview-recent"></ul>
                             </article>
                             <article class="panel" data-owner>
                                 <h2>Produtos mais vendidos</h2>
@@ -163,6 +138,47 @@
                                 <h2>Avaliações recentes</h2>
                                 <p class="muted">O painel ainda não recebe avaliações.</p>
                             </article>
+                        </div>
+                    </section>
+                    <section id="orders" class="panel catalog-list" aria-labelledby="title" hidden>
+                        <div class="panel-heading">
+                            <h2>Histórico de pedidos</h2>
+                            <button type="button" class="button primary" id="order-new">Novo pedido</button>
+                        </div>
+                        <form id="order-filters" class="catalog-filters">
+                            <label
+                                >Buscar pedido
+                                <input
+                                    name="q"
+                                    type="search"
+                                    maxlength="120"
+                                    placeholder="Nome, telefone ou referência"
+                            /></label>
+                            <label
+                                >Status
+                                <span class="select-field"
+                                    ><select name="status">
+                                        <option value="">Todos</option>
+                                    </select></span
+                                ></label
+                            >
+                            <label
+                                >Modalidade
+                                <span class="select-field"
+                                    ><select name="fulfillment">
+                                        <option value="">Todas</option>
+                                        <option value="pickup">Retirada</option>
+                                        <option value="delivery">Entrega</option>
+                                    </select></span
+                                ></label
+                            >
+                            <button type="submit" class="button">Filtrar</button>
+                        </form>
+                        <p class="muted" id="orders-status" role="status"></p>
+                        <ul class="data-list" id="order-rows"></ul>
+                        <div id="order-pagination" class="pagination" hidden>
+                            <button type="button" class="button" id="order-prev">Anterior</button>
+                            <button type="button" class="button" id="order-next">Próxima</button>
                         </div>
                     </section>
                     <section id="unavailable" class="panel module-empty" aria-labelledby="unavailable-title" hidden>
@@ -460,6 +476,115 @@
                     </section>
                 </main>
             </div>
+            <dialog id="order-editor" class="modal catalog-editor order-editor" aria-labelledby="order-editor-title">
+                <form id="order-form" class="form-stack">
+                    <h2 id="order-editor-title">Novo pedido</h2>
+                    <fieldset class="catalog-editor-fields form-stack">
+                        <legend>Cliente e atendimento</legend>
+                        <div class="catalog-fields-row">
+                            <label
+                                >Nome do cliente <input name="customer" required maxlength="120" autocomplete="off"
+                            /></label>
+                            <label>Telefone <input name="phone" type="tel" maxlength="24" autocomplete="off" /></label>
+                        </div>
+                        <div class="catalog-fields-row">
+                            <label
+                                >Modalidade
+                                <span class="select-field"
+                                    ><select name="fulfillment">
+                                        <option value="pickup">Retirada</option>
+                                        <option value="delivery">Entrega</option>
+                                    </select></span
+                                ></label
+                            >
+                            <label
+                                >Forma de pagamento
+                                <span class="select-field"
+                                    ><select name="payment">
+                                        <option value="pix">Pix</option>
+                                        <option value="cash">Dinheiro</option>
+                                        <option value="credit">Crédito</option>
+                                        <option value="debit">Débito</option>
+                                    </select></span
+                                ></label
+                            >
+                        </div>
+                        <label id="order-address" hidden
+                            >Endereço da entrega <input name="address" maxlength="400"
+                        /></label>
+                        <label
+                            >Referência do WhatsApp
+                            <input
+                                name="external_reference"
+                                maxlength="120"
+                                placeholder="Opcional · referência única da conversa ou mensagem"
+                        /></label>
+                        <label>Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea></label>
+                    </fieldset>
+                    <fieldset class="catalog-editor-fields form-stack">
+                        <legend>Itens</legend>
+                        <div class="catalog-fields-row">
+                            <label
+                                >Tipo de item
+                                <span class="select-field"
+                                    ><select id="order-kind">
+                                        <option value="product">Produto</option>
+                                        <option value="combo">Combo</option>
+                                    </select></span
+                                ></label
+                            >
+                            <label
+                                >Nome no catálogo <input id="order-product-query" type="search" maxlength="120"
+                            /></label>
+                            <button id="order-product-search" class="button" type="button">Buscar no catálogo</button>
+                        </div>
+                        <div class="catalog-fields-row">
+                            <label
+                                >Item do catálogo
+                                <span class="select-field"><select id="order-catalog-option"></select></span
+                            ></label>
+                            <button class="button" id="order-add-line" type="button" disabled>Adicionar item</button>
+                        </div>
+                        <p class="muted" id="order-catalog-status" role="status"></p>
+                        <div id="order-lines" class="form-stack"></div>
+                    </fieldset>
+                    <div class="catalog-fields-row">
+                        <label id="order-delivery-field" hidden
+                            >Taxa de entrega
+                            <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money
+                        /></label>
+                        <label id="order-discount-field" hidden
+                            >Desconto manual
+                            <input name="discount_cents" inputmode="numeric" autocomplete="off" data-money
+                        /></label>
+                    </div>
+                    <div id="order-quote-output" class="form-stack" aria-live="polite"></div>
+                    <p class="feedback" id="order-editor-error" role="alert" hidden></p>
+                    <div class="modal-actions">
+                        <button class="button" id="order-editor-close" type="button">Fechar</button>
+                        <button class="button" id="order-quote" type="button">Calcular total</button>
+                        <button class="button primary" id="order-save" type="submit" disabled>Registrar pedido</button>
+                    </div>
+                </form>
+            </dialog>
+            <dialog id="order-detail" class="modal catalog-editor order-editor" aria-labelledby="order-detail-title">
+                <div class="form-stack">
+                    <div class="panel-heading">
+                        <h2 id="order-detail-title">Detalhes do pedido</h2>
+                        <button class="button" type="button" id="order-detail-close">Fechar</button>
+                    </div>
+                    <div id="order-detail-content" class="form-stack"></div>
+                    <form id="order-transition" class="form-stack" hidden>
+                        <label
+                            >Próximo status <span class="select-field"><select name="status"></select></span
+                        ></label>
+                        <label>Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea></label>
+                        <button class="button primary" type="submit">Atualizar status</button>
+                    </form>
+                    <p class="feedback" id="order-detail-error" role="alert" hidden></p>
+                </div>
+            </dialog>
+
             <dialog id="catalog-editor" class="modal catalog-editor" aria-labelledby="catalog-editor-title">
                 <form id="catalog-form" class="form-stack" method="post">
                     <h2 id="catalog-editor-title"></h2>

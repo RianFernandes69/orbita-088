@@ -1,3 +1,4 @@
+import { setupOrders } from './dashboard-orders.js';
 import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
@@ -8,12 +9,7 @@ import { byId, dateTime, element, icon, message, renderDashboardIcons, showFeedb
 
 const sections = {
     'visao-geral': ['Visão geral', 'Acompanhe a operação da Órbita 088.', 'dashboard'],
-    pedidos: [
-        'Pedidos',
-        'Acompanhe os pedidos da operação.',
-        'bag',
-        'O painel ainda não registra pedidos do WhatsApp. O fluxo comercial atual segue pelo WhatsApp.'
-    ],
+    pedidos: ['Pedidos', 'Registre e acompanhe os pedidos da operação.', 'bag'],
     produtos: ['Produtos', 'Gerencie o cardápio e a disponibilidade.', 'package', null, true],
     relatorios: [
         'Relatórios',
@@ -126,6 +122,7 @@ function buildNavigation() {
 }
 
 const loadCatalog = setupCatalog(goToLogin);
+const orders = setupOrders({ onExpired: goToLogin, isOwner: () => auth.isOwner(currentUser) });
 
 function renderRoute({ focus = true } = {}) {
     const hash = window.location.hash.slice(1);
@@ -146,6 +143,7 @@ function renderRoute({ focus = true } = {}) {
     }
 
     byId('overview').hidden = route !== 'visao-geral';
+    byId('orders').hidden = route !== 'pedidos';
     byId('team').hidden = route !== 'equipe';
     byId('catalog').hidden = route !== 'produtos';
     byId('settings').hidden = route !== 'configuracoes';
@@ -154,6 +152,8 @@ function renderRoute({ focus = true } = {}) {
         byId('module-icon').replaceChildren(icon(iconName));
         byId('unavailable-detail').textContent = unavailable;
     }
+    if (route === 'visao-geral') void orders.loadOverview();
+    if (route === 'pedidos') void orders.load();
     if (route === 'equipe') void loadTeam();
     if (route === 'produtos') void loadCatalog();
     if (focus) title.focus();
@@ -190,47 +190,6 @@ mobile.addEventListener('change', () => {
 });
 
 // VISÃO GERAL E PREFERÊNCIAS
-
-function renderMetrics() {
-    const metrics = [
-        ['Faturamento', 'wallet', true],
-        ['Total de pedidos', sections.pedidos[2]],
-        ['Ticket médio', 'receipt', true],
-        ['Pedidos pendentes', 'clock']
-    ];
-    byId('metrics').replaceChildren(
-        ...metrics
-            .filter(([, , owner]) => !owner || auth.isOwner(currentUser))
-            .map(([label, iconName]) => {
-                const card = element('article', undefined, 'panel metric');
-                const value = element('strong', '—');
-                value.setAttribute('aria-hidden', 'true');
-                card.append(icon(iconName), element('h2', label), value, element('small', 'Indisponível'));
-                return card;
-            })
-    );
-}
-
-const period = byId('period');
-const dates = byId('period-dates');
-const periodStatus = byId('period-status');
-period.addEventListener('change', () => {
-    dates.hidden = period.value !== 'custom';
-    periodStatus.textContent = dates.hidden
-        ? `${period.value} · Sem registros integrados para consultar.`
-        : 'Informe as datas para selecionar o período.';
-});
-dates.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const { start, end } = Object.fromEntries(new FormData(dates));
-    if (end < start) {
-        periodStatus.textContent = 'A data final deve ser igual ou posterior à inicial.';
-        dates.elements.end.focus();
-        return;
-    }
-    const format = (value) => value.split('-').reverse().join('/');
-    periodStatus.textContent = `${format(start)} a ${format(end)} · Sem registros integrados para consultar.`;
-});
 
 const lightPreference = matchMedia('(prefers-color-scheme: light)');
 const themeKey = 'orbita-mission-control-theme';
@@ -417,7 +376,6 @@ async function initialize() {
         if (!user) return;
         updateIdentity(user);
         buildNavigation();
-        renderMetrics();
         updateDate();
         updateNavButton();
         gate.hidden = true;
