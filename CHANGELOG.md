@@ -1,6 +1,6 @@
 # Histórico do site público
 
-## Em revisão
+## Iconografia das categorias
 
 - Seis ícones gastronômicos em SVG na barra de categorias, com traço uniforme e cor herdada da categoria selecionada.
 
