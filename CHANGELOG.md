@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Em desenvolvimento
+
+- Orb Energy System do login com velocidade de 1,3×.
+
 ## V9.3.1 · Controles de formulário
 
 - Campos inteiros com botões de menos e mais, edição por teclado, validação de faixa e teclado numérico.

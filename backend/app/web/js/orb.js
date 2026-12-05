@@ -7,7 +7,7 @@
 
 const CONFIG = Object.freeze({
     intensity: 1.65,
-    speed: 1.4,
+    speed: 1.3,
 
     centerX: 150,
     centerY: 130,
