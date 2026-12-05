@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import delete, or_, select
@@ -138,31 +139,55 @@ def update_targets(db: Session, offer: Offer, payload: Promotion | Combo) -> Non
     db.add_all(OfferTarget(offer_id=offer.id, category_id=key) for key in category_ids)
 
 
-def best_promotion(
-    db: Session, product: Product, now: datetime | None = None
-) -> dict | None:
-    candidates = []
-    for offer in db.scalars(
-        select(Offer)
+def best_promotions(
+    db: Session, products: dict[UUID, Product], at: datetime, *, lock: bool = False
+) -> dict[UUID, dict]:
+    if not products:
+        return {}
+    categories = {product.category_id for product in products.values()}
+    by_category: dict[UUID, list[Product]] = {}
+    for product in products.values():
+        by_category.setdefault(product.category_id, []).append(product)
+    query = (
+        select(Offer, OfferTarget.product_id, OfferTarget.category_id)
         .join(OfferTarget)
         .where(
             Offer.kind == "promotion",
             Offer.active,
             Offer.archived_at.is_(None),
             or_(
-                OfferTarget.product_id == product.id,
-                OfferTarget.category_id == product.category_id,
+                OfferTarget.product_id.in_(products),
+                OfferTarget.category_id.in_(categories),
             ),
         )
-        .distinct()
-    ):
-        if promotion_state(offer, now or datetime.now(UTC)) == "active":
-            config = offer.configuration
+        .order_by(Offer.id)
+    )
+    if lock:
+        query = query.with_for_update(read=True, of=Offer)
+    best = {}
+    for offer, product_id, category_id in db.execute(query):
+        if promotion_state(offer, at) != "active":
+            continue
+        matched = (
+            (products[product_id],) if product_id else by_category.get(category_id, ())
+        )
+        config = offer.configuration
+        for product in matched:
             cents = promotion_price(
                 product.price_cents, config["mode"], config["amount"]
             )
-            candidates.append((cents, config["starts_at"], offer.id))
-    if candidates:
-        price, _, key = min(candidates)
-        return {"id": key, "price_cents": price}
-    return None
+            candidate = (cents, config["starts_at"], offer.id)
+            if product.id not in best or candidate < best[product.id]:
+                best[product.id] = candidate
+    return {
+        product_id: {"id": offer_id, "price_cents": cents}
+        for product_id, (cents, _, offer_id) in best.items()
+    }
+
+
+def best_promotion(
+    db: Session, product: Product, now: datetime | None = None
+) -> dict | None:
+    return best_promotions(db, {product.id: product}, now or datetime.now(UTC)).get(
+        product.id
+    )

@@ -8,6 +8,7 @@ from app.api.v1.catalog_images import upload_router
 from app.api.v1.health import liveness
 from app.api.v1.health import router as health_router
 from app.api.v1.merchandising import router as merchandising_router
+from app.api.v1.orders import router as orders_router
 
 # ROTAS
 
@@ -21,3 +22,4 @@ router.include_router(catalog_router, prefix="/api/v1")
 router.include_router(images_router, prefix="/api/v1")
 router.include_router(upload_router, prefix="/api/v1")
 router.include_router(merchandising_router, prefix="/api/v1")
+router.include_router(orders_router, prefix="/api/v1")

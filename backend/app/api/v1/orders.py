@@ -1,0 +1,259 @@
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from sqlalchemy import String, cast, func, or_, select
+
+from app.api.access_dependencies import Database, require
+from app.api.v1.auth import PrivateRoute
+from app.core.access import PERMISSIONS
+from app.models.access import User
+from app.models.catalog import Category, Product
+from app.models.merchandising import Offer
+from app.models.orders import STATES, Order
+from app.schemas.merchandising import FORTALEZA, Combo
+from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
+from app.services.order_pricing import price_order
+from app.services.orders import (
+    create_order,
+    details,
+    find_order,
+    order_summary,
+    transition,
+)
+
+
+class OrderRoute(PrivateRoute):
+    body_limit = 128 * 1024
+
+
+router = APIRouter(prefix="/admin/orders", tags=["Pedidos"], route_class=OrderRoute)
+Operator = Annotated[User, Depends(require("orders:operate"))]
+Search = Annotated[str, Query(max_length=120)]
+Limit = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0, le=100_000)]
+
+
+@router.get("")
+def list_orders(
+    _: Operator,
+    db: Database,
+    q: Search = "",
+    status: Status | None = None,
+    fulfillment: Literal["pickup", "delivery"] | None = None,
+    limit: Limit = 15,
+    offset: Offset = 0,
+):
+    orders = select(Order)
+    if term := q.strip():
+        orders = orders.where(
+            or_(
+                Order.customer.icontains(term, autoescape=True),
+                Order.phone.contains(term, autoescape=True),
+                Order.external_reference.icontains(term, autoescape=True),
+                cast(Order.id, String).startswith(term, autoescape=True),
+            )
+        )
+    if status:
+        orders = orders.where(Order.status == status)
+    if fulfillment:
+        orders = orders.where(Order.fulfillment == fulfillment)
+    return {
+        "total": db.scalar(select(func.count()).select_from(orders.subquery())),
+        "items": [
+            order_summary(order)
+            for order in db.scalars(
+                orders.order_by(Order.created_at.desc(), Order.id.desc())
+                .limit(limit)
+                .offset(offset)
+            )
+        ],
+    }
+
+
+def product_entry(product: Product, category: Category) -> dict:
+    return {
+        "kind": "product",
+        "id": product.id,
+        "revision": product.revision,
+        "name": product.name,
+        "price_cents": product.price_cents,
+        "available": product.active and category.active,
+        "groups": {"product": product.groups, "category": category.groups},
+    }
+
+
+@router.get("/catalog")
+def order_catalog(
+    _: Operator,
+    db: Database,
+    kind: Literal["product", "combo"] = "product",
+    q: Search = "",
+    limit: Limit = 30,
+    offset: Offset = 0,
+):
+    term = q.strip()
+    if kind == "product":
+        query = (
+            select(Product, Category)
+            .join(Category)
+            .where(
+                Product.active,
+                Category.active,
+                Product.name.icontains(term, autoescape=True),
+            )
+        )
+        return {
+            "total": db.scalar(select(func.count()).select_from(query.subquery())),
+            "items": [
+                product_entry(p, c)
+                for p, c in db.execute(
+                    query.order_by(Product.name, Product.id).limit(limit).offset(offset)
+                )
+            ],
+        }
+
+    query = select(Offer).where(
+        Offer.kind == "combo",
+        Offer.active,
+        Offer.archived_at.is_(None),
+        Offer.name.icontains(term, autoescape=True),
+    )
+    offers = [
+        (offer, Combo.model_validate(offer.configuration))
+        for offer in db.scalars(
+            query.order_by(Offer.name, Offer.id).limit(limit).offset(offset)
+        )
+    ]
+    keys = {option.product_id for _, combo in offers for option in combo.fixed}
+    keys.update(
+        option.product_id
+        for _, combo in offers
+        for group in combo.groups
+        for option in group.options
+    )
+    products = {
+        p.id: product_entry(p, c)
+        for p, c in db.execute(
+            select(Product, Category).join(Category).where(Product.id.in_(keys))
+        )
+    }
+
+    def option_entry(option):
+        return {"product": products.get(option.product_id), **option.model_dump()}
+
+    return {
+        "total": db.scalar(select(func.count()).select_from(query.subquery())),
+        "items": [
+            {
+                "kind": "combo",
+                "id": offer.id,
+                "revision": offer.revision,
+                "name": offer.name,
+                "price_cents": combo.price_cents,
+                "fixed": [option_entry(option) for option in combo.fixed],
+                "groups": [
+                    {
+                        "name": group.name,
+                        "options": [option_entry(option) for option in group.options],
+                    }
+                    for group in combo.groups
+                ],
+            }
+            for offer, combo in offers
+        ],
+    }
+
+
+@router.get("/metrics")
+def metrics(
+    actor: Operator,
+    db: Database,
+    period: Literal["today", "week", "month30", "month", "custom"] = "today",
+    start: date | None = None,
+    end: date | None = None,
+):
+    today = datetime.now(FORTALEZA).date()
+    if period == "custom":
+        if (
+            not start
+            or not end
+            or end < start
+            or (end - start).days > 365
+            or end == date.max
+        ):
+            raise HTTPException(422)
+    else:
+        start = {
+            "today": today,
+            "week": today - timedelta(days=6),
+            "month30": today - timedelta(days=29),
+            "month": today.replace(day=1),
+        }[period]
+        end = today
+    since = datetime.combine(start, time.min, FORTALEZA).astimezone(UTC)
+    until = datetime.combine(end + timedelta(days=1), time.min, FORTALEZA).astimezone(
+        UTC
+    )
+    in_period = (Order.created_at >= since, Order.created_at < until)
+    counts = dict.fromkeys(STATES, 0)
+    for status, count in db.execute(
+        select(Order.status, func.count()).where(*in_period).group_by(Order.status)
+    ):
+        counts[status] = count
+    recent = db.execute(
+        select(Order.id, Order.status, Order.created_at)
+        .where(*in_period)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+        .limit(5)
+    )
+    result = {
+        "total": sum(counts.values()),
+        "counts": counts,
+        "recent": [
+            {"id": key, "status": status, "created_at": time}
+            for key, status, time in recent
+        ],
+    }
+    if "orders:finance" in PERMISSIONS.get(actor.role, ()):
+        completed, revenue = db.execute(
+            select(func.count(), func.coalesce(func.sum(Order.total_cents), 0)).where(
+                Order.status == "completed",
+                Order.completed_at >= since,
+                Order.completed_at < until,
+            )
+        ).one()
+        revenue = int(revenue)
+        result.update(
+            revenue_cents=revenue,
+            average_cents=(2 * revenue + completed) // (2 * completed)
+            if completed
+            else 0,
+        )
+    return result
+
+
+@router.post("/quote")
+def quote_order(payload: QuoteInput, actor: Operator, db: Database):
+    return price_order(db, actor, payload)
+
+
+@router.post("", status_code=201)
+def register_order(
+    payload: OrderInput, actor: Operator, db: Database, response: Response
+):
+    order, created = create_order(db, actor, payload)
+    if not created:
+        response.status_code = 200
+    return details(db, order)
+
+
+@router.get("/{order_id}")
+def detail_order(order_id: UUID, _: Operator, db: Database):
+    return details(db, find_order(db, order_id))
+
+
+@router.patch("/{order_id}/status")
+def change_status(order_id: UUID, payload: StatusInput, actor: Operator, db: Database):
+    return details(db, transition(db, actor, order_id, payload))
