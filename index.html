@@ -831,18 +831,182 @@
             <section class="sobre" id="sobre">
                 <div class="wrap sobre-in">
                     <div class="orbi reveal">
-                        <div class="halo" aria-hidden="true"></div>
-                        <img
-                            src="images/mascote-orbi.svg"
-                            alt="Orbi, o mascote da Órbita 088"
-                            width="360"
-                            height="396"
-                            loading="lazy"
-                        />
+                        <div class="orbi-cena">
+                            <span class="orbi-halo" aria-hidden="true"></span>
+                            <span class="orbi-sombra" aria-hidden="true"></span>
+                            <svg class="orbi-estrelas" viewBox="0 0 400 440" aria-hidden="true">
+                                <defs>
+                                    <path
+                                        id="orbi-estrela"
+                                        d="M0-9Q1.5-1.5 9 0Q1.5 1.5 0 9Q-1.5 1.5-9 0Q-1.5-1.5 0-9Z"
+                                    />
+                                </defs>
+                                <use href="#orbi-estrela" transform="translate(52 96)" />
+                                <use href="#orbi-estrela" transform="translate(350 70) scale(.7)" />
+                                <use href="#orbi-estrela" transform="translate(338 170) scale(.5)" />
+                                <use href="#orbi-estrela" transform="translate(70 170) scale(.5)" />
+                                <circle cx="88" cy="125" r="1.8" />
+                                <circle cx="369" cy="207" r="2" />
+                            </svg>
+                            <div class="orbi-flutua">
+                                <svg
+                                    class="orbi-mascote"
+                                    viewBox="0 0 400 440"
+                                    role="img"
+                                    aria-label="Orbi, o mascote da Órbita 088"
+                                >
+                                    <defs>
+                                        <linearGradient id="mascote-bun" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0" stop-color="#FBD07A" />
+                                            <stop offset=".6" stop-color="#E9953A" />
+                                            <stop offset="1" stop-color="#C46A1E" />
+                                        </linearGradient>
+                                        <linearGradient id="mascote-bun2" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0" stop-color="#E8A24A" />
+                                            <stop offset="1" stop-color="#B55F1B" />
+                                        </linearGradient>
+                                        <linearGradient id="mascote-pat" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0" stop-color="#6a3a24" />
+                                            <stop offset="1" stop-color="#34190e" />
+                                        </linearGradient>
+                                        <radialGradient id="mascote-vis" cx=".4" cy=".25" r=".9">
+                                            <stop offset="0" stop-color="#3b2f2a" />
+                                            <stop offset=".55" stop-color="#1B1918" />
+                                            <stop offset="1" stop-color="#090909" />
+                                        </radialGradient>
+                                        <radialGradient id="mascote-glow" cx=".5" cy=".5" r=".5">
+                                            <stop offset="0" stop-color="#FF8A24" stop-opacity=".35" />
+                                            <stop offset="1" stop-color="#FF8A24" stop-opacity="0" />
+                                        </radialGradient>
+                                    </defs>
+                                    <g transform="rotate(-14 200 250)" fill="none" stroke-linecap="round">
+                                        <path
+                                            d="M28 250A172 46 0 0 1 372 250"
+                                            stroke="#FF8A24"
+                                            stroke-width="5"
+                                            opacity=".55"
+                                        />
+                                    </g>
+                                    <g class="orbi-efeitos orbi-atras" transform="rotate(-14 200 250)"></g>
+                                    <!-- corpo -->
+                                    <path
+                                        d="M92 335H308Q308 382 262 382H138Q92 382 92 335Z"
+                                        fill="url(#mascote-bun2)"
+                                    />
+                                    <text
+                                        x="200"
+                                        y="369"
+                                        text-anchor="middle"
+                                        font-family="Arial Black,Arial,sans-serif"
+                                        font-weight="900"
+                                        font-size="22"
+                                        fill="#7a3a0c"
+                                        opacity=".8"
+                                    >
+                                        088
+                                    </text>
+                                    <rect x="84" y="304" width="232" height="36" rx="18" fill="url(#mascote-pat)" />
+                                    <path
+                                        d="M90 300H310L302 318Q294 334 286 318L274 308H244Q236 342 222 342Q208 342 206 308H152L142 324Q132 336 124 322L114 308Z"
+                                        fill="#FFC22E"
+                                    />
+                                    <path
+                                        d="M84 298Q98 280 114 294T146 294T178 294T210 294T242 294T274 294T306 294Q322 286 316 302L88 306Z"
+                                        fill="#7CC24A"
+                                    />
+                                    <!-- pão-capacete -->
+                                    <path d="M86 292Q84 128 200 128Q316 128 314 292Z" fill="url(#mascote-bun)" />
+                                    <g fill="#FFF3D6" opacity=".9">
+                                        <ellipse cx="128" cy="190" rx="6" ry="3.500" transform="rotate(-30 128 190)" />
+                                        <ellipse cx="270" cy="182" rx="6" ry="3.500" transform="rotate(25 270 182)" />
+                                        <ellipse cx="150" cy="154" rx="6" ry="3.500" transform="rotate(10 150 154)" />
+                                        <ellipse cx="248" cy="152" rx="6" ry="3.500" transform="rotate(-20 248 152)" />
+                                        <ellipse cx="108" cy="240" rx="6" ry="3.500" transform="rotate(40 108 240)" />
+                                        <ellipse cx="294" cy="238" rx="6" ry="3.500" transform="rotate(-35 294 238)" />
+                                    </g>
+                                    <path
+                                        d="M120 150Q150 128 190 134"
+                                        stroke="#fff"
+                                        stroke-opacity=".5"
+                                        stroke-width="7"
+                                        stroke-linecap="round"
+                                        fill="none"
+                                    />
+                                    <!-- viseira -->
+                                    <rect
+                                        x="118"
+                                        y="168"
+                                        width="164"
+                                        height="112"
+                                        rx="56"
+                                        fill="url(#mascote-vis)"
+                                        stroke="#FF8A24"
+                                        stroke-width="5"
+                                    />
+                                    <path
+                                        d="M134 196Q150 178 182 176"
+                                        stroke="#fff"
+                                        stroke-opacity=".35"
+                                        stroke-width="6"
+                                        stroke-linecap="round"
+                                        fill="none"
+                                    />
+                                    <g class="orbi-olho">
+                                        <ellipse cx="170" cy="222" rx="13" ry="17" fill="#F7F3EB" />
+                                        <circle cx="173" cy="224" r="8" fill="#090909" />
+                                        <circle cx="176" cy="220" r="3" fill="#fff" />
+                                    </g>
+                                    <g class="orbi-olho">
+                                        <ellipse cx="230" cy="222" rx="13" ry="17" fill="#F7F3EB" />
+                                        <circle cx="233" cy="224" r="8" fill="#090909" />
+                                        <circle cx="236" cy="220" r="3" fill="#fff" />
+                                    </g>
+                                    <path
+                                        d="M184 250Q200 266 216 250"
+                                        stroke="#F7F3EB"
+                                        stroke-width="5"
+                                        stroke-linecap="round"
+                                        fill="none"
+                                    />
+                                    <ellipse cx="150" cy="250" rx="9" ry="5" fill="#E32636" opacity=".5" />
+                                    <ellipse cx="250" cy="250" rx="9" ry="5" fill="#E32636" opacity=".5" />
+                                    <!-- antena -->
+                                    <path d="M200 128V96" stroke="#F3D58A" stroke-width="5" stroke-linecap="round" />
+                                    <circle cx="200" cy="90" r="9" fill="#FF8A24" />
+                                    <circle cx="197" cy="87" r="3" fill="#fff" opacity=".7" />
+                                    <g class="orbi-sinal" transform="translate(200 90)" aria-hidden="true">
+                                        <circle class="orbi-antena-halo" r="22" fill="url(#mascote-glow)" />
+                                        <circle class="orbi-onda" r="10" />
+                                        <circle class="orbi-onda orbi-onda-eco" r="10" />
+                                    </g>
+                                    <!-- luvas -->
+                                    <circle cx="76" cy="326" r="16" fill="#F7F3EB" />
+                                    <circle cx="324" cy="316" r="16" fill="#F7F3EB" />
+                                    <path
+                                        d="M76 312Q70 302 76 296M324 302Q330 292 324 286"
+                                        stroke="#F7F3EB"
+                                        stroke-width="7"
+                                        stroke-linecap="round"
+                                        fill="none"
+                                    />
+                                    <!-- anel (frente) -->
+                                    <g transform="rotate(-14 200 250)" fill="none" stroke-linecap="round">
+                                        <path d="M28 250A172 46 0 0 0 372 250" stroke="#FF8A24" stroke-width="5" />
+                                        <path
+                                            d="M28 250A172 46 0 0 0 372 250"
+                                            stroke="#F3D58A"
+                                            stroke-width="1.500"
+                                            opacity=".8"
+                                        />
+                                    </g>
+                                    <g class="orbi-efeitos orbi-frente" transform="rotate(-14 200 250)"></g>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="reveal sobre-texto">
-                        <p class="eyebrow"><span class="tr"></span> Sobre a Órbita 088</p>
+                        <p class="eyebrow sobre-rotulo">Sobre a Órbita 088</p>
                         <h2>Conheça o <em>Orbi.</em></h2>
                         <p class="sl">Nosso pequeno explorador de sabores de outra dimensão.</p>
                         <p>
