@@ -1,4 +1,4 @@
-import { $, definirOculto, definirTexto, reduz } from './interface/dom.js';
+import { $, definirOculto, definirTexto } from './interface/dom.js';
 import { VERSAO } from './config.js';
 import {
     aplicarFiltro,
@@ -12,6 +12,7 @@ import { catalogo } from './catalogo.js';
 import { criarCarrinhoUI } from './interface/carrinho.js';
 import { criarCheckoutUI } from './interface/checkout.js';
 import { criarEstadoCarrinho } from './carrinho.js';
+import { iniciarOrbita } from './interface/orbita.js';
 import { criarNavegacao } from './interface/navegacao.js';
 import { criarPersistencia } from './dados/persistencia.js';
 import { registrarFalha } from './diagnostico.js';
@@ -73,13 +74,14 @@ function iniciarSistema() {
     interfaceCarrinho.atualizarCarrinho();
 
     document.documentElement.classList.add('js');
-    if (reduz) $('.orbit-fx')?.pauseAnimations?.();
+    iniciarOrbita($('.orbit-fx'));
     navegacao.iniciarAnimacoes();
     navegacao.iniciarAlturaCabecalho();
     navegacao.iniciarAlinhamento();
     navegacao.iniciarParallax();
     checkout.iniciarFuncionamento();
     window.addEventListener('scroll', navegacao.onScroll, { passive: true });
+    window.addEventListener('resize', navegacao.onScroll, { passive: true });
     navegacao.onScroll();
     console.info(`Órbita 088 V${VERSAO} — Sistema inicializado.`);
 }
