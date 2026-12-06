@@ -39,6 +39,12 @@ Na homologação, consulte `/api/v1/health/ready` antes de diagnosticar `/api/v1
 
 O acesso operacional deve usar `MISSION_CONTROL_DATABASE_URL` do ambiente Neon de staging e credenciais libpq protegidas para backup. Confira o endpoint e o branch Neon também no projeto Vercel ligado a `deploy/mission-control-staging`. Para testar restauração, use uma instância descartável e isolada, sem selecionar o destino de produção.
 
+### Estado verificado em 6 de dezembro de 2026
+
+O [PR #3](https://github.com/RianFernandes69/orbita-088/pull/3) contém a V9.8.1 do Mission Control e a V8.12.1 do cardápio. O HTML e o módulo orbital servidos em homologação ainda correspondem a `350d9af24a9db0453f6896d10adaa71263a5894f`. O readiness responde 200 e as avaliações respondem 404. O catálogo retorna `http_503`, que nessa revisão indica que a consulta terminou sem encontrar um snapshot ativo. Uma falha de conexão retorna `database_unavailable`. As contagens de produtos e categorias hospedadas e a revisão do banco dependem de acesso operacional.
+
+Para liberar a operação, um administrador precisa confirmar no projeto Vercel `orbita088-mission-control` que a branch `deploy/mission-control-staging` usa um branch Neon dedicado à homologação. No ambiente de execução autorizado, configure `MISSION_CONTROL_DATABASE_URL` com a conexão direta a esse banco e a configuração libpq com `PGHOST`, `PGDATABASE`, `PGUSER`, `PGSSLMODE=require` e um arquivo de senha protegido. A conta de operação precisa de leitura para o backup e de permissão para aplicar as migrações. Após a promoção, a publicação do catálogo requer acesso OWNER no Mission Control de homologação.
+
 ## Etapas posteriores
 
 V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](avaliacoes.md), equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.
