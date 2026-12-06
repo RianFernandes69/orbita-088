@@ -1,3 +1,4 @@
+import { setupReviews } from './dashboard-reviews.js';
 import { setupOrders } from './dashboard-orders.js';
 import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
@@ -19,12 +20,7 @@ const sections = {
         true
     ],
     equipe: ['Equipe', 'Gerencie contas administrativas e consulte atividades.', 'team', null, true],
-    avaliacoes: [
-        'Avaliações',
-        'Acompanhe o retorno dos clientes.',
-        'star',
-        'O painel ainda não possui uma fonte de avaliações conectada.'
-    ],
+    avaliacoes: ['Avaliações', 'Acompanhe o retorno dos clientes.', 'star', null, true],
     configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
 };
 
@@ -121,6 +117,7 @@ function buildNavigation() {
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
+const loadReviews = setupReviews(goToLogin);
 const loadCatalog = setupCatalog(goToLogin);
 const orders = setupOrders({ onExpired: goToLogin, isOwner: () => auth.isOwner(currentUser) });
 
@@ -144,6 +141,7 @@ function renderRoute({ focus = true } = {}) {
 
     byId('overview').hidden = route !== 'visao-geral';
     byId('orders').hidden = route !== 'pedidos';
+    byId('reviews').hidden = route !== 'avaliacoes';
     byId('team').hidden = route !== 'equipe';
     byId('catalog').hidden = route !== 'produtos';
     byId('settings').hidden = route !== 'configuracoes';
@@ -153,6 +151,7 @@ function renderRoute({ focus = true } = {}) {
         byId('unavailable-detail').textContent = unavailable;
     }
     if (route === 'visao-geral') void orders.loadOverview();
+    if (route === 'avaliacoes') void loadReviews();
     if (route === 'pedidos') void orders.load();
     if (route === 'equipe') void loadTeam();
     if (route === 'produtos') void loadCatalog();

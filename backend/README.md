@@ -1,4 +1,4 @@
-# Mission Control V9.5.1
+# Mission Control V9.8
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -90,6 +90,10 @@ Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1
 A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
 
 ### Catálogo administrativo
+
+Na V9.8, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
+
+O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.
 
 Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
 

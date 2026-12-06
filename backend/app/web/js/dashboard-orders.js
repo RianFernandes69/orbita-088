@@ -20,9 +20,7 @@ const FULFILLMENT = { pickup: 'Retirada', delivery: 'Entrega' };
 const PAGE = 15;
 
 function recordDescription(record) {
-    return [`#${record.id.slice(0, 8)}`, STATUS[record.status], dateTime.format(new Date(record.created_at))].join(
-        ' · '
-    );
+    return [record.code, STATUS[record.status], dateTime.format(new Date(record.created_at))].join(' · ');
 }
 
 function lineDetails(item) {
@@ -104,7 +102,7 @@ export function setupOrders({ onExpired, isOwner }) {
                 );
                 row.append(
                     label,
-                    action('Ver pedido #' + order.id.slice(0, 8), () => void openDetail(order.id))
+                    action('Ver pedido ' + order.code, () => void openDetail(order.id))
                 );
                 rows.append(row);
             }
@@ -156,6 +154,35 @@ export function setupOrders({ onExpired, isOwner }) {
             element('h3', 'Histórico de status'),
             history
         );
+        if (order.status === 'completed') {
+            const invitation = action('Gerar convite para avaliação', async () => {
+                invitation.disabled = true;
+                showFeedback('', { target: detailError });
+                try {
+                    const { token } = await api.post('/admin/reviews/invitations/' + order.id);
+                    if (!detail.open || currentOrder?.id !== order.id) return;
+                    const link = new URL('/homologacao/', location.origin);
+                    link.hash = new URLSearchParams({ convite: token }).toString();
+                    const label = element('label', 'Copie e compartilhe em privado com o cliente');
+                    const input = element('input');
+                    input.readOnly = true;
+                    input.value = link.href;
+                    label.append(input);
+                    invitation.after(label);
+                    invitation.remove();
+                    input.focus();
+                    input.select();
+                } catch (error) {
+                    invitation.disabled = false;
+                    if (detail.open && currentOrder?.id === order.id) {
+                        if (error.status === 409) {
+                            showFeedback('Este pedido já tem uma avaliação.', { target: detailError });
+                        } else showError(error, detailError);
+                    }
+                }
+            });
+            content.append(invitation);
+        }
         transition.reset();
         const status = transition.elements.status;
         status.replaceChildren(...order.next_statuses.map((value) => new Option(STATUS[value], value)));
@@ -191,6 +218,10 @@ export function setupOrders({ onExpired, isOwner }) {
         }
     });
     byId('order-new').addEventListener('click', openEditor);
+    detail.addEventListener('close', () => {
+        content.replaceChildren();
+        currentOrder = undefined;
+    });
     detailClose.addEventListener('click', () => requestDialogClose(detail));
     detail.addEventListener('cancel', (event) => {
         if (saving) event.preventDefault();

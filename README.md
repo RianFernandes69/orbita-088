@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-A **V9.5** adiciona pedidos manuais com preços calculados no servidor, histórico de status e snapshots comerciais. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -28,8 +28,8 @@ flowchart LR
     cliente["Cliente"] --> site["Site público V8.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.5"] --> api["API Mission Control V9.5"]
-    site -.->|Integração prevista na V9.7| api
+    admin["Painel administrativo V9.8"] --> api["API Mission Control V9.8"]
+    site -.->|Catálogo e avaliações em homologação| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
 ```
@@ -156,7 +156,7 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
 - **V9.6** — Publicação versionada e integração do catálogo com o site de homologação. [Estado e reparo do catálogo](docs/catalogo-publicado.md)
 - **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
-- **V9.8** — [Avaliações integradas](docs/catalogo-publicado.md#avaliações-integradas-na-v98), equipe e configurações comerciais.
+- **V9.8** — [Avaliações integradas](docs/avaliacoes.md) implementadas. Equipe e configurações comerciais continuam no roadmap.
 - **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
 - **V10.0** — Versão comercial.
 

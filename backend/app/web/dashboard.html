@@ -68,6 +68,13 @@
                         >
                             <span data-icon-placeholder="menu" aria-hidden="true"></span>
                         </button>
+                        <img
+                            class="header-brand"
+                            src="/mission-control/assets/images/mission-control.svg"
+                            width="28"
+                            height="28"
+                            alt=""
+                        />
                         <p class="breadcrumb">
                             <span>Mission Control</span><b aria-hidden="true">/</b><strong id="breadcrumb"></strong>
                         </p>
@@ -144,10 +151,49 @@
                                 <h2>Produtos mais vendidos</h2>
                                 <p class="muted">O ranking depende do histórico de vendas.</p>
                             </article>
-                            <article class="panel">
-                                <h2>Avaliações recentes</h2>
-                                <p class="muted">O painel ainda não recebe avaliações.</p>
-                            </article>
+                        </div>
+                    </section>
+                    <section id="reviews" class="panel form-stack" aria-labelledby="title" hidden>
+                        <form id="review-filters" class="catalog-filters">
+                            <label
+                                >Buscar
+                                <input type="search" name="q" maxlength="120" placeholder="Nome, comentário ou código"
+                            /></label>
+                            <label>Data inicial <input type="date" name="start" /></label>
+                            <label>Data final <input type="date" name="end" /></label>
+                            <label
+                                >Nota
+                                <span class="select-field"
+                                    ><select name="rating">
+                                        <option value="">Todas</option>
+                                        <option>5</option>
+                                        <option>4</option>
+                                        <option>3</option>
+                                        <option>2</option>
+                                        <option>1</option>
+                                    </select></span
+                                ></label
+                            >
+                            <label
+                                >Situação
+                                <span class="select-field"
+                                    ><select name="status">
+                                        <option value="">Todas</option>
+                                        <option value="pending">Em moderação</option>
+                                        <option value="published">Publicada</option>
+                                        <option value="rejected">Rejeitada</option>
+                                        <option value="hidden">Oculta</option>
+                                    </select></span
+                                ></label
+                            >
+                            <button class="button" type="submit">Filtrar</button>
+                        </form>
+                        <p id="review-feedback" role="status" hidden></p>
+                        <div id="review-indicators" class="form-stack"></div>
+                        <div id="review-results" class="form-stack"></div>
+                        <div class="modal-actions">
+                            <button class="button" type="button" id="review-previous" hidden>Anterior</button>
+                            <button class="button" type="button" id="review-next" hidden>Próxima</button>
                         </div>
                     </section>
                     <section id="orders" class="panel catalog-list" aria-labelledby="title" hidden>
@@ -162,7 +208,7 @@
                                     name="q"
                                     type="search"
                                     maxlength="120"
-                                    placeholder="Nome, telefone ou referência"
+                                    placeholder="Código, nome, telefone ou referência"
                             /></label>
                             <label
                                 >Status
@@ -512,77 +558,93 @@
             </div>
             <dialog id="order-editor" class="modal catalog-editor order-editor" aria-labelledby="order-editor-title">
                 <form id="order-form" class="form-stack">
-                    <h2 id="order-editor-title">Novo pedido</h2>
-                    <fieldset class="catalog-editor-fields form-stack">
-                        <legend>Cliente e atendimento</legend>
-                        <div class="catalog-fields-row">
-                            <label
-                                >Nome do cliente <input name="customer" required maxlength="120" autocomplete="off"
-                            /></label>
-                            <label>Telefone <input name="phone" type="tel" maxlength="24" autocomplete="off" /></label>
-                        </div>
-                        <div class="catalog-fields-row">
-                            <label
-                                >Modalidade
-                                <span class="select-field"
-                                    ><select name="fulfillment">
-                                        <option value="pickup">Retirada</option>
-                                        <option value="delivery">Entrega</option>
-                                    </select></span
-                                ></label
-                            >
-                            <label
-                                >Forma de pagamento
-                                <span class="select-field"
-                                    ><select name="payment">
-                                        <option value="pix">Pix</option>
-                                        <option value="cash">Dinheiro</option>
-                                        <option value="credit">Crédito</option>
-                                        <option value="debit">Débito</option>
-                                    </select></span
-                                ></label
-                            >
-                        </div>
-                        <label id="order-address" hidden
-                            >Endereço da entrega <input name="address" maxlength="400"
-                        /></label>
-                        <label
-                            >Referência do WhatsApp
-                            <input
-                                name="external_reference"
-                                maxlength="120"
-                                placeholder="Opcional · referência única da conversa ou mensagem"
-                        /></label>
-                        <label>Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea></label>
-                    </fieldset>
-                    <fieldset class="catalog-editor-fields form-stack">
-                        <legend>Itens</legend>
-                        <div id="order-item-picker" class="form-stack"></div>
-                        <p class="muted">Ajuste quantidades, opções e observações nos itens adicionados.</p>
-                        <div id="order-lines" class="form-stack"></div>
-                    </fieldset>
-                    <div class="catalog-fields-row">
-                        <label id="order-delivery-field" hidden
-                            >Taxa de entrega
-                            <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money
-                        /></label>
-                        <label id="order-discount-field" hidden
-                            >Desconto manual
-                            <input
-                                name="discount_cents"
-                                inputmode="numeric"
-                                autocomplete="off"
-                                aria-describedby="order-discount-help"
-                                data-money
-                            /><small class="muted" id="order-discount-help"
-                                >Abate do subtotal dos itens após as promoções.</small
-                            ></label
+                    <div class="panel-heading">
+                        <h2 id="order-editor-title">Novo pedido</h2>
+                        <button
+                            class="button modal-x"
+                            id="order-editor-close"
+                            data-modal-close
+                            type="button"
+                            aria-label="Fechar janela"
                         >
+                            ×
+                        </button>
                     </div>
-                    <div id="order-quote-output" class="form-stack" aria-live="polite"></div>
-                    <p class="feedback" id="order-editor-error" role="alert" hidden></p>
+                    <div class="order-editor-body form-stack">
+                        <fieldset class="catalog-editor-fields form-stack">
+                            <legend>Cliente e atendimento</legend>
+                            <div class="catalog-fields-row">
+                                <label
+                                    >Nome do cliente <input name="customer" required maxlength="120" autocomplete="off"
+                                /></label>
+                                <label
+                                    >Telefone <input name="phone" type="tel" maxlength="24" autocomplete="off"
+                                /></label>
+                            </div>
+                            <div class="catalog-fields-row">
+                                <label
+                                    >Modalidade
+                                    <span class="select-field"
+                                        ><select name="fulfillment">
+                                            <option value="pickup">Retirada</option>
+                                            <option value="delivery">Entrega</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label
+                                    >Forma de pagamento
+                                    <span class="select-field"
+                                        ><select name="payment">
+                                            <option value="pix">Pix</option>
+                                            <option value="cash">Dinheiro</option>
+                                            <option value="credit">Crédito</option>
+                                            <option value="debit">Débito</option>
+                                        </select></span
+                                    ></label
+                                >
+                            </div>
+                            <label id="order-address" hidden
+                                >Endereço da entrega <input name="address" maxlength="400"
+                            /></label>
+                            <label
+                                >Referência do WhatsApp
+                                <input
+                                    name="external_reference"
+                                    maxlength="120"
+                                    placeholder="Opcional · referência única da conversa ou mensagem"
+                            /></label>
+                            <label
+                                >Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea>
+                            </label>
+                        </fieldset>
+                        <fieldset class="catalog-editor-fields form-stack">
+                            <legend>Itens</legend>
+                            <div id="order-item-picker" class="form-stack"></div>
+                            <p class="muted">Ajuste quantidades, opções e observações nos itens adicionados.</p>
+                            <div id="order-lines" class="form-stack"></div>
+                        </fieldset>
+                        <div class="catalog-fields-row">
+                            <label id="order-delivery-field" hidden
+                                >Taxa de entrega
+                                <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money
+                            /></label>
+                            <label id="order-discount-field" hidden
+                                >Desconto manual
+                                <input
+                                    name="discount_cents"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    aria-describedby="order-discount-help"
+                                    data-money
+                                /><small class="muted" id="order-discount-help"
+                                    >Abate do subtotal dos itens após as promoções.</small
+                                ></label
+                            >
+                        </div>
+                        <div id="order-quote-output" class="form-stack" aria-live="polite"></div>
+                        <p class="feedback" id="order-editor-error" role="alert" hidden></p>
+                    </div>
                     <div class="modal-actions">
-                        <button class="button" id="order-editor-close" data-modal-close type="button">Fechar</button>
                         <button class="button" id="order-quote" type="button">Calcular total</button>
                         <button class="button primary" id="order-save" type="submit" disabled>Registrar pedido</button>
                     </div>

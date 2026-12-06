@@ -5,6 +5,7 @@ const NS = 'http://www.w3.org/2000/svg';
 
 function svgNode(tag, attrs) {
     const node = document.createElementNS(NS, tag);
+    node.setAttribute('opacity', '0');
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
     return node;
 }
@@ -59,7 +60,7 @@ export function iniciarOrbita(svg) {
     let visivel = true;
 
     function desenhar(agora) {
-        if (ultimo !== undefined) tempo += agora - ultimo;
+        if (ultimo !== undefined) tempo += Math.min(agora - ultimo, 80);
         ultimo = agora;
         const distancia = (tempo * ORBITA.velocidade * comprimento) / ORBITA.cicloMs;
         const centro = ponto(distancia);
@@ -91,7 +92,12 @@ export function iniciarOrbita(svg) {
     function sincronizar() {
         cancelAnimationFrame(frame);
         ultimo = undefined;
-        if (visivel && !document.hidden && !reducao.matches) frame = requestAnimationFrame(desenhar);
+        if (reducao.matches) {
+            for (const camada of camadas) camada.style.visibility = 'hidden';
+        } else {
+            for (const camada of camadas) camada.style.removeProperty('visibility');
+            if (visivel && !document.hidden) frame = requestAnimationFrame(desenhar);
+        }
     }
 
     if ('IntersectionObserver' in window) {

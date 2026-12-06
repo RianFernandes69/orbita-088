@@ -1,5 +1,5 @@
 import { setupItemPicker } from './order-item-picker.js';
-import { openDialog, requestDialogClose } from './modal.js';
+import { openDialog } from './modal.js';
 import { api, ApiError } from './api.js';
 import { action, field, selectField } from './catalog-library.js';
 import { byId, element, message, showFeedback } from './dashboard-ui.js';
@@ -47,10 +47,29 @@ function choiceGroups(container, record, preset) {
                     input.type = 'checkbox';
                     input.value = option.name;
                     const label = element('label', undefined, 'form-choice');
-                    label.append(input, element('span', optionLabel(option)));
+                    label.classList.add('order-choice');
+                    label.append(
+                        input,
+                        element('span', option.name),
+                        element(
+                            'strong',
+                            option.surcharge_cents ? '+' + formatMoney(option.surcharge_cents) : 'Incluído'
+                        )
+                    );
                     groupField.append(label);
                     return input;
                 });
+                const validate = () => {
+                    const selected = controls.filter((control) => control.checked).length;
+                    for (const control of controls) control.disabled = !control.checked && selected >= group.maximum;
+                    controls[0]?.setCustomValidity(
+                        selected < group.minimum
+                            ? `Selecione pelo menos ${group.minimum} opção(ões) em ${group.name}.`
+                            : ''
+                    );
+                };
+                groupField.addEventListener('input', validate);
+                validate();
                 readers.push(() => ({
                     source,
                     group: index,
@@ -148,6 +167,8 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     let quoteToken;
     let idempotencyKey;
     let locked = false;
+    let registering = false;
+    let generation = 0;
     let automaticQuote;
 
     function invalidate() {
@@ -189,7 +210,8 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
 
     function setBusy(busy) {
         locked = busy;
-        quote.disabled = close.disabled = busy;
+        quote.disabled = busy;
+        close.disabled = busy && registering;
         save.disabled = busy || !quoteToken;
     }
 
@@ -205,7 +227,9 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         } else if (!form.reportValidity()) return;
         clearTimeout(automaticQuote);
         showFeedback('', { target: errorBox });
+        registering = register;
         setBusy(true);
+        const current = generation;
         const revision = new FormData(form);
         try {
             const data = orderInput();
@@ -225,7 +249,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
                 await onCreated(result);
             } else {
                 const result = await api.post(ORDERS + '/quote', data);
-                if (!dialog.open || !lines.children.length) return;
+                if (current !== generation || !dialog.open || !lines.children.length) return;
                 if (JSON.stringify(orderInput()) !== JSON.stringify(data)) {
                     changed();
                     return;
@@ -248,10 +272,12 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
                 );
             }
         } catch (error) {
-            if (error.status === 409) invalidate();
-            errorFeedback(error);
+            if (current === generation && dialog.open) {
+                if (error.status === 409) invalidate();
+                errorFeedback(error);
+            }
         } finally {
-            setBusy(false);
+            if (current === generation) setBusy(false);
         }
     }
 
@@ -276,10 +302,9 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     f.delivery_cents.addEventListener('input', changed);
     f.discount_cents.addEventListener('input', changed);
     dialog.addEventListener('cancel', (event) => {
-        if (locked) event.preventDefault();
+        if (registering && locked) event.preventDefault();
     });
     dialog.addEventListener('close', () => clearTimeout(automaticQuote));
-    close.addEventListener('click', () => requestDialogClose(dialog));
     quote.addEventListener('click', () => void operate(false));
     form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -287,6 +312,9 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
     });
 
     return () => {
+        generation++;
+        registering = false;
+        setBusy(false);
         form.reset();
         lines.replaceChildren();
         invalidate();

@@ -35,6 +35,16 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
                     kind: 'variation',
                     minimum: 1,
                     options: [{ name: 'Grande', surcharge_cents: 201 }]
+                },
+                {
+                    name: 'Adicionais do pedido',
+                    kind: 'addon',
+                    maximum: 2,
+                    options: [
+                        { name: 'Bacon de teste', surcharge_cents: 100 },
+                        { name: 'Queijo de teste' },
+                        { name: 'Molho de teste', surcharge_cents: 150 }
+                    ]
                 }
             ]
         });
@@ -54,7 +64,10 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await add.click();
     await editor.getByRole('combobox', { name: 'Opção de Tamanho' }).selectOption('Grande');
     await editor.getByRole('spinbutton', { name: 'Quantidade' }).press('ArrowUp');
-    await expect(editor.locator('#order-quote-output')).toContainText('Total R$ 40,00');
+    await editor.getByRole('checkbox', { name: /Bacon de teste/ }).check();
+    await editor.getByRole('checkbox', { name: /Queijo de teste/ }).check();
+    await expect(editor.getByRole('checkbox', { name: /Molho de teste/ })).toBeDisabled();
+    await expect(editor.locator('#order-quote-output')).toContainText('Total R$ 42,00');
     await editor.getByRole('button', { name: 'Registrar pedido' }).click();
     const detail = page.locator('#order-detail');
     await expect(detail).toBeVisible();
@@ -66,7 +79,34 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     }
     await expect(detail.locator('#order-transition')).toBeHidden();
     await expect(detail).toContainText('Concluído');
-    await detail.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(detail).toContainText(/ORB-\d{6}/);
+    await detail.getByRole('button', { name: 'Gerar convite para avaliação' }).click();
+    const invite = await detail.getByLabel('Copie e compartilhe em privado com o cliente').inputValue();
+    await page.goto(invite);
+    await expect(page).toHaveURL(/#avaliacoes$/);
+    const review = page.getByRole('dialog', { name: 'Avaliar minha experiência' });
+    await review.getByLabel('Nome público').fill(name);
+    await review.getByText('2 estrelas', { exact: true }).locator('..').click();
+    await review.getByLabel('Seu comentário (opcional)').fill('<b>Teste de avaliação</b>');
+    await review.getByRole('button', { name: 'Enviar avaliação' }).click();
+    await expect(review.getByRole('status')).toContainText('encaminhada para moderação');
+    await review.getByRole('button', { name: 'Fechar' }).click();
+    await page.goto('/mission-control/dashboard#avaliacoes');
+    const reviews = page.locator('#reviews');
+    await reviews.getByRole('searchbox', { name: 'Buscar' }).fill(name);
+    await reviews.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(reviews.locator('article')).toHaveCount(1);
+    const received = reviews.locator('article').filter({ hasText: name });
+    await received.getByLabel('Moderação').selectOption('published');
+    await received.getByLabel('Resposta oficial').fill('Obrigado pelo comentário.');
+    await received.getByRole('button', { name: 'Salvar moderação' }).click();
+    await expect(reviews.getByRole('status')).toContainText('Moderação registrada');
+    await page.goto('/homologacao/');
+    const published = page.locator('#avaliacoes article').filter({ hasText: name });
+    await expect(published).toContainText('<b>Teste de avaliação</b>');
+    await expect(published).toContainText('Obrigado pelo comentário.');
+    await expect(published.locator('b')).toHaveCount(0);
+    await page.goto('/mission-control/dashboard#pedidos');
     await page.getByRole('button', { name: 'Ativar tema claro' }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('searchbox', { name: 'Buscar pedido' }).fill(name);
@@ -79,4 +119,30 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await expect(page.locator('#metrics')).toContainText('Faturamento');
     await expect(page.locator('#metrics')).toContainText('Ticket médio');
     expect(errors).toEqual([]);
+});
+
+test('mantém fechamento e ações do pedido acessíveis nos dois temas', async ({ page }) => {
+    await page.goto('/mission-control/login');
+    await page.locator('#email').fill(process.env.MC_TEST_OWNER);
+    await page.locator('#password').fill(process.env.MC_TEST_PASSWORD);
+    await page.locator('#login-button').click();
+    await expect(page).toHaveURL(/dashboard$/);
+    await page.goto('/mission-control/dashboard#pedidos');
+    const editor = page.locator('#order-editor');
+    const close = editor.getByRole('button', { name: 'Fechar janela' });
+    for (const theme of ['claro', 'escuro']) {
+        await page.getByRole('button', { name: new RegExp('Ativar tema ' + theme) }).click();
+        for (const width of [320, 375, 390, 430, 768, 1024, 1366, 1920]) {
+            await page.setViewportSize({ width, height: 700 });
+            await page.getByRole('button', { name: 'Novo pedido' }).click();
+            await editor.locator('.order-editor-body').evaluate((body) => {
+                body.scrollTop = body.scrollHeight;
+            });
+            await expect(close).toBeInViewport();
+            await expect(editor.getByRole('button', { name: 'Registrar pedido' })).toBeInViewport();
+            expect(await editor.evaluate((dialog) => dialog.scrollWidth)).toBeLessThanOrEqual(width);
+            await close.click();
+            await expect(editor).toBeHidden();
+        }
+    }
 });

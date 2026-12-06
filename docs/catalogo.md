@@ -47,7 +47,7 @@ Set-Location backend
 .\.venv\Scripts\python.exe -m app.import_catalog $snapshot
 ```
 
-O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para um arquivo temporário e execute `.venv/bin/python -m app.import_catalog` em `backend/`. As imagens devem vir de `images/categorias`, `images/produtos` ou `images/v811`. A API valida extensão, arquivo existente e confinamento de caminho. O Compose monta `images/` em modo somente leitura. Produtos ativos de categorias ativas ficam disponíveis em Pedidos após a importação. Para Neon, use o checkout da versão publicada e configure previamente `MISSION_CONTROL_DATABASE_URL` via ambiente seguro. A importação não executa migrations nem altera contas e sessões.
+O exportador exige Node.js 24. No Linux, redirecione a saída do exportador para um arquivo temporário e execute `.venv/bin/python -m app.import_catalog` em `backend/`. As imagens devem vir de `images/categorias`, `images/produtos` ou `images/v811`. A API valida extensão, arquivo existente e confinamento de caminho. O Compose monta `images/` em modo somente leitura. Produtos ativos de categorias ativas ficam disponíveis em Pedidos após a importação. Seus adicionais e variações seguem os grupos ativos do produto e da categoria. Para liberar o snapshot público em homologação, entre como OWNER e use Produtos → Publicação. Para Neon, use o checkout da versão publicada e configure previamente `MISSION_CONTROL_DATABASE_URL` via ambiente seguro. A importação não executa migrations nem altera contas e sessões.
 
 ## Próximas subetapas
 

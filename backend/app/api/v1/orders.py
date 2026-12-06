@@ -11,7 +11,7 @@ from app.core.access import PERMISSIONS
 from app.models.access import User
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
-from app.models.orders import STATES, Order
+from app.models.orders import STATES, Order, format_order_code
 from app.schemas.merchandising import FORTALEZA, Combo
 from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
 from app.services.catalog_photos import photo_response
@@ -20,6 +20,7 @@ from app.services.orders import (
     create_order,
     details,
     find_order,
+    order_number,
     order_summary,
     transition,
 )
@@ -50,6 +51,7 @@ def list_orders(
     if term := q.strip():
         orders = orders.where(
             or_(
+                Order.number == order_number(term),
                 Order.customer.icontains(term, autoescape=True),
                 Order.phone.contains(term, autoescape=True),
                 Order.external_reference.icontains(term, autoescape=True),
@@ -245,7 +247,7 @@ def metrics(
     ):
         counts[status] = count
     recent = db.execute(
-        select(Order.id, Order.status, Order.created_at)
+        select(Order.id, Order.number, Order.status, Order.created_at)
         .where(*in_period)
         .order_by(Order.created_at.desc(), Order.id.desc())
         .limit(5)
@@ -254,8 +256,13 @@ def metrics(
         "total": sum(counts.values()),
         "counts": counts,
         "recent": [
-            {"id": key, "status": status, "created_at": time}
-            for key, status, time in recent
+            {
+                "id": key,
+                "code": format_order_code(number),
+                "status": status,
+                "created_at": created,
+            }
+            for key, number, status, created in recent
         ],
     }
     if "orders:finance" in PERMISSIONS.get(actor.role, ()):

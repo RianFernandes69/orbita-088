@@ -8,7 +8,7 @@ function state(dialog) {
             .filter((field) =>
                 dialog.id === 'library-picker'
                     ? field.type === 'file'
-                    : !field.matches('input[type="search"], #order-kind, #order-catalog-option')
+                    : !field.matches('input[type="search"], #order-item-picker select')
             )
             .map((field) => [field.name, field.type, field.value, field.checked])
     );
@@ -31,7 +31,7 @@ for (const dialog of document.querySelectorAll('dialog.modal')) {
     const title = document.getElementById(dialog.getAttribute('aria-labelledby'));
     const header = title.parentElement.matches('.panel-heading') ? title.parentElement : element('div');
     header.classList.add('modal-header');
-    const button = element('button', '×', 'button modal-x');
+    const button = header.querySelector('#order-editor-close') ?? element('button', '×', 'button modal-x');
     button.type = 'button';
     button.setAttribute('aria-label', 'Fechar janela');
     if (title.parentElement !== header) {

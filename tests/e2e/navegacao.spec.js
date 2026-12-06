@@ -83,3 +83,23 @@ for (const [width, height] of [
         await expect(current).toHaveCount(1);
     });
 }
+
+test('mantém Sobre ativo quando o começo do rodapé aparece abaixo do cabeçalho', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    const current = page.locator('#nav [aria-current="location"]');
+    await expect(current).toHaveAttribute('href', '#inicio');
+    await page.locator('#contato').evaluate((footer) => {
+        const header = document.getElementById('topo').getBoundingClientRect().bottom;
+        const middle = (innerHeight + header) / 2;
+        // Deixa espaço para rolar após a entrada do rodapé no viewport.
+        footer.style.minHeight = '120vh';
+        window.scrollTo(0, scrollY + footer.getBoundingClientRect().top - middle + 20);
+    });
+    await expect(current).toHaveAttribute('href', '#sobre');
+    await page.locator('#contato').evaluate((footer) => {
+        const header = document.getElementById('topo').getBoundingClientRect().bottom;
+        window.scrollTo(0, scrollY + footer.getBoundingClientRect().top - header);
+    });
+    await expect(current).toHaveAttribute('href', '#contato');
+});

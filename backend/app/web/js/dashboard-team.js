@@ -71,7 +71,7 @@ function auditRow(event) {
     );
     for (const [label, value] of [
         ['Responsável', event.actor_id],
-        ['Recurso', event.catalog_resource_id || event.resource_id],
+        ['Recurso', event.review_order_id || event.catalog_resource_id || event.resource_id],
         ['Referência', event.request_id]
     ]) {
         if (value) info.append(element('small', `${label} · ${value}`));

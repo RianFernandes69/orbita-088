@@ -320,7 +320,7 @@
                                     id="orbit-track-front"
                                     d="M 18 335 C 55 395, 267 387, 456 298 S 763 105, 707 101"
                                 />
-                                <path id="orbit-track-back" d="M 707 101 C 620 69, 204 145, 18 335" />
+                                <path id="orbit-track-back" d="M 707 101 C 650 97, 402 130, 231 221 S -1 304, 18 335" />
 
                                 <mask id="burger-occlusion" maskUnits="userSpaceOnUse">
                                     <rect x="0" y="0" width="900" height="472" fill="white" />
@@ -1010,6 +1010,17 @@
                     </div>
                 </div>
             </section>
+            <section class="reviews wrap" id="avaliacoes" aria-labelledby="titulo-avaliacoes" hidden>
+                <h2 id="titulo-avaliacoes">Avaliações da Órbita</h2>
+                <p data-review-summary role="status"></p>
+                <div class="review-track" data-review-track tabindex="0" aria-label="Avaliações publicadas"></div>
+                <div class="review-actions">
+                    <button type="button" class="btn btn-ghost" data-review-prev hidden>Anterior</button>
+                    <button type="button" class="btn btn-ghost" data-review-next hidden>Próxima</button>
+                    <button type="button" class="btn btn-ghost" data-review-more hidden>Carregar mais</button>
+                    <button type="button" class="btn" data-review-open>Avaliar minha experiência</button>
+                </div>
+            </section>
         </main>
 
         <!-- 07. RODAPÉ -->
@@ -1130,6 +1141,47 @@
 
         <!-- 11. JAVASCRIPT -->
 
+        <dialog class="review-dialog" id="form-avaliacao" aria-labelledby="titulo-form-avaliacao">
+            <h2 id="titulo-form-avaliacao">Avaliar minha experiência</h2>
+            <form>
+                <label
+                    >Convite do pedido
+                    <input name="token" required maxlength="43" pattern="[A-Za-z0-9_\-]{43}" autocomplete="off"
+                /></label>
+                <label>Nome público <input name="name" required maxlength="60" autocomplete="off" /></label>
+                <fieldset class="review-rating">
+                    <legend>Nota de 1 a 5</legend>
+                    <label
+                        ><input type="radio" name="rating" value="1" required /><span aria-hidden="true">★</span
+                        ><span class="sr-only">1 estrela</span></label
+                    >
+                    <label
+                        ><input type="radio" name="rating" value="2" /><span aria-hidden="true">★</span
+                        ><span class="sr-only">2 estrelas</span></label
+                    >
+                    <label
+                        ><input type="radio" name="rating" value="3" /><span aria-hidden="true">★</span
+                        ><span class="sr-only">3 estrelas</span></label
+                    >
+                    <label
+                        ><input type="radio" name="rating" value="4" /><span aria-hidden="true">★</span
+                        ><span class="sr-only">4 estrelas</span></label
+                    >
+                    <label
+                        ><input type="radio" name="rating" value="5" /><span aria-hidden="true">★</span
+                        ><span class="sr-only">5 estrelas</span></label
+                    >
+                </fieldset>
+                <label>Seu comentário (opcional) <textarea name="comment" maxlength="1000" rows="4"></textarea></label>
+                <p>As avaliações passam por moderação antes da publicação. Evite incluir dados pessoais.</p>
+                <p role="status" data-review-feedback></p>
+                <div class="review-actions">
+                    <button type="button" class="btn btn-ghost" data-review-close>Fechar</button>
+                    <button type="submit" class="btn">Enviar avaliação</button>
+                </div>
+            </form>
+        </dialog>
+        <script type="module" src="js/interface/avaliacoes.js"></script>
         <script type="module" src="js/script.js?v=8.12"></script>
     </body>
 </html>

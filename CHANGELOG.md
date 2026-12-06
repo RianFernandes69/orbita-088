@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## V9.8 · Mission Control em desenvolvimento
+
+- Corrige a janela de novo pedido, reorganiza adicionais e inclui o ícone oficial no cabeçalho.
+- Atribui códigos ORB no PostgreSQL e preserva os UUIDs internos.
+- Ajusta a continuidade das animações da Hero e a transição de Sobre para Contato.
+- Integra avaliações verificadas, convites de uso único, moderação OWNER, respostas e indicadores à homologação.
+- Adiciona as migrations `0007_order_number` e `0008_reviews`.
+
 ## V9.6 · Homologação
 
 - Cardápio de homologação com catálogo publicado, recuperação do último snapshot válido e validação antes de preparar o pedido no WhatsApp.

@@ -1,4 +1,4 @@
-# Pedidos administrativos · Mission Control V9.5
+# Pedidos administrativos · Mission Control V9.8
 
 ## Operação
 
@@ -46,3 +46,9 @@ A integração automática com WhatsApp, pagamentos online, conciliação, valid
 ## Validação
 
 Na validação local, passaram 36 testes Python com PostgreSQL, nove testes de navegador do painel e as suítes públicas com 13 testes unitários e 45 de navegador. A migração foi aplicada, revertida em banco vazio, reaplicada e conferida com `alembic check`. A prévia usa um banco à parte, com contas e pedidos fictícios.
+
+A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restrição de unicidade. Cada pedido recebe um código público no formato `ORB-000001`. Pedidos anteriores recebem um código na migração e mantêm seus UUIDs. A sequência pode ter lacunas, inclusive após tentativas concorrentes. Cancelamentos preservam o código. Use `code` para exibição e busca. As rotas de detalhes e atualização mantêm o UUID e exigem sessão.
+
+O formulário mantém o cabeçalho e as ações visíveis durante a rolagem. A seleção respeita as opções ativas e os limites do grupo, e a cotação usa o servidor. A quantidade do item aplica-se à configuração selecionada. Para combinações por unidade, inclua linhas separadas com as opções correspondentes.
+
+Pedidos concluídos podem gerar um [convite para avaliação](avaliacoes.md) a partir dos detalhes.
