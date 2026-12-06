@@ -1,4 +1,4 @@
-# Avaliações verificadas · Mission Control V9.8
+# Avaliações verificadas · Mission Control V9.8.1
 
 Em Pedidos, abra os detalhes de um pedido concluído e gere um convite. Compartilhe o link em privado com o cliente. Um novo convite invalida o anterior. O convite expira após 30 dias ou após o primeiro envio. O PostgreSQL guarda somente o hash do token. O link usa um fragmento, removido pelo formulário ao abrir, e o cliente também pode colar o token no formulário.
 

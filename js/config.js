@@ -1,6 +1,6 @@
 /* CONFIGURAÇÕES */
 
-export const VERSAO = '8.12';
+export const VERSAO = '8.12.1';
 export const MODO_DEMO = false;
 export const WHATSAPP = '5588996344919';
 export const CHAVE_CARRINHO =

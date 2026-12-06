@@ -588,6 +588,17 @@ body.carrinho-aberto #voltar-topo {
         translate: 0 -10px;
     }
 }
+@keyframes planeta-hero {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px), 0);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px - 10px), 0);
+    }
+}
 @keyframes brilha {
     50% {
         opacity: 0.25;
@@ -826,6 +837,7 @@ body.carrinho-aberto #voltar-topo {
         z-index: 0;
         margin-bottom: -8px;
         overflow: hidden;
+        overflow: clip;
     }
 
     .art-p {

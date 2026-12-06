@@ -40,9 +40,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12" />
-        <link rel="stylesheet" href="css/style.css?v=8.12" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.1" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.1" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.1" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -322,23 +322,25 @@
                                 />
                                 <path id="orbit-track-back" d="M 707 101 C 650 97, 402 130, 231 221 S -1 304, 18 335" />
 
-                                <mask id="burger-occlusion" maskUnits="userSpaceOnUse">
-                                    <rect x="0" y="0" width="900" height="472" fill="white" />
+                                <clipPath id="burger-occlusion" clipPathUnits="userSpaceOnUse">
                                     <path
-                                        d="M 96 263 C 80 210, 117 153, 134 118
+                                        clip-rule="evenodd"
+                                        d="M 0 0 H 900 V 472 H 0 Z
+                                         M 96 263 C 80 210, 117 153, 134 118
                                          C 158 47, 233 8, 350 8 C 490 1, 580 47, 609 141
                                          C 665 158, 689 211, 691 267 C 708 335, 663 396, 625 422
                                          L 164 429 C 104 411, 89 357, 96 263 Z"
-                                        fill="black"
                                     />
-                                </mask>
+                                </clipPath>
 
-                                <filter id="spark-glow" x="-300%" y="-300%" width="700%" height="700%">
-                                    <feGaussianBlur stdDeviation="7" />
-                                </filter>
+                                <radialGradient id="spark-glow">
+                                    <stop offset="0%" stop-color="#FF8A24" stop-opacity="0.86" />
+                                    <stop offset="48%" stop-color="#FF8A24" stop-opacity="0.48" />
+                                    <stop offset="100%" stop-color="#FF8A24" stop-opacity="0" />
+                                </radialGradient>
                             </defs>
 
-                            <g class="orbit-back" mask="url(#burger-occlusion)"></g>
+                            <g class="orbit-back" clip-path="url(#burger-occlusion)"></g>
                             <g class="orbit-front"></g>
                         </svg>
                     </div>
@@ -1182,6 +1184,6 @@
             </form>
         </dialog>
         <script type="module" src="js/interface/avaliacoes.js"></script>
-        <script type="module" src="js/script.js?v=8.12"></script>
+        <script type="module" src="js/script.js?v=8.12.1"></script>
     </body>
 </html>

@@ -1,6 +1,7 @@
 /* ÓRBITA DO HAMBÚRGUER */
 
 const ORBITA = Object.freeze({ velocidade: 1.3, intensidade: 0.72, cicloMs: 11000, rastros: 8 });
+const PASSO_AMOSTRA = 2;
 const NS = 'http://www.w3.org/2000/svg';
 
 function svgNode(tag, attrs) {
@@ -13,10 +14,10 @@ function svgNode(tag, attrs) {
 export function iniciarOrbita(svg) {
     if (!svg) return;
     const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const frente = svg.querySelector('#orbit-track-front');
-    const fundo = svg.querySelector('#orbit-track-back');
-    const primeiroTrecho = frente.getTotalLength();
-    const comprimento = primeiroTrecho + fundo.getTotalLength();
+    const frente = amostrar(svg.querySelector('#orbit-track-front'));
+    const fundo = amostrar(svg.querySelector('#orbit-track-back'));
+    const primeiroTrecho = frente.comprimento;
+    const comprimento = primeiroTrecho + fundo.comprimento;
     const camadas = [svg.querySelector('.orbit-front'), svg.querySelector('.orbit-back')];
 
     function criar(tag, attrs) {
@@ -35,19 +36,19 @@ export function iniciarOrbita(svg) {
     const particulas = Array.from({ length: 4 }, (_, i) =>
         criar('circle', { r: 0.9 + (i % 3) * 0.35, fill: '#FFE2A6' })
     );
-    const halo = criar('circle', { fill: '#FF8A24', filter: 'url(#spark-glow)' });
+    const halo = criar('circle', { fill: 'url(#spark-glow)' });
     const onda = criar('circle', { fill: 'none', stroke: '#F3B467', 'stroke-width': 0.8 });
     const nucleo = criar('circle', { r: 4.7, fill: '#FFF3CF' });
 
     function ponto(distancia) {
         const d = ((distancia % comprimento) + comprimento) % comprimento;
-        if (d < primeiroTrecho) return { ...coordenadas(frente.getPointAtLength(d)), camada: 0 };
-        return { ...coordenadas(fundo.getPointAtLength(d - primeiroTrecho)), camada: 1 };
+        if (d < primeiroTrecho) return { ...interpolar(frente, d), camada: 0 };
+        return { ...interpolar(fundo, d - primeiroTrecho), camada: 1 };
     }
 
     function exibir(nos, pos, opacidade, raio) {
         const visivel = nos[pos.camada];
-        nos[1 - pos.camada].setAttribute('opacity', 0);
+        if (nos[1 - pos.camada].getAttribute('opacity') !== '0') nos[1 - pos.camada].setAttribute('opacity', 0);
         visivel.setAttribute('cx', pos.x);
         visivel.setAttribute('cy', pos.y);
         visivel.setAttribute('opacity', opacidade);
@@ -83,7 +84,7 @@ export function iniciarOrbita(svg) {
             nos.setAttribute('d', segmentos[i]);
             nos.setAttribute('opacity', ORBITA.intensidade * (0.4 + pulso * 0.2));
         });
-        exibir(halo, centro, ORBITA.intensidade * (0.63 + pulso * 0.25), 13 + pulso * 4);
+        exibir(halo, centro, ORBITA.intensidade * (0.63 + pulso * 0.25), 25 + pulso * 6);
         exibir(onda, centro, ORBITA.intensidade * (1 - fase) * 0.3, 7 + fase * 17);
         exibir(nucleo, centro, 1);
         frame = requestAnimationFrame(desenhar);
@@ -111,6 +112,21 @@ export function iniciarOrbita(svg) {
     sincronizar();
 }
 
-function coordenadas({ x, y }) {
-    return { x, y };
+// Mede os caminhos uma vez. O desenho usa o viewBox, inclusive após girar a tela.
+function amostrar(trajeto) {
+    const comprimento = trajeto.getTotalLength();
+    const intervalos = Math.ceil(comprimento / PASSO_AMOSTRA);
+    const passo = comprimento / intervalos;
+    const pontos = Array.from({ length: intervalos + 1 }, (_, i) =>
+        trajeto.getPointAtLength(Math.min(i * passo, comprimento))
+    );
+    return { comprimento, passo, pontos };
+}
+
+function interpolar({ passo, pontos }, distancia) {
+    const indice = Math.min(Math.floor(distancia / passo), pontos.length - 2);
+    const a = pontos[indice];
+    const b = pontos[indice + 1];
+    const t = distancia / passo - indice;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }

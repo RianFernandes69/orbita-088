@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.8.1 · Mission Control / V8.12.1 · cardápio
+
+- O brilho orbital usa uma tabela de pontos no viewBox, recorte vetorial atrás do hambúrguer e gradiente radial. A Hero preserva trajetória, período, partículas e movimento reduzido, com menos trabalho de geometria e composição por frame.
+- O planeta decorativo combina flutuação com o deslocamento da Hero em um único transform. O cardápio referencia a revisão atualizada dos recursos estáticos.
+- O guia de homologação distingue indisponibilidade do PostgreSQL de ausência de catálogo publicado. A confirmação visual em iPhone físico permanece pendente.
+
 ## V9.8 · Mission Control em desenvolvimento
 
 - Corrige a janela de novo pedido, reorganiza adicionais e inclui o ícone oficial no cabeçalho.
