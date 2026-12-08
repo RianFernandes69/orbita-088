@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5'].includes(variante)) {
+    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6'].includes(variante)) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -55,7 +55,7 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (variante === 'fluxo-v5') svg.classList.add('orbit-fx--volumetrica');
+            if (variante === 'fluxo-v5' || variante === 'fluxo-v6') svg.classList.add('orbit-fx--volumetrica');
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
             baseAnel = camada.cloneNode();
             baseAnel.removeAttribute('class');
@@ -64,7 +64,8 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const volumetrico = variante === 'fluxo-v5';
+    const intenso = variante === 'fluxo-v6';
+    const volumetrico = variante === 'fluxo-v5' || intenso;
     const cinematografico = variante === 'fluxo-v4';
     const fluxoV3 = variante === 'fluxo-v3';
     const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico || volumetrico;
@@ -81,7 +82,7 @@ export async function iniciarOrbita(svg) {
     }
 
     if (volumetrico) {
-        animarOrbita(svg, criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel));
+        animarOrbita(svg, criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso));
         return;
     }
 
@@ -279,7 +280,7 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
     };
 }
 
-function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel) {
+function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
     // Amostra a curva uma vez. As bordas seguem sua normal e fecham na mesma fase.
     const total = 256;
     const pontos = Array.from({ length: total }, (_, i) => trajeto.getPointAtLength((i * comprimento) / total));
@@ -306,14 +307,34 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel) {
     }
 
     const atributos = { 'fill-rule': 'evenodd' };
-    const forma = contorno(1.3);
-    criar('path', { ...atributos, d: contorno(2.1), fill: '#E56C23', opacity: 0.11 }, baseAnel);
+    const espessura = intenso ? 2 : 1;
+    const forma = contorno(1.3 * espessura);
     criar(
         'path',
-        { ...atributos, d: forma, fill: 'url(#orbit-volume-v5)', class: 'orbit-v5-faixa', opacity: 0.68 },
+        { ...atributos, d: contorno(2.1 * espessura), fill: '#E56C23', opacity: intenso ? 0.2 : 0.11 },
         baseAnel
     );
-    criar('path', { ...atributos, d: contorno(0.39), fill: '#FFD597', opacity: 0.63 }, baseAnel);
+    criar(
+        'path',
+        {
+            ...atributos,
+            d: forma,
+            fill: 'url(#orbit-volume-v5)',
+            class: 'orbit-v5-faixa',
+            opacity: intenso ? 0.8 : 0.68
+        },
+        baseAnel
+    );
+    criar(
+        'path',
+        {
+            ...atributos,
+            d: contorno(0.39 * espessura),
+            fill: intenso ? '#FFE5B0' : '#FFD597',
+            opacity: intenso ? 0.76 : 0.63
+        },
+        baseAnel
+    );
 
     const defs = trajeto.parentElement;
     const recorte = criar(
@@ -338,10 +359,10 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel) {
                 href: `#${trajeto.id}`,
                 fill: 'none',
                 stroke: cor,
-                'stroke-width': largura,
+                'stroke-width': largura * espessura,
                 'stroke-linecap': 'round',
                 'stroke-dasharray': `${trecho} ${comprimento - trecho}`,
-                opacity: opacidade
+                opacity: intenso ? Math.min(1, opacidade * 1.25) : opacidade
             },
             corrente
         );
