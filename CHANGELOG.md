@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Anel orbital redesenhado
+
+- A variante `?orbita=fluxo-v2` usa uma cópia da foto com retoque localizado nas faixas luminosas antigas. O anel dourado, a esfera, o rastro e o feixe usam a mesma curva fechada, com recorte na volta traseira e ciclo de 8,46 s. Com movimento reduzido, o anel fica estático.
+
 ## Experimento · Fluxo de Energia
 
 - O conceito 1 usa `?orbita=fluxo` para mostrar um feixe dourado na órbita calibrada, com o mesmo recorte e ciclo da esfera. O conceito 3 continua em `?orbita=plasma`. O endereço sem parâmetro abre a V8.12.2 original.

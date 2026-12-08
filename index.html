@@ -42,7 +42,7 @@
         <link rel="modulepreload" href="js/produtos.js" />
         <link rel="stylesheet" href="css/base.css?v=8.12.2" />
         <link rel="stylesheet" href="css/checkout.css?v=8.12.2" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.2" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.2-fluxo.2" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -359,6 +359,50 @@
                                            Q 498 345 319 374 Z"
                                     />
                                 </clipPath>
+
+                                <path
+                                    id="orbit-track-v2"
+                                    d="M 398 317
+                                       C 591.30 254.04 730.09 163.15 708 114
+                                       C 685.91 64.85 511.30 76.04 318 139
+                                       C 124.70 201.96 -14.09 292.85 8 342
+                                       C 30.09 391.15 204.70 379.96 398 317 Z"
+                                />
+                                <clipPath id="burger-occlusion-v2" clipPathUnits="userSpaceOnUse">
+                                    <!-- Só a silhueta acima do eixo inclinado bloqueia a volta traseira. -->
+                                    <path
+                                        clip-rule="evenodd"
+                                        d="M -40 0 H 900 V 472 H -40 Z
+                                           M 145 297 Q 134 282 139 267 Q 140 249 164 231
+                                           Q 139 236 128 230 Q 113 228 106 216
+                                           Q 105 206 119 204 L 137 191
+                                           C 128 125 177 60 230 36 C 326 -5 432 7 503 32
+                                           C 544 47 573 75 592 106 Q 606 131 609 146 Z"
+                                    />
+                                </clipPath>
+
+                                <linearGradient
+                                    id="orbit-fade-v2"
+                                    gradientUnits="userSpaceOnUse"
+                                    x1="0"
+                                    y1="0"
+                                    x2="280"
+                                    y2="0"
+                                >
+                                    <stop offset="0%" stop-color="white" stop-opacity="0.3" />
+                                    <stop offset="58%" stop-color="white" stop-opacity="0.58" />
+                                    <stop offset="100%" stop-color="white" />
+                                </linearGradient>
+                                <mask
+                                    id="orbit-temper-v2"
+                                    maskUnits="userSpaceOnUse"
+                                    x="-40"
+                                    y="0"
+                                    width="940"
+                                    height="472"
+                                >
+                                    <rect x="-40" width="940" height="472" fill="url(#orbit-fade-v2)" />
+                                </mask>
 
                                 <radialGradient id="spark-glow">
                                     <stop offset="0%" stop-color="#FF8A24" stop-opacity="0.86" />
@@ -1210,6 +1254,6 @@
             </form>
         </dialog>
         <script type="module" src="js/interface/avaliacoes.js"></script>
-        <script type="module" src="js/script.js?v=8.12.2-fluxo.1"></script>
+        <script type="module" src="js/script.js?v=8.12.2-fluxo.2"></script>
     </body>
 </html>

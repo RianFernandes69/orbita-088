@@ -40,39 +40,66 @@ function alinharImagem(svg, imagem) {
     ajustar();
 }
 
-export function iniciarOrbita(svg) {
+export async function iniciarOrbita(svg) {
     if (!svg) return;
-    alinharImagem(svg, svg.previousElementSibling);
-    const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const trajeto = svg.querySelector('#orbit-track');
-    const comprimento = trajeto.getTotalLength();
+    let imagem = svg.previousElementSibling;
+    let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
+    let baseAnel = camada;
+    if (variante === 'fluxo-v2') {
+        const foto = imagem.cloneNode();
+        foto.removeAttribute('srcset');
+        foto.src = 'images/v811/hero-burger-sem-anel.webp';
+        try {
+            await foto.decode();
+            imagem.replaceWith(foto);
+            imagem = foto;
+            svg.classList.add('orbit-fx--redesenhada');
+            camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
+            baseAnel = camada.cloneNode();
+            baseAnel.removeAttribute('class');
+            camada.before(baseAnel);
+        } catch {
+            variante = 'fluxo';
+        }
+    }
+    const redesenhada = variante === 'fluxo-v2';
+    alinharImagem(svg, imagem);
+    const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const trajeto = svg.querySelector(redesenhada ? '#orbit-track-v2' : '#orbit-track');
+    const href = `#${trajeto.id}`;
+    const comprimento = trajeto.getTotalLength();
 
-    function criar(tag, attrs) {
+    function criar(tag, attrs, grupo = camada) {
         const node = document.createElementNS(NS, tag);
         node.setAttribute('opacity', '0');
         for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-        return camada.appendChild(node);
+        return grupo.appendChild(node);
     }
 
-    const variante = new URLSearchParams(window.location.search).get('orbita');
     const plasma = variante === 'plasma';
-    const fluxo = variante === 'fluxo';
+    const fluxo = variante === 'fluxo' || redesenhada;
     const passo = plasma ? comprimento / 4 : comprimento;
     const correntes = [];
     if (plasma || fluxo) {
-        const faixa = { href: '#orbit-track', fill: 'none', 'stroke-linecap': 'round', class: `orbit-${variante}` };
-        const base = plasma
+        const faixa = { href, fill: 'none', 'stroke-linecap': 'round', class: `orbit-${variante}` };
+        const base = redesenhada
             ? [
-                  ['#A84912', 6, 0.21],
-                  ['#C9651A', 2.2, 0.52]
+                  ['#FF7E23', 7, 0.19],
+                  ['#FFA040', 3.5, 0.58],
+                  ['#FFD589', 1.5, 0.9]
               ]
-            : [
-                  ['#FF8A24', 5, 0.14],
-                  ['#FFC076', 1.65, 0.36]
-              ];
+            : plasma
+              ? [
+                    ['#A84912', 6, 0.21],
+                    ['#C9651A', 2.2, 0.52]
+                ]
+              : [
+                    ['#FF8A24', 5, 0.14],
+                    ['#FFC076', 1.65, 0.36]
+                ];
         for (const [cor, largura, opacidade] of base) {
-            criar('use', { ...faixa, stroke: cor, 'stroke-width': largura, opacity: opacidade });
+            criar('use', { ...faixa, stroke: cor, 'stroke-width': largura, opacity: opacidade }, baseAnel);
         }
 
         // No fluxo, os traços mais intensos ocupam comprimentos menores no mesmo feixe.
@@ -106,7 +133,7 @@ export function iniciarOrbita(svg) {
     }
 
     const reflexo = criar('use', {
-        href: '#orbit-track',
+        href,
         fill: 'none',
         stroke: '#F3B467',
         'stroke-width': 2.1,

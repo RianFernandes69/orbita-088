@@ -1715,6 +1715,18 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+.orbit-fx--redesenhada {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+
+@media (min-width: 861px) {
+    .orbit-fx--redesenhada > g {
+        mask: url(#orbit-temper-v2);
+    }
+}
+
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1744,8 +1756,13 @@ body.carrinho-aberto #voltar-topo {
     .pl2 {
         left: -1.5%;
     }
-    .orbit-fx {
+    .orbit-fx,
+    .orbit-fx--redesenhada .orbit-light {
         visibility: hidden;
+    }
+
+    .orbit-fx--redesenhada {
+        visibility: visible;
     }
 }
 
