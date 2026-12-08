@@ -275,9 +275,6 @@
     font-size: 0.85rem;
 }
 
-.vazio img {
-    animation: flutua 5s ease-in-out infinite;
-}
 .vazio strong {
     color: var(--text);
     font-size: 0.95rem;

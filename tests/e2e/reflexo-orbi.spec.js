@@ -19,8 +19,13 @@ for (const [width, height] of [
         expect(await svg.text()).toContain('id="orbi-reflexo-capacete" d="M125 178Q137 151 166 140" stroke="#FFE3A0"');
 
         await abrirCarrinho(page);
-        await expect(page.locator('#vazio img')).toBeVisible();
-        await expect(page.locator('#vazio img')).toHaveAttribute('src', asset);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const mascoteCarrinho = page.locator('#vazio img');
+        await expect(mascoteCarrinho).toBeVisible();
+        await expect(mascoteCarrinho).toHaveAttribute('src', asset);
+        await expect(mascoteCarrinho).toHaveCSS('animation-name', 'none');
+        await expect(mascoteCarrinho).toHaveCSS('opacity', '1');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
         if (width < 768) await page.keyboard.press('Escape');
 
         const footer = page.locator('#contato img[alt="Mascote Orbi"]');

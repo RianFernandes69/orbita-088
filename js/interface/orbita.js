@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7'].includes(variante)) {
+    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8'].includes(variante)) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -55,7 +55,7 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7'].includes(variante)) {
+            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8'].includes(variante)) {
                 svg.classList.add('orbit-fx--volumetrica');
             }
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
@@ -66,7 +66,8 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const fita = variante === 'fluxo-v7';
+    const fitaReforcada = variante === 'fluxo-v8';
+    const fita = variante === 'fluxo-v7' || fitaReforcada;
     const intenso = variante === 'fluxo-v6';
     const volumetrico = variante === 'fluxo-v5' || intenso;
     const cinematografico = variante === 'fluxo-v4';
@@ -85,7 +86,7 @@ export async function iniciarOrbita(svg) {
     }
 
     if (fita) {
-        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel));
+        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada));
         return;
     }
 
@@ -288,16 +289,18 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
     };
 }
 
-function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel) {
+function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada) {
+    const classe = reforcada ? 'orbit-v8' : 'orbit-v7';
+    const escalaLargura = reforcada ? 1.85 : 1;
     criar(
         'use',
         {
             href: `#${trajeto.id}`,
-            class: 'orbit-v7-base',
+            class: `${classe}-base`,
             fill: 'none',
             stroke: 'url(#orbit-volume-v5)',
-            'stroke-width': 1.9,
-            opacity: 0.44
+            'stroke-width': reforcada ? 2.6 : 1.9,
+            opacity: reforcada ? 0.56 : 0.44
         },
         baseAnel
     );
@@ -324,7 +327,7 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel) {
         { fase: 0.072, extensao: 0.27, largura: 1.85, afastamento: 4.8, cor: '#FFE3A1' },
         { fase: 0.13, extensao: 0.23, largura: 1.45, afastamento: -4.4, cor: '#FFD080' }
     ].map((perfil, i) => {
-        const id = `orbit-v7-luz-${i}`;
+        const id = `${classe}-luz-${i}`;
         const gradiente = criar(
             'linearGradient',
             { id, gradientUnits: 'userSpaceOnUse', opacity: 1 },
@@ -342,11 +345,11 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel) {
         }
 
         const no = criar('path', {
-            class: 'orbit-v7-filamento',
+            class: `${classe}-filamento`,
             fill: `url(#${id})`,
             stroke: `url(#${id})`,
-            'stroke-width': 5,
-            'stroke-opacity': 0.15,
+            'stroke-width': reforcada ? 8 : 5,
+            'stroke-opacity': reforcada ? 0.2 : 0.15,
             'stroke-linejoin': 'round',
             'paint-order': 'stroke'
         });
@@ -359,7 +362,7 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel) {
             const pulso = (volta + fase) * 2 * Math.PI;
             const frente = volta + fase + 0.009 * Math.sin(pulso * 2);
             const comprimentoFeixe = extensao * (1 + 0.09 * Math.cos(pulso * 2));
-            const espessura = largura * (1 + 0.22 * Math.sin(pulso * 3));
+            const espessura = largura * escalaLargura * (1 + 0.22 * Math.sin(pulso * 3));
             const esquerda = [];
             const direita = [];
             for (const { t, perfil } of amostras) {

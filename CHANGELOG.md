@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Experimento · Fluxo V8
+
+- A variante `?orbita=fluxo-v8` dá mais corpo aos três filamentos afilados do V7, com halo e base discretos. O traçado, o recorte e o ciclo de 8,46 s seguem iguais.
+- O mascote do carrinho vazio permanece estático e visível.
+
 ## Experimento · Fluxo V7 — Energy Ribbon
 
 - A variante `?orbita=fluxo-v7` move três filamentos afilados sobre uma base luminosa discreta. Cada feixe varia em fase, espessura e intensidade e se dissipa em âmbar na cauda. Preserva o traçado, a oclusão e o ciclo de 8,46 s, com base estática em movimento reduzido.
