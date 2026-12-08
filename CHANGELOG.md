@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V7 — Energy Ribbon
+
+- A variante `?orbita=fluxo-v7` move três filamentos afilados sobre uma base luminosa discreta. Cada feixe varia em fase, espessura e intensidade e se dissipa em âmbar na cauda. Preserva o traçado, a oclusão e o ciclo de 8,46 s, com base estática em movimento reduzido.
+
 ## Experimento · Fluxo V6
 
 - A variante `?orbita=fluxo-v6` dobra a espessura da faixa do V5 e reforça o núcleo branco-dourado, o halo âmbar e os feixes internos. Preserva o traçado, o recorte atrás do hambúrguer, o ciclo de 8,46 s e a versão estática em movimento reduzido.

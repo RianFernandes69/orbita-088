@@ -14,7 +14,7 @@ import { catalogo } from './catalogo.js';
 import { criarCarrinhoUI } from './interface/carrinho.js';
 import { criarCheckoutUI } from './interface/checkout.js';
 import { criarEstadoCarrinho } from './carrinho.js';
-import { iniciarOrbita } from './interface/orbita.js?v=8.12.2-fluxo.6.1';
+import { iniciarOrbita } from './interface/orbita.js?v=8.12.2-fluxo.7';
 import { iniciarOrbi } from './interface/orbi.js';
 import { criarNavegacao } from './interface/navegacao.js';
 import { criarPersistencia } from './dados/persistencia.js';

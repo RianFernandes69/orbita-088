@@ -167,3 +167,58 @@ test('atrasos entre quadros mantêm a velocidade e a suspensão preserva a fase'
     await page.clock.runFor(64);
     expect(await fase()).not.toBe(aposAtraso);
 });
+
+test('Energy Ribbon move três filamentos afilados no mesmo ciclo e preserva a base estática', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: inicio });
+    await page.clock.pauseAt(new Date(+inicio + 60_000));
+    await page.goto('/?orbita=fluxo-v7');
+
+    const base = page.locator('.orbit-v7-base');
+    const filamentos = page.locator('.orbit-v7-filamento');
+    const camada = page.locator('.orbit-light');
+    await expect(base).toHaveAttribute('href', '#orbit-track-v2');
+    await expect(camada).toHaveAttribute('clip-path', 'url(#burger-occlusion-v2)');
+    await expect(filamentos).toHaveCount(3);
+    await expect(camada.locator('circle')).toHaveCount(0);
+
+    const ler = () =>
+        filamentos.evaluateAll((nos) =>
+            nos.map((no) => ({ forma: no.getAttribute('d'), opacidade: Number(no.getAttribute('opacity')) }))
+        );
+    await expect
+        .poll(async () => {
+            await page.clock.runFor(16);
+            return (await ler()).every(({ forma }) => forma !== null);
+        })
+        .toBe(true);
+
+    const antes = await ler();
+    for (const { forma } of antes) {
+        const pontos = forma.slice(1, -1).split('L');
+        expect(pontos[0]).toBe(pontos.at(-1));
+        expect(pontos[32]).toBe(pontos[33]);
+    }
+
+    await page.clock.runFor(2112);
+    const durante = await ler();
+    for (const [i, { forma, opacidade }] of durante.entries()) {
+        expect(forma).not.toBe(antes[i].forma);
+        expect(opacidade).not.toBe(antes[i].opacidade);
+    }
+    await page.clock.runFor(6352);
+    const fim = await ler();
+    for (const [i, { forma, opacidade }] of fim.entries()) {
+        const x = (path) => Number(path.slice(1).split(' ')[0]);
+        expect(Math.abs(x(forma) - x(antes[i].forma))).toBeLessThan(2);
+        expect(opacidade).toBeCloseTo(antes[i].opacidade, 2);
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(base).toBeVisible();
+    await expect(camada).toBeHidden();
+
+    await page.goto('/?orbita=fluxo-v6');
+    await expect(page.locator('.orbit-v5-faixa')).toBeVisible();
+    await expect(filamentos).toHaveCount(0);
+});

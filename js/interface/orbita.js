@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6'].includes(variante)) {
+    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7'].includes(variante)) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -55,7 +55,9 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (variante === 'fluxo-v5' || variante === 'fluxo-v6') svg.classList.add('orbit-fx--volumetrica');
+            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7'].includes(variante)) {
+                svg.classList.add('orbit-fx--volumetrica');
+            }
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
             baseAnel = camada.cloneNode();
             baseAnel.removeAttribute('class');
@@ -64,11 +66,12 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
+    const fita = variante === 'fluxo-v7';
     const intenso = variante === 'fluxo-v6';
     const volumetrico = variante === 'fluxo-v5' || intenso;
     const cinematografico = variante === 'fluxo-v4';
     const fluxoV3 = variante === 'fluxo-v3';
-    const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico || volumetrico;
+    const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico || volumetrico || fita;
     alinharImagem(svg, imagem);
     const trajeto = svg.querySelector(redesenhada ? '#orbit-track-v2' : '#orbit-track');
     const href = `#${trajeto.id}`;
@@ -79,6 +82,11 @@ export async function iniciarOrbita(svg) {
         node.setAttribute('opacity', '0');
         for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
         return grupo.appendChild(node);
+    }
+
+    if (fita) {
+        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel));
+        return;
     }
 
     if (volumetrico) {
@@ -276,6 +284,109 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
             for (const { no, inicio } of camadas) {
                 no.setAttribute('stroke-dashoffset', inicio - deslocamento);
             }
+        }
+    };
+}
+
+function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel) {
+    criar(
+        'use',
+        {
+            href: `#${trajeto.id}`,
+            class: 'orbit-v7-base',
+            fill: 'none',
+            stroke: 'url(#orbit-volume-v5)',
+            'stroke-width': 1.9,
+            opacity: 0.44
+        },
+        baseAnel
+    );
+
+    // Amostra posições e normais uma vez para evitar leituras de geometria durante a animação.
+    const total = 320;
+    const pontos = Array.from({ length: total }, (_, i) => trajeto.getPointAtLength((i * comprimento) / total));
+    const normais = pontos.map((_, i) => {
+        const anterior = pontos[(i + total - 1) % total];
+        const proximo = pontos[(i + 1) % total];
+        const dx = proximo.x - anterior.x;
+        const dy = proximo.y - anterior.y;
+        const norma = Math.hypot(dx, dy);
+        return { x: -dy / norma, y: dx / norma };
+    });
+
+    const amostras = Array.from({ length: 33 }, (_, i) => {
+        const t = i / 32;
+        // A cauda cresce aos poucos. A ponta cai mais depressa depois do núcleo.
+        return { t, perfil: Math.sin(Math.PI * t ** 2) ** 0.9 };
+    });
+    const filamentos = [
+        { fase: 0.018, extensao: 0.24, largura: 2.8, afastamento: 0, cor: '#FFF5D7' },
+        { fase: 0.072, extensao: 0.27, largura: 1.85, afastamento: 4.8, cor: '#FFE3A1' },
+        { fase: 0.13, extensao: 0.23, largura: 1.45, afastamento: -4.4, cor: '#FFD080' }
+    ].map((perfil, i) => {
+        const id = `orbit-v7-luz-${i}`;
+        const gradiente = criar(
+            'linearGradient',
+            { id, gradientUnits: 'userSpaceOnUse', opacity: 1 },
+            trajeto.parentElement
+        );
+        for (const [offset, cor, opacidade] of [
+            [0, '#CB5B22', 0],
+            [0.24, '#F5953C', 0.36],
+            [0.55, '#FFBD65', 0.76],
+            [0.8, perfil.cor, 1],
+            [0.94, '#FFBA5C', 0.63],
+            [1, '#F28B37', 0]
+        ]) {
+            criar('stop', { offset, 'stop-color': cor, 'stop-opacity': opacidade, opacity: 1 }, gradiente);
+        }
+
+        const no = criar('path', {
+            class: 'orbit-v7-filamento',
+            fill: `url(#${id})`,
+            stroke: `url(#${id})`,
+            'stroke-width': 5,
+            'stroke-opacity': 0.15,
+            'stroke-linejoin': 'round',
+            'paint-order': 'stroke'
+        });
+        return { ...perfil, no, gradiente };
+    });
+
+    return (tempo) => {
+        const volta = ((tempo * ORBITA.velocidade) / ORBITA.cicloMs) % 1;
+        for (const { fase, extensao, largura, afastamento, no, gradiente } of filamentos) {
+            const pulso = (volta + fase) * 2 * Math.PI;
+            const frente = volta + fase + 0.009 * Math.sin(pulso * 2);
+            const comprimentoFeixe = extensao * (1 + 0.09 * Math.cos(pulso * 2));
+            const espessura = largura * (1 + 0.22 * Math.sin(pulso * 3));
+            const esquerda = [];
+            const direita = [];
+            for (const { t, perfil } of amostras) {
+                const indice = (1 + frente - comprimentoFeixe * (1 - t)) * total;
+                const inteiro = Math.floor(indice);
+                const a = inteiro % total;
+                const b = (a + 1) % total;
+                const fracao = indice - inteiro;
+                const nx = normais[a].x + (normais[b].x - normais[a].x) * fracao;
+                const ny = normais[a].y + (normais[b].y - normais[a].y) * fracao;
+                const desvio = (afastamento * Math.cos(pulso + t * 5) + 2.4 * Math.sin(pulso * 2 + t * 10)) * perfil;
+                const x = pontos[a].x + (pontos[b].x - pontos[a].x) * fracao + nx * desvio;
+                const y = pontos[a].y + (pontos[b].y - pontos[a].y) * fracao + ny * desvio;
+                const meiaLargura = espessura * perfil * (0.8 + 0.2 * Math.cos(pulso * 2 + t * 13));
+                esquerda.push(`${(x + nx * meiaLargura).toFixed(1)} ${(y + ny * meiaLargura).toFixed(1)}`);
+                direita.push(`${(x - nx * meiaLargura).toFixed(1)} ${(y - ny * meiaLargura).toFixed(1)}`);
+                if (t === 0) {
+                    gradiente.setAttribute('x1', x);
+                    gradiente.setAttribute('y1', y);
+                }
+                if (t === 1) {
+                    gradiente.setAttribute('x2', x);
+                    gradiente.setAttribute('y2', y);
+                }
+            }
+            no.setAttribute('d', `M${esquerda.join('L')}L${direita.reverse().join('L')}Z`);
+            no.setAttribute('opacity', 0.78 + 0.18 * Math.sin(pulso * 2 + fase * 8));
         }
     };
 }
