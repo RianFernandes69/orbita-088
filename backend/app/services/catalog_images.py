@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.models.catalog import Product
 from app.models.merchandising import CatalogImage, Offer
+from app.models.public_menu import MenuRelease
 
 UPLOAD_LIMIT = 8 * 1024 * 1024
 FORMATS = ("JPEG", "PNG", "WEBP")
@@ -124,6 +125,7 @@ def image_asset(key: UUID) -> str:
 
 def usage(asset: str):
     return or_(
+        exists().where(MenuRelease.assets.contains([asset])),
         exists().where(Product.image == asset),
         exists().where(
             Offer.kind == "combo", Offer.configuration["image"].astext == asset

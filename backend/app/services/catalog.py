@@ -13,6 +13,7 @@ from app.models.merchandising import Offer
 from app.schemas.catalog import IMAGE_ROOT
 from app.services.access import audit
 from app.services.catalog_images import LIBRARY, asset_key, image_asset, lock_image
+from app.services.official_photos import OFFICIAL_REFERENCES
 
 # PERSISTÊNCIA E AUDITORIA
 
@@ -78,6 +79,6 @@ def validate_image(db: Session, image: str | None) -> None:
         key = asset_key(image)
         if key and image == image_asset(key) and lock_image(db, key):
             return
-    elif image_path(image):
+    elif image_path(image) or image in OFFICIAL_REFERENCES:
         return
     raise HTTPException(422)

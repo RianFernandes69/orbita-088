@@ -465,6 +465,9 @@ em {
     height: 100%;
     object-fit: cover;
     object-position: 60% 40%;
+}
+
+.art-p img {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%), linear-gradient(0deg, transparent, #000 14%);
     -webkit-mask-composite: source-in;
     mask-image: linear-gradient(90deg, transparent, #000 24%), linear-gradient(0deg, transparent, #000 14%);
@@ -478,8 +481,8 @@ em {
     inset: 0;
     width: 100%;
     height: 100%;
-    overflow: visible;
     pointer-events: none;
+    overflow: visible;
     z-index: 2;
 }
 
@@ -508,13 +511,13 @@ em {
 }
 
 .pl2 {
-    left: -1.5%;
     top: 44%;
     width: 34px;
     aspect-ratio: 1;
     background: radial-gradient(circle at 70% 30%, #b8662f, #3a190c 70%);
     box-shadow: 0 0 18px rgba(255, 138, 36, 0.35);
-    animation: flutua 9s ease-in-out infinite;
+    animation: planeta-hero 9s ease-in-out infinite;
+    left: clamp(4px, 1vw, 16px);
 }
 
 .pt {

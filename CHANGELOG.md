@@ -1,5 +1,98 @@
 # Histórico de versões
 
+## V8.12.3 · Fluxo V13 definitivo
+
+- A Hero usa o Fluxo V13 por padrão, com a mesma aparência, oclusão e ciclo de 5 s da versão aprovada. Mantém a base estática em movimento reduzido e o mascote estático do carrinho vazio.
+- Os modos experimentais e os recursos exclusivos deles foram removidos do cardápio. As entradas a seguir documentam o histórico das versões, disponível no Git.
+
+## Experimento · Fluxo V13
+
+- A variante `?orbita=fluxo-v13` reforça a luminosidade dos feixes do V12, o núcleo branco-dourado e o halo âmbar. O ganho diminui nos picos para evitar saturação. O traçado, a espessura e o ciclo de 5,0 s são preservados.
+
+## Experimento · Fluxo V12
+
+- A variante `?orbita=fluxo-v12` preenche os intervalos entre os feixes principais com quatro ondas âmbar afiladas, opacidade em torno de 55% e variação de fase, brilho e largura. Mantém a oclusão, o ciclo de 5,0 s e a base estática em movimento reduzido.
+
+## Experimento · Fluxo V11
+
+- A variante `?orbita=fluxo-v11` mantém os feixes do V10 e o ciclo de 5,0 s. A energia residual âmbar preenche o traçado visível com intensidade média de cerca de 35%, largura variável e micropulsações suaves. Com movimento reduzido, a base fica estática.
+
+## Experimento · Fluxo V10
+
+- A variante `?orbita=fluxo-v10` mantém o visual do V9 com um ciclo de 5,0 s e base estática em movimento reduzido.
+
+## Experimento · Fluxo V9
+
+- A variante `?orbita=fluxo-v9` usa o visual do V8 com um ciclo de 7,0 s e mantém a base estática em movimento reduzido.
+
+## Experimento · Fluxo V8
+
+- A variante `?orbita=fluxo-v8` dá mais corpo aos três filamentos afilados do V7, com halo e base discretos. O traçado, o recorte e o ciclo de 8,46 s seguem iguais.
+- O mascote do carrinho vazio permanece estático e visível.
+
+## Experimento · Fluxo V7 — Energy Ribbon
+
+- A variante `?orbita=fluxo-v7` move três filamentos afilados sobre uma base luminosa discreta. Cada feixe varia em fase, espessura e intensidade e se dissipa em âmbar na cauda. Preserva o traçado, a oclusão e o ciclo de 8,46 s, com base estática em movimento reduzido.
+
+## Experimento · Fluxo V6
+
+- A variante `?orbita=fluxo-v6` dobra a espessura da faixa do V5 e reforça o núcleo branco-dourado, o halo âmbar e os feixes internos. Preserva o traçado, o recorte atrás do hambúrguer, o ciclo de 8,46 s e a versão estática em movimento reduzido.
+
+## Experimento · Fluxo V5
+
+- A variante `?orbita=fluxo-v5` integra os feixes dourados a uma faixa âmbar de largura variável. Mantém a oclusão, o ciclo de 8,46 s e uma versão estática em movimento reduzido. O trecho atrás do texto recebe menos brilho no desktop.
+
+## Experimento · Fluxo V4 Cinematográfico
+
+- A variante `?orbita=fluxo-v4` usa três filamentos dourados com feixes alongados e pulsação localizada. Mantém o ciclo de 8,46 s, a oclusão do anel redesenhado e os filamentos estáticos em movimento reduzido.
+
+## Experimento · Fluxo V3
+
+- A variante `?orbita=fluxo-v3` acrescenta núcleo dourado, halo em camadas e rastro mais luminoso ao anel do Fluxo V2. O feixe segue a curva calibrada com o recorte traseiro e o ciclo de 8,46 s.
+
+## Experimento · Anel orbital redesenhado
+
+- A variante `?orbita=fluxo-v2` usa uma cópia da foto com retoque localizado nas faixas luminosas antigas. O anel dourado, a esfera, o rastro e o feixe usam a mesma curva fechada, com recorte na volta traseira e ciclo de 8,46 s. Com movimento reduzido, o anel fica estático.
+
+## Experimento · Fluxo de Energia
+
+- O conceito 1 usa `?orbita=fluxo` para mostrar um feixe dourado na órbita calibrada, com o mesmo recorte e ciclo da esfera. O conceito 3 continua em `?orbita=plasma`. O endereço sem parâmetro abre a V8.12.2 original.
+
+## Experimento · Plasma orbital
+
+- A prévia do conceito 3 usa `?orbita=plasma`. Uma faixa de cobre e quatro correntes luminosas percorrem o caminho já calibrado e respeitam o recorte do hambúrguer. A esfera e seu período de 8,46 s seguem a V8.12.2.
+
+## V8.12.2 · cardápio
+
+- Calibra a órbita da Hero na faixa luminosa da foto original. O núcleo, o halo e o rastro usam um caminho fechado, com recorte pela silhueta do hambúrguer e o mesmo enquadramento da foto em desktop e mobile.
+- Mantém o período de 8,46 s em quadros atrasados e preserva a fase após suspensão. Acrescenta verificações de alinhamento, oclusão e continuidade.
+
+## V9.8.1 · Mission Control / V8.12.1 · cardápio
+
+- O brilho orbital usa uma tabela de pontos no viewBox, recorte vetorial atrás do hambúrguer e gradiente radial. A Hero preserva trajetória, período, partículas e movimento reduzido, com menos trabalho de geometria e composição por frame.
+- O planeta decorativo combina flutuação com o deslocamento da Hero em um único transform. O cardápio referencia a revisão atualizada dos recursos estáticos.
+- O guia de homologação distingue indisponibilidade do PostgreSQL de ausência de catálogo publicado. A confirmação visual em iPhone físico permanece pendente.
+
+## V9.8 · Mission Control em desenvolvimento
+
+- Corrige a janela de novo pedido, reorganiza adicionais e inclui o ícone oficial no cabeçalho.
+- Atribui códigos ORB no PostgreSQL e preserva os UUIDs internos.
+- Ajusta a continuidade das animações da Hero e a transição de Sobre para Contato.
+- Integra avaliações verificadas, convites de uso único, moderação OWNER, respostas e indicadores à homologação.
+- Adiciona as migrations `0007_order_number` e `0008_reviews`.
+
+## V9.6 · Homologação
+
+- Cardápio de homologação com catálogo publicado, recuperação do último snapshot válido e validação antes de preparar o pedido no WhatsApp.
+
+- API de cotação do catálogo publicado, com recálculo de preços e rejeição de versões ou preços desatualizados.
+
+- Seletor interativo de pedidos com fotos, pesquisa, filtros por categoria e tipo e cotação automática. Orientações nos formulários de pedidos, catálogo e publicação.
+
+- Produtos agrupados por categoria do cardápio, com miniaturas no painel e nos seletores de pedidos e combos. Aba Publicação com prévia, histórico e reversão.
+
+- Exportação explícita em UTF-8, reparo incremental com simulação e acesso às fotografias oficiais quando o pacote da Vercel não contém os arquivos estáticos.
+
 ## V9.5.1 · Correções administrativas
 
 - Cabeçalhos fixos com botão X, fechamento por Esc e confirmação de descarte de alterações.

@@ -275,9 +275,6 @@
     font-size: 0.85rem;
 }
 
-.vazio img {
-    animation: flutua 5s ease-in-out infinite;
-}
 .vazio strong {
     color: var(--text);
     font-size: 0.95rem;
@@ -1162,4 +1159,27 @@ body.loja-fechada .btn-wa {
     background: rgba(0, 0, 0, 0.7);
     backdrop-filter: blur(3px);
     z-index: 58;
+}
+
+.configuracao-publicada {
+    max-inline-size: min(36rem, 92vw);
+    max-block-size: 85vh;
+    padding: 1rem;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+}
+
+.configuracao-publicada::backdrop {
+    background: #000a;
+}
+
+.configuracao-publicada fieldset,
+.configuracao-publicada button {
+    margin: 0.4rem;
+}
+
+.configuracao-publicada label {
+    display: block;
 }

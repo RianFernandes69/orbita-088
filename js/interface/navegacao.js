@@ -343,7 +343,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         const alturaCabecalho = topo?.getBoundingClientRect().bottom ?? INTERFACE.alturaCabecalho;
         const limite = alturaCabecalho + (window.innerHeight - alturaCabecalho) / 2;
         for (const [, secao] of secoesNavegacao) {
-            if (secao && secao.getBoundingClientRect().top <= limite) atual = secao.id;
+            const entrada = secao?.id === 'contato' ? alturaCabecalho + 4 : limite;
+            if (secao && secao.getBoundingClientRect().top <= entrada) atual = secao.id;
         }
         return atual;
     }

@@ -169,7 +169,7 @@ test.describe('dashboard com API e banco reais', () => {
     test('funcionário recebe somente suas opções e encerra a sessão renovada', async ({ page, context }) => {
         await login(page, employee);
         await expect(page.locator('#profile-role')).toHaveText('Funcionário');
-        await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4);
+        await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3);
         await expect(page.getByRole('heading', { name: 'Faturamento' })).toHaveCount(0);
         await page.goto(base + '/dashboard#equipe');
         await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
@@ -360,7 +360,7 @@ test.describe('dashboard com API e banco reais', () => {
             new Function(source)();
             return (await window.axe.run()).violations.map(({ id, nodes }) => ({
                 id,
-                targets: nodes.map(({ target }) => target)
+                targets: nodes.map(({ target, failureSummary }) => ({ target, failureSummary }))
             }));
         }, axe.source);
         expect(violations).toEqual([]);

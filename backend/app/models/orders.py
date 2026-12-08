@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Identity,
     String,
     func,
 )
@@ -24,6 +25,10 @@ STATES = (
     "completed",
     "cancelled",
 )
+
+
+def format_order_code(number: int) -> str:
+    return f"ORB-{number:06d}"
 
 
 class Order(Base):
@@ -50,6 +55,7 @@ class Order(Base):
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    number: Mapped[int] = mapped_column(BigInteger, Identity(always=True), unique=True)
     idempotency_key: Mapped[UUID] = mapped_column(unique=True)
     fingerprint: Mapped[str] = mapped_column(String(64))
     external_reference: Mapped[str | None] = mapped_column(String(120), unique=True)
@@ -73,6 +79,10 @@ class Order(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def code(self) -> str:
+        return format_order_code(self.number)
 
 
 class OrderEvent(Base):

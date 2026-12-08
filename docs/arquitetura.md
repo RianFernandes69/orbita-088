@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio público V8.12](../README.md) e a [Mission Control V9.5](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo e pedidos manuais independentes do site público.
+O repositório reúne o [cardápio V8.12.3 em desenvolvimento](../README.md) e a [Mission Control V9.8.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo e pedidos manuais independentes do site público.
 
 ## Site público
 
@@ -20,9 +20,13 @@ O scroll spy em `js/interface/navegacao.js` usava uma linha fixa 40 px abaixo do
 
 O clique em um link do menu mantém a seção escolhida ativa durante a rolagem da âncora nativa. Sobre e Contato podem alcançar a mesma posição máxima, então a regra do rodapé se aplica à rolagem manual. Uma nova rolagem do usuário ou a mudança de âncora fora do menu devolve a seleção ao scroll spy.
 
-`js/interface/orbita.js` usa as duas curvas Bézier já presentes no SVG. Ele calcula a distância percorrida pelo comprimento dos caminhos e usa a própria junção das curvas para alternar a profundidade. A máscara vetorial traseira acompanha a silhueta do hambúrguer original. O WebP é RGB, por isso a máscara usa um contorno vetorial e precisa ser revista se a imagem mudar. O rastro, o reflexo e as partículas usam os mesmos trechos mascarados. O código cria os elementos uma vez e pausa a atualização quando o efeito sai da tela, a aba fica oculta ou o usuário pede movimento reduzido. Velocidade e intensidade ficam na constante `ORBITA`.
+A Hero usa a foto de 900 × 472 sem a faixa embutida. O módulo alinha o `viewBox` ao retângulo pintado pela imagem, respeitando `object-fit` e `object-position`. Foto e SVG compartilham o enquadramento e o parallax. No desktop, a máscara do SVG atenua o brilho perto do texto.
 
-A regressão de navegação foi testada em 1440 × 900, 768 × 1024 e 390 × 844, com rolagem nos dois sentidos e clique em Contato. O teste da órbita verifica a passagem pelas duas camadas, a máscara traseira, a reutilização de elementos e o movimento reduzido. Nesta revisão, passaram 13 testes unitários e 31 testes de navegador do site, 29 testes Python com PostgreSQL e 7 testes de navegador do Mission Control.
+Três feixes principais e quatro correntes secundárias percorrem o caminho fechado. O recorte da silhueta do hambúrguer oclui a volta traseira. As posições e normais do caminho são amostradas uma vez. As larguras, os gradientes e a intensidade variam ao longo do ciclo de 5 s.
+
+O relógio avança pelo intervalo entre quadros. A fase é preservada quando a aba fica oculta, a Hero sai da tela ou um intervalo de pelo menos 1 s indica suspensão. A preferência por movimento reduzido pausa e oculta as correntes e mantém a base orbital visível.
+
+Os [testes da órbita](../tests/e2e/orbita.spec.js) verificam o registro responsivo, o ciclo, a oclusão e a suspensão. Os [testes visuais](../tests/visual/comparacao.spec.js) comparam a Hero com o Fluxo V13 aprovado e os demais quadros com a referência histórica do cardápio.
 
 ## Mission Control e integração futura
 

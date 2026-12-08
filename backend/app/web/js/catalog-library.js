@@ -7,6 +7,24 @@ const PAGE = 12;
 
 export const imageUrl = (asset) => '/api/v1/admin/catalog/images/' + asset.split('/').map(encodeURIComponent).join('/');
 
+export function thumbnail(src) {
+    const image = element('img', undefined, 'catalog-thumb');
+    image.alt = '';
+    image.width = 56;
+    image.height = 48;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', () => (image.hidden = true));
+    setThumbnail(image, src);
+    return image;
+}
+
+export function setThumbnail(image, src) {
+    image.hidden = !src;
+    if (src) image.src = src;
+    else image.removeAttribute('src');
+}
+
 export function action(label, handler, primary = false) {
     const button = element('button', label, primary ? 'button primary' : 'button');
     button.type = 'button';

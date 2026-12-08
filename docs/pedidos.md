@@ -1,8 +1,8 @@
-# Pedidos administrativos · Mission Control V9.5
+# Pedidos administrativos · Mission Control V9.8.1
 
 ## Operação
 
-Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. Busque produtos e combos pelo nome, escolha as opções e informe quantidades e observações. O painel calcula a cotação com base no catálogo vigente. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
+Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. O seletor carrega automaticamente itens disponíveis na ordem do cardápio e mostra miniaturas e preços base. Pesquise pelo nome ou filtre pelo tipo e categoria. Adicione o item, escolha as opções e ajuste quantidade e observações. A cotação é calculada no servidor após mudanças nos itens, taxas ou descontos. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
 
 A referência do WhatsApp é opcional. Use um identificador estável da mensagem ou do pedido quando disponível. O painel registra a forma de pagamento informada e não cobra nem confirma liquidação.
 
@@ -32,7 +32,7 @@ Rotas sob `/api/v1/admin/orders`, restritas a operadores autenticados. Operaçõ
 | Método | Caminho        | Resultado                                                                                                     |
 | ------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
 | GET    | `/`            | Lista com busca por cliente, telefone, referência ou código, filtros por status e modalidade, limite e offset |
-| GET    | `/catalog`     | Catálogo operacional de produtos e combos, com pesquisa e paginação                                           |
+| GET    | `/catalog`     | Catálogo operacional de produtos e combos, com pesquisa, paginação e ordem por categoria.                     |
 | POST   | `/quote`       | Totais e token de cotação para confirmar o registro                                                           |
 | POST   | `/`            | Cria pedido com chave idempotente, ou retorna a repetição exata                                               |
 | GET    | `/{id}`        | Pedido, snapshots, histórico e transições disponíveis                                                         |
@@ -46,3 +46,9 @@ A integração automática com WhatsApp, pagamentos online, conciliação, valid
 ## Validação
 
 Na validação local, passaram 36 testes Python com PostgreSQL, nove testes de navegador do painel e as suítes públicas com 13 testes unitários e 45 de navegador. A migração foi aplicada, revertida em banco vazio, reaplicada e conferida com `alembic check`. A prévia usa um banco à parte, com contas e pedidos fictícios.
+
+A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restrição de unicidade. Cada pedido recebe um código público no formato `ORB-000001`. Pedidos anteriores recebem um código na migração e mantêm seus UUIDs. A sequência pode ter lacunas, inclusive após tentativas concorrentes. Cancelamentos preservam o código. Use `code` para exibição e busca. As rotas de detalhes e atualização mantêm o UUID e exigem sessão.
+
+O formulário mantém o cabeçalho e as ações visíveis durante a rolagem. A seleção respeita as opções ativas e os limites do grupo, e a cotação usa o servidor. A quantidade do item aplica-se à configuração selecionada. Para combinações por unidade, inclua linhas separadas com as opções correspondentes.
+
+Pedidos concluídos podem gerar um [convite para avaliação](avaliacoes.md) a partir dos detalhes.

@@ -8,22 +8,32 @@ import { PNG } from 'pngjs';
 import { criarServidor } from '../../tools/servidor.mjs';
 import { abrirCarrinho, abrirSite, adicionar, expect, selecionarRetirada, test } from '../navegador.js';
 
-const referencia = 'b2f20cee5b8d4f7c78e696dc54f4e0fd0959b1dd';
-let pasta, servidor, base;
+const referencias = [];
+let base, heroAprovada;
 
-test.beforeAll(async () => {
-    pasta = mkdtempSync(join(tmpdir(), 'orbita-visual-'));
-    const arquivo = execFileSync('git', ['archive', referencia], { maxBuffer: 32 * 1024 * 1024 });
+async function servirReferencia(revisao) {
+    const pasta = mkdtempSync(join(tmpdir(), 'orbita-visual-'));
+    const referencia = { pasta, servidor: null };
+    referencias.push(referencia);
+    const arquivo = execFileSync('git', ['archive', revisao], { maxBuffer: 32 * 1024 * 1024 });
     execFileSync('tar', ['-x', '-C', pasta], { input: arquivo });
-    servidor = await criarServidor(pasta);
+    const servidor = await criarServidor(pasta);
+    referencia.servidor = servidor;
     servidor.listen(0, '127.0.0.1');
     await once(servidor, 'listening');
-    base = `http://127.0.0.1:${servidor.address().port}`;
+    return `http://127.0.0.1:${servidor.address().port}`;
+}
+
+test.beforeAll(async () => {
+    base = await servirReferencia('b2f20cee5b8d4f7c78e696dc54f4e0fd0959b1dd');
+    heroAprovada = await servirReferencia('7cf75402b11f0cc18c4acd5b9783c591ba57626e');
 });
 
 test.afterAll(async () => {
-    if (servidor) await new Promise((resolve) => servidor.close(resolve));
-    if (pasta) rmSync(pasta, { force: true, recursive: true });
+    for (const { pasta, servidor } of referencias) {
+        if (servidor) await new Promise((resolve) => servidor.close(resolve));
+        rmSync(pasta, { force: true, recursive: true });
+    }
 });
 
 async function capturar(page, url) {
@@ -42,7 +52,7 @@ async function capturar(page, url) {
         const mask = nome === 'categorias' ? [alvo.locator('.chip .ic')] : [];
         telas.set(nome, await alvo.screenshot({ animations: 'disabled', mask }));
     };
-    await quadro('inicio', '#inicio');
+    if (url === '/') await quadro('inicio', '#inicio');
     await quadro('categorias', '.categorias-fixas');
     await quadro('cardapio', '.card:not([hidden])');
     await adicionar(page, 2);
@@ -65,9 +75,13 @@ async function capturar(page, url) {
 }
 
 for (const largura of [390, 1440]) {
-    test(`compara dez quadros com a V8.11.5 em ${largura} px`, async ({ page }, info) => {
+    test(`compara a Hero com o V13 e os demais quadros com a V8.11.5 em ${largura} px`, async ({ page }, info) => {
         await page.setViewportSize({ width: largura, height: 850 });
         const antes = await capturar(page, base);
+        await abrirSite(page, undefined, `${heroAprovada}/?orbita=fluxo-v13`);
+        await expect(page.locator('.orbit-v8-base')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        antes.set('inicio', await page.locator('#inicio').screenshot({ animations: 'disabled' }));
         const depois = await capturar(page, '/');
         const divergencias = [];
         for (const [nome, original] of antes) {

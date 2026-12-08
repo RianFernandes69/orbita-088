@@ -25,7 +25,7 @@ PAGE_HEADERS = {
         "default-src 'none'; "
         "script-src 'self'; "
         "style-src 'self'; "
-        "img-src 'self'; "
+        "img-src 'self' https://orbita088.vercel.app; "
         "font-src 'self'; "
         "connect-src 'self'; "
         "base-uri 'none'; "

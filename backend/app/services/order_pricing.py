@@ -13,7 +13,7 @@ from app.models.access import User
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.schemas.merchandising import Combo
-from app.schemas.orders import OptionSelection, OrderLine, QuoteInput
+from app.schemas.orders import CatalogLine, OptionSelection, OrderLine, QuoteInput
 from app.services.merchandising import best_promotions
 
 MAX_ORDER_CENTS = 99_999_999
@@ -140,7 +140,7 @@ def available_product(catalog: PricingCatalog, key: UUID) -> tuple[Product, Cate
     return result
 
 
-def combo_components(catalog: PricingCatalog, combo: Combo, line: OrderLine):
+def combo_components(catalog: PricingCatalog, combo: Combo, line: CatalogLine):
     supplied = {
         (choice.group, choice.option): choice.selections for choice in line.components
     }

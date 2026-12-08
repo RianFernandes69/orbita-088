@@ -28,6 +28,7 @@ def audit(
     actor: UUID | None = None,
     resource: UUID | None = None,
     catalog_resource: UUID | None = None,
+    review_order: UUID | None = None,
     success: bool = True,
 ) -> None:
     db.add(
@@ -37,6 +38,7 @@ def audit(
             actor_id=actor,
             resource_id=resource,
             catalog_resource_id=catalog_resource,
+            review_order_id=review_order,
             success=success,
         )
     )
@@ -81,9 +83,18 @@ def is_last_owner(db: Session, user: User) -> bool:
 
 
 def allow_login(db: Session, client: str) -> bool:
+    return allow_attempt(db, client, namespace="", global_limit=120, client_limit=12)
+
+
+def allow_attempt(
+    db: Session, client: str, *, namespace: str, global_limit: int, client_limit: int
+) -> bool:
     window = int(now().timestamp()) // WINDOW_SECONDS
     count = []
-    for key, limit in ((digest("global"), 120), (digest("ip:" + client), 12)):
+    for key, limit in (
+        (digest(namespace + "global"), global_limit),
+        (digest(namespace + "ip:" + client), client_limit),
+    ):
         statement = insert(LoginBucket).values(key=key, window=window, attempts=1)
         stored = db.execute(
             statement.on_conflict_do_update(

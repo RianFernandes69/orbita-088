@@ -23,7 +23,8 @@ export const test = base.extend({
 export async function abrirSite(page, hora = '2026-12-02T22:30:00Z', caminho = '/') {
     await page.clock.setFixedTime(new Date(hora));
     await page.goto(caminho);
-    if (!caminho.endsWith('privacidade.html')) await expect(page.locator('.adicionar-carrinho').first()).toBeVisible();
+    if (!caminho.endsWith('privacidade.html'))
+        await expect(page.locator('.adicionar-carrinho:visible').first()).toBeVisible();
 }
 
 export async function adicionar(page, quantidade = 1, inicial = 0) {

@@ -13,6 +13,7 @@ from app.core.http import (
     register_exception_handlers,
 )
 from app.db.session import build_engine
+from app.homologacao import mount_homologacao
 from app.web_routes import mount_web_assets
 from app.web_routes import router as web_router
 
@@ -37,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Órbita 088 — Mission Control",
-        version="9.5.1",
+        version="9.8.1",
         lifespan=lifespan,
         docs_url="/docs" if config.docs_enabled else None,
         redoc_url=None,
@@ -53,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Interface administrativa
     app.include_router(web_router)
     mount_web_assets(app)
+    mount_homologacao(app)
 
     # ==================== TRATAMENTO DE ERROS ====================
 

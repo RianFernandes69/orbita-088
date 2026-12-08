@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-A **V9.5** adiciona pedidos manuais com preços calculados no servidor, histórico de status e snapshots comerciais. O site público segue na linha **V8.12**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.1** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O cardápio de desenvolvimento está na **V8.12.3** e a produção está na **V8.12.0**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -25,11 +25,11 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Site público V8.12"]
+    cliente["Cliente"] --> site["Cardápio V8.12.3 em desenvolvimento"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.5"] --> api["API Mission Control V9.5"]
-    site -.->|Integração prevista na V9.7| api
+    admin["Painel administrativo V9.8.1"] --> api["API Mission Control V9.8.1"]
+    site -.->|Catálogo e avaliações em homologação| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
 ```
@@ -138,7 +138,9 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 ## Hotfix do site público
 
-No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. O Fluxo V13 é a animação padrão da Hero. Os três feixes principais e as quatro correntes secundárias percorrem a órbita em 5 s e passam por trás do hambúrguer. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+
+O preview abre a Hero definitiva sem parâmetros. Com movimento reduzido, a animação dá lugar à base orbital estática. As versões experimentais permanecem no histórico do Git. [Preview do cardápio](https://orbita-088-git-feature-mission-control-v96-rianfernandes69.vercel.app) · [Histórico do PR #3](https://github.com/RianFernandes69/orbita-088/pull/3)
 
 A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na antena e uma órbita de 6 s a 1,3×. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
@@ -154,9 +156,9 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
 - **V9.5** — Pedidos manuais, snapshots comerciais, histórico e indicadores operacionais. [Guia de pedidos](docs/pedidos.md)
 - **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
-- **V9.6** — Publicação versionada e integração do catálogo com o site de homologação.
+- **V9.6** — Publicação versionada e integração do catálogo com o site de homologação. [Estado e reparo do catálogo](docs/catalogo-publicado.md)
 - **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
-- **V9.8** — Avaliações, equipe e configurações comerciais.
+- **V9.8** — [Avaliações integradas](docs/avaliacoes.md) implementadas. Equipe e configurações comerciais continuam no roadmap.
 - **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
 - **V10.0** — Versão comercial.
 

@@ -578,8 +578,25 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 @keyframes flutua {
+    0%,
+    100% {
+        opacity: 0;
+        translate: 0 0;
+    }
     50% {
-        transform: translateY(-10px);
+        opacity: 1;
+        translate: 0 -10px;
+    }
+}
+@keyframes planeta-hero {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px), 0);
+    }
+    50% {
+        opacity: 1;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px - 10px), 0);
     }
 }
 @keyframes brilha {
@@ -820,6 +837,7 @@ body.carrinho-aberto #voltar-topo {
         z-index: 0;
         margin-bottom: -8px;
         overflow: hidden;
+        overflow: clip;
     }
 
     .art-p {
@@ -830,6 +848,9 @@ body.carrinho-aberto #voltar-topo {
     .art-p img {
         object-fit: contain;
         object-position: center;
+    }
+
+    .art-p img {
         -webkit-mask-image: linear-gradient(0deg, transparent, #000 18%);
         mask-image: linear-gradient(0deg, transparent, #000 18%);
         -webkit-mask-composite: initial;
@@ -1693,6 +1714,20 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+@media (min-width: 861px) {
+    .orbit-fx > g {
+        mask: url(#orbit-temper);
+    }
+
+    #orbit-fade stop:first-child {
+        stop-opacity: 0.06;
+    }
+
+    #orbit-fade stop:nth-child(2) {
+        stop-opacity: 0.2;
+    }
+}
+
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1719,8 +1754,11 @@ body.carrinho-aberto #voltar-topo {
     .pt {
         transform: none !important;
     }
-    .orbit-fx {
-        display: none;
+    .pl2 {
+        left: -1.5%;
+    }
+    .orbit-light {
+        visibility: hidden;
     }
 }
 
@@ -1828,4 +1866,115 @@ body.carrinho-aberto #voltar-topo {
     color: var(--muted);
     margin-bottom: 0.65rem;
     overflow-wrap: anywhere;
+}
+
+.reviews {
+    padding-block: clamp(34px, 7vw, 78px);
+}
+
+.review-stars {
+    color: var(--gold);
+    letter-spacing: 0.06em;
+}
+
+.review-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, min(100%, 28rem));
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+    padding-block: 12px;
+}
+
+.review-track[hidden] {
+    display: none;
+}
+
+.review-track article {
+    scroll-snap-align: start;
+    padding: 1.1rem;
+    border: 1px solid var(--line2);
+    border-radius: 12px;
+    background: #171515;
+    overflow-wrap: anywhere;
+}
+
+.review-track blockquote {
+    margin: 1rem 0 0;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--gold);
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block-start: 14px;
+}
+
+.review-dialog {
+    width: min(32rem, calc(100% - 24px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: clamp(12px, 4vw, 24px);
+    margin: auto;
+    border: 1px solid var(--line2);
+    border-radius: 12px;
+    background: #171515;
+    color: #fff5e7;
+}
+
+.review-dialog::backdrop {
+    background: #000b;
+}
+
+.review-dialog form,
+.review-dialog form > label {
+    display: grid;
+    gap: 8px;
+}
+
+.review-dialog input:not([type='radio']),
+.review-dialog textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #8a7466;
+    border-radius: 6px;
+    background: #211f1e;
+    color: inherit;
+    font: inherit;
+}
+
+.review-rating {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    border: 0;
+}
+
+.review-rating label {
+    position: relative;
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+    place-items: center;
+    cursor: pointer;
+    color: #ad9b88;
+    font-size: 1.65rem;
+}
+
+.review-rating input {
+    position: absolute;
+    opacity: 0;
+}
+
+.review-rating label:has(:checked),
+.review-rating label:has(~ label :checked) {
+    color: var(--gold);
+}
+
+.review-rating label:has(:focus-visible) {
+    outline: 2px solid var(--gold);
 }

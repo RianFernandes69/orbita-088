@@ -9,6 +9,10 @@ from app.api.v1.health import liveness
 from app.api.v1.health import router as health_router
 from app.api.v1.merchandising import router as merchandising_router
 from app.api.v1.orders import router as orders_router
+from app.api.v1.public_menu import admin as publication_router
+from app.api.v1.public_menu import public as public_catalog_router
+
+from app.api.v1.reviews import admin as admin_reviews, public as public_reviews
 
 # ROTAS
 
@@ -23,3 +27,7 @@ router.include_router(images_router, prefix="/api/v1")
 router.include_router(upload_router, prefix="/api/v1")
 router.include_router(merchandising_router, prefix="/api/v1")
 router.include_router(orders_router, prefix="/api/v1")
+router.include_router(publication_router, prefix="/api/v1")
+router.include_router(public_catalog_router, prefix="/api/v1")
+router.include_router(admin_reviews, prefix="/api/v1")
+router.include_router(public_reviews, prefix="/api/v1")

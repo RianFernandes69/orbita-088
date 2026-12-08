@@ -43,9 +43,7 @@
     justify-content: center;
     gap: var(--space-sm);
     font-weight: var(--font-semibold);
-    transition:
-        background-color var(--transition),
-        border-color var(--transition);
+    transition: border-color var(--transition);
 }
 
 .dashboard .button:hover:not(:disabled) {

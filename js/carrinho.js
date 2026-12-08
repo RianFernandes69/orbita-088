@@ -50,7 +50,12 @@ export function subtotalGrupo(p, registros, escolha) {
 
 /* AGRUPAMENTO DO CARRINHO */
 
-export const chaveGrupo = (item) => JSON.stringify([item.produtoId, item.grupo, item.opcaoId]);
+export const chaveGrupo = (item) =>
+    JSON.stringify(
+        item.publicado
+            ? [item.produtoId, item.publicado.release, item.publicado.line]
+            : [item.produtoId, item.grupo, item.opcaoId]
+    );
 export const chavePersonalizacao = (item) => JSON.stringify([[...item.adicionais].sort(), item.observacao.trim()]);
 export const quantidadeGrupo = (registros) => registros.reduce((qtd, [, item]) => qtd + item.quantidade, 0);
 export function personalizacoesDiferentes(registros) {

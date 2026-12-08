@@ -43,8 +43,17 @@ def find_order(db: Session, key: UUID, *, lock: bool = False) -> Order:
     return order
 
 
+def order_number(term: str) -> int | None:
+    code = term.upper().removeprefix("ORB-").lstrip("0")
+    if code.isascii() and code.isdecimal() and len(code) <= 19:
+        number = int(code)
+        if number <= 2**63 - 1:
+            return number
+    return None
+
+
 def order_summary(order: Order) -> dict:
-    return {key: getattr(order, key) for key in SUMMARY}
+    return {**{key: getattr(order, key) for key in SUMMARY}, "code": order.code}
 
 
 def details(db: Session, order: Order) -> dict:

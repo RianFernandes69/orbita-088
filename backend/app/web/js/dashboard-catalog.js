@@ -1,3 +1,4 @@
+import { imageUrl, setThumbnail, thumbnail } from './catalog-library.js';
 import { openDialog, requestDialogClose } from './modal.js';
 import { setupMerchandising } from './dashboard-merchandising.js';
 import { api, ApiError } from './api.js';
@@ -9,7 +10,7 @@ import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field
 // CONSULTA E AÇÕES DO CATÁLOGO
 
 const ENDPOINT = '/admin/catalog';
-const PAGE = 12;
+const PAGE = 100;
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const filters = byId('catalog-filters');
 const form = byId('catalog-form');
@@ -19,6 +20,11 @@ const dialog = byId('catalog-editor');
 const formError = byId('catalog-editor-error');
 const rows = byId('catalog-rows');
 const status = byId('catalog-status');
+const categoryNavigation = byId('catalog-category-navigation');
+const photo = thumbnail();
+photo.alt = 'Fotografia atual do produto';
+byId('catalog-photo-preview').append(photo);
+const collapsed = new Set();
 const retry = byId('catalog-retry');
 const pagination = byId('catalog-pagination');
 const prev = byId('catalog-previous');
@@ -77,18 +83,16 @@ function categoryRow(category) {
 function productRow(product, updateAvailability) {
     const row = element('li', undefined, 'catalog-row');
     const item = element('div', undefined, 'catalog-item');
-    if (product.image) {
-        const thumbnail = element('img', undefined, 'catalog-thumb');
-        thumbnail.alt = '';
-        thumbnail.loading = 'lazy';
-        thumbnail.width = 56;
-        thumbnail.height = 48;
-        thumbnail.addEventListener('error', () => thumbnail.remove(), { once: true });
-        thumbnail.src = '/api/v1' + ENDPOINT + '/images/' + product.image.split('/').map(encodeURIComponent).join('/');
-        item.append(thumbnail);
-    }
+    if (product.image) item.append(thumbnail(imageUrl(product.image)));
     const information = element('div');
-    information.append(element('strong', product.name), element('small', product.category));
+    information.append(element('strong', product.name));
+    const category = categories.find(({ id }) => id === product.category_id);
+    const groups = [...product.groups, ...(category?.groups ?? [])].filter(({ active }) => active);
+    const labels = [
+        groups.some(({ kind }) => kind === 'variation') && 'Com variações',
+        groups.some(({ kind }) => kind === 'addon') && 'Com adicionais'
+    ].filter(Boolean);
+    if (labels.length) information.append(element('small', labels.join(' · ')));
     item.append(information);
     const price = element('strong', currency.format(product.price_cents / 100));
     const availability = element(
@@ -136,6 +140,7 @@ function openEditor(kind, record) {
         fields.category_id.value = record?.category_id ?? '';
         fields.description.value = record?.description ?? '';
         fields.image.value = record?.image ?? '';
+        setThumbnail(photo, record?.image ? imageUrl(record.image) : null);
         setMoney(fields.price, record?.price_cents ?? null);
     }
     fields.name.value = record?.name ?? '';
@@ -176,6 +181,8 @@ export function setupCatalog(onExpired) {
         pagination.hidden = retry.hidden = true;
         try {
             const params = new URLSearchParams(activeFilters);
+            params.set('grouped', 'true');
+            if (!params.has('sort')) params.set('sort', 'category');
             params.set('offset', String(offset));
             params.set('limit', String(PAGE));
             const [data, updated] = await Promise.all([
@@ -194,7 +201,38 @@ export function setupCatalog(onExpired) {
                 offset = Math.max(0, Math.floor((data.matched - 1) / PAGE) * PAGE);
                 return await load();
             }
-            rows.replaceChildren(...data.items.map((item) => productRow(item, updateAvailability)));
+            const byCategory = new Map();
+            for (const item of data.items) {
+                if (!byCategory.has(item.category_id)) byCategory.set(item.category_id, []);
+                byCategory.get(item.category_id).push(item);
+            }
+            const shortcuts = [];
+            rows.replaceChildren(
+                ...categories.flatMap((category) => {
+                    const items = byCategory.get(category.id);
+                    if (!items?.length) return [];
+                    const section = element('details', undefined, 'catalog-category');
+                    section.open = !collapsed.has(category.id);
+                    section.addEventListener('toggle', () => {
+                        if (section.open) collapsed.delete(category.id);
+                        else collapsed.add(category.id);
+                    });
+                    const summary = element('summary', category.name);
+                    summary.append(element('span', String(items.length), 'catalog-state'));
+                    const list = element('ul', undefined, 'catalog-rows');
+                    list.replaceChildren(...items.map((item) => productRow(item, updateAvailability)));
+                    section.append(summary, list);
+                    shortcuts.push(
+                        button(category.name, () => {
+                            section.open = true;
+                            summary.focus({ preventScroll: true });
+                            section.scrollIntoView({ block: 'nearest' });
+                        })
+                    );
+                    return [section];
+                })
+            );
+            categoryNavigation.replaceChildren(...shortcuts);
             status.textContent = data.matched
                 ? `${offset + 1}–${offset + data.items.length} de ${data.matched} produto(s)`
                 : data.total
@@ -207,6 +245,7 @@ export function setupCatalog(onExpired) {
         } catch (error) {
             if (id !== requestNumber) return;
             rows.replaceChildren();
+            categoryNavigation.replaceChildren();
             status.textContent = 'Não foi possível carregar o catálogo.';
             retry.hidden = false;
             showError(error);
@@ -303,8 +342,13 @@ export function setupCatalog(onExpired) {
     byId('catalog-pick-image').addEventListener('click', () =>
         merchandising.pickImage((asset) => {
             form.elements.image.value = asset;
+            setThumbnail(photo, imageUrl(asset));
         })
     );
+    form.elements.image.addEventListener('change', ({ target }) => {
+        const asset = target.value.trim();
+        setThumbnail(photo, asset ? imageUrl(asset) : null);
+    });
     return () => {
         merchandising.restore();
         return load({ refreshCategories: true });

@@ -11,14 +11,16 @@ from app.core.access import PERMISSIONS
 from app.models.access import User
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
-from app.models.orders import STATES, Order
+from app.models.orders import STATES, Order, format_order_code
 from app.schemas.merchandising import FORTALEZA, Combo
 from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
+from app.services.catalog_photos import photo_response
 from app.services.order_pricing import price_order
 from app.services.orders import (
     create_order,
     details,
     find_order,
+    order_number,
     order_summary,
     transition,
 )
@@ -49,6 +51,7 @@ def list_orders(
     if term := q.strip():
         orders = orders.where(
             or_(
+                Order.number == order_number(term),
                 Order.customer.icontains(term, autoescape=True),
                 Order.phone.contains(term, autoescape=True),
                 Order.external_reference.icontains(term, autoescape=True),
@@ -78,10 +81,40 @@ def product_entry(product: Product, category: Category) -> dict:
         "id": product.id,
         "revision": product.revision,
         "name": product.name,
+        "image": bool(product.image),
+        "category_id": category.id,
+        "category_name": category.name,
         "price_cents": product.price_cents,
         "available": product.active and category.active,
         "groups": {"product": product.groups, "category": category.groups},
     }
+
+
+@router.get("/catalog/products/{key}/image")
+def order_product_image(key: UUID, _: Operator, db: Database):
+    asset = db.scalar(
+        select(Product.image)
+        .join(Category)
+        .where(Product.id == key, Product.active, Category.active)
+    )
+    if not asset:
+        raise HTTPException(404)
+    return photo_response(db, asset)
+
+
+@router.get("/catalog/combos/{key}/image")
+def order_combo_image(key: UUID, _: Operator, db: Database):
+    offer = db.scalar(
+        select(Offer).where(
+            Offer.id == key,
+            Offer.kind == "combo",
+            Offer.active,
+            Offer.archived_at.is_(None),
+        )
+    )
+    if not offer or not (asset := Combo.model_validate(offer.configuration).image):
+        raise HTTPException(404)
+    return photo_response(db, asset)
 
 
 @router.get("/catalog")
@@ -106,10 +139,20 @@ def order_catalog(
         )
         return {
             "total": db.scalar(select(func.count()).select_from(query.subquery())),
+            "catalog_count": db.scalar(select(func.count()).select_from(Product)),
             "items": [
                 product_entry(p, c)
                 for p, c in db.execute(
-                    query.order_by(Product.name, Product.id).limit(limit).offset(offset)
+                    query.order_by(
+                        Category.position,
+                        Category.name,
+                        Category.id,
+                        Product.position,
+                        Product.name,
+                        Product.id,
+                    )
+                    .limit(limit)
+                    .offset(offset)
                 )
             ],
         }
@@ -151,6 +194,7 @@ def order_catalog(
                 "id": offer.id,
                 "revision": offer.revision,
                 "name": offer.name,
+                "image": bool(combo.image),
                 "price_cents": combo.price_cents,
                 "fixed": [option_entry(option) for option in combo.fixed],
                 "groups": [
@@ -203,7 +247,7 @@ def metrics(
     ):
         counts[status] = count
     recent = db.execute(
-        select(Order.id, Order.status, Order.created_at)
+        select(Order.id, Order.number, Order.status, Order.created_at)
         .where(*in_period)
         .order_by(Order.created_at.desc(), Order.id.desc())
         .limit(5)
@@ -212,8 +256,13 @@ def metrics(
         "total": sum(counts.values()),
         "counts": counts,
         "recent": [
-            {"id": key, "status": status, "created_at": time}
-            for key, status, time in recent
+            {
+                "id": key,
+                "code": format_order_code(number),
+                "status": status,
+                "created_at": created,
+            }
+            for key, number, status, created in recent
         ],
     }
     if "orders:finance" in PERMISSIONS.get(actor.role, ()):

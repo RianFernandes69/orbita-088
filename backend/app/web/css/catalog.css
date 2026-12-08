@@ -309,3 +309,115 @@
 #order-quote-output:empty {
     display: none;
 }
+
+.catalog-category {
+    margin-block: 12px;
+    scroll-margin-block: 16px;
+}
+
+.catalog-category > summary {
+    padding: 10px;
+    border-block-end: 1px solid var(--color-border);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.catalog-category > summary .catalog-state {
+    margin-inline-start: 10px;
+}
+
+#catalog-photo-preview .catalog-thumb {
+    width: min(100%, 160px);
+    height: auto;
+    aspect-ratio: 4 / 3;
+}
+
+.order-picker-results {
+    max-block-size: min(42vh, 26rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.order-picker-results h3 {
+    margin-block: 8px;
+}
+
+.order-picker-results .order-picker-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.order-picker-item div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.order-picker-item p {
+    margin: 0;
+}
+
+.header-brand {
+    flex: none;
+    border-radius: var(--radius-sm);
+}
+
+#order-editor {
+    padding: 0;
+    overflow: hidden;
+}
+
+#order-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-block-size: calc(100vh - 24px);
+    max-block-size: calc(100dvh - 24px);
+}
+
+#order-form > .modal-header,
+#order-form > .modal-actions {
+    flex: none;
+    padding: 8px clamp(10px, 2vw, 20px);
+}
+
+#order-form > .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    border-block-start: 1px solid var(--color-border);
+}
+
+.order-editor-body {
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px clamp(10px, 2vw, 20px) 16px;
+}
+
+.dashboard label.order-choice {
+    padding: 6px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.order-choice span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.order-choice strong {
+    flex: none;
+}
+
+.order-choice:has(:checked) {
+    border-color: var(--color-primary);
+}
+
+.review-admin-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

@@ -140,7 +140,7 @@ async def test_docs_toggle(settings, api_client):
     ) as client:
         assert (await client.get("/docs")).status_code == 200
         schema = (await client.get("/openapi.json")).json()
-    assert schema["info"]["version"] == "9.5.1"
+    assert schema["info"]["version"] == "9.8.1"
     assert "503" in schema["paths"]["/api/v1/health/ready"]["get"]["responses"]
 
 

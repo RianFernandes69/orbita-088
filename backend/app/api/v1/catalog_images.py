@@ -20,6 +20,7 @@ from app.services.catalog_images import (
     safe_name,
     usage,
 )
+from app.services.official_photos import OFFICIAL_IMAGES
 
 
 class UploadRoute(APIRoute):
@@ -67,12 +68,20 @@ def library(
             (
                 p
                 for folder in ("produtos", "categorias", "v811")
-                for p in (IMAGE_ROOT / folder).iterdir()
+                for p in (IMAGE_ROOT / folder).glob("*")
                 if p.is_file()
                 and p.suffix in {".png", ".webp", ".jpg", ".jpeg"}
                 and q.strip().casefold() in p.stem.casefold()
             ),
             key=lambda p: (p.stem.casefold(), p.parent.name, p.suffix),
+        )
+        by_path = {p.relative_to(IMAGE_ROOT).as_posix(): p for p in items}
+        for asset in OFFICIAL_IMAGES:
+            p = IMAGE_ROOT / asset
+            if q.strip().casefold() in p.stem.casefold():
+                by_path.setdefault(asset, p)
+        items = sorted(
+            by_path.values(), key=lambda p: (p.stem.casefold(), p.parent.name, p.suffix)
         )
         page = []
         for item in items[offset : offset + limit]:
