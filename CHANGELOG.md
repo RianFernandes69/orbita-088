@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V3
+
+- A variante `?orbita=fluxo-v3` acrescenta núcleo dourado, halo em camadas e rastro mais luminoso ao anel do Fluxo V2. O feixe segue a curva calibrada com o recorte traseiro e o ciclo de 8,46 s.
+
 ## Experimento · Anel orbital redesenhado
 
 - A variante `?orbita=fluxo-v2` usa uma cópia da foto com retoque localizado nas faixas luminosas antigas. O anel dourado, a esfera, o rastro e o feixe usam a mesma curva fechada, com recorte na volta traseira e ciclo de 8,46 s. Com movimento reduzido, o anel fica estático.

@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (variante === 'fluxo-v2') {
+    if (variante === 'fluxo-v2' || variante === 'fluxo-v3') {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -63,7 +63,8 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const redesenhada = variante === 'fluxo-v2';
+    const fluxoV3 = variante === 'fluxo-v3';
+    const redesenhada = variante === 'fluxo-v2' || fluxoV3;
     alinharImagem(svg, imagem);
     const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
     const trajeto = svg.querySelector(redesenhada ? '#orbit-track-v2' : '#orbit-track');
@@ -83,38 +84,52 @@ export async function iniciarOrbita(svg) {
     const correntes = [];
     if (plasma || fluxo) {
         const faixa = { href, fill: 'none', 'stroke-linecap': 'round', class: `orbit-${variante}` };
-        const base = redesenhada
+        const base = fluxoV3
             ? [
-                  ['#FF7E23', 7, 0.19],
-                  ['#FFA040', 3.5, 0.58],
-                  ['#FFD589', 1.5, 0.9]
+                  ['#F57325', 16, 0.065],
+                  ['#FF8F32', 9, 0.16],
+                  ['#FFAB46', 4.5, 0.52],
+                  ['#FFDFA0', 1.8, 0.96]
               ]
-            : plasma
+            : redesenhada
               ? [
-                    ['#A84912', 6, 0.21],
-                    ['#C9651A', 2.2, 0.52]
+                    ['#FF7E23', 7, 0.19],
+                    ['#FFA040', 3.5, 0.58],
+                    ['#FFD589', 1.5, 0.9]
                 ]
-              : [
-                    ['#FF8A24', 5, 0.14],
-                    ['#FFC076', 1.65, 0.36]
-                ];
+              : plasma
+                ? [
+                      ['#A84912', 6, 0.21],
+                      ['#C9651A', 2.2, 0.52]
+                  ]
+                : [
+                      ['#FF8A24', 5, 0.14],
+                      ['#FFC076', 1.65, 0.36]
+                  ];
         for (const [cor, largura, opacidade] of base) {
             criar('use', { ...faixa, stroke: cor, 'stroke-width': largura, opacity: opacidade }, baseAnel);
         }
 
         // No fluxo, os traços mais intensos ocupam comprimentos menores no mesmo feixe.
-        const tracos = plasma
+        const tracos = fluxoV3
             ? [
-                  ['#FF8A24', 7.2, 0.44, 0.19],
-                  ['#F3D58A', 2.8, 0.33, 0.68],
-                  ['#FFF3DB', 1.4, 0.13, 0.74]
+                  ['#FF822C', 15, 0.43, 0.22],
+                  ['#FFAA4D', 7.5, 0.32, 0.38],
+                  ['#FFD187', 3.5, 0.22, 0.66],
+                  ['#FFF0CA', 1.8, 0.075, 0.9]
               ]
-            : [
-                  ['#FF8A24', 7, 0.45, 0.15],
-                  ['#FFA542', 3.8, 0.36, 0.27],
-                  ['#FFC56B', 2.4, 0.27, 0.36],
-                  ['#FFE3A7', 1.25, 0.15, 0.6]
-              ];
+            : plasma
+              ? [
+                    ['#FF8A24', 7.2, 0.44, 0.19],
+                    ['#F3D58A', 2.8, 0.33, 0.68],
+                    ['#FFF3DB', 1.4, 0.13, 0.74]
+                ]
+              : [
+                    ['#FF8A24', 7, 0.45, 0.15],
+                    ['#FFA542', 3.8, 0.36, 0.27],
+                    ['#FFC56B', 2.4, 0.27, 0.36],
+                    ['#FFE3A7', 1.25, 0.15, 0.6]
+                ];
         for (const [cor, largura, extensao, opacidade] of tracos) {
             const trecho = passo * extensao;
             const inicio = plasma ? trecho : (trecho - passo * 0.64) / 2;
@@ -141,7 +156,7 @@ export async function iniciarOrbita(svg) {
         'stroke-dasharray': `50 ${comprimento - 50}`
     });
     const rastro = Array.from({ length: ORBITA.rastros }, (_, i) =>
-        criar('circle', { r: 3.2 - i * 0.28, fill: '#FFAA62' })
+        criar('circle', { r: (fluxoV3 ? 3.5 : 3.2) - i * 0.28, fill: fluxoV3 ? '#FFD28A' : '#FFAA62' })
     );
     const particulas = Array.from({ length: 4 }, (_, i) =>
         criar('circle', { r: 0.9 + (i % 3) * 0.35, fill: '#FFE2A6' })
@@ -184,11 +199,13 @@ export async function iniciarOrbita(svg) {
         }
         reflexo.setAttribute('stroke-dashoffset', 50 - distancia);
         reflexo.setAttribute('opacity', ORBITA.intensidade * (0.4 + pulso * 0.2));
-        rastro.forEach((no, i) => exibir(no, ponto(distancia - (i + 1) * 7), ORBITA.intensidade * (0.54 - i * 0.06)));
+        rastro.forEach((no, i) =>
+            exibir(no, ponto(distancia - (i + 1) * 7), ORBITA.intensidade * ((fluxoV3 ? 0.66 : 0.54) - i * 0.06))
+        );
         particulas.forEach((no, i) => {
             const pos = ponto(distancia + (i - 2) * 36);
             if (!fluxo) pos.y += Math.sin(tempo / (520 + i * 170) + i * 2) * (6 + i * 2);
-            exibir(no, pos, ORBITA.intensidade * (0.17 + 0.16 * Math.sin(tempo / 480 + i)));
+            exibir(no, pos, ORBITA.intensidade * ((fluxoV3 ? 0.22 : 0.17) + 0.16 * Math.sin(tempo / 480 + i)));
         });
         exibir(halo, centro, ORBITA.intensidade * (0.63 + pulso * 0.25), 25 + pulso * 6);
         exibir(onda, centro, ORBITA.intensidade * (1 - fase) * 0.3, 7 + fase * 17);
