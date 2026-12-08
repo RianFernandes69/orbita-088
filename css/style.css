@@ -848,6 +848,10 @@ body.carrinho-aberto #voltar-topo {
     .art-p img {
         object-fit: contain;
         object-position: center;
+    }
+
+    .art-p img,
+    .orbit-fx {
         -webkit-mask-image: linear-gradient(0deg, transparent, #000 18%);
         mask-image: linear-gradient(0deg, transparent, #000 18%);
         -webkit-mask-composite: initial;
@@ -1741,7 +1745,7 @@ body.carrinho-aberto #voltar-topo {
         left: -1.5%;
     }
     .orbit-fx {
-        display: none;
+        visibility: hidden;
     }
 }
 

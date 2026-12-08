@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.1** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O site público segue na linha **V8.12.1**, com homologação comercial pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.1** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O cardápio de desenvolvimento está na **V8.12.2** e a produção está na **V8.12.0**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -25,7 +25,7 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Site público V8.12.1"]
+    cliente["Cliente"] --> site["Cardápio V8.12.2 em desenvolvimento"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
     admin["Painel administrativo V9.8.1"] --> api["API Mission Control V9.8.1"]
@@ -138,7 +138,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 ## Hotfix do site público
 
-No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. A esfera orbital percorre os trechos frontal e traseiro do anel a 1,3×. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. A esfera orbital segue o traçado da imagem da Hero a 1,3× e passa por trás do hambúrguer. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
 
 A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na antena e uma órbita de 6 s a 1,3×. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 

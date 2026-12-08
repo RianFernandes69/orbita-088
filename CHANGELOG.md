@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V8.12.2 · cardápio
+
+- Calibra a órbita da Hero na faixa luminosa da foto original. O núcleo, o halo e o rastro usam um caminho fechado, com recorte pela silhueta do hambúrguer e o mesmo enquadramento da foto em desktop e mobile.
+- Mantém o período de 8,46 s em quadros atrasados e preserva a fase após suspensão. Acrescenta verificações de alinhamento, oclusão e continuidade.
+
 ## V9.8.1 · Mission Control / V8.12.1 · cardápio
 
 - O brilho orbital usa uma tabela de pontos no viewBox, recorte vetorial atrás do hambúrguer e gradiente radial. A Hero preserva trajetória, período, partículas e movimento reduzido, com menos trabalho de geometria e composição por frame.
