@@ -1725,6 +1725,14 @@ body.carrinho-aberto #voltar-topo {
     .orbit-fx--redesenhada > g {
         mask: url(#orbit-temper-v2);
     }
+
+    .orbit-fx--volumetrica #orbit-fade-v2 stop:first-child {
+        stop-opacity: 0.06;
+    }
+
+    .orbit-fx--volumetrica #orbit-fade-v2 stop:nth-child(2) {
+        stop-opacity: 0.2;
+    }
 }
 
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */

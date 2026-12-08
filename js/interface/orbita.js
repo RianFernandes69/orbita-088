@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4'].includes(variante)) {
+    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5'].includes(variante)) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -55,6 +55,7 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
+            if (variante === 'fluxo-v5') svg.classList.add('orbit-fx--volumetrica');
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
             baseAnel = camada.cloneNode();
             baseAnel.removeAttribute('class');
@@ -63,9 +64,10 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
+    const volumetrico = variante === 'fluxo-v5';
     const cinematografico = variante === 'fluxo-v4';
     const fluxoV3 = variante === 'fluxo-v3';
-    const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico;
+    const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico || volumetrico;
     alinharImagem(svg, imagem);
     const trajeto = svg.querySelector(redesenhada ? '#orbit-track-v2' : '#orbit-track');
     const href = `#${trajeto.id}`;
@@ -76,6 +78,11 @@ export async function iniciarOrbita(svg) {
         node.setAttribute('opacity', '0');
         for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
         return grupo.appendChild(node);
+    }
+
+    if (volumetrico) {
+        animarOrbita(svg, criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel));
+        return;
     }
 
     if (cinematografico) {
@@ -269,6 +276,82 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
                 no.setAttribute('stroke-dashoffset', inicio - deslocamento);
             }
         }
+    };
+}
+
+function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel) {
+    // Amostra a curva uma vez. As bordas seguem sua normal e fecham na mesma fase.
+    const total = 256;
+    const pontos = Array.from({ length: total }, (_, i) => trajeto.getPointAtLength((i * comprimento) / total));
+    const perfil = pontos.map(({ x, y }, i) => {
+        const anterior = pontos[(i + total - 1) % total];
+        const proximo = pontos[(i + 1) % total];
+        const dx = proximo.x - anterior.x;
+        const dy = proximo.y - anterior.y;
+        const tangente = Math.hypot(dx, dy);
+        const fase = (i * 2 * Math.PI) / total;
+        const largura = 3.05 + 0.76 * Math.sin(fase * 3 + 0.4) + 0.37 * Math.sin(fase * 7);
+        return { x, y, nx: (-dy / tangente) * largura, ny: (dx / tangente) * largura };
+    });
+
+    function contorno(escala) {
+        return [escala, -escala]
+            .map((lado) => {
+                const borda = perfil.map(
+                    ({ x, y, nx, ny }) => `${(x + nx * lado).toFixed(2)} ${(y + ny * lado).toFixed(2)}`
+                );
+                return `M${borda.join(' L')} Z`;
+            })
+            .join(' ');
+    }
+
+    const atributos = { 'fill-rule': 'evenodd' };
+    const forma = contorno(1.3);
+    criar('path', { ...atributos, d: contorno(2.1), fill: '#E56C23', opacity: 0.11 }, baseAnel);
+    criar(
+        'path',
+        { ...atributos, d: forma, fill: 'url(#orbit-volume-v5)', class: 'orbit-v5-faixa', opacity: 0.68 },
+        baseAnel
+    );
+    criar('path', { ...atributos, d: contorno(0.39), fill: '#FFD597', opacity: 0.63 }, baseAnel);
+
+    const defs = trajeto.parentElement;
+    const recorte = criar(
+        'clipPath',
+        { id: 'orbit-volume-clip-v5', clipPathUnits: 'userSpaceOnUse', opacity: 1 },
+        defs
+    );
+    criar('path', { d: forma, 'clip-rule': 'evenodd', opacity: 1 }, recorte);
+    const corrente = criar('g', { 'clip-path': 'url(#orbit-volume-clip-v5)', class: 'orbit-v5-corrente' });
+    const feixes = [
+        [0.49, 14, '#F98536', 0.24, 0.04],
+        [0.4, 10, '#FFA94E', 0.44, 0.065],
+        [0.3, 5.6, '#FFD184', 0.58, 0.09],
+        [0.2, 2.8, '#FFF3D0', 0.92, 0.115],
+        [0.18, 8.5, '#F4A651', 0.34, 0.68],
+        [0.09, 2.5, '#FFE2A6', 0.57, 0.705]
+    ].map(([fracao, largura, cor, opacidade, fase]) => {
+        const trecho = comprimento * fracao;
+        const no = criar(
+            'use',
+            {
+                href: `#${trajeto.id}`,
+                fill: 'none',
+                stroke: cor,
+                'stroke-width': largura,
+                'stroke-linecap': 'round',
+                'stroke-dasharray': `${trecho} ${comprimento - trecho}`,
+                opacity: opacidade
+            },
+            corrente
+        );
+        return { no, inicio: -comprimento * fase };
+    });
+
+    return (tempo) => {
+        const volta = ((tempo * ORBITA.velocidade) / ORBITA.cicloMs) % 1;
+        corrente.setAttribute('opacity', 0.85 + 0.13 * Math.sin(volta * 2 * Math.PI));
+        for (const { no, inicio } of feixes) no.setAttribute('stroke-dashoffset', inicio - volta * comprimento);
     };
 }
 

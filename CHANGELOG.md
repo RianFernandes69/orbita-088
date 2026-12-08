@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V5
+
+- A variante `?orbita=fluxo-v5` integra os feixes dourados a uma faixa âmbar de largura variável. Mantém a oclusão, o ciclo de 8,46 s e uma versão estática em movimento reduzido. O trecho atrás do texto recebe menos brilho no desktop.
+
 ## Experimento · Fluxo V4 Cinematográfico
 
 - A variante `?orbita=fluxo-v4` usa três filamentos dourados com feixes alongados e pulsação localizada. Mantém o ciclo de 8,46 s, a oclusão do anel redesenhado e os filamentos estáticos em movimento reduzido.
