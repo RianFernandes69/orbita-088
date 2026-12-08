@@ -55,28 +55,50 @@ export function iniciarOrbita(svg) {
         return camada.appendChild(node);
     }
 
-    const passoPlasma = comprimento / 4;
+    const variante = new URLSearchParams(window.location.search).get('orbita');
+    const plasma = variante === 'plasma';
+    const fluxo = variante === 'fluxo';
+    const passo = plasma ? comprimento / 4 : comprimento;
     const correntes = [];
-    if (new URLSearchParams(window.location.search).get('orbita') === 'plasma') {
-        const faixa = { href: '#orbit-track', fill: 'none', 'stroke-linecap': 'round', class: 'orbit-plasma' };
-        criar('use', { ...faixa, stroke: '#A84912', 'stroke-width': 6, opacity: 0.21 });
-        criar('use', { ...faixa, stroke: '#C9651A', 'stroke-width': 2.2, opacity: 0.52 });
+    if (plasma || fluxo) {
+        const faixa = { href: '#orbit-track', fill: 'none', 'stroke-linecap': 'round', class: `orbit-${variante}` };
+        const base = plasma
+            ? [
+                  ['#A84912', 6, 0.21],
+                  ['#C9651A', 2.2, 0.52]
+              ]
+            : [
+                  ['#FF8A24', 5, 0.14],
+                  ['#FFC076', 1.65, 0.36]
+              ];
+        for (const [cor, largura, opacidade] of base) {
+            criar('use', { ...faixa, stroke: cor, 'stroke-width': largura, opacity: opacidade });
+        }
 
-        // Quatro correntes distribuídas pelo anel, cada uma com halo, faixa e um pico curto.
-        for (const [cor, largura, extensao, opacidade] of [
-            ['#FF8A24', 7.2, 0.44, 0.19],
-            ['#F3D58A', 2.8, 0.33, 0.68],
-            ['#FFF3DB', 1.4, 0.13, 0.74]
-        ]) {
-            const trecho = passoPlasma * extensao;
+        // No fluxo, os traços mais intensos ocupam comprimentos menores no mesmo feixe.
+        const tracos = plasma
+            ? [
+                  ['#FF8A24', 7.2, 0.44, 0.19],
+                  ['#F3D58A', 2.8, 0.33, 0.68],
+                  ['#FFF3DB', 1.4, 0.13, 0.74]
+              ]
+            : [
+                  ['#FF8A24', 7, 0.45, 0.15],
+                  ['#FFA542', 3.8, 0.36, 0.27],
+                  ['#FFC56B', 2.4, 0.27, 0.36],
+                  ['#FFE3A7', 1.25, 0.15, 0.6]
+              ];
+        for (const [cor, largura, extensao, opacidade] of tracos) {
+            const trecho = passo * extensao;
+            const inicio = plasma ? trecho : (trecho - passo * 0.64) / 2;
             correntes.push({
-                inicio: trecho,
+                inicio,
                 corrente: criar('use', {
                     ...faixa,
                     stroke: cor,
                     'stroke-width': largura,
-                    'stroke-dasharray': `${trecho} ${passoPlasma - trecho}`,
-                    'stroke-dashoffset': trecho,
+                    'stroke-dasharray': `${trecho} ${passo - trecho}`,
+                    'stroke-dashoffset': inicio,
                     opacity: opacidade
                 })
             });
@@ -128,9 +150,9 @@ export function iniciarOrbita(svg) {
         const pulso = (1 + Math.sin(tempo / 230)) / 2;
         const fase = (tempo % 1600) / 1600;
         if (correntes.length) {
-            const fasePlasma = (percurso * 0.75) % passoPlasma;
+            const faseCorrente = plasma ? (percurso * 0.75) % passo : distancia;
             for (const { corrente, inicio } of correntes) {
-                corrente.setAttribute('stroke-dashoffset', inicio - fasePlasma);
+                corrente.setAttribute('stroke-dashoffset', inicio - faseCorrente);
             }
         }
         reflexo.setAttribute('stroke-dashoffset', 50 - distancia);
@@ -138,7 +160,7 @@ export function iniciarOrbita(svg) {
         rastro.forEach((no, i) => exibir(no, ponto(distancia - (i + 1) * 7), ORBITA.intensidade * (0.54 - i * 0.06)));
         particulas.forEach((no, i) => {
             const pos = ponto(distancia + (i - 2) * 36);
-            pos.y += Math.sin(tempo / (520 + i * 170) + i * 2) * (6 + i * 2);
+            if (!fluxo) pos.y += Math.sin(tempo / (520 + i * 170) + i * 2) * (6 + i * 2);
             exibir(no, pos, ORBITA.intensidade * (0.17 + 0.16 * Math.sin(tempo / 480 + i)));
         });
         exibir(halo, centro, ORBITA.intensidade * (0.63 + pulso * 0.25), 25 + pulso * 6);

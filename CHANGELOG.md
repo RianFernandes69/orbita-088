@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo de Energia
+
+- O conceito 1 usa `?orbita=fluxo` para mostrar um feixe dourado na órbita calibrada, com o mesmo recorte e ciclo da esfera. O conceito 3 continua em `?orbita=plasma`. O endereço sem parâmetro abre a V8.12.2 original.
+
 ## Experimento · Plasma orbital
 
 - A prévia do conceito 3 usa `?orbita=plasma`. Uma faixa de cobre e quatro correntes luminosas percorrem o caminho já calibrado e respeitam o recorte do hambúrguer. A esfera e seu período de 8,46 s seguem a V8.12.2.
