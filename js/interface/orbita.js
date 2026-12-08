@@ -55,6 +55,34 @@ export function iniciarOrbita(svg) {
         return camada.appendChild(node);
     }
 
+    const passoPlasma = comprimento / 4;
+    const correntes = [];
+    if (new URLSearchParams(window.location.search).get('orbita') === 'plasma') {
+        const faixa = { href: '#orbit-track', fill: 'none', 'stroke-linecap': 'round', class: 'orbit-plasma' };
+        criar('use', { ...faixa, stroke: '#A84912', 'stroke-width': 6, opacity: 0.21 });
+        criar('use', { ...faixa, stroke: '#C9651A', 'stroke-width': 2.2, opacity: 0.52 });
+
+        // Quatro correntes distribuídas pelo anel, cada uma com halo, faixa e um pico curto.
+        for (const [cor, largura, extensao, opacidade] of [
+            ['#FF8A24', 7.2, 0.44, 0.19],
+            ['#F3D58A', 2.8, 0.33, 0.68],
+            ['#FFF3DB', 1.4, 0.13, 0.74]
+        ]) {
+            const trecho = passoPlasma * extensao;
+            correntes.push({
+                inicio: trecho,
+                corrente: criar('use', {
+                    ...faixa,
+                    stroke: cor,
+                    'stroke-width': largura,
+                    'stroke-dasharray': `${trecho} ${passoPlasma - trecho}`,
+                    'stroke-dashoffset': trecho,
+                    opacity: opacidade
+                })
+            });
+        }
+    }
+
     const reflexo = criar('use', {
         href: '#orbit-track',
         fill: 'none',
@@ -94,10 +122,17 @@ export function iniciarOrbita(svg) {
         if (delta < LIMITE_SUSPENSAO_MS) tempo += delta;
         ultimo = agora;
         // Começa na parte dianteira, já fora da oclusão da folha.
-        const distancia = (56 + (tempo * ORBITA.velocidade * comprimento) / ORBITA.cicloMs) % comprimento;
+        const percurso = 56 + (tempo * ORBITA.velocidade * comprimento) / ORBITA.cicloMs;
+        const distancia = percurso % comprimento;
         const centro = ponto(distancia);
         const pulso = (1 + Math.sin(tempo / 230)) / 2;
         const fase = (tempo % 1600) / 1600;
+        if (correntes.length) {
+            const fasePlasma = (percurso * 0.75) % passoPlasma;
+            for (const { corrente, inicio } of correntes) {
+                corrente.setAttribute('stroke-dashoffset', inicio - fasePlasma);
+            }
+        }
         reflexo.setAttribute('stroke-dashoffset', 50 - distancia);
         reflexo.setAttribute('opacity', ORBITA.intensidade * (0.4 + pulso * 0.2));
         rastro.forEach((no, i) => exibir(no, ponto(distancia - (i + 1) * 7), ORBITA.intensidade * (0.54 - i * 0.06)));

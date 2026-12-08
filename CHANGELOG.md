@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Plasma orbital
+
+- A prévia do conceito 3 usa `?orbita=plasma`. Uma faixa de cobre e quatro correntes luminosas percorrem o caminho já calibrado e respeitam o recorte do hambúrguer. A esfera e seu período de 8,46 s seguem a V8.12.2.
+
 ## V8.12.2 · cardápio
 
 - Calibra a órbita da Hero na faixa luminosa da foto original. O núcleo, o halo e o rastro usam um caminho fechado, com recorte pela silhueta do hambúrguer e o mesmo enquadramento da foto em desktop e mobile.
