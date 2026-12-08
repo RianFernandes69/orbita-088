@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio V8.12.2 em desenvolvimento](../README.md) e a [Mission Control V9.8.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo e pedidos manuais independentes do site público.
+O repositório reúne o [cardápio V8.12.3 em desenvolvimento](../README.md) e a [Mission Control V9.8.1](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo e pedidos manuais independentes do site público.
 
 ## Site público
 
@@ -20,15 +20,13 @@ O scroll spy em `js/interface/navegacao.js` usava uma linha fixa 40 px abaixo do
 
 O clique em um link do menu mantém a seção escolhida ativa durante a rolagem da âncora nativa. Sobre e Contato podem alcançar a mesma posição máxima, então a regra do rodapé se aplica à rolagem manual. Uma nova rolagem do usuário ou a mudança de âncora fora do menu devolve a seleção ao scroll spy.
 
-Na V8.12.1, duas curvas aproximavam a linha gravada no WebP. A camada SVG centralizava o recorte no desktop, enquanto a imagem usava `object-position: 60% 40%` com `cover`. No mobile, a passagem para `contain` e as proporções arredondadas das variantes do WebP também exigem registro explícito.
+A Hero usa a foto de 900 × 472 sem a faixa embutida. O módulo alinha o `viewBox` ao retângulo pintado pela imagem, respeitando `object-fit` e `object-position`. Foto e SVG compartilham o enquadramento e o parallax. No desktop, a máscara do SVG atenua o brilho perto do texto.
 
-O SVG usa um caminho fechado calibrado sobre a faixa contínua da foto de 900 × 472. A arte contém um risco luminoso paralelo perto da alface. O caminho segue a linha que contorna o lado direito e retorna pelo fundo. O módulo reproduz no `viewBox` o retângulo pintado pela imagem, respeitando a variante carregada, `object-fit` e `object-position`. A imagem e o SVG recebem o mesmo parallax, o mesmo recorte e a mesma máscara de borda.
+Três feixes principais e quatro correntes secundárias percorrem o caminho fechado. O recorte da silhueta do hambúrguer oclui a volta traseira. As posições e normais do caminho são amostradas uma vez. As larguras, os gradientes e a intensidade variam ao longo do ciclo de 5 s.
 
-O núcleo, o halo e os pontos do rastro recebem coordenadas pelo comprimento do mesmo caminho. O reflexo usa um trecho do próprio path via `stroke-dasharray`. Um único grupo fica visível fora da silhueta e na abertura que acompanha a faixa dianteira. A alface e o pão recortam a luz na entrada e na saída, enquanto o progresso continua durante toda a passagem traseira.
+O relógio avança pelo intervalo entre quadros. A fase é preservada quando a aba fica oculta, a Hero sai da tela ou um intervalo de pelo menos 1 s indica suspensão. A preferência por movimento reduzido pausa e oculta as correntes e mantém a base orbital visível.
 
-O relógio avança pelo intervalo real entre quadros. O ciclo dura cerca de 8,46 s a 1,3×. A fase é preservada quando a aba fica oculta, a Hero sai da tela ou um intervalo de pelo menos 1 s indica suspensão. A preferência por movimento reduzido oculta e pausa a animação.
-
-Os [testes da órbita](../tests/e2e/orbita.spec.js) comparam pontos do WebP com a curva, verificam o registro responsivo entre 320 e 1920 px e medem o centro da esfera, a continuidade, a oclusão e a retomada. Execute `npm run test:e2e -- tests/e2e/orbita.spec.js tests/e2e/hero.spec.js`. Em Chromium, 15 pontos amostrados da foto ficaram a até 0,99 px CSS do caminho nas larguras verificadas. A geometria do núcleo e do reflexo foi validada com tolerância de 0,05 px CSS. Chromium e WebKit foram verificados em desktop e emulação mobile. O aceite visual no iPhone físico depende de homologação.
+Os [testes da órbita](../tests/e2e/orbita.spec.js) verificam o registro responsivo, o ciclo, a oclusão e a suspensão. Os [testes visuais](../tests/visual/comparacao.spec.js) comparam a Hero com o Fluxo V13 aprovado e os demais quadros com a referência histórica do cardápio.
 
 ## Mission Control e integração futura
 

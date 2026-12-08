@@ -850,8 +850,7 @@ body.carrinho-aberto #voltar-topo {
         object-position: center;
     }
 
-    .art-p img,
-    .orbit-fx {
+    .art-p img {
         -webkit-mask-image: linear-gradient(0deg, transparent, #000 18%);
         mask-image: linear-gradient(0deg, transparent, #000 18%);
         -webkit-mask-composite: initial;
@@ -1715,22 +1714,16 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
-.orbit-fx--redesenhada {
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-
 @media (min-width: 861px) {
-    .orbit-fx--redesenhada > g {
-        mask: url(#orbit-temper-v2);
+    .orbit-fx > g {
+        mask: url(#orbit-temper);
     }
 
-    .orbit-fx--volumetrica #orbit-fade-v2 stop:first-child {
+    #orbit-fade stop:first-child {
         stop-opacity: 0.06;
     }
 
-    .orbit-fx--volumetrica #orbit-fade-v2 stop:nth-child(2) {
+    #orbit-fade stop:nth-child(2) {
         stop-opacity: 0.2;
     }
 }
@@ -1764,13 +1757,8 @@ body.carrinho-aberto #voltar-topo {
     .pl2 {
         left: -1.5%;
     }
-    .orbit-fx,
-    .orbit-fx--redesenhada .orbit-light {
+    .orbit-light {
         visibility: hidden;
-    }
-
-    .orbit-fx--redesenhada {
-        visibility: visible;
     }
 }
 

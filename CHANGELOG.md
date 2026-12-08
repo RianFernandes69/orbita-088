@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V8.12.3 · Fluxo V13 definitivo
+
+- A Hero usa o Fluxo V13 por padrão, com a mesma aparência, oclusão e ciclo de 5 s da versão aprovada. Mantém a base estática em movimento reduzido e o mascote estático do carrinho vazio.
+- Os modos experimentais e os recursos exclusivos deles foram removidos do cardápio. As entradas a seguir documentam o histórico das versões, disponível no Git.
+
 ## Experimento · Fluxo V13
 
 - A variante `?orbita=fluxo-v13` reforça a luminosidade dos feixes do V12, o núcleo branco-dourado e o halo âmbar. O ganho diminui nos picos para evitar saturação. O traçado, a espessura e o ciclo de 5,0 s são preservados.

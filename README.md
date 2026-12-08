@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.1** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O cardápio de desenvolvimento está na **V8.12.2** e a produção está na **V8.12.0**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.1** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O cardápio de desenvolvimento está na **V8.12.3** e a produção está na **V8.12.0**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -25,7 +25,7 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Cardápio V8.12.2 em desenvolvimento"]
+    cliente["Cliente"] --> site["Cardápio V8.12.3 em desenvolvimento"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
     admin["Painel administrativo V9.8.1"] --> api["API Mission Control V9.8.1"]
@@ -138,9 +138,9 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 
 ## Hotfix do site público
 
-No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. A esfera orbital segue o traçado da imagem da Hero a 1,3× e passa por trás do hambúrguer. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
+No cardápio, o menu acompanha a seção que cruza o centro da área útil da tela e destaca Contato ao chegar ao fim da rolagem manual. O clique preserva a seção selecionada, mesmo quando Sobre e Contato alcançam a mesma posição. O Fluxo V13 é a animação padrão da Hero. Os três feixes principais e as quatro correntes secundárias percorrem a órbita em 5 s e passam por trás do hambúrguer. A barra fixa usa seis ícones gastronômicos em SVG. A publicação do site é independente do Mission Control. [Detalhes técnicos](docs/arquitetura.md#navegação-e-órbita-do-site-público)
 
-No preview de desenvolvimento, compare `?orbita=fluxo-v13` (feixes mais luminosos, ciclo de 5,0 s), `?orbita=fluxo-v12` (ciclo de 5,0 s com ondas secundárias em movimento), `?orbita=fluxo-v11` (ciclo de 5,0 s com energia residual contínua), `?orbita=fluxo-v10` (ciclo de 5,0 s), `?orbita=fluxo-v9` (mesmo visual, ciclo de 7,0 s), `?orbita=fluxo-v8` (filamentos reforçados, ciclo de 8,46 s), `?orbita=fluxo-v7` (Energy Ribbon, com três filamentos afilados), `?orbita=fluxo-v6` (faixa 2× mais espessa, com núcleo branco-dourado e halo âmbar), `?orbita=fluxo-v5` (faixa volumétrica), `?orbita=fluxo-v4` (filamentos cinematográficos), `?orbita=fluxo-v3` (núcleo e halo reforçados), `?orbita=fluxo-v2` (anel reconstruído), `?orbita=fluxo` (Fluxo de Energia), `?orbita=plasma` (Plasma Orbital) e o endereço sem parâmetro (V8.12.2 original).
+O preview abre a Hero definitiva sem parâmetros. Com movimento reduzido, a animação dá lugar à base orbital estática. As versões experimentais permanecem no histórico do Git. [Preview do cardápio](https://orbita-088-git-feature-mission-control-v96-rianfernandes69.vercel.app) · [Histórico do PR #3](https://github.com/RianFernandes69/orbita-088/pull/3)
 
 A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na antena e uma órbita de 6 s a 1,3×. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
