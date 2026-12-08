@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V13
+
+- A variante `?orbita=fluxo-v13` reforça a luminosidade dos feixes do V12, o núcleo branco-dourado e o halo âmbar. O ganho diminui nos picos para evitar saturação. O traçado, a espessura e o ciclo de 5,0 s são preservados.
+
 ## Experimento · Fluxo V12
 
 - A variante `?orbita=fluxo-v12` preenche os intervalos entre os feixes principais com quatro ondas âmbar afiladas, opacidade em torno de 55% e variação de fase, brilho e largura. Mantém a oclusão, o ciclo de 5,0 s e a base estática em movimento reduzido.
