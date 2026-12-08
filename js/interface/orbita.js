@@ -46,7 +46,7 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (variante === 'fluxo-v2' || variante === 'fluxo-v3') {
+    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4'].includes(variante)) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -63,10 +63,10 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
+    const cinematografico = variante === 'fluxo-v4';
     const fluxoV3 = variante === 'fluxo-v3';
-    const redesenhada = variante === 'fluxo-v2' || fluxoV3;
+    const redesenhada = variante === 'fluxo-v2' || fluxoV3 || cinematografico;
     alinharImagem(svg, imagem);
-    const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
     const trajeto = svg.querySelector(redesenhada ? '#orbit-track-v2' : '#orbit-track');
     const href = `#${trajeto.id}`;
     const comprimento = trajeto.getTotalLength();
@@ -76,6 +76,12 @@ export async function iniciarOrbita(svg) {
         node.setAttribute('opacity', '0');
         for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
         return grupo.appendChild(node);
+    }
+
+    if (cinematografico) {
+        const atualizar = criarFilamentos(criar, href, comprimento, baseAnel);
+        animarOrbita(svg, atualizar);
+        return;
     }
 
     const plasma = variante === 'plasma';
@@ -176,15 +182,9 @@ export async function iniciarOrbita(svg) {
         if (raio !== undefined) no.setAttribute('r', raio);
     }
 
-    let frame = 0;
-    let ultimo;
-    let tempo = 0;
-    let visivel = true;
+    animarOrbita(svg, desenhar);
 
-    function desenhar(agora) {
-        const delta = agora - (ultimo ?? agora);
-        if (delta < LIMITE_SUSPENSAO_MS) tempo += delta;
-        ultimo = agora;
+    function desenhar(tempo) {
         // Começa na parte dianteira, já fora da oclusão da folha.
         const percurso = 56 + (tempo * ORBITA.velocidade * comprimento) / ORBITA.cicloMs;
         const distancia = percurso % comprimento;
@@ -210,13 +210,87 @@ export async function iniciarOrbita(svg) {
         exibir(halo, centro, ORBITA.intensidade * (0.63 + pulso * 0.25), 25 + pulso * 6);
         exibir(onda, centro, ORBITA.intensidade * (1 - fase) * 0.3, 7 + fase * 17);
         exibir(nucleo, centro, 1);
-        frame = requestAnimationFrame(desenhar);
+    }
+}
+
+function criarFilamentos(criar, href, comprimento, baseAnel) {
+    const feixes = [
+        { escala: 0.958, largura: 1.05, cor: '#E58A3E', extensao: 0.27, fase: 0.22 },
+        { escala: 1, largura: 1.8, cor: '#FFD28B', extensao: 0.41, fase: 0.02 },
+        { escala: 1.042, largura: 0.95, cor: '#FFB25F', extensao: 0.32, fase: 0.73 }
+    ].map(({ escala, largura, cor, extensao, fase }) => {
+        // As três linhas são cópias concêntricas do caminho fechado do V2.
+        const faixa = {
+            href,
+            fill: 'none',
+            'stroke-linecap': 'round',
+            transform: `translate(358 228) scale(${escala}) translate(-358 -228)`
+        };
+        criar(
+            'use',
+            {
+                ...faixa,
+                class: 'orbit-v4-filamento',
+                stroke: cor,
+                'stroke-width': largura,
+                opacity: 0.53
+            },
+            baseAnel
+        );
+        const grupo = criar('g', { class: 'orbit-v4-feixe' });
+        const camadas = [
+            [1, largura * 5, '#FF8F3E', 0.23],
+            [0.78, largura * 2.4, cor, 0.54],
+            [0.52, largura * 1.15, '#FFE4AE', 0.87]
+        ].map(([fracao, espessura, tinta, opacidade]) => {
+            const trecho = comprimento * extensao * fracao;
+            const no = criar(
+                'use',
+                {
+                    ...faixa,
+                    stroke: tinta,
+                    'stroke-width': espessura,
+                    'stroke-dasharray': `${trecho} ${comprimento - trecho}`,
+                    opacity: opacidade
+                },
+                grupo
+            );
+            return { no, inicio: trecho / 2 - comprimento * fase };
+        });
+        return { grupo, camadas, fase };
+    });
+
+    return (tempo) => {
+        const volta = ((tempo * ORBITA.velocidade) / ORBITA.cicloMs) % 1;
+        const deslocamento = volta * comprimento;
+        for (const { grupo, camadas, fase } of feixes) {
+            grupo.setAttribute('opacity', 0.85 + 0.15 * Math.cos((volta + fase) * 2 * Math.PI));
+            for (const { no, inicio } of camadas) {
+                no.setAttribute('stroke-dashoffset', inicio - deslocamento);
+            }
+        }
+    };
+}
+
+function animarOrbita(svg, desenhar) {
+    const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    let ultimo;
+    let tempo = 0;
+    let visivel = true;
+
+    function atualizar(agora) {
+        const delta = agora - (ultimo ?? agora);
+        if (delta < LIMITE_SUSPENSAO_MS) tempo += delta;
+        ultimo = agora;
+        desenhar(tempo);
+        frame = requestAnimationFrame(atualizar);
     }
 
     function sincronizar() {
         cancelAnimationFrame(frame);
         ultimo = undefined;
-        if (!reducao.matches && visivel && !document.hidden) frame = requestAnimationFrame(desenhar);
+        if (!reducao.matches && visivel && !document.hidden) frame = requestAnimationFrame(atualizar);
     }
 
     if ('IntersectionObserver' in window) {

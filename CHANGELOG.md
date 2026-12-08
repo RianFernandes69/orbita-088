@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V4 Cinematográfico
+
+- A variante `?orbita=fluxo-v4` usa três filamentos dourados com feixes alongados e pulsação localizada. Mantém o ciclo de 8,46 s, a oclusão do anel redesenhado e os filamentos estáticos em movimento reduzido.
+
 ## Experimento · Fluxo V3
 
 - A variante `?orbita=fluxo-v3` acrescenta núcleo dourado, halo em camadas e rastro mais luminoso ao anel do Fluxo V2. O feixe segue a curva calibrada com o recorte traseiro e o ciclo de 8,46 s.
