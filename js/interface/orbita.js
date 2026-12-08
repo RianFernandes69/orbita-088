@@ -57,7 +57,8 @@ export async function iniciarOrbita(svg) {
             'fluxo-v8',
             'fluxo-v9',
             'fluxo-v10',
-            'fluxo-v11'
+            'fluxo-v11',
+            'fluxo-v12'
         ].includes(variante)
     ) {
         const foto = imagem.cloneNode();
@@ -69,9 +70,16 @@ export async function iniciarOrbita(svg) {
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
             if (
-                ['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9', 'fluxo-v10', 'fluxo-v11'].includes(
-                    variante
-                )
+                [
+                    'fluxo-v5',
+                    'fluxo-v6',
+                    'fluxo-v7',
+                    'fluxo-v8',
+                    'fluxo-v9',
+                    'fluxo-v10',
+                    'fluxo-v11',
+                    'fluxo-v12'
+                ].includes(variante)
             ) {
                 svg.classList.add('orbit-fx--volumetrica');
             }
@@ -83,7 +91,7 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const ciclosFita = { 'fluxo-v9': 7000, 'fluxo-v10': 5000, 'fluxo-v11': 5000 };
+    const ciclosFita = { 'fluxo-v9': 7000, 'fluxo-v10': 5000, 'fluxo-v11': 5000, 'fluxo-v12': 5000 };
     const cicloFita = Object.hasOwn(ciclosFita, variante) ? ciclosFita[variante] : undefined;
     const fitaReforcada = variante === 'fluxo-v8' || cicloFita !== undefined;
     const fita = variante === 'fluxo-v7' || fitaReforcada;
@@ -107,7 +115,16 @@ export async function iniciarOrbita(svg) {
     if (fita) {
         const cicloMs = cicloFita ?? ORBITA.cicloMs / ORBITA.velocidade;
         const residual = variante === 'fluxo-v11';
-        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada, cicloMs, residual));
+        const ondas = variante === 'fluxo-v12';
+        animarOrbita(
+            svg,
+            criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, {
+                reforcada: fitaReforcada,
+                cicloMs,
+                residual,
+                ondas
+            })
+        );
         return;
     }
 
@@ -310,7 +327,7 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
     };
 }
 
-function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, cicloMs, residual) {
+function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, { reforcada, cicloMs, residual, ondas }) {
     const classe = reforcada ? 'orbit-v8' : 'orbit-v7';
     const escalaLargura = reforcada ? 1.85 : 1;
     if (!residual) {
@@ -344,17 +361,32 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
         ? criarEnergiaResidual(criar, pontos, normais, trajeto.parentElement, baseAnel)
         : null;
 
-    const amostras = Array.from({ length: 33 }, (_, i) => {
-        const t = i / 32;
-        // A cauda cresce aos poucos. A ponta cai mais depressa depois do núcleo.
-        return { t, perfil: Math.sin(Math.PI * t ** 2) ** 0.9 };
-    });
-    const filamentos = [
+    function amostrarFeixe(segmentos) {
+        return Array.from({ length: segmentos + 1 }, (_, i) => {
+            const t = i / segmentos;
+            // A cauda cresce aos poucos. A ponta cai mais depressa depois do núcleo.
+            return { t, perfil: Math.sin(Math.PI * t ** 2) ** 0.9 };
+        });
+    }
+    const amostrasPrincipais = amostrarFeixe(32);
+    const perfisPrincipais = [
         { fase: 0.018, extensao: 0.24, largura: 2.8, afastamento: 0, cor: '#FFF5D7' },
         { fase: 0.072, extensao: 0.27, largura: 1.85, afastamento: 4.8, cor: '#FFE3A1' },
         { fase: 0.13, extensao: 0.23, largura: 1.45, afastamento: -4.4, cor: '#FFD080' }
-    ].map((perfil, i) => {
-        const id = `${classe}-luz-${i}`;
+    ];
+    const perfisOndas = ondas
+        ? [
+              { fase: 0.29, extensao: 0.24, largura: 1.28, afastamento: 0, cor: '#FFD391' },
+              { fase: 0.45, extensao: 0.24, largura: 1.05, afastamento: 0, cor: '#FFC477' },
+              { fase: 0.61, extensao: 0.23, largura: 1.24, afastamento: 0, cor: '#FFCC84' },
+              { fase: 0.77, extensao: 0.24, largura: 1.12, afastamento: 0, cor: '#FFC87A' }
+          ]
+        : [];
+    const amostrasOndas = ondas ? amostrarFeixe(16) : null;
+    // As ondas são pintadas primeiro para que os feixes principais dominem na sobreposição.
+    const filamentos = [...perfisOndas, ...perfisPrincipais].map((perfil, i) => {
+        const secundaria = i < perfisOndas.length;
+        const id = secundaria ? `orbit-v12-onda-${i}` : `${classe}-luz-${i - perfisOndas.length}`;
         const gradiente = criar(
             'linearGradient',
             { id, gradientUnits: 'userSpaceOnUse', opacity: 1 },
@@ -372,27 +404,28 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
         }
 
         const no = criar('path', {
-            class: `${classe}-filamento`,
+            class: secundaria ? 'orbit-v12-onda' : `${classe}-filamento`,
             fill: `url(#${id})`,
             stroke: `url(#${id})`,
-            'stroke-width': reforcada ? 8 : 5,
+            'stroke-width': secundaria ? 5 : reforcada ? 8 : 5,
             'stroke-opacity': reforcada ? 0.2 : 0.15,
             'stroke-linejoin': 'round',
             'paint-order': 'stroke'
         });
-        return { ...perfil, no, gradiente };
+        return { ...perfil, no, gradiente, secundaria };
     });
 
     return (tempo) => {
         const volta = (tempo / cicloMs) % 1;
         pulsarResidual?.(volta);
-        for (const { fase, extensao, largura, afastamento, no, gradiente } of filamentos) {
+        for (const { fase, extensao, largura, afastamento, no, gradiente, secundaria } of filamentos) {
             const pulso = (volta + fase) * 2 * Math.PI;
             const frente = volta + fase + 0.009 * Math.sin(pulso * 2);
             const comprimentoFeixe = extensao * (1 + 0.09 * Math.cos(pulso * 2));
             const espessura = largura * escalaLargura * (1 + 0.22 * Math.sin(pulso * 3));
             const esquerda = [];
             const direita = [];
+            const amostras = secundaria ? amostrasOndas : amostrasPrincipais;
             for (const { t, perfil } of amostras) {
                 const indice = (1 + frente - comprimentoFeixe * (1 - t)) * total;
                 const inteiro = Math.floor(indice);
@@ -417,7 +450,8 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
                 }
             }
             no.setAttribute('d', `M${esquerda.join('L')}L${direita.reverse().join('L')}Z`);
-            no.setAttribute('opacity', 0.78 + 0.18 * Math.sin(pulso * 2 + fase * 8));
+            const brilho = Math.sin(pulso * 2 + fase * 8);
+            no.setAttribute('opacity', secundaria ? 0.55 + 0.055 * brilho : 0.78 + 0.18 * brilho);
         }
     };
 }

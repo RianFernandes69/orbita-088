@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V12
+
+- A variante `?orbita=fluxo-v12` preenche os intervalos entre os feixes principais com quatro ondas âmbar afiladas, opacidade em torno de 55% e variação de fase, brilho e largura. Mantém a oclusão, o ciclo de 5,0 s e a base estática em movimento reduzido.
+
 ## Experimento · Fluxo V11
 
 - A variante `?orbita=fluxo-v11` mantém os feixes do V10 e o ciclo de 5,0 s. A energia residual âmbar preenche o traçado visível com intensidade média de cerca de 35%, largura variável e micropulsações suaves. Com movimento reduzido, a base fica estática.
