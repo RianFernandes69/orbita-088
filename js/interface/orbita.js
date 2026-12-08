@@ -46,7 +46,11 @@ export async function iniciarOrbita(svg) {
     let variante = new URLSearchParams(window.location.search).get('orbita');
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
-    if (['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8'].includes(variante)) {
+    if (
+        ['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9'].includes(
+            variante
+        )
+    ) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
         foto.src = 'images/v811/hero-burger-sem-anel.webp';
@@ -55,7 +59,7 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8'].includes(variante)) {
+            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9'].includes(variante)) {
                 svg.classList.add('orbit-fx--volumetrica');
             }
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
@@ -66,7 +70,8 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const fitaReforcada = variante === 'fluxo-v8';
+    const fitaRapida = variante === 'fluxo-v9';
+    const fitaReforcada = variante === 'fluxo-v8' || fitaRapida;
     const fita = variante === 'fluxo-v7' || fitaReforcada;
     const intenso = variante === 'fluxo-v6';
     const volumetrico = variante === 'fluxo-v5' || intenso;
@@ -86,7 +91,8 @@ export async function iniciarOrbita(svg) {
     }
 
     if (fita) {
-        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada));
+        const cicloMs = fitaRapida ? 7000 : ORBITA.cicloMs / ORBITA.velocidade;
+        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada, cicloMs));
         return;
     }
 
@@ -289,7 +295,7 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
     };
 }
 
-function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada) {
+function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, cicloMs) {
     const classe = reforcada ? 'orbit-v8' : 'orbit-v7';
     const escalaLargura = reforcada ? 1.85 : 1;
     criar(
@@ -357,7 +363,7 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada) {
     });
 
     return (tempo) => {
-        const volta = ((tempo * ORBITA.velocidade) / ORBITA.cicloMs) % 1;
+        const volta = (tempo / cicloMs) % 1;
         for (const { fase, extensao, largura, afastamento, no, gradiente } of filamentos) {
             const pulso = (volta + fase) * 2 * Math.PI;
             const frente = volta + fase + 0.009 * Math.sin(pulso * 2);

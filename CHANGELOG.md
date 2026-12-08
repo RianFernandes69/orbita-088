@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V9
+
+- A variante `?orbita=fluxo-v9` usa o visual do V8 com um ciclo de 7,0 s e mantém a base estática em movimento reduzido.
+
 ## Experimento · Fluxo V8
 
 - A variante `?orbita=fluxo-v8` dá mais corpo aos três filamentos afilados do V7, com halo e base discretos. O traçado, o recorte e o ciclo de 8,46 s seguem iguais.
