@@ -47,9 +47,17 @@ export async function iniciarOrbita(svg) {
     const camada = svg.querySelector('.orbit-light');
     let baseAnel = camada;
     if (
-        ['fluxo-v2', 'fluxo-v3', 'fluxo-v4', 'fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9'].includes(
-            variante
-        )
+        [
+            'fluxo-v2',
+            'fluxo-v3',
+            'fluxo-v4',
+            'fluxo-v5',
+            'fluxo-v6',
+            'fluxo-v7',
+            'fluxo-v8',
+            'fluxo-v9',
+            'fluxo-v10'
+        ].includes(variante)
     ) {
         const foto = imagem.cloneNode();
         foto.removeAttribute('srcset');
@@ -59,7 +67,7 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9'].includes(variante)) {
+            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9', 'fluxo-v10'].includes(variante)) {
                 svg.classList.add('orbit-fx--volumetrica');
             }
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
@@ -70,8 +78,9 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const fitaRapida = variante === 'fluxo-v9';
-    const fitaReforcada = variante === 'fluxo-v8' || fitaRapida;
+    const ciclosFita = { 'fluxo-v9': 7000, 'fluxo-v10': 5000 };
+    const cicloFita = Object.hasOwn(ciclosFita, variante) ? ciclosFita[variante] : undefined;
+    const fitaReforcada = variante === 'fluxo-v8' || cicloFita !== undefined;
     const fita = variante === 'fluxo-v7' || fitaReforcada;
     const intenso = variante === 'fluxo-v6';
     const volumetrico = variante === 'fluxo-v5' || intenso;
@@ -91,7 +100,7 @@ export async function iniciarOrbita(svg) {
     }
 
     if (fita) {
-        const cicloMs = fitaRapida ? 7000 : ORBITA.cicloMs / ORBITA.velocidade;
+        const cicloMs = cicloFita ?? ORBITA.cicloMs / ORBITA.velocidade;
         animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada, cicloMs));
         return;
     }

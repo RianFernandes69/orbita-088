@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V10
+
+- A variante `?orbita=fluxo-v10` mantém o visual do V9 com um ciclo de 5,0 s e base estática em movimento reduzido.
+
 ## Experimento · Fluxo V9
 
 - A variante `?orbita=fluxo-v9` usa o visual do V8 com um ciclo de 7,0 s e mantém a base estática em movimento reduzido.
