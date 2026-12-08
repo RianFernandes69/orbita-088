@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Experimento · Fluxo V6
+
+- A variante `?orbita=fluxo-v6` dobra a espessura da faixa do V5 e reforça o núcleo branco-dourado, o halo âmbar e os feixes internos. Preserva o traçado, o recorte atrás do hambúrguer, o ciclo de 8,46 s e a versão estática em movimento reduzido.
+
 ## Experimento · Fluxo V5
 
 - A variante `?orbita=fluxo-v5` integra os feixes dourados a uma faixa âmbar de largura variável. Mantém a oclusão, o ciclo de 8,46 s e uma versão estática em movimento reduzido. O trecho atrás do texto recebe menos brilho no desktop.

@@ -311,7 +311,12 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
     const forma = contorno(1.3 * espessura);
     criar(
         'path',
-        { ...atributos, d: contorno(2.1 * espessura), fill: '#E56C23', opacity: intenso ? 0.2 : 0.11 },
+        {
+            ...atributos,
+            d: contorno(2.1 * espessura),
+            fill: intenso ? '#FF8A30' : '#E56C23',
+            opacity: intenso ? 0.32 : 0.11
+        },
         baseAnel
     );
     criar(
@@ -321,7 +326,7 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
             d: forma,
             fill: 'url(#orbit-volume-v5)',
             class: 'orbit-v5-faixa',
-            opacity: intenso ? 0.8 : 0.68
+            opacity: intenso ? 0.92 : 0.68
         },
         baseAnel
     );
@@ -330,8 +335,8 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
         {
             ...atributos,
             d: contorno(0.39 * espessura),
-            fill: intenso ? '#FFE5B0' : '#FFD597',
-            opacity: intenso ? 0.76 : 0.63
+            fill: intenso ? '#FFF1CE' : '#FFD597',
+            opacity: intenso ? 0.9 : 0.63
         },
         baseAnel
     );
@@ -344,14 +349,24 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
     );
     criar('path', { d: forma, 'clip-rule': 'evenodd', opacity: 1 }, recorte);
     const corrente = criar('g', { 'clip-path': 'url(#orbit-volume-clip-v5)', class: 'orbit-v5-corrente' });
-    const feixes = [
-        [0.49, 14, '#F98536', 0.24, 0.04],
-        [0.4, 10, '#FFA94E', 0.44, 0.065],
-        [0.3, 5.6, '#FFD184', 0.58, 0.09],
-        [0.2, 2.8, '#FFF3D0', 0.92, 0.115],
-        [0.18, 8.5, '#F4A651', 0.34, 0.68],
-        [0.09, 2.5, '#FFE2A6', 0.57, 0.705]
-    ].map(([fracao, largura, cor, opacidade, fase]) => {
+    const perfilFeixes = intenso
+        ? [
+              [0.4, 13, '#FF8E32', 0.52, 0.04],
+              [0.32, 9, '#FFB34F', 0.74, 0.065],
+              [0.23, 5.5, '#FFDB90', 0.92, 0.09],
+              [0.15, 2.8, '#FFFAEC', 1, 0.115],
+              [0.18, 7.5, '#FFAA49', 0.68, 0.68],
+              [0.09, 3, '#FFF2C7', 0.94, 0.705]
+          ]
+        : [
+              [0.49, 14, '#F98536', 0.24, 0.04],
+              [0.4, 10, '#FFA94E', 0.44, 0.065],
+              [0.3, 5.6, '#FFD184', 0.58, 0.09],
+              [0.2, 2.8, '#FFF3D0', 0.92, 0.115],
+              [0.18, 8.5, '#F4A651', 0.34, 0.68],
+              [0.09, 2.5, '#FFE2A6', 0.57, 0.705]
+          ];
+    const feixes = perfilFeixes.map(([fracao, largura, cor, opacidade, fase]) => {
         const trecho = comprimento * fracao;
         const no = criar(
             'use',
@@ -362,7 +377,7 @@ function criarFluxoVolumetrico(criar, trajeto, comprimento, baseAnel, intenso) {
                 'stroke-width': largura * espessura,
                 'stroke-linecap': 'round',
                 'stroke-dasharray': `${trecho} ${comprimento - trecho}`,
-                opacity: intenso ? Math.min(1, opacidade * 1.25) : opacidade
+                opacity: opacidade
             },
             corrente
         );
