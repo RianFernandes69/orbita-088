@@ -56,7 +56,8 @@ export async function iniciarOrbita(svg) {
             'fluxo-v7',
             'fluxo-v8',
             'fluxo-v9',
-            'fluxo-v10'
+            'fluxo-v10',
+            'fluxo-v11'
         ].includes(variante)
     ) {
         const foto = imagem.cloneNode();
@@ -67,7 +68,11 @@ export async function iniciarOrbita(svg) {
             imagem.replaceWith(foto);
             imagem = foto;
             svg.classList.add('orbit-fx--redesenhada');
-            if (['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9', 'fluxo-v10'].includes(variante)) {
+            if (
+                ['fluxo-v5', 'fluxo-v6', 'fluxo-v7', 'fluxo-v8', 'fluxo-v9', 'fluxo-v10', 'fluxo-v11'].includes(
+                    variante
+                )
+            ) {
                 svg.classList.add('orbit-fx--volumetrica');
             }
             camada.setAttribute('clip-path', 'url(#burger-occlusion-v2)');
@@ -78,7 +83,7 @@ export async function iniciarOrbita(svg) {
             variante = 'fluxo';
         }
     }
-    const ciclosFita = { 'fluxo-v9': 7000, 'fluxo-v10': 5000 };
+    const ciclosFita = { 'fluxo-v9': 7000, 'fluxo-v10': 5000, 'fluxo-v11': 5000 };
     const cicloFita = Object.hasOwn(ciclosFita, variante) ? ciclosFita[variante] : undefined;
     const fitaReforcada = variante === 'fluxo-v8' || cicloFita !== undefined;
     const fita = variante === 'fluxo-v7' || fitaReforcada;
@@ -101,7 +106,8 @@ export async function iniciarOrbita(svg) {
 
     if (fita) {
         const cicloMs = cicloFita ?? ORBITA.cicloMs / ORBITA.velocidade;
-        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada, cicloMs));
+        const residual = variante === 'fluxo-v11';
+        animarOrbita(svg, criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, fitaReforcada, cicloMs, residual));
         return;
     }
 
@@ -304,21 +310,23 @@ function criarFilamentos(criar, href, comprimento, baseAnel) {
     };
 }
 
-function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, cicloMs) {
+function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, cicloMs, residual) {
     const classe = reforcada ? 'orbit-v8' : 'orbit-v7';
     const escalaLargura = reforcada ? 1.85 : 1;
-    criar(
-        'use',
-        {
-            href: `#${trajeto.id}`,
-            class: `${classe}-base`,
-            fill: 'none',
-            stroke: 'url(#orbit-volume-v5)',
-            'stroke-width': reforcada ? 2.6 : 1.9,
-            opacity: reforcada ? 0.56 : 0.44
-        },
-        baseAnel
-    );
+    if (!residual) {
+        criar(
+            'use',
+            {
+                href: `#${trajeto.id}`,
+                class: `${classe}-base`,
+                fill: 'none',
+                stroke: 'url(#orbit-volume-v5)',
+                'stroke-width': reforcada ? 2.6 : 1.9,
+                opacity: reforcada ? 0.56 : 0.44
+            },
+            baseAnel
+        );
+    }
 
     // Amostra posições e normais uma vez para evitar leituras de geometria durante a animação.
     const total = 320;
@@ -331,6 +339,10 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
         const norma = Math.hypot(dx, dy);
         return { x: -dy / norma, y: dx / norma };
     });
+
+    const pulsarResidual = residual
+        ? criarEnergiaResidual(criar, pontos, normais, trajeto.parentElement, baseAnel)
+        : null;
 
     const amostras = Array.from({ length: 33 }, (_, i) => {
         const t = i / 32;
@@ -373,6 +385,7 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
 
     return (tempo) => {
         const volta = (tempo / cicloMs) % 1;
+        pulsarResidual?.(volta);
         for (const { fase, extensao, largura, afastamento, no, gradiente } of filamentos) {
             const pulso = (volta + fase) * 2 * Math.PI;
             const frente = volta + fase + 0.009 * Math.sin(pulso * 2);
@@ -405,6 +418,57 @@ function criarFitaEnergetica(criar, trajeto, comprimento, baseAnel, reforcada, c
             }
             no.setAttribute('d', `M${esquerda.join('L')}L${direita.reverse().join('L')}Z`);
             no.setAttribute('opacity', 0.78 + 0.18 * Math.sin(pulso * 2 + fase * 8));
+        }
+    };
+}
+
+function criarEnergiaResidual(criar, pontos, normais, defs, baseAnel) {
+    // Um único contorno contínuo, com largura variável e sem traços paralelos.
+    const bordas = [[], []];
+    for (let i = 0; i < pontos.length; i += 2) {
+        const fase = (i / pontos.length) * 2 * Math.PI;
+        const largura = 1.9 + 0.55 * Math.sin(fase * 3 + 0.5) + 0.35 * Math.cos(fase * 7);
+        const { x, y } = pontos[i];
+        const normal = normais[i];
+        bordas[0].push(`${(x + normal.x * largura).toFixed(1)} ${(y + normal.y * largura).toFixed(1)}`);
+        bordas[1].push(`${(x - normal.x * largura).toFixed(1)} ${(y - normal.y * largura).toFixed(1)}`);
+    }
+
+    const id = 'orbit-v11-energia';
+    const gradiente = criar(
+        'linearGradient',
+        { id, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 715, opacity: 1 },
+        defs
+    );
+    const pontosLuz = [
+        [0, '#D6833B', 0.3],
+        [0.17, '#FFC477', 0.38],
+        [0.34, '#F4A453', 0.32],
+        [0.53, '#FFD091', 0.4],
+        [0.71, '#F3A454', 0.33],
+        [0.87, '#FFC77E', 0.39],
+        [1, '#E29B54', 0.33]
+    ].map(([offset, cor, intensidade]) => ({
+        offset,
+        intensidade,
+        no: criar('stop', { offset, 'stop-color': cor, 'stop-opacity': intensidade, opacity: 1 }, gradiente)
+    }));
+    criar(
+        'path',
+        {
+            class: 'orbit-v11-residual',
+            d: bordas.map((borda) => `M${borda.join('L')}Z`).join(' '),
+            'fill-rule': 'evenodd',
+            fill: `url(#${id})`,
+            opacity: 1
+        },
+        baseAnel
+    );
+
+    return (volta) => {
+        for (const { no, offset, intensidade } of pontosLuz) {
+            const pulso = 0.028 * Math.sin((volta * 8 - offset * 2) * 2 * Math.PI);
+            no.setAttribute('stop-opacity', intensidade + pulso);
         }
     };
 }
