@@ -27,7 +27,7 @@ test -x .venv/bin/python || python3.13 -m venv .venv
 Edite o `.env` local e substitua `CHANGE_ME` por uma senha exclusiva de desenvolvimento, em hexadecimal. Preserve a configuração se já existir um volume ativo. O PostgreSQL aplica a senha inicial somente ao criar o volume. Mantenha o arquivo fora do Git e evite imprimir a URL resolvida ou a saída completa de `docker compose config`.
 
 - `POSTGRES_PASSWORD` alimenta o banco local do Compose e a interpolação do exemplo de URL.
-- `MISSION_CONTROL_DATABASE_URL` define o endereço do banco para a API e o Alembic. Use o esquema `postgresql+psycopg` e informe o nome do banco. O exemplo conecta pelo host em `127.0.0.1`. A API em contêiner usa o nome de serviço `db`. Para URL externa, codifique os caracteres reservados da senha.
+- `MISSION_CONTROL_DATABASE_URL` define o endereço do banco para a API e o Alembic. Use o esquema `postgresql+psycopg` e informe o nome do banco. O exemplo conecta pelo host em `127.0.0.1`. A API em contêiner usa o loopback compartilhado com o PostgreSQL local. Para URL externa, codifique os caracteres reservados da senha.
 - `MISSION_CONTROL_CORS_ORIGINS` aceita uma lista JSON de origens HTTP(S) exatas, como `["http://localhost:5173"]`, sem caminho ou barra final. O padrão é `[]`.
 - `MISSION_CONTROL_DOCS_ENABLED` habilita Swagger e OpenAPI. A aplicação desabilita ambos por padrão, e o exemplo local habilita ambos.
 - `MISSION_CONTROL_TEST_DATABASE_URL` é lida somente pelo teste de integração. Informe uma URL resolvida de um banco de teste já migrado.
@@ -47,7 +47,7 @@ No Windows, use o executável do ambiente virtual diretamente, inclusive no term
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --no-access-log
 ```
 
 No Linux, execute os mesmos módulos com `.venv/bin/python`.
@@ -56,7 +56,7 @@ No Linux, execute os mesmos módulos com `.venv/bin/python`.
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m pip check
 .venv/bin/python -m alembic upgrade head
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --no-access-log
 ```
 
 ### API e PostgreSQL no Compose
@@ -68,7 +68,7 @@ docker compose up -d --build --wait
 docker compose exec api python -m alembic upgrade head
 ```
 
-O Compose publica as portas 5432 e 8010 apenas no loopback. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
+A API compartilha a rede do contêiner do banco para conectar por loopback. O Compose publica as portas 5432 e 8010 apenas no loopback do host. No modo com Uvicorn no host, use a porta 8011. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
 
 ## Painel administrativo
 
@@ -131,7 +131,7 @@ A revisão `0005_admin_orders` cria pedidos e eventos de status. Execute `python
 
 ## Rotas e diagnóstico
 
-Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou consulte o [OpenAPI](http://127.0.0.1:8010/openapi.json).
+As URLs abaixo usam a porta do Compose. Para a API no host, troque 8010 por 8011. Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou consulte o [OpenAPI](http://127.0.0.1:8010/openapi.json).
 
 | Rota `GET`             | Comportamento                                                                                           |
 | ---------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -141,7 +141,7 @@ Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou
 
 No PowerShell, use `curl.exe -i http://127.0.0.1:8010/api/v1/health/ready` para ver o status e o cabeçalho `X-Request-ID`. Em Linux, use `curl -i`. Correlacione o ID do cabeçalho com `request_id` do corpo de erro e dos logs. Uma falha de prontidão retorna `database_unavailable` e deixa as duas sondas de processo respondendo.
 
-Para reproduzir a interrupção em um ambiente descartável, mantenha a API ativa, pare somente o banco com `docker compose stop db` e consulte as três rotas. Depois execute `docker compose start db` e consulte a prontidão até retornar HTTP 200. O `pool_pre_ping` do SQLAlchemy verifica conexões reaproveitadas. A sonda usa `SELECT 1`, com limite de tempo na consulta, e a revisão do esquema é validada separadamente pelo Alembic.
+Para reproduzir a interrupção com a API no host e o banco descartável no Compose, mantenha a API ativa, pare somente o banco com `docker compose stop db` e consulte as três rotas. Depois execute `docker compose start db` e consulte a prontidão até retornar HTTP 200. O `pool_pre_ping` do SQLAlchemy verifica conexões reaproveitadas. A sonda usa `SELECT 1`, com limite de tempo na consulta, e a revisão do esquema é validada separadamente pelo Alembic.
 
 ## Testes e migrations
 
@@ -203,7 +203,7 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Docker fora do PATH.** Inicie o Docker Desktop, aguarde o Engine e reabra o terminal. Use `Get-Command docker`, `docker version` e `docker compose version` para identificar se falta o executável, o Engine ou o plugin. Se operar dentro do WSL 2, confirme a integração da distribuição no Docker Desktop.
 - **Compose não encontra a configuração.** Execute `Set-Location .\backend` a partir da raiz. Confirme `Get-Item .\compose.yaml` e `docker compose ps`.
 - **PostgreSQL não conecta.** Verifique `docker compose ps db`, `docker compose exec db pg_isready -h 127.0.0.1 -U mission_control -d mission_control` e `Test-NetConnection 127.0.0.1 -Port 5432`. Compare a origem da URL com o modo de execução e confira se uma variável do processo sobrescreve o `.env`. Para volumes existentes, confira a senha estabelecida no banco.
-- **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Encerre sua própria instância de Uvicorn ou pare a API em contêiner com `docker compose stop api`. Outra opção local é `--port 8011`, ajustando as URLs de diagnóstico.
+- **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Se estiver executando o banco no Compose e a API no host, use `--port 8011` e ajuste as URLs de diagnóstico.
 - **Uvicorn encerra.** Confira `$LASTEXITCODE`, o terminal e a disponibilidade da porta. Rode novamente em primeiro plano com o comando sem `--reload` deste guia. Na primeira simulação manual registrada na V9.1, o processo encerrou sem traceback e a causa ficou indeterminada. As verificações posteriores passaram após reiniciar sem `--reload`.
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
 

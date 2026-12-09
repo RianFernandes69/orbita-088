@@ -7,6 +7,7 @@ services:
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no arquivo .env}
         ports:
             - '127.0.0.1:5432:5432'
+            - '127.0.0.1:8010:8010'
         volumes:
             - mission_control_data:/var/lib/postgresql/data
         healthcheck:
@@ -16,14 +17,13 @@ services:
             retries: 15
     api:
         build: .
+        network_mode: service:db
         environment:
-            MISSION_CONTROL_DATABASE_URL: postgresql+psycopg://mission_control:${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no arquivo .env}@db:5432/mission_control
+            MISSION_CONTROL_DATABASE_URL: postgresql+psycopg://mission_control:${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD no arquivo .env}@127.0.0.1:5432/mission_control
             MISSION_CONTROL_DOCS_ENABLED: ${MISSION_CONTROL_DOCS_ENABLED:-true}
             MISSION_CONTROL_CORS_ORIGINS: ${MISSION_CONTROL_CORS_ORIGINS:-[]}
             MISSION_CONTROL_AUTH_ORIGIN: ${MISSION_CONTROL_AUTH_ORIGIN:-}
             MISSION_CONTROL_AUTH_SECURE_COOKIE: ${MISSION_CONTROL_AUTH_SECURE_COOKIE:-true}
-        ports:
-            - '127.0.0.1:8010:8010'
         volumes:
             - ../images:/images:ro
         depends_on:
