@@ -640,23 +640,24 @@ em {
     align-items: center;
     justify-content: space-around;
     gap: 14px;
-    padding: 9px 16px;
+    padding: 12px 16px;
     white-space: nowrap;
-    font-size: 0.86rem;
-    font-weight: 600;
+    font-size: 0.9rem;
+    font-weight: 650;
 }
 
 .benef li::after {
     content: '✦' / '';
     color: var(--gold);
-    font-size: 0.65rem;
+    font-size: 0.72rem;
 }
 
 .benef .ic {
     flex: none;
-    width: 23px;
-    height: 23px;
+    width: 25px;
+    height: 25px;
     color: var(--orange);
+    stroke-width: 1.8;
     filter: drop-shadow(0 0 5px rgb(255 138 36 / 32%));
 }
 

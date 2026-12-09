@@ -16,7 +16,7 @@ O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clica
 
 No celular, o menu abre abaixo da busca e permite rolar até Contato quando a altura da janela é reduzida.
 
-A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largura da página. Em telas ultralargas, a sequência se repete mais vezes para manter os itens próximos. No celular, a faixa tem mais altura, texto e ícones ligeiramente maiores e rolagem mais lenta. Clique ou toque na própria faixa para pausar e retomar. Pelo teclado, use Tab para focar a faixa e Espaço para alternar. A preferência por movimento reduzido apresenta a lista estática.
+A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largura da página. Em telas ultralargas, a sequência se repete mais vezes para manter os itens próximos. A faixa ganhou altura e elementos ligeiramente maiores no desktop e no celular. No celular, a rolagem é mais lenta. Clique ou toque na própria faixa para pausar e retomar. Pelo teclado, use Tab para focar a faixa e Espaço para alternar. A preferência por movimento reduzido apresenta a lista estática.
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 

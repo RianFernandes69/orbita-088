@@ -97,6 +97,10 @@ for (const largura of [320, 390, 1366, 1920, 2560]) {
             expect(medidas.altura).toBeGreaterThanOrEqual(38);
             expect(medidas.altura).toBeLessThanOrEqual(41);
             expect(medidas.maiorBeneficio).toBeLessThan(medidas.larguraUtil - 48);
+        } else {
+            expect(medidas.duracao).toBe(largura >= 1440 ? 48_000 : 36_000);
+            expect(medidas.altura).toBeGreaterThanOrEqual(48);
+            expect(medidas.altura).toBeLessThanOrEqual(50);
         }
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect(janela).toHaveCSS('mask-image', 'none');

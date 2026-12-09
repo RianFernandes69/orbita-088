@@ -1,8 +1,8 @@
 # Histórico do site público
 
-## V8.12.7 · Acabamento mobile do marquee
+## V8.12.7 · Acabamento do marquee
 
-- A faixa ganhou cerca de 20% de altura em telas pequenas, com texto ligeiramente maior e mais encorpado e ícones proporcionais. A cadência e a composição desktop foram preservadas.
+- A faixa ganhou cerca de 20% de altura no desktop e no celular, com texto ligeiramente maior e mais encorpado e ícones e separadores proporcionais. A cadência foi preservada.
 
 ## V8.12.6 · Faixa de ponta a ponta
 
