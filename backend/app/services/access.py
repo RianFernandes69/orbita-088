@@ -90,31 +90,37 @@ def allow_attempt(
     db: Session, client: str, *, namespace: str, global_limit: int, client_limit: int
 ) -> bool:
     window = int(now().timestamp()) // WINDOW_SECONDS
-    count = []
-    for key, limit in (
-        (digest(namespace + "global"), global_limit),
-        (digest(namespace + "ip:" + client), client_limit),
-    ):
-        statement = insert(LoginBucket).values(key=key, window=window, attempts=1)
-        stored = db.execute(
-            statement.on_conflict_do_update(
-                index_elements=[LoginBucket.key],
-                set_={
-                    "window": window,
-                    "attempts": case(
-                        (LoginBucket.window < window, 1),
-                        else_=LoginBucket.attempts + 1,
+    with db.begin_nested() as attempt:
+        for key, limit in (
+            (digest(namespace + "global"), global_limit),
+            (digest(namespace + "ip:" + client), client_limit),
+        ):
+            statement = insert(LoginBucket).values(key=key, window=window, attempts=1)
+            stored = db.execute(
+                statement.on_conflict_do_update(
+                    index_elements=[LoginBucket.key],
+                    set_={
+                        "window": window,
+                        "attempts": case(
+                            (LoginBucket.window < window, 1),
+                            else_=LoginBucket.attempts + 1,
+                        ),
+                    },
+                    where=or_(
+                        LoginBucket.window < window,
+                        (LoginBucket.window == window) & (LoginBucket.attempts < limit),
                     ),
-                },
-                where=or_(
-                    LoginBucket.window < window,
-                    (LoginBucket.window == window) & (LoginBucket.attempts < limit),
-                ),
-            ).returning(LoginBucket.attempts)
-        ).scalar_one_or_none()
-        count.append(stored is not None)
+                ).returning(LoginBucket.attempts)
+            ).scalar_one_or_none()
+            if stored is None:
+                attempt.rollback()
+                return False
     # Mantém somente as janelas recentes, sem reter o histórico de IP.
-    if all(count):
-        db.execute(delete(LoginBucket).where(LoginBucket.window < window - 2))
+    expired = (
+        select(LoginBucket.key)
+        .where(LoginBucket.window < window - 2)
+        .with_for_update(skip_locked=True)
+    )
+    db.execute(delete(LoginBucket).where(LoginBucket.key.in_(expired)))
     db.commit()
-    return all(count)
+    return True

@@ -1,6 +1,11 @@
 import asyncio
+from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy.orm import Session
+
+from app.core.access import digest
+from app.models.access import LoginBucket
 
 from tests.test_catalog import ORIGIN, category, create_account, sign_in
 from tests.test_orders import ORDERS, catalog_product, line, order_payload, preview
@@ -10,7 +15,7 @@ PUBLIC = "/api/v1/reviews"
 pytestmark = [pytest.mark.anyio, pytest.mark.postgres]
 
 
-async def test_verified_review_workflow(access, api_client):
+async def test_verified_review_workflow(access, api_client, monkeypatch):
     app, engine = access
     app.state.settings = app.state.settings.model_copy(
         update={"public_catalog_enabled": True}
@@ -52,6 +57,9 @@ async def test_verified_review_workflow(access, api_client):
         issued = await employee.post(invitation, headers=ORIGIN)
         token = issued.json()["token"]
         assert issued.headers["Cache-Control"] == "no-store"
+        monkeypatch.setattr(
+            "app.services.access.now", lambda: datetime(2026, 12, 1, tzinfo=UTC)
+        )
         payload = {
             "token": token,
             "rating": 2,
@@ -130,3 +138,5 @@ async def test_verified_review_workflow(access, api_client):
         for _ in range(6):
             throttled = await visitor.post(PUBLIC, headers=ORIGIN, json=payload)
         assert throttled.status_code == 429
+    with Session(engine) as db:
+        assert db.get(LoginBucket, digest("reviews:global")).attempts == 8
