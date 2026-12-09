@@ -12,7 +12,7 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI, na raiz do checkout da V9.8.3, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Após aprovação do CI, na raiz do checkout da V9.8.5, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão 
 & $alembic current
 ```
 
-Confirme a revisão `0008_reviews`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
+Confirme a revisão `0009_order_number_immutable`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
 
 ### Distinguir conexão e publicação
 
@@ -63,9 +63,9 @@ O projeto do cardápio conserva sua configuração na raiz. Os checks administra
 
 Em 9 de dezembro de 2026, o staging hospedado respondeu `200` no readiness, `503 http_503` no catálogo e `404 http_404` em avaliações. No código de `350d9af`, o catálogo responde assim quando não há snapshot ativo, e a rota de avaliações ainda não existe. Readiness confirma conectividade com o PostgreSQL. Identidade e revisão do branch Neon devem ser confirmadas pelo operador, via consulta somente leitura a `alembic_version`, antes de qualquer promoção.
 
-Em PostgreSQL 17 descartável, a V9.8.3 aplicou `0007_order_number` sobre pedidos existentes e preservou os números após aplicar `0008_reviews`. O `alembic check` passou. Catálogo e avaliações responderam `200` no preview com o snapshot de teste publicado. A regressão de navegador cobriu novo pedido, variações e adicionais, persistência do editor, fechamento de modais e publicação. Na homologação faltam validar os dados importados, os códigos ORB dos pedidos existentes e a operação dos modais com a equipe.
+Em PostgreSQL 17 descartável, a V9.8.3 aplicou `0007_order_number` sobre pedidos existentes e preservou os números após aplicar `0008_reviews`. A V9.8.5 preservou esses números e rejeitou renumeração em banco isolado após aplicar `0009_order_number_immutable`. O `alembic check` passou. Catálogo e avaliações responderam `200` no preview com o snapshot de teste publicado. A regressão de navegador cobriu novo pedido, variações e adicionais, persistência do editor, fechamento de modais e publicação. Na homologação faltam validar os dados importados, os códigos ORB dos pedidos existentes e a operação dos modais com a equipe.
 
-A branch de desenvolvimento incorpora o histórico de `deploy/mission-control-staging`, de modo que a futura promoção pode ser feita por avanço direto após confirmar o Neon e o backup. A V9.8.3 lê `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` do ambiente. Configure esse valor para o staging antes de promovê-lo.
+A branch de desenvolvimento incorpora o histórico de `deploy/mission-control-staging`, de modo que a futura promoção pode ser feita por avanço direto após confirmar o Neon e o backup. A aplicação lê `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` do ambiente. Configure esse valor para o staging antes de promovê-lo.
 
 ## Reparo do catálogo existente
 
