@@ -49,15 +49,19 @@ def list_orders(
 ):
     orders = select(Order)
     if term := q.strip():
-        orders = orders.where(
-            or_(
-                Order.number == order_number(term),
-                Order.customer.icontains(term, autoescape=True),
-                Order.phone.contains(term, autoescape=True),
-                Order.external_reference.icontains(term, autoescape=True),
-                cast(Order.id, String).startswith(term, autoescape=True),
+        number = order_number(term)
+        if number is not None and term.upper().startswith("ORB-"):
+            orders = orders.where(Order.number == number)
+        else:
+            orders = orders.where(
+                or_(
+                    Order.number == number,
+                    Order.customer.icontains(term, autoescape=True),
+                    Order.phone.contains(term, autoescape=True),
+                    Order.external_reference.icontains(term, autoescape=True),
+                    cast(Order.id, String).startswith(term, autoescape=True),
+                )
             )
-        )
     if status:
         orders = orders.where(Order.status == status)
     if fulfillment:

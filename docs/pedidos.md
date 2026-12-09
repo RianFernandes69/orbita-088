@@ -1,10 +1,14 @@
-# Pedidos administrativos · Mission Control V9.8.4
+# Pedidos administrativos · Mission Control V9.8.5
 
 ## Operação
 
 Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. O seletor carrega automaticamente itens disponíveis na ordem do cardápio e mostra miniaturas e preços base. Pesquise pelo nome ou filtre pelo tipo e categoria. Adicione o item, ajuste a quantidade e escolha as opções. Os adicionais selecionados ficam destacados junto aos respectivos acréscimos. A cotação é calculada no servidor após mudanças nos itens, taxas ou descontos. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro. O resumo separa os valores por item, subtotal, taxa e desconto. O total calculado fica visível junto às ações enquanto a cotação está atualizada.
 
 A referência do WhatsApp é opcional. Use um identificador estável da mensagem ou do pedido quando disponível. O painel registra a forma de pagamento informada e não cobra nem confirma liquidação.
+
+Pedidos em elaboração permitem editar itens, quantidades, adicionais e observações. Após registrar, os dados comerciais formam um snapshot. O painel aceita alterações de status e motivo, incluindo cancelamento.
+
+Relatórios dedicados e dados do estabelecimento ainda aguardam integração. Os indicadores de pedidos na Visão geral usam a API, com faturamento e ticket médio disponíveis ao proprietário. O recebimento pelo WhatsApp continua sendo registrado manualmente.
 
 ## Preços e snapshots
 
@@ -47,7 +51,7 @@ A integração automática com WhatsApp, pagamentos online, conciliação, valid
 
 Na validação local, passaram 36 testes Python com PostgreSQL, nove testes de navegador do painel e as suítes públicas com 13 testes unitários e 45 de navegador. A migração foi aplicada, revertida em banco vazio, reaplicada e conferida com `alembic check`. A prévia usa um banco à parte, com contas e pedidos fictícios.
 
-A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restrição de unicidade. Cada pedido recebe um código público no formato `ORB-000001`. Pedidos anteriores recebem um código na migração e mantêm seus UUIDs. A sequência pode ter lacunas, inclusive após tentativas concorrentes. Cancelamentos preservam o código. Use `code` para exibição e busca. As rotas de detalhes e atualização mantêm o UUID e exigem sessão.
+A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restrição de unicidade. Cada pedido recebe um código público no formato `ORB-000001`. Pedidos anteriores recebem um código na migração e mantêm seus UUIDs. A sequência pode ter lacunas, inclusive após tentativas concorrentes. Cancelamentos preservam o código. A revisão `0009_order_number_immutable` rejeita renumeração no PostgreSQL. Uma busca com o código ORB completo retorna o pedido identificado pelo código; a referência de WhatsApp continua sendo um campo separado. As rotas de detalhes e atualização mantêm o UUID e exigem sessão.
 
 O formulário mantém o cabeçalho e as ações visíveis durante a rolagem. A seleção respeita as opções ativas e os limites do grupo, e a cotação usa o servidor. A quantidade do item aplica-se à configuração selecionada. Para combinações por unidade, inclua linhas separadas com as opções correspondentes.
 

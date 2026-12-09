@@ -93,6 +93,14 @@ test.describe('dashboard com API e banco reais', () => {
             await nav.getByRole('link', { name }).click();
             await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
             await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+            if (name === 'Relatórios') {
+                await expect(page.locator('#unavailable')).toBeVisible();
+                await expect(page.locator('#unavailable-detail')).toContainText('Os relatórios serão habilitados');
+            }
+            if (name === 'Configurações') {
+                await expect(page.getByRole('heading', { name: 'Dados do estabelecimento' })).toBeVisible();
+                await expect(page.getByText('Em breve', { exact: true })).toBeVisible();
+            }
         }
         const period = page.getByRole('combobox', { name: 'Período' });
         if (

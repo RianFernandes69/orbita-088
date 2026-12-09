@@ -6,6 +6,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
@@ -25,7 +26,7 @@ async def test_postgres_readiness_after_migration(api_client):
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0008_reviews"
+            ).scalar_one() == "0009_order_number_immutable"
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200
@@ -81,14 +82,22 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
         assert len({code.number for code in codes}) == 2
         assert all(code.number > 0 for code in codes)
         command.upgrade(config, "0008_reviews")
+        command.upgrade(config, "0009_order_number_immutable")
         command.check(config)
+        with pytest.raises(IntegrityError) as rejected:
+            with scoped.begin() as connection:
+                connection.execute(
+                    text("UPDATE admin_orders SET number = DEFAULT WHERE id = :id"),
+                    {"id": older},
+                )
+        assert rejected.value.orig.sqlstate == "23514"
         with scoped.connect() as connection:
             assert connection.execute(
                 text("SELECT id, number FROM admin_orders ORDER BY id")
             ).all() == codes
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0008_reviews"
+            ).scalar_one() == "0009_order_number_immutable"
     finally:
         scoped.dispose()
         with base.begin() as connection:

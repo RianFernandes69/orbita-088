@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.5 · Integridade dos códigos ORB
+
+- Busca com o código ORB completo identifica apenas o pedido numerado e distingue referências externas de WhatsApp.
+- A revisão `0009_order_number_immutable` impede renumeração. A regressão cobre pedidos existentes, emissão concorrente, cancelamento e acesso de funcionários.
+
 ## V9.8.4 · Apresentação de pedidos no Mission Control
 
 - Compacta a busca e a edição de itens, destaca adicionais selecionados e alinha preços, subtotais e total.
