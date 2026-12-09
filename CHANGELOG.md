@@ -19,6 +19,14 @@
 
 - O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.
 
+## V8.12.10 · Descubra sua órbita
+
+- Redesenha o guia com introdução orbital, progresso segmentado, escolhas destacadas e fotografia em primeiro plano. O total e a confirmação ficam agrupados ao final da recomendação.
+
+## V8.12.9 · Descubra sua órbita
+
+- Iniciar a missão abre um guia de escolha com fotos, preços e produtos do catálogo. A experiência completa mostra os itens, o refrigerante escolhido e o total antes de adicionar ao carrinho mediante confirmação.
+
 ## V8.12.8 · Luz no marquee
 
 - Light Sweep e Energy Flow acrescentam uma varredura suave na superfície e luz em sentidos opostos nas bordas da faixa. Os efeitos acompanham a pausa e respeitam movimento reduzido.

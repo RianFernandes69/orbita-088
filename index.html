@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.8" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.8" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.8" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.10" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.10" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.10" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -1096,7 +1096,9 @@
                             A Órbita 088 nasceu em Tianguá com uma ideia simples: hambúrguer artesanal de verdade,
                             ingredientes selecionados e uma identidade que faz cada pedido parecer uma pequena viagem.
                         </p>
-                        <a href="#cardapio" class="btn"> Iniciar a missão <span aria-hidden="true">→</span> </a>
+                        <button type="button" class="btn" id="iniciar-missao" aria-haspopup="dialog" disabled>
+                            Iniciar a missão <span aria-hidden="true">→</span>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -1229,8 +1231,94 @@
             <p id="detalhes-texto"></p>
         </dialog>
 
+        <dialog class="detalhes-modal missao-modal" id="missao-dialog" aria-labelledby="missao-titulo" data-etapa="0">
+            <button type="button" class="fechar-detalhes missao-fechar" data-missao-fechar aria-label="Fechar missão">
+                <span aria-hidden="true">✕</span>
+            </button>
+            <header>
+                <p class="eyebrow missao-rotulo">Descubra sua órbita</p>
+                <h2 id="missao-titulo" tabindex="-1">Sua próxima missão começa aqui</h2>
+                <progress
+                    class="sr-only"
+                    id="missao-progresso"
+                    value="1"
+                    max="4"
+                    aria-label="Progresso da missão"
+                ></progress>
+                <div class="missao-segmentos" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+            </header>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua próxima missão começa aqui">
+                <div class="missao-orbita" aria-hidden="true">
+                    <div class="missao-planeta"></div>
+                    <div class="missao-anel"><span></span></div>
+                    <div class="missao-anel missao-anel-externo"><span></span></div>
+                </div>
+                <p>Escolha o sabor e o tamanho da sua fome. A gente encontra uma combinação no cardápio para você.</p>
+                <button type="button" class="btn" id="missao-comecar">Começar</button>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Qual é a sua vibe hoje?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-vibe="classico" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>O clássico que nunca falha.
+                    </button>
+                    <button type="button" data-missao-vibe="bacon" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>Muito bacon e intensidade.
+                    </button>
+                    <button type="button" data-missao-vibe="galactico" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>Fome de outro planeta.
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Como será sua missão?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-formato="hamburguer" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>Só o hambúrguer.
+                    </button>
+                    <button type="button" data-missao-formato="combo" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-cat-drink" /></svg>Experiência completa
+                        (combo).
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua recomendação" hidden>
+                <article id="missao-produto" class="missao-produto">
+                    <img id="missao-foto" alt="" width="320" height="240" decoding="async" />
+                    <div class="missao-produto-texto">
+                        <h3 id="missao-nome"></h3>
+                        <p id="missao-descricao"></p>
+                        <strong id="missao-preco-hamburguer"></strong>
+                    </div>
+                </article>
+                <p class="missao-aviso" id="missao-fechada" hidden>
+                    <svg class="ic" aria-hidden="true"><use href="#i-clock" /></svg>
+                    <span><strong>Loja fechada.</strong> Monte o carrinho e finalize no horário de atendimento.</span>
+                </p>
+                <label class="missao-combo" id="missao-combo" hidden>
+                    <span class="missao-combo-rotulo">
+                        Refrigerante <strong id="missao-preco-bebida" aria-hidden="true"></strong>
+                    </span>
+                    <select id="missao-variante" aria-describedby="missao-preco-bebida"></select>
+                </label>
+                <p class="missao-total" role="status">Total <strong id="missao-preco"></strong></p>
+                <button type="button" class="btn" id="missao-adicionar">Confirmar e adicionar ao carrinho</button>
+                <button type="button" class="btn btn-ghost missao-secundario" id="missao-reiniciar">
+                    Explorar outra missão
+                </button>
+            </section>
+            <p id="missao-erro" role="status"></p>
+            <footer class="missao-acoes">
+                <button type="button" class="missao-link" id="missao-voltar" hidden>
+                    <span aria-hidden="true">←</span> Voltar
+                </button>
+                <button type="button" class="missao-link" data-missao-fechar>Continuar navegando</button>
+            </footer>
+        </dialog>
+
         <!-- 11. JAVASCRIPT -->
 
+        <script type="module" src="js/script.js?v=8.12.10"></script>
         <dialog class="review-dialog" id="form-avaliacao" aria-labelledby="titulo-form-avaliacao">
             <h2 id="titulo-form-avaliacao">Avaliar minha experiência</h2>
             <form>
@@ -1276,4 +1364,4 @@
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12.8 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.10 | Desenvolvido por RF.dev -->
