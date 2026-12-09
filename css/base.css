@@ -601,28 +601,30 @@ em {
 /* 15. BENEFÍCIOS */
 
 .benef {
-    display: flex;
-    width: min(850px, 100% - 40px);
-    margin: 18px auto 0;
-    scroll-margin-top: calc(var(--altura-cabecalho) + 12px);
-    border: 1px solid rgb(255 138 36 / 24%);
-    border-radius: 12px;
+    --benef-fade: 22px;
+    position: relative;
+    scroll-margin-top: var(--altura-cabecalho);
+    border-block: 1px solid rgb(255 138 36 / 18%);
     background: linear-gradient(110deg, #17110d, #0c0a09 60%, #19110d);
     box-shadow: inset 0 1px 12px rgb(255 138 36 / 7%);
 }
 
 .benef-janela {
     container-type: inline-size;
-    flex: 1;
-    min-width: 0;
     overflow: hidden;
-    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(
+        90deg,
+        transparent,
+        #000 var(--benef-fade),
+        #000 calc(100% - var(--benef-fade)),
+        transparent
+    );
 }
 
 .benef-faixa {
     display: flex;
     width: max-content;
-    animation: percorrer-beneficios 24s linear infinite;
+    animation: percorrer-beneficios 36s linear infinite;
 }
 
 .benef-grupo {
@@ -637,10 +639,10 @@ em {
     flex: 1 0 auto;
     align-items: center;
     justify-content: space-around;
-    gap: 12px;
-    padding: 7px 14px;
+    gap: 14px;
+    padding: 9px 16px;
     white-space: nowrap;
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     font-weight: 600;
 }
 
@@ -652,40 +654,22 @@ em {
 
 .benef .ic {
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 23px;
+    height: 23px;
     color: var(--orange);
     filter: drop-shadow(0 0 5px rgb(255 138 36 / 32%));
 }
 
 .benef-controle {
-    order: 1;
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 44px;
-    color: var(--gold);
+    position: absolute;
+    z-index: 1;
+    inset: 0;
     cursor: pointer;
 }
 
-.benef-controle [aria-hidden] {
-    width: 10px;
-    height: 12px;
-    border-inline: 2px solid currentColor;
-}
-
-.benef-pausa:checked + .benef-controle [aria-hidden] {
-    width: 0;
-    height: 0;
-    border: 6px solid transparent;
-    border-right: 0;
-    border-left: 9px solid currentColor;
-}
-
-.benef-pausa:focus-visible + .benef-controle {
+.benef:has(.benef-pausa:focus-visible) {
     outline: 2px solid var(--gold);
     outline-offset: -3px;
-    border-radius: 8px;
 }
 
 .benef-pausa:checked ~ .benef-janela .benef-faixa {
@@ -695,6 +679,24 @@ em {
 @keyframes percorrer-beneficios {
     to {
         transform: translateX(-50%);
+    }
+}
+
+.benef-grupo-extra {
+    display: none;
+}
+
+@media (min-width: 1440px) and (prefers-reduced-motion: no-preference) {
+    .benef-faixa {
+        animation-duration: 48s;
+    }
+
+    .benef-grupo {
+        min-width: 50cqi;
+    }
+
+    .benef-grupo-extra {
+        display: flex;
     }
 }
 

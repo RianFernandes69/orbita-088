@@ -1,5 +1,5 @@
 import { $, definirOculto, definirTexto } from './interface/dom.js';
-import { VERSAO } from './config.js?v=8.12.5';
+import { VERSAO } from './config.js?v=8.12.6';
 import {
     aplicarFiltro,
     iniciarBusca,

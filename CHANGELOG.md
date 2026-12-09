@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.6 · Faixa de ponta a ponta
+
+- O marquee ocupa toda a largura da página logo abaixo da Hero, com bordas horizontais, pausa pela própria faixa e uma sequência mais densa em telas ultralargas.
+
 ## V8.12.5 · Faixa de benefícios
 
 - A faixa contínua entre a Hero e o cardápio reúne os quatro benefícios, com pausa por teclado e lista estática em movimento reduzido. Em telas pequenas, a faixa ficou mais baixa, com rolagem mais lenta e fade lateral mais amplo.
