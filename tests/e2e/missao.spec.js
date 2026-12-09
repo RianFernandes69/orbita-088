@@ -59,15 +59,22 @@ test('mantém foco por teclado, cabe na tela e permite cancelar com Escape', asy
     const dialogo = page.getByRole('dialog', { name: 'Sua próxima missão começa aqui' });
     await expect(dialogo).toBeVisible();
     await expect(dialogo.getByRole('heading')).toBeFocused();
-    const animacoes = await dialogo
-        .locator('.missao-orbita span')
-        .evaluateAll((aneis) => aneis.map((anel) => getComputedStyle(anel, '::after').animationName));
-    expect(animacoes).toEqual(['none', 'none']);
+    await expect(dialogo.getByRole('heading')).toHaveCSS('outline-style', 'none');
+    const orbita = dialogo.locator('.missao-orbita');
+    expect(await orbita.evaluate((svg) => svg.animationsPaused())).toBe(true);
+    await expect(orbita.locator('.missao-halo')).toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(() => orbita.evaluate((svg) => svg.animationsPaused())).toBe(false);
+    const particula = orbita.locator('circle:has(animateMotion)').first();
+    const posicao = () => particula.evaluate((circle) => circle.getCTM().e);
+    const antes = await posicao();
+    await expect.poll(posicao).not.toBe(antes);
     await expect(dialogo.getByRole('progressbar')).toHaveAttribute('value', '1');
     await expect(dialogo.locator('.missao-segmentos span').first()).toHaveCSS('background-image', /linear-gradient/);
     expect(await dialogo.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
     await page.keyboard.press('Tab');
     expect(await dialogo.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    expect(await dialogo.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)).not.toBe('none');
     await page.keyboard.press('Escape');
     await expect(dialogo).toBeHidden();
     await expect(abrir(page)).toBeFocused();
