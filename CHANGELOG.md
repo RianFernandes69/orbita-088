@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.5 · Faixa de benefícios
+
+- Uma faixa contínua reúne os quatro benefícios da Hero, com pausa por teclado e lista estática em movimento reduzido.
+
 ## V8.12.4 · Navegação mobile
 
 - O menu abre abaixo da busca e permite rolar até o último link em janelas com pouca altura.

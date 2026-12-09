@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.4" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.4" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.4" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.5" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.5" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.5" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -398,24 +398,53 @@
                             </button>
                         </div>
 
-                        <ul class="benef in">
-                            <li>
-                                <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
-                                <span>Hambúrguer<br />artesanal</span>
-                            </li>
-                            <li>
-                                <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
-                                <span>Ingredientes<br />selecionados</span>
-                            </li>
-                            <li>
-                                <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
-                                <span>Experiência<br />única</span>
-                            </li>
-                            <li>
-                                <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
-                                <span>Pedido rápido<br />pelo WhatsApp</span>
-                            </li>
-                        </ul>
+                        <div class="benef">
+                            <input class="sr-only benef-pausa" id="benef-pausa" type="checkbox" />
+                            <label class="benef-controle" for="benef-pausa" title="Pausar faixa de benefícios">
+                                <span class="sr-only">Pausar faixa de benefícios</span>
+                                <span aria-hidden="true"></span>
+                            </label>
+                            <div class="benef-janela">
+                                <div class="benef-faixa">
+                                    <ul class="benef-grupo" role="list" aria-label="Benefícios">
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
+                                            <span>Hambúrguer artesanal</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
+                                            <span>Ingredientes selecionados</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
+                                            <span>Experiência única</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
+                                            <span>Pedido rápido pelo WhatsApp</span>
+                                        </li>
+                                    </ul>
+                                    <ul class="benef-grupo" aria-hidden="true">
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
+                                            <span>Hambúrguer artesanal</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
+                                            <span>Ingredientes selecionados</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
+                                            <span>Experiência única</span>
+                                        </li>
+                                        <li>
+                                            <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
+                                            <span>Pedido rápido pelo WhatsApp</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1158,8 +1187,8 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12.4"></script>
+        <script type="module" src="js/script.js?v=8.12.5"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12.4 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.5 | Desenvolvido por RF.dev -->

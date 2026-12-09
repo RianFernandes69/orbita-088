@@ -868,46 +868,10 @@ body.carrinho-aberto #voltar-topo {
         display: none;
     }
 
-    /* Benefícios */
-
     .benef {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
         width: 100%;
+        min-height: 44px;
         margin-top: 24px;
-    }
-
-    .benef li,
-    .benef li:first-child {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 18px 10px;
-        min-height: 110px;
-        background: rgba(255, 138, 36, 0.035);
-        border: 1px solid rgba(255, 138, 36, 0.18);
-        border-radius: 12px;
-        text-align: center;
-        font-size: 0.78rem;
-        font-weight: 600;
-        line-height: 1.5;
-        transition:
-            background 0.3s,
-            border-color 0.3s;
-    }
-
-    .benef .ic {
-        width: 30px;
-        height: 30px;
-        color: var(--orange);
-        filter: drop-shadow(0 0 8px rgba(255, 138, 36, 0.25));
-    }
-
-    .benef li:hover {
-        background: rgba(255, 138, 36, 0.08);
-        border-color: rgba(255, 138, 36, 0.4);
     }
 
     /* Cardápio e seção sobre */
@@ -1812,9 +1776,6 @@ body.carrinho-aberto #voltar-topo {
 }
 .hero-txt .cta {
     --d: 0.9s;
-}
-.hero-txt .benef {
-    --d: 1.05s;
 }
 .sobre-texto {
     --d: 0.12s;
