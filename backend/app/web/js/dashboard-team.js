@@ -31,6 +31,7 @@ const actions = {
     catalog_image_deleted: 'Imagem removida',
     user_created: 'Conta criada',
     user_edited: 'Conta editada',
+    establishment_updated: 'Dados do estabelecimento atualizados',
     user_activated: 'Conta ativada',
     user_deactivated: 'Conta desativada',
     role_changed: 'Função alterada',

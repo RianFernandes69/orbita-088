@@ -56,3 +56,5 @@ A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restr
 O formulário mantém o cabeçalho e as ações visíveis durante a rolagem. A seleção respeita as opções ativas e os limites do grupo, e a cotação usa o servidor. A quantidade do item aplica-se à configuração selecionada. Para combinações por unidade, inclua linhas separadas com as opções correspondentes.
 
 Pedidos concluídos podem gerar um [convite para avaliação](avaliacoes.md) a partir dos detalhes.
+
+Relatórios reutiliza `GET /api/v1/admin/orders/metrics`. O ranking usa nomes, quantidades e identificadores dos itens gravados nos pedidos concluídos no período de conclusão. Combos contam como itens vendidos. Renomeações do catálogo não alteram os nomes já gravados.

@@ -18,7 +18,7 @@ Após aprovação do CI, na raiz do checkout da V9.8.5, confirme que o ambiente 
 Set-Location backend
 $alembic = '.\.venv\Scripts\alembic.exe'
 $current = & $alembic current
-if ($LASTEXITCODE -ne 0 -or $current -notmatch '^000[5678]_(admin_orders|public_menu|order_number|reviews)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
+if ($LASTEXITCODE -ne 0 -or $current -notmatch '^(0005_admin_orders|0006_public_menu|0007_order_number|0008_reviews|0009_order_number_immutable|0010_establishment_settings)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
 
 $backup = Join-Path $env:LOCALAPPDATA ("orbita088-staging-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
 pg_dump --format=custom --no-password --file="$backup"
@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão 
 & $alembic current
 ```
 
-Confirme a revisão `0009_order_number_immutable`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
+Confirme a revisão `0010_establishment_settings`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
 
 ### Distinguir conexão e publicação
 

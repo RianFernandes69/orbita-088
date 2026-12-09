@@ -279,6 +279,7 @@ export function setupOrders({ onExpired, isOwner }) {
                   ]
                 : []),
             ['Total de pedidos', 'bag', data?.total ?? '—', 'Registrados no período'],
+            ['Pedidos cancelados', 'circleX', data?.counts.cancelled ?? '—', 'Registrados no período'],
             ['Pedidos pendentes', 'clock', data?.counts.pending ?? '—', 'Aguardando confirmação']
         ];
         byId('metrics').replaceChildren(
@@ -307,6 +308,13 @@ export function setupOrders({ onExpired, isOwner }) {
             ...(data?.recent.length
                 ? data.recent.map((order) => element('li', recordDescription(order)))
                 : [element('li', unavailable ? 'Pedidos indisponíveis.' : 'Nenhum pedido no período.')])
+        );
+        byId('overview-top-products').replaceChildren(
+            ...(data?.top_products?.length
+                ? data.top_products.map(({ name, quantity }) =>
+                      element('li', `${name} · ${quantity} ${quantity === 1 ? 'unidade' : 'unidades'}`)
+                  )
+                : [element('li', unavailable ? 'Ranking indisponível.' : 'Nenhum item vendido no período.')])
         );
         if (data && isOwner())
             periodStatus.textContent =

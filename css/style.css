@@ -2311,6 +2311,8 @@ body.carrinho-aberto #voltar-topo {
     .missao-anel span::after {
         animation: none;
     }
+}
+
 .reviews {
     padding-block: clamp(34px, 7vw, 78px);
 }

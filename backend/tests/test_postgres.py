@@ -26,7 +26,7 @@ async def test_postgres_readiness_after_migration(api_client):
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0009_order_number_immutable"
+            ).scalar_one() == "0010_establishment_settings"
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200
@@ -83,6 +83,7 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
         assert all(code.number > 0 for code in codes)
         command.upgrade(config, "0008_reviews")
         command.upgrade(config, "0009_order_number_immutable")
+        command.upgrade(config, "0010_establishment_settings")
         command.check(config)
         with pytest.raises(IntegrityError) as rejected:
             with scoped.begin() as connection:
@@ -97,7 +98,7 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
             ).all() == codes
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0009_order_number_immutable"
+            ).scalar_one() == "0010_establishment_settings"
     finally:
         scoped.dispose()
         with base.begin() as connection:

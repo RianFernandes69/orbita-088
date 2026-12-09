@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.6 · Relatórios e estabelecimento
+
+- Relatórios por período usam os indicadores dos pedidos e os snapshots históricos dos itens vendidos. O proprietário pode editar os dados administrativos do estabelecimento com validação, revisão e auditoria.
+
 ## V9.8.5 · Integridade dos códigos ORB
 
 - Busca com o código ORB completo identifica apenas o pedido numerado e distingue referências externas de WhatsApp.

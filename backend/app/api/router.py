@@ -5,6 +5,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.catalog import router as catalog_router
 from app.api.v1.catalog_images import router as images_router
 from app.api.v1.catalog_images import upload_router
+from app.api.v1.establishment import router as establishment_router
 from app.api.v1.health import liveness
 from app.api.v1.health import router as health_router
 from app.api.v1.merchandising import router as merchandising_router
@@ -22,6 +23,7 @@ router.add_api_route("/status", liveness, methods=["GET"], tags=["Saúde"])
 
 router.include_router(auth_router, prefix="/api/v1")
 router.include_router(admin_router, prefix="/api/v1")
+router.include_router(establishment_router, prefix="/api/v1")
 router.include_router(catalog_router, prefix="/api/v1")
 router.include_router(images_router, prefix="/api/v1")
 router.include_router(upload_router, prefix="/api/v1")

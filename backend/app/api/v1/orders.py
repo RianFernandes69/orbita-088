@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, cast, func, or_, select, text
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
@@ -278,8 +278,22 @@ def metrics(
             )
         ).one()
         revenue = int(revenue)
+        products = db.execute(
+            text("""
+                SELECT item->>'name' AS name, sum((item->>'quantity')::integer) AS quantity
+                FROM admin_orders
+                CROSS JOIN LATERAL jsonb_array_elements(items) AS line(item)
+                WHERE status = 'completed' AND completed_at >= :since AND completed_at < :until
+                GROUP BY item->>'kind', item->>'catalog_id', item->>'name'
+                ORDER BY quantity DESC, name, item->>'catalog_id', item->>'kind'
+                LIMIT 10
+            """),
+            {"since": since, "until": until},
+        ).mappings()
         result.update(
             revenue_cents=revenue,
+            completed=completed,
+            top_products=[dict(row) for row in products],
             average_cents=(2 * revenue + completed) // (2 * completed)
             if completed
             else 0,

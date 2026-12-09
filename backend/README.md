@@ -1,4 +1,4 @@
-# Mission Control V9.8.5
+# Mission Control V9.8.6
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -91,9 +91,9 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
-A V9.8.5 usa a base V8.12.8 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
+A V9.8.6 usa a base V8.12.10 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
 
-Na V9.8.5, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
+Na V9.8.6, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
 O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.
 
@@ -208,3 +208,10 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
 
 Para corrigir textos corrompidos em registros já importados, consulte o [reparo com simulação](../docs/catalogo-publicado.md#reparo-do-catálogo-existente).
+
+
+### Relatórios e estabelecimento
+
+Relatórios reutiliza os filtros da Visão geral no fuso America/Fortaleza. Pedidos e cancelamentos seguem a data do registro. Faturamento e ticket usam pedidos concluídos pela data de conclusão e seus totais históricos. O ranking soma unidades dos itens vendidos, incluindo combos como itens, pelos snapshots dos pedidos.
+
+A revisão `0010_establishment_settings` inicializa o cadastro com nome, cidade, WhatsApp e horários publicados na V8.12.10. Somente OWNER pode consultar e editar. As gravações validam os campos, exigem a revisão vigente e geram auditoria. O cardápio público tem configuração própria.

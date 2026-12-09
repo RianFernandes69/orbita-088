@@ -392,6 +392,7 @@ async def test_order_permission_validation_and_local_period(access, api_client):
         metrics = (await client.get(ORDERS + "/metrics")).json()
         assert metrics["counts"]["pending"] == 1
         assert "revenue_cents" not in metrics
+        assert "top_products" not in metrics
         past = await client.get(
             ORDERS + "/metrics",
             params={"period": "custom", "start": "2000-01-01", "end": "2000-01-02"},
@@ -473,3 +474,4 @@ async def test_delivery_requires_dispatch_and_cancellations_do_not_generate_reve
         assert metrics["total"] == 2
         assert metrics["counts"]["cancelled"] == 1
         assert metrics["revenue_cents"] == metrics["average_cents"] == 2100
+        assert sum(row["quantity"] for row in metrics["top_products"]) == 1

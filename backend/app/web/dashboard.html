@@ -149,7 +149,7 @@
                             </article>
                             <article class="panel" data-owner>
                                 <h2>Produtos mais vendidos</h2>
-                                <p class="muted">O ranking depende do histórico de vendas.</p>
+                                <ul class="data-list" id="overview-top-products"></ul>
                             </article>
                         </div>
                     </section>
@@ -547,11 +547,31 @@
                             <div>
                                 <h2>Dados do estabelecimento</h2>
                                 <p class="muted">
-                                    Horários, contato e preferências operacionais poderão ser gerenciados aqui em uma
-                                    etapa futura.
+                                    Cadastro administrativo. O cardápio público tem configuração própria.
                                 </p>
+                                <form id="establishment-form" class="form-stack">
+                                    <fieldset id="establishment-fields" class="form-stack" disabled>
+                                        <div class="catalog-fields-row">
+                                            <label>Nome <input name="name" required maxlength="120" /></label>
+                                            <label>Cidade <input name="city" required maxlength="120" /></label>
+                                        </div>
+                                        <label
+                                            >WhatsApp
+                                            <input name="whatsapp" type="tel" pattern="55[1-9][0-9]{9,10}" required
+                                        /></label>
+                                        <div class="catalog-fields-row">
+                                            <label>Abertura <input name="opens_at" type="time" required /></label>
+                                            <label>Fechamento <input name="closes_at" type="time" required /></label>
+                                        </div>
+                                        <p class="muted">Horário local de Fortaleza (America/Fortaleza).</p>
+                                        <button class="button primary" type="submit">Salvar dados</button>
+                                    </fieldset>
+                                    <p id="establishment-status" role="status"></p>
+                                    <button class="button" id="establishment-reload" type="button" hidden>
+                                        Recarregar dados
+                                    </button>
+                                </form>
                             </div>
-                            <span class="settings-planned">Em breve</span>
                         </article>
                     </section>
                 </main>
