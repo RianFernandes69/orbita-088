@@ -3,6 +3,7 @@
 ## V8.12.7 · Acabamento do marquee
 
 - A faixa ganhou cerca de 20% de altura no desktop e no celular, com texto ligeiramente maior e mais encorpado e ícones e separadores proporcionais. A cadência foi preservada.
+- A navegação mantém Início ativo ao abrir no topo de uma tela alta.
 
 ## V8.12.6 · Faixa de ponta a ponta
 
