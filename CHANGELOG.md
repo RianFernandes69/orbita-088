@@ -1,5 +1,22 @@
 # Histórico do site público
 
+## V8.12.7 · Acabamento do marquee
+
+- A faixa ganhou cerca de 20% de altura no desktop e no celular, com texto ligeiramente maior e mais encorpado e ícones e separadores proporcionais. A cadência foi preservada.
+- A navegação mantém Início ativo ao abrir no topo de uma tela alta.
+
+## V8.12.6 · Faixa de ponta a ponta
+
+- O marquee ocupa toda a largura da página logo abaixo da Hero, com bordas horizontais, pausa pela própria faixa e uma sequência mais densa em telas ultralargas.
+
+## V8.12.5 · Faixa de benefícios
+
+- A faixa contínua entre a Hero e o cardápio reúne os quatro benefícios, com pausa por teclado e lista estática em movimento reduzido. Em telas pequenas, a faixa ficou mais baixa, com rolagem mais lenta e fade lateral mais amplo.
+
+## V8.12.4 · Navegação mobile
+
+- O menu abre abaixo da busca e permite rolar até o último link em janelas com pouca altura.
+
 ## V8.12.3 · Fluxo V13 definitivo
 
 - A Hero combina a imagem sem anel com três filamentos e quatro ondas em um ciclo de 5 s. A esfera flutua e o mascote do carrinho vazio fica estático. Em movimento reduzido, permanece a base orbital.

@@ -1,4 +1,4 @@
-export const VERSAO = '8.12.3';
+export const VERSAO = '8.12.7';
 export const MODO_DEMO = false;
 export const WHATSAPP = '5588996344919';
 export const CHAVE_CARRINHO = 'orbita088-carrinho-v841';

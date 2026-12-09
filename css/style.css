@@ -784,7 +784,7 @@ body.carrinho-aberto #voltar-topo {
 
     .nav {
         position: fixed;
-        inset: var(--altura-cabecalho) 0 auto;
+        inset: var(--altura-cabecalho-total) 0 auto;
         margin: 0;
         translate: none;
         flex-direction: column;
@@ -800,7 +800,10 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .nav.aberto {
-        max-height: 320px;
+        max-height: min(320px, calc(100vh - var(--altura-cabecalho-total)));
+        max-height: min(320px, calc(100dvh - var(--altura-cabecalho-total)));
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
         visibility: visible;
     }
     .nav a {
@@ -863,48 +866,6 @@ body.carrinho-aberto #voltar-topo {
     }
     .pl1 {
         display: none;
-    }
-
-    /* Benefícios */
-
-    .benef {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-        width: 100%;
-        margin-top: 24px;
-    }
-
-    .benef li,
-    .benef li:first-child {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 18px 10px;
-        min-height: 110px;
-        background: rgba(255, 138, 36, 0.035);
-        border: 1px solid rgba(255, 138, 36, 0.18);
-        border-radius: 12px;
-        text-align: center;
-        font-size: 0.78rem;
-        font-weight: 600;
-        line-height: 1.5;
-        transition:
-            background 0.3s,
-            border-color 0.3s;
-    }
-
-    .benef .ic {
-        width: 30px;
-        height: 30px;
-        color: var(--orange);
-        filter: drop-shadow(0 0 8px rgba(255, 138, 36, 0.25));
-    }
-
-    .benef li:hover {
-        background: rgba(255, 138, 36, 0.08);
-        border-color: rgba(255, 138, 36, 0.4);
     }
 
     /* Cardápio e seção sobre */
@@ -1001,6 +962,33 @@ body.carrinho-aberto #voltar-topo {
         width: calc(100% - 32px);
     }
 
+    .benef {
+        --benef-fade: 24px;
+    }
+
+    .benef li {
+        gap: 9px;
+        padding: 9px 4.5px;
+        font-size: 0.84rem;
+    }
+
+    .benef li::after {
+        margin-inline-start: 3px;
+        font-size: 0.57rem;
+    }
+
+    .benef .ic {
+        width: 21px;
+        height: 21px;
+        filter: drop-shadow(0 0 3px rgb(255 138 36 / 28%));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .benef-faixa {
+            animation-duration: 34s;
+        }
+    }
+
     /* Cabeçalho */
 
     .bar {
@@ -1026,9 +1014,6 @@ body.carrinho-aberto #voltar-topo {
     .icb .ic {
         width: 21px;
         height: 21px;
-    }
-    .nav {
-        top: var(--altura-cabecalho);
     }
     .busca input {
         font-size: 16px;
@@ -1812,9 +1797,6 @@ body.carrinho-aberto #voltar-topo {
 }
 .hero-txt .cta {
     --d: 0.9s;
-}
-.hero-txt .benef {
-    --d: 1.05s;
 }
 .sobre-texto {
     --d: 0.12s;
