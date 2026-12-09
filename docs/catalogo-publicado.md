@@ -12,13 +12,13 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI, na raiz do checkout da V9.8.5, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.7, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
 $alembic = '.\.venv\Scripts\alembic.exe'
 $current = & $alembic current
-if ($LASTEXITCODE -ne 0 -or $current -notmatch '^(0005_admin_orders|0006_public_menu|0007_order_number|0008_reviews|0009_order_number_immutable|0010_establishment_settings)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
+if ($LASTEXITCODE -ne 0 -or $current -notmatch '^(0005_admin_orders|0006_public_menu|0007_order_number|0008_reviews|0009_order_number_immutable|0010_establishment_settings|0011_privacy_redaction)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
 
 $backup = Join-Path $env:LOCALAPPDATA ("orbita088-staging-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
 pg_dump --format=custom --no-password --file="$backup"
@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão 
 & $alembic current
 ```
 
-Confirme a revisão `0010_establishment_settings`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
+Confirme a revisão `0011_privacy_redaction`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
 
 ### Distinguir conexão e publicação
 
@@ -43,7 +43,7 @@ O acesso operacional deve usar `MISSION_CONTROL_DATABASE_URL` do ambiente Neon d
 
 O [PR #3](https://github.com/RianFernandes69/orbita-088/pull/3) contém a V9.8.1 do Mission Control e a V8.12.3 do cardápio. Para conferir a Hero com o Fluxo V13 padrão, use o [preview de desenvolvimento do cardápio](https://orbita-088-git-feature-mission-control-v96-rianfernandes69.vercel.app). O HTML e o módulo orbital servidos em homologação ainda correspondem a `350d9af24a9db0453f6896d10adaa71263a5894f`. O readiness responde 200 e as avaliações respondem 404. O catálogo retorna `http_503`, que nessa revisão indica que a consulta terminou sem encontrar um snapshot ativo. Uma falha de conexão retorna `database_unavailable`. As contagens de produtos e categorias hospedadas e a revisão do banco dependem de acesso operacional.
 
-Para liberar a operação, um administrador precisa confirmar no projeto Vercel `orbita088-mission-control` que a branch `deploy/mission-control-staging` usa um branch Neon dedicado à homologação. No ambiente de execução autorizado, configure `MISSION_CONTROL_DATABASE_URL` com a conexão direta a esse banco e a configuração libpq com `PGHOST`, `PGDATABASE`, `PGUSER`, `PGSSLMODE=require` e um arquivo de senha protegido. A conta de operação precisa de leitura para o backup e de permissão para aplicar as migrações. Após a promoção, a publicação do catálogo requer acesso OWNER no Mission Control de homologação.
+Para liberar a operação, um administrador precisa confirmar no projeto Vercel `orbita088-mission-control` que a branch `deploy/mission-control-staging` usa um branch Neon dedicado à homologação. No ambiente de execução autorizado, configure `MISSION_CONTROL_DATABASE_URL` com a conexão direta a esse banco e a configuração libpq com `PGHOST`, `PGDATABASE`, `PGUSER`, `PGSSLMODE=verify-full` e um arquivo de senha protegido. A conta de operação precisa de leitura para o backup e de permissão para aplicar as migrações. Após a promoção, a publicação do catálogo requer acesso OWNER no Mission Control de homologação.
 
 ## Etapas posteriores
 

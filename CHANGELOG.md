@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.8.7 · Segurança e privacidade administrativas
+
+- Corrige a contabilização de tentativas bloqueadas em login e avaliações e serializa mudanças de promoções com a etapa final de registro do pedido.
+- Reduz a exposição de dados de clientes a funcionários e exige TLS verificado em PostgreSQL remoto.
+- Inclui manutenção de privacidade sob demanda e marcadores de minimização sem remover registros financeiros.
+
 ## V9.8.6 · Relatórios e estabelecimento
 
 - Relatórios por período usam os indicadores dos pedidos e os snapshots históricos dos itens vendidos. O proprietário pode editar os dados administrativos do estabelecimento com validação, revisão e auditoria.

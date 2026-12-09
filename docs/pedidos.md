@@ -1,4 +1,4 @@
-# Pedidos administrativos · Mission Control V9.8.5
+# Pedidos administrativos · Mission Control V9.8.7
 
 ## Operação
 
@@ -24,6 +24,8 @@ A mesma chave de idempotência devolve o pedido original para a mesma solicitaç
 `Pendente → Confirmado → Em preparo → Pronto`. Para retirada, **Pronto** pode avançar para **Concluído**. Para entrega, deve passar primeiro por **Saiu para entrega**. Antes da conclusão, o operador pode cancelar com motivo obrigatório. **Concluído** e **Cancelado** são estados terminais.
 
 O registro inicial e cada alteração gravam operador, data, revisão, status anterior e novo status. A atualização exige a revisão corrente e trava a linha do pedido durante a transação. Os detalhes separam código ORB, cliente e status do resumo financeiro. Cada item apresenta a quantidade, o valor registrado e as opções e observações. O histórico e a atualização de status têm áreas dedicadas. O painel evita expor dados do cliente nos logs gerais.
+
+O acesso de funcionários a identificadores do cliente segue o estágio do pedido. Veja o [inventário e regras de visualização](seguranca-privacidade.md#inventário-e-acesso).
 
 ## Indicadores financeiros
 

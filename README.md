@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.6** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.10**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.7** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.10**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -36,7 +36,7 @@ flowchart LR
     cliente["Cliente"] --> site["Cardápio V8.12.10"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.8.6"] --> api["API Mission Control V9.8.6"]
+    admin["Painel administrativo V9.8.7"] --> api["API Mission Control V9.8.7"]
     site -.->|Catálogo e avaliações em homologação| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -139,6 +139,8 @@ A validação no **Windows do desenvolvedor** ocorreu no VS Code com Python 3.13
 Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção, causas e locais sem publicar valores internos. Consulte o [guia de diagnóstico](backend/README.md#diagnóstico-protegido) para detalhes.
 
 ## Segurança, observabilidade e LGPD
+
+O Mission Control armazena pedidos com dados pessoais. O [guia de segurança e privacidade](docs/seguranca-privacidade.md) descreve acesso, retenção, atendimento e backups.
 
 - **API.** CORS usa origens HTTP(S) explícitas. Com autenticação habilitada, apenas a origem administrativa pode enviar cookies. Mutações exigem origem autorizada e o cabeçalho de proteção CSRF. Cada requisição recebe `X-Request-ID`. Os logs JSON registram método, rota declarada, status, duração e referência da falha, sem incluir corpos ou mensagens internas de exceção. Erros retornam código, mensagem genérica e ID de correlação.
 - **Site.** O checkout valida entradas no navegador. Nome, endereço e pagamento do formulário permanecem em memória. O carrinho e as observações podem persistir localmente e ser limpos pela interface. O fluxo por cópia permite abrir o WhatsApp sem incluir o pedido na URL. A configuração de hospedagem inclui CSP, controle de enquadramento, HSTS e diretiva `noindex` para homologação. [Aviso de privacidade](privacidade.html) · [Cabeçalhos](vercel.json)

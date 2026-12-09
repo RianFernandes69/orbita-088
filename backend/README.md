@@ -1,4 +1,4 @@
-# Mission Control V9.8.6
+# Mission Control V9.8.7
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -91,9 +91,9 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
-A V9.8.6 usa a base V8.12.10 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
+A V9.8.7 usa a base V8.12.10 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
 
-Na V9.8.6, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
+A revisão `0011_privacy_redaction` adiciona marcadores de minimização e não altera pedidos existentes. Na V9.8.7, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
 O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.
 
@@ -195,7 +195,7 @@ O formato reduz detalhes para evitar vazamentos. Ele cobre o runner e o ambiente
 
 O CORS é ativado com origens explícitas, permite `GET` sem credenciais no modo de sondas e expõe `X-Request-ID`. Ao habilitar a autenticação, somente a origem administrativa pode usar credenciais. Os logs de requisição incluem método, rota declarada, status, duração e ID. Os diagnósticos de falha registram classe e localização da exceção. URLs completas, corpos, senhas e mensagens internas ficam fora do log estruturado. Mantenha o access log padrão desabilitado como nos comandos acima.
 
-Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. A API persiste apenas contas administrativas e seus registros operacionais. Clientes e pedidos seguem fora desse banco.
+Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. O banco persiste contas, pedidos e avaliações, incluindo dados pessoais descritos no [inventário e procedimento de privacidade](../docs/seguranca-privacidade.md).
 
 ## Solução de problemas no Windows
 
@@ -208,7 +208,6 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
 
 Para corrigir textos corrompidos em registros já importados, consulte o [reparo com simulação](../docs/catalogo-publicado.md#reparo-do-catálogo-existente).
-
 
 ### Relatórios e estabelecimento
 
