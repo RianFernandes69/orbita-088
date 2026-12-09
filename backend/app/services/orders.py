@@ -6,6 +6,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.access import PERMISSIONS
 from app.models.access import User
 from app.models.orders import Order, OrderEvent
 from app.schemas.orders import OrderInput, StatusInput
@@ -52,11 +53,26 @@ def order_number(term: str) -> int | None:
     return None
 
 
-def order_summary(order: Order) -> dict:
-    return {**{key: getattr(order, key) for key in SUMMARY}, "code": order.code}
+TERMINAL_STATUSES = ("completed", "cancelled")
 
 
-def details(db: Session, order: Order) -> dict:
+def can_read_order_pii(actor: User) -> bool:
+    return "orders:read_pii" in PERMISSIONS.get(actor.role, ())
+
+
+def order_summary(order: Order, actor: User) -> dict:
+    summary = {key: getattr(order, key) for key in SUMMARY}
+    if not can_read_order_pii(actor):
+        summary["customer"] = (
+            "Cliente" if order.status in TERMINAL_STATUSES else order.customer.split(maxsplit=1)[0]
+        )
+    return {**summary, "code": order.code}
+
+
+def details(db: Session, order: Order, actor: User) -> dict:
+    privileged = can_read_order_pii(actor)
+    operational = order.status not in TERMINAL_STATUSES
+    dispatch = order.fulfillment == "delivery" and order.status in {"ready", "out_for_delivery"}
     history = db.execute(
         select(OrderEvent, User.name)
         .join(User, User.id == OrderEvent.actor_id)
@@ -64,12 +80,14 @@ def details(db: Session, order: Order) -> dict:
         .order_by(OrderEvent.revision)
     )
     return {
-        **order_summary(order),
-        "phone": order.phone,
-        "address": order.address,
-        "note": order.note,
-        "external_reference": order.external_reference,
-        "items": order.items,
+        **order_summary(order, actor),
+        "phone": order.phone if privileged or dispatch else None,
+        "address": order.address if privileged or dispatch else None,
+        "note": order.note if privileged or operational else "",
+        "external_reference": order.external_reference if privileged else None,
+        "items": order.items if privileged or operational else [
+            {**item, "note": ""} for item in order.items
+        ],
         "completed_at": order.completed_at,
         "subtotal_cents": order.subtotal_cents,
         "delivery_cents": order.delivery_cents,
@@ -80,7 +98,7 @@ def details(db: Session, order: Order) -> dict:
                 "previous": event.previous,
                 "status": event.status,
                 "revision": event.revision,
-                "reason": event.reason,
+                "reason": event.reason if privileged or operational else "",
                 "created_at": event.created_at,
                 "actor": name,
             }

@@ -74,6 +74,7 @@ export function setupOrders({ onExpired, isOwner }) {
     }
 
     async function load() {
+        filters.elements.q.placeholder = isOwner() ? 'Código, nome, telefone ou referência' : 'Código ou primeiro nome';
         const id = ++listRequest;
         const params = new URLSearchParams(new FormData(filters));
         for (const [key, value] of [...params]) if (!value.trim()) params.delete(key);

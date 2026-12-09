@@ -475,3 +475,50 @@ async def test_delivery_requires_dispatch_and_cancellations_do_not_generate_reve
         assert metrics["counts"]["cancelled"] == 1
         assert metrics["revenue_cents"] == metrics["average_cents"] == 2100
         assert sum(row["quantity"] for row in metrics["top_products"]) == 1
+
+
+async def test_employee_sees_only_identity_needed_for_preparation_and_dispatch(
+    access, api_client
+):
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        group = await category(client)
+        product, _ = await catalog_product(client, group["id"])
+        draft = {
+            "fulfillment": "delivery",
+            "lines": [line(product, note="Embalar separadamente")],
+        }
+        created = await client.post(
+            ORDERS, headers=ORIGIN,
+            json=order_payload(
+                draft, await preview(client, draft), customer="Cliente\tSobrenome",
+                phone="+5588999990000", address="Rua de teste",
+                external_reference="ref-privada", note="Entregar no portão",
+            ),
+        )
+        assert created.status_code == 201
+        owner_view = created.json()
+        path = ORDERS + "/" + owner_view["id"]
+        await sign_in(client, create_account(engine, "EMPLOYEE"))
+        for query in ("Sobrenome", "999990000", "ref-privada"):
+            assert (await client.get(ORDERS, params={"q": query})).json()["total"] == 0
+        assert (await client.get(ORDERS, params={"q": "Cliente"})).json()["total"] == 1
+        preparing = (await client.get(path)).json()
+        assert preparing["customer"] == "Cliente"
+        assert preparing["phone"] is preparing["address"] is preparing["external_reference"] is None
+        assert preparing["items"][0]["note"] == "Embalar separadamente"
+        for revision, status in enumerate(("confirmed", "preparing", "ready", "cancelled"), 1):
+            changed = await client.patch(
+                path + "/status", headers=ORIGIN,
+                json={"status": status, "revision": revision, "reason": "Motivo de teste"},
+            )
+            assert changed.status_code == 200
+            if status == "ready":
+                assert changed.json()["address"] == "Rua de teste"
+                assert changed.json()["phone"] == "+5588999990000"
+        done = (await client.get(path)).json()
+        assert done["phone"] is done["address"] is None
+        assert done["note"] == done["items"][0]["note"] == ""
+        assert done["history"][-1]["reason"] == ""
+        assert done["total_cents"] == owner_view["total_cents"]
