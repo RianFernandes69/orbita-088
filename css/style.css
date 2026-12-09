@@ -968,8 +968,9 @@ body.carrinho-aberto #voltar-topo {
 
     .benef li {
         gap: 9px;
-        padding: 6px 11px;
-        font-size: 0.8rem;
+        padding: 9px 7px;
+        font-size: 0.84rem;
+        font-weight: 650;
     }
 
     .benef li::after {
@@ -978,8 +979,8 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .benef .ic {
-        width: 18px;
-        height: 18px;
+        width: 21px;
+        height: 21px;
         filter: drop-shadow(0 0 3px rgb(255 138 36 / 28%));
     }
 

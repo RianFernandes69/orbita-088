@@ -94,7 +94,8 @@ for (const largura of [320, 390, 1366, 1920, 2560]) {
         expect(medidas.salto).toBeLessThanOrEqual(1);
         if (largura <= 390) {
             expect(medidas.duracao).toBe(34_000);
-            expect(medidas.altura).toBeLessThan(36);
+            expect(medidas.altura).toBeGreaterThanOrEqual(38);
+            expect(medidas.altura).toBeLessThanOrEqual(41);
             expect(medidas.maiorBeneficio).toBeLessThan(medidas.larguraUtil - 48);
         }
         await page.emulateMedia({ reducedMotion: 'reduce' });

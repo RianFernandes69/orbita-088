@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.7 · Acabamento mobile do marquee
+
+- A faixa ganhou cerca de 20% de altura em telas pequenas, com texto ligeiramente maior e mais encorpado e ícones proporcionais. A cadência e a composição desktop foram preservadas.
+
 ## V8.12.6 · Faixa de ponta a ponta
 
 - O marquee ocupa toda a largura da página logo abaixo da Hero, com bordas horizontais, pausa pela própria faixa e uma sequência mais densa em telas ultralargas.
