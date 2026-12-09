@@ -57,6 +57,12 @@ Configure o **Ignored Build Step** administrativo também no painel:
 case "$VERCEL_GIT_COMMIT_REF" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac
 ```
 
+No projeto público, mantenha previews de mudanças do cardápio e ignore refs administrativas no painel:
+
+```sh
+case "$VERCEL_GIT_COMMIT_REF" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 0;; *) exit 1;; esac
+```
+
 Teste com uma ref pública e uma administrativa. Se a Vercel resolver `backend` antes do filtro e ainda criar builds públicos, desconecte a integração Git do projeto administrativo e dispare deployments somente a partir do checkout administrativo aprovado, via CLI vinculada ao ID desse projeto. Mantenha a integração Git do cardápio na main. Confira o ID do projeto antes de cada deploy manual.
 
 No ambiente de homologação, configure `MISSION_CONTROL_DATABASE_URL` com host do banco dedicado e `sslmode=verify-full` (e `sslrootcert` quando a CA não estiver no trust store), `MISSION_CONTROL_AUTH_ORIGIN` com a origem HTTPS exata, `MISSION_CONTROL_AUTH_SECURE_COOKIE=true` e `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true`. Separe credenciais de aplicação e migração. Valide no painel do provedor o endpoint, branch e role de cada ambiente sem copiar segredos para logs. Reserve as credenciais de homologação para a ref de homologação. Use outro banco e outras credenciais para previews de PR.
