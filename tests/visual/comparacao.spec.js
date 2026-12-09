@@ -107,7 +107,6 @@ async function capturarFases(page, url) {
     await arte.locator('img').evaluate((img) => img.decode());
     await arte.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => window.orbitaIntersecta === true);
-    await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
         document.querySelector('.hero-in').style.opacity = '0';
@@ -117,16 +116,21 @@ async function capturarFases(page, url) {
         for (const animacao of animacoes) animacao.pause();
         await Promise.all(animacoes.map((animacao) => animacao.ready));
     });
+    await page.evaluate(() => window.avancarQuadroOrbital(0));
+    await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
+
     const quadros = [];
     for (let fase = 0; fase < 9; fase++) {
-        const tempo = (5000 * fase) / 9;
-        await page.evaluate(async (ms) => {
-            window.tempoDaOrbita = ms;
+        await page.evaluate(async (indice) => {
+            const tempo = (5000 * indice) / 9;
+            // Entrega qualquer quadro reagendado com o último instante antes de avançar.
+            window.avancarQuadroOrbital((5000 * Math.max(0, indice - 1)) / 9);
+            window.avancarQuadroOrbital(tempo);
             for (const animacao of document.getAnimations()) {
-                animacao.currentTime = ms;
+                animacao.currentTime = tempo;
             }
-            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        }, tempo);
+            await window.aguardarPinturaOrbital();
+        }, fase);
         const svg = await page.locator('.orbit-fx').evaluate((no) => no.outerHTML);
         const esfera = await page.locator('.pl2').evaluate((no) => {
             const estilo = getComputedStyle(no);
@@ -142,11 +146,24 @@ for (const largura of [390, 1366]) {
     test(`compara nove fases do Fluxo V13 em ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 844 });
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        // Mantém os quadros reais do navegador, com o mesmo instante nas duas animações.
+        // Controla os callbacks sem depender da cadência do compositor para avançar a órbita.
         await page.addInitScript(() => {
             const agendar = window.requestAnimationFrame.bind(window);
-            window.tempoDaOrbita = 0;
-            window.requestAnimationFrame = (callback) => agendar(() => callback(window.tempoDaOrbita));
+            const quadro = new Map();
+            let ultimoId = 0;
+            window.requestAnimationFrame = (callback) => {
+                quadro.set(++ultimoId, callback);
+                return ultimoId;
+            };
+            window.cancelAnimationFrame = (id) => quadro.delete(id);
+            window.avancarQuadroOrbital = (tempo) => {
+                for (const id of [...quadro.keys()]) {
+                    const callback = quadro.get(id);
+                    quadro.delete(id);
+                    callback?.(tempo);
+                }
+            };
+            window.aguardarPinturaOrbital = () => new Promise((resolve) => agendar(() => agendar(resolve)));
 
             // Aguarda a notificação real de visibilidade antes de sair da fase zero.
             // Ela reinicia o relógio interno da órbita e pode chegar após o primeiro frame.
