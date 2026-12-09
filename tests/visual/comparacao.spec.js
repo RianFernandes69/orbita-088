@@ -103,33 +103,41 @@ for (const largura of [390, 1440]) {
 
 async function capturarFases(page, url) {
     await page.goto(url);
-    await page.locator('.art-p img').evaluate((img) => img.decode());
-    await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
+    const arte = page.locator('.art-p');
+    await arte.locator('img').evaluate((img) => img.decode());
+    await arte.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => window.orbitaIntersecta === true, undefined, { polling: 25 });
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
         document.querySelector('.hero-in').style.opacity = '0';
         document.querySelector('.deco').style.opacity = '0';
+        document.querySelector('#topo').style.opacity = '0';
         document.querySelector('#inicio').style.background = '#090909';
         const animacoes = document.getAnimations();
         for (const animacao of animacoes) animacao.pause();
         await Promise.all(animacoes.map((animacao) => animacao.ready));
     });
+    await page.evaluate(() => window.avancarQuadroOrbital(0));
+    await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
+
     const quadros = [];
     for (let fase = 0; fase < 9; fase++) {
-        const tempo = (5000 * fase) / 9;
-        await page.evaluate(async (ms) => {
-            window.tempoDaOrbita = ms;
+        await page.evaluate(async (indice) => {
+            const tempo = (5000 * indice) / 9;
+            // Entrega qualquer quadro reagendado com o último instante antes de avançar.
+            window.avancarQuadroOrbital((5000 * Math.max(0, indice - 1)) / 9);
+            window.avancarQuadroOrbital(tempo);
             for (const animacao of document.getAnimations()) {
-                animacao.currentTime = ms;
+                animacao.currentTime = tempo;
             }
-            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        }, tempo);
+            await window.aguardarPinturaOrbital();
+        }, fase);
         const svg = await page.locator('.orbit-fx').evaluate((no) => no.outerHTML);
         const esfera = await page.locator('.pl2').evaluate((no) => {
             const estilo = getComputedStyle(no);
             return [estilo.animationDuration, estilo.opacity, estilo.transform];
         });
-        const imagem = await page.locator('.art-p').screenshot();
+        const imagem = await arte.screenshot();
         quadros.push({ svg, esfera, imagem });
     }
     return quadros;
@@ -139,17 +147,46 @@ for (const largura of [390, 1366]) {
     test(`compara nove fases do Fluxo V13 em ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 844 });
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        // Mantém os quadros reais do navegador, com o mesmo instante nas duas animações.
+        // Controla os callbacks sem depender da cadência do compositor para avançar a órbita.
         await page.addInitScript(() => {
             const agendar = window.requestAnimationFrame.bind(window);
-            window.tempoDaOrbita = 0;
-            window.requestAnimationFrame = (callback) => agendar(() => callback(window.tempoDaOrbita));
+            const quadro = new Map();
+            let ultimoId = 0;
+            window.requestAnimationFrame = (callback) => {
+                quadro.set(++ultimoId, callback);
+                return ultimoId;
+            };
+            window.cancelAnimationFrame = (id) => quadro.delete(id);
+            window.avancarQuadroOrbital = (tempo) => {
+                for (const id of [...quadro.keys()]) {
+                    const callback = quadro.get(id);
+                    quadro.delete(id);
+                    callback?.(tempo);
+                }
+            };
+            window.aguardarPinturaOrbital = () => new Promise((resolve) => agendar(() => agendar(resolve)));
+
+            // A captura compara a órbita visível. O teste funcional cobre a suspensão real fora da tela.
+            const Observador = window.IntersectionObserver;
+            window.IntersectionObserver = class extends Observador {
+                constructor(callback, opcoes) {
+                    super((entradas, observador) => {
+                        const entregues = entradas.filter((entrada) => {
+                            if (!entrada.target.matches('.orbit-fx')) return true;
+                            if (!entrada.isIntersecting || window.orbitaIntersecta) return false;
+                            window.orbitaIntersecta = true;
+                            return true;
+                        });
+                        if (entregues.length) callback(entregues, observador);
+                    }, opcoes);
+                }
+            };
         });
         const antes = await capturarFases(page, cardapioDefinitivo);
         const depois = await capturarFases(page, '/');
         expect(new Set(antes.map((quadro) => quadro.svg)).size).toBe(9);
         for (const [i, quadro] of depois.entries()) {
-            expect(quadro.svg).toBe(antes[i].svg);
+            expect(quadro.svg, `SVG da fase ${i + 1} em ${largura} px`).toBe(antes[i].svg);
             expect(quadro.esfera).toEqual(antes[i].esfera);
             const a = PNG.sync.read(antes[i].imagem);
             const b = PNG.sync.read(quadro.imagem);

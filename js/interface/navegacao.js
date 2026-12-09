@@ -152,15 +152,20 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         atualizarBotaoTopo();
     }
 
+    function abrirCarrinho(origem) {
+        if (mediaCarrinho.matches) gaveta(true, origem);
+        else {
+            const titulo = $('#titulo-carrinho');
+            if (origem && titulo) {
+                titulo.tabIndex = -1;
+                titulo.focus({ preventScroll: true });
+            }
+            $('#carrinho')?.scrollIntoView({ behavior: comportamentoRolagem(), block: 'center' });
+        }
+    }
+
     function iniciarGaveta() {
-        $('#abrir-carrinho')?.addEventListener('click', () => {
-            if (mediaCarrinho.matches) gaveta(true);
-            else
-                $('#carrinho')?.scrollIntoView({
-                    behavior: comportamentoRolagem(),
-                    block: 'center'
-                });
-        });
+        $('#abrir-carrinho')?.addEventListener('click', () => abrirCarrinho());
 
         $('#fechar-carrinho')?.addEventListener('click', () => gaveta(false));
         $('#overlay')?.addEventListener('click', () => gaveta(false));
@@ -402,6 +407,7 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
     return {
         atualizarFinalizacaoMobile,
+        abrirCarrinho,
         iniciarGaveta,
         iniciarFinalizacaoMobile,
         iniciarMenu,

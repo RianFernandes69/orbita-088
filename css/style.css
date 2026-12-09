@@ -1848,3 +1848,216 @@ body.carrinho-aberto #voltar-topo {
 /* =========================================================
    FIM DO CSS — ÓRBITA 088 V8.12 | RF.dev
    ========================================================= */
+
+/* Descubra sua órbita */
+.missao-modal {
+    width: min(500px, calc(100% - 24px));
+    max-height: min(700px, calc(100vh - 24px));
+    max-height: min(700px, calc(100dvh - 24px));
+    padding: clamp(16px, 4vw, 28px);
+    border-color: rgb(248 158 73 / 45%);
+    background: radial-gradient(ellipse at 90% 0, #302017, transparent 52%), #151110;
+    box-shadow:
+        0 22px 80px #000b,
+        inset 0 1px 0 #f69d492b;
+    overscroll-behavior: contain;
+}
+
+.missao-modal header {
+    padding-inline-end: 32px;
+}
+
+.missao-modal .missao-rotulo {
+    margin: 0;
+    color: var(--gold);
+}
+
+.missao-modal h2 {
+    margin: 6px 0 12px;
+    font-size: clamp(1.2rem, 4.5vw, 1.65rem);
+    line-height: 1.2;
+}
+
+.missao-modal progress {
+    display: block;
+    width: min(100%, 190px);
+    height: 5px;
+    accent-color: var(--orange);
+}
+
+.missao-fechar {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.missao-etapa {
+    display: grid;
+    gap: 12px;
+    margin-block: 16px;
+    animation: missao-entrada 220ms ease-out both;
+}
+
+.missao-etapa p {
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.missao-orbita {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    aspect-ratio: 1;
+    border: 1px solid #db984a80;
+    border-radius: 50%;
+    background: radial-gradient(circle, #974b1e70, transparent 64%);
+    box-shadow: 0 0 20px #f58a211a;
+}
+
+.missao-orbita span {
+    position: absolute;
+    inset: -1px;
+    animation: missao-orbitar 5s linear infinite;
+}
+
+.missao-orbita span::after {
+    position: absolute;
+    top: -2px;
+    left: calc(50% - 3px);
+    width: 6px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--orange);
+    content: '';
+}
+
+@keyframes missao-orbitar {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes missao-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+
+.missao-opcoes {
+    display: grid;
+    gap: 8px;
+}
+
+.missao-opcoes button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #d58a4b55;
+    border-radius: 10px;
+    background: #f19a4810;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background 180ms,
+        border-color 180ms;
+}
+
+.missao-opcoes button:is(:hover, :focus-visible) {
+    border-color: var(--gold);
+    background: #f19a4825;
+}
+
+.missao-opcoes .ic {
+    flex: none;
+    color: var(--orange);
+}
+
+.missao-produto {
+    display: grid;
+    grid-template-columns: clamp(76px, 25%, 110px) minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+.missao-produto img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.missao-produto-texto {
+    display: grid;
+    gap: 6px;
+}
+
+.missao-produto strong {
+    color: var(--gold);
+}
+
+.missao-modal .btn {
+    min-height: 44px;
+    padding: 9px 14px;
+    text-align: center;
+    white-space: normal;
+}
+
+.missao-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#missao-erro {
+    color: var(--gold);
+}
+
+#missao-erro:empty {
+    margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .missao-etapa,
+    .missao-orbita span {
+        animation: none;
+    }
+}
+
+.missao-combo {
+    display: grid;
+    gap: 5px;
+    font-size: 0.86rem;
+}
+
+.missao-combo select {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.missao-modal .missao-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+}
+
+.missao-total strong {
+    color: var(--gold);
+}

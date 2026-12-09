@@ -326,30 +326,54 @@ export function criarCarrinhoUI({
         atualizarResumoPedido();
         atualizarFuncionamento();
     }
-    function adicionarUnidade(item) {
+    function atingiuLimite(item) {
         const registros = gruposCarrinho(carrinho).get(chaveGrupo(item)) || [];
-        if (quantidadeGrupo(registros) >= LIMITE_QUANTIDADE) {
-            aviso('Limite de quantidade atingido.');
-            return false;
-        }
+        return quantidadeGrupo(registros) >= LIMITE_QUANTIDADE;
+    }
 
+    function inserirUnidade(item) {
+        const registros = gruposCarrinho(carrinho).get(chaveGrupo(item)) || [];
         const existente = !aceitaObservacao(produtoDoItem(item)) && registros[0]?.[1];
         if (existente) existente.quantidade++;
         else carrinho.set(estado.proximoId++, { ...item, quantidade: 1, adicionais: [], observacao: '' });
+    }
 
+    function adicionarUnidade(item) {
+        if (atingiuLimite(item)) {
+            aviso('Limite de quantidade atingido.');
+            return false;
+        }
+        inserirUnidade(item);
         atualizarComFeedback();
     }
 
     /* 21. AÇÕES DO CARRINHO */
 
-    function adicionar(produtoId) {
-        const p = porBase(produtoId);
-        if (!p) return recusarAlteracao('Este produto está indisponível. Escolha outro.');
+    function adicionarProdutos(selecao, aoAdicionar) {
+        let adicionou = false;
+        return alterarCarrinho(() => {
+            const itens = [];
+            for (const { produtoId, opcaoId } of selecao) {
+                const p = porBase(produtoId);
+                if (!p) return recusarAlteracao('Este produto está indisponível. Escolha outro.');
+                const opcao = p.opcoes?.find((o) => o.id === opcaoId);
+                if (opcaoId !== undefined && !opcao) {
+                    return recusarAlteracao('Esta opção está indisponível. Escolha outra.');
+                }
+                itens.push({
+                    produtoId: p.id,
+                    opcaoId: opcao?.id ?? (p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id)),
+                    grupo: opcao?.grupo ?? ''
+                });
+            }
+            if (itens.some(atingiuLimite)) return recusarAlteracao('Limite de quantidade atingido.');
 
-        return adicionarUnidade({
-            produtoId: p.id,
-            opcaoId: p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id),
-            grupo: ''
+            itens.forEach(inserirUnidade);
+            atualizarComFeedback();
+            adicionou = true;
+        }).then(() => {
+            if (adicionou) aoAdicionar?.();
+            return adicionou;
         });
     }
 
@@ -533,8 +557,7 @@ export function criarCarrinhoUI({
 
             if (botao.classList.contains('adicionar-carrinho')) {
                 const id = Number(botao.dataset.id);
-                alterarCarrinho(() => {
-                    if (adicionar(id) === false) return false;
+                adicionarProdutos([{ produtoId: id }], () => {
                     feedbackAdd(botao);
                     pulsar($('.finalizacao-mobile-conteudo'));
                 });
@@ -691,5 +714,5 @@ export function criarCarrinhoUI({
         return recusarAlteracao('O carrinho mudou em outra aba. Revise a alteração e tente novamente.');
     }
 
-    return { atualizarCarrinho, iniciarEventosCarrinho };
+    return { adicionarProdutos, atualizarCarrinho, iniciarEventosCarrinho };
 }
