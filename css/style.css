@@ -2030,3 +2030,34 @@ body.carrinho-aberto #voltar-topo {
         animation: none;
     }
 }
+
+.missao-combo {
+    display: grid;
+    gap: 5px;
+    font-size: 0.86rem;
+}
+
+.missao-combo select {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.missao-modal .missao-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+}
+
+.missao-total strong {
+    color: var(--gold);
+}

@@ -349,17 +349,23 @@ export function criarCarrinhoUI({
 
     /* 21. AÇÕES DO CARRINHO */
 
-    function adicionarProdutos(produtoIds, aoAdicionar) {
+    function adicionarProdutos(selecao, aoAdicionar) {
         let adicionou = false;
         return alterarCarrinho(() => {
-            const produtos = [...new Set(produtoIds)].map(porBase);
-            if (produtos.some((p) => !p)) return recusarAlteracao('Este produto está indisponível. Escolha outro.');
-
-            const itens = produtos.map((p) => ({
-                produtoId: p.id,
-                opcaoId: p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id),
-                grupo: ''
-            }));
+            const itens = [];
+            for (const { produtoId, opcaoId } of selecao) {
+                const p = porBase(produtoId);
+                if (!p) return recusarAlteracao('Este produto está indisponível. Escolha outro.');
+                const opcao = p.opcoes?.find((o) => o.id === opcaoId);
+                if (opcaoId !== undefined && !opcao) {
+                    return recusarAlteracao('Esta opção está indisponível. Escolha outra.');
+                }
+                itens.push({
+                    produtoId: p.id,
+                    opcaoId: opcao?.id ?? (p.agrupado ? null : (p.opcoes?.[0]?.id ?? p.id)),
+                    grupo: opcao?.grupo ?? ''
+                });
+            }
             if (itens.some(atingiuLimite)) return recusarAlteracao('Limite de quantidade atingido.');
 
             itens.forEach(inserirUnidade);
@@ -551,7 +557,7 @@ export function criarCarrinhoUI({
 
             if (botao.classList.contains('adicionar-carrinho')) {
                 const id = Number(botao.dataset.id);
-                adicionarProdutos([id], () => {
+                adicionarProdutos([{ produtoId: id }], () => {
                     feedbackAdd(botao);
                     pulsar($('.finalizacao-mobile-conteudo'));
                 });

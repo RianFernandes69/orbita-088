@@ -10,12 +10,10 @@ export function recomendarMissao(vibe, formato) {
     if (!Object.hasOwn(hamburguerPorVibe, vibe) || !['hamburguer', 'combo'].includes(formato)) return null;
     const hamburguer = porBase(hamburguerPorVibe[vibe]);
     const bebida = formato === 'combo' ? porBase(refrigerantes) : null;
-    const precosBebida = bebida?.opcoes?.map((opcao) => opcao.preco).filter(precoValido) ?? [];
-    if (!hamburguer?.foto || !precoValido(hamburguer.preco) || (formato === 'combo' && !precosBebida.length))
-        return null;
+    const opcoes = bebida?.opcoes?.filter((opcao) => precoValido(opcao.preco)) ?? [];
+    if (!hamburguer?.foto || !precoValido(hamburguer.preco) || (formato === 'combo' && !opcoes.length)) return null;
 
-    const total = emCentavos(hamburguer.preco) + (bebida ? emCentavos(Math.min(...precosBebida)) : 0);
-    return { hamburguer, bebida, total, ids: bebida ? [hamburguer.id, bebida.id] : [hamburguer.id] };
+    return { hamburguer, bebida, opcoes };
 }
 
 export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
@@ -30,6 +28,9 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
     const adicionar = $('#missao-adicionar');
     const erro = $('#missao-erro');
     const foto = $('#missao-foto');
+    const variante = $('#missao-variante');
+    const preco = $('#missao-preco');
+    let confirmando = false;
     let etapa = 0;
     let vibe;
     let recomendacao;
@@ -45,6 +46,19 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
         titulo.focus({ preventScroll: true });
     }
 
+    function atualizarTotal() {
+        if (!recomendacao) return;
+        const { hamburguer, bebida, opcoes } = recomendacao;
+        const escolha = opcoes.find((opcao) => opcao.id === Number(variante.value));
+        const pronto = !bebida || Boolean(escolha);
+        adicionar.disabled = confirmando || !pronto;
+        variante.disabled = confirmando;
+        preco.textContent = pronto
+            ? formatarMoeda((emCentavos(hamburguer.preco) + emCentavos(escolha?.preco ?? 0)) / 100)
+            : 'Selecione a bebida';
+        return escolha;
+    }
+
     function mostrarResultado(formato) {
         recomendacao = recomendarMissao(vibe, formato);
         const produto = recomendacao?.hamburguer;
@@ -55,9 +69,15 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
             foto.alt = produto.nome;
             $('#missao-nome').textContent = produto.nome;
             $('#missao-descricao').textContent = produto.desc;
-            $('#missao-preco').textContent =
-                (recomendacao.bebida ? 'A partir de ' : '') + formatarMoeda(recomendacao.total / 100);
+            $('#missao-preco-hamburguer').textContent = formatarMoeda(produto.preco);
             $('#missao-combo').hidden = !recomendacao.bebida;
+            variante.replaceChildren(
+                new Option('Selecione a marca e o volume', ''),
+                ...recomendacao.opcoes.map(
+                    (opcao) => new Option(`${opcao.nome} · ${formatarMoeda(opcao.preco)}`, String(opcao.id))
+                )
+            );
+            atualizarTotal();
             $('#missao-fechada').hidden = lojaAberta();
         }
         mostrar(3);
@@ -83,12 +103,25 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
         if (botao?.dataset.missaoFormato) mostrarResultado(botao.dataset.missaoFormato);
     });
 
+    variante.addEventListener('change', () => {
+        erro.textContent = '';
+        atualizarTotal();
+    });
+
     adicionar.addEventListener('click', async () => {
-        if (!recomendacao) return;
+        if (!recomendacao || confirmando) return;
         const itens = recomendacao;
-        adicionar.disabled = true;
-        const adicionado = await adicionarProdutos(itens.ids);
-        adicionar.disabled = false;
+        const escolha = atualizarTotal();
+        if (itens.bebida && !escolha) return;
+
+        const selecao = [{ produtoId: itens.hamburguer.id }];
+        if (escolha) selecao.push({ produtoId: itens.bebida.id, opcaoId: escolha.id });
+
+        confirmando = true;
+        atualizarTotal();
+        const adicionado = await adicionarProdutos(selecao);
+        confirmando = false;
+        atualizarTotal();
         if (!dialogo.open || recomendacao !== itens || etapa !== 3) return;
         if (!adicionado) {
             erro.textContent = 'Não foi possível adicionar a recomendação. Confira as quantidades no carrinho.';

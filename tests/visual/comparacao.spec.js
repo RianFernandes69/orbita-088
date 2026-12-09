@@ -103,7 +103,10 @@ for (const largura of [390, 1440]) {
 
 async function capturarFases(page, url) {
     await page.goto(url);
-    await page.locator('.art-p img').evaluate((img) => img.decode());
+    const arte = page.locator('.art-p');
+    await arte.locator('img').evaluate((img) => img.decode());
+    await arte.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => window.orbitaIntersecta === true);
     await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
@@ -129,7 +132,7 @@ async function capturarFases(page, url) {
             const estilo = getComputedStyle(no);
             return [estilo.animationDuration, estilo.opacity, estilo.transform];
         });
-        const imagem = await page.locator('.art-p').screenshot();
+        const imagem = await arte.screenshot();
         quadros.push({ svg, esfera, imagem });
     }
     return quadros;
@@ -144,12 +147,26 @@ for (const largura of [390, 1366]) {
             const agendar = window.requestAnimationFrame.bind(window);
             window.tempoDaOrbita = 0;
             window.requestAnimationFrame = (callback) => agendar(() => callback(window.tempoDaOrbita));
+
+            // Aguarda a notificação real de visibilidade antes de sair da fase zero.
+            // Ela reinicia o relógio interno da órbita e pode chegar após o primeiro frame.
+            const Observador = window.IntersectionObserver;
+            window.IntersectionObserver = class extends Observador {
+                constructor(callback, opcoes) {
+                    super((entradas, observador) => {
+                        callback(entradas, observador);
+                        for (const entrada of entradas) {
+                            if (entrada.target.matches('.orbit-fx')) window.orbitaIntersecta = entrada.isIntersecting;
+                        }
+                    }, opcoes);
+                }
+            };
         });
         const antes = await capturarFases(page, cardapioDefinitivo);
         const depois = await capturarFases(page, '/');
         expect(new Set(antes.map((quadro) => quadro.svg)).size).toBe(9);
         for (const [i, quadro] of depois.entries()) {
-            expect(quadro.svg).toBe(antes[i].svg);
+            expect(quadro.svg, `SVG da fase ${i + 1} em ${largura} px`).toBe(antes[i].svg);
             expect(quadro.esfera).toEqual(antes[i].esfera);
             const a = PNG.sync.read(antes[i].imagem);
             const b = PNG.sync.read(quadro.imagem);

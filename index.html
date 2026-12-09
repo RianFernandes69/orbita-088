@@ -36,7 +36,7 @@
         <link rel="modulepreload" href="js/produtos.js" />
         <link rel="stylesheet" href="css/base.css?v=8.12.9" />
         <link rel="stylesheet" href="css/checkout.css?v=8.12.9" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.9" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.9-2" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -1266,14 +1266,18 @@
                     <div class="missao-produto-texto">
                         <h3 id="missao-nome"></h3>
                         <p id="missao-descricao"></p>
-                        <p id="missao-combo" hidden>Inclui um refrigerante. Escolha a marca e o volume no carrinho.</p>
-                        <strong id="missao-preco"></strong>
+                        <strong id="missao-preco-hamburguer"></strong>
                         <p id="missao-fechada" hidden>
                             A loja está fechada. Você pode montar o carrinho e finalizar no horário de atendimento.
                         </p>
                     </div>
                 </article>
-                <button type="button" class="btn" id="missao-adicionar">Adicionar e configurar no carrinho</button>
+                <label class="missao-combo" id="missao-combo" hidden>
+                    Refrigerante
+                    <select id="missao-variante"></select>
+                </label>
+                <p class="missao-total" role="status">Total <strong id="missao-preco"></strong></p>
+                <button type="button" class="btn" id="missao-adicionar">Confirmar e adicionar ao carrinho</button>
                 <button type="button" class="btn btn-ghost" id="missao-reiniciar">Explorar outra missão</button>
             </section>
             <p id="missao-erro" role="status"></p>
@@ -1285,7 +1289,7 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12.9"></script>
+        <script type="module" src="js/script.js?v=8.12.9-2"></script>
     </body>
 </html>
 

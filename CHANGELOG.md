@@ -2,7 +2,7 @@
 
 ## V8.12.9 · Descubra sua órbita
 
-- Iniciar a missão abre um guia de escolha com fotos, preços e produtos do catálogo. A experiência completa inclui refrigerante configurável no carrinho.
+- Iniciar a missão abre um guia de escolha com fotos, preços e produtos do catálogo. A experiência completa mostra os itens, o refrigerante escolhido e o total antes de adicionar ao carrinho mediante confirmação.
 
 ## V8.12.8 · Luz no marquee
 

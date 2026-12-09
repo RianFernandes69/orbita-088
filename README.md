@@ -20,7 +20,7 @@ A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largu
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
-**Descubra sua órbita** sugere um hambúrguer a partir de duas escolhas. Na experiência completa, o refrigerante entra como item separado e é configurado no carrinho.
+**Descubra sua órbita** sugere um hambúrguer a partir de duas escolhas. Na experiência completa, o cliente escolhe a marca e o volume do refrigerante e confere os itens e o total antes de confirmar a adição ao carrinho.
 
 ## Funcionalidades
 
