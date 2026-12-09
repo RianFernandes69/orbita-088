@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -108,6 +108,8 @@ def create_order(db: Session, actor: User, payload: OrderInput) -> tuple[Order, 
     if saved := db.scalar(lookup):
         return replay(saved)
 
+    # Também serializa inserções de promoções ainda ausentes da consulta.
+    db.execute(text("LOCK TABLE catalog_offers, catalog_offer_targets IN SHARE MODE"))
     quote = price_order(db, actor, payload)
     if quote.pop("quote_token") != payload.quote_token:
         raise HTTPException(409)
