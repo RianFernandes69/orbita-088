@@ -107,6 +107,9 @@ async function capturarFases(page, url) {
     await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
+        document.querySelector('.hero-in').style.opacity = '0';
+        document.querySelector('.deco').style.opacity = '0';
+        document.querySelector('#inicio').style.background = '#090909';
         const animacoes = document.getAnimations();
         for (const animacao of animacoes) animacao.pause();
         await Promise.all(animacoes.map((animacao) => animacao.ready));
@@ -126,9 +129,7 @@ async function capturarFases(page, url) {
             const estilo = getComputedStyle(no);
             return [estilo.animationDuration, estilo.opacity, estilo.transform];
         });
-        const imagem = await page.locator('.art-p').screenshot({
-            style: '.hero-in, .deco { opacity: 0 !important; } .hero { background: #090909; }'
-        });
+        const imagem = await page.locator('.art-p').screenshot();
         quadros.push({ svg, esfera, imagem });
     }
     return quadros;
