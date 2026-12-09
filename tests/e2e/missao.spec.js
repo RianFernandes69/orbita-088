@@ -32,6 +32,10 @@ for (const [vibe, id] of [
         await expect(foto).toHaveAttribute('src', produto.foto);
         await foto.evaluate((img) => img.decode());
         await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Só o hambúrguer.' })).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+        await expect(page.getByRole('button', { name: vibe })).toHaveAttribute('aria-pressed', 'true');
+        await page.getByRole('button', { name: vibe }).click();
         await page.getByRole('button', { name: 'Experiência completa (combo).' }).click();
         const confirmar = page.getByRole('button', { name: 'Confirmar e adicionar ao carrinho' });
         await expect(confirmar).toBeDisabled();
@@ -55,7 +59,12 @@ test('mantém foco por teclado, cabe na tela e permite cancelar com Escape', asy
     const dialogo = page.getByRole('dialog', { name: 'Sua próxima missão começa aqui' });
     await expect(dialogo).toBeVisible();
     await expect(dialogo.getByRole('heading')).toBeFocused();
-    await expect(dialogo.locator('.missao-orbita span')).toHaveCSS('animation-name', 'none');
+    const animacoes = await dialogo
+        .locator('.missao-orbita span')
+        .evaluateAll((aneis) => aneis.map((anel) => getComputedStyle(anel, '::after').animationName));
+    expect(animacoes).toEqual(['none', 'none']);
+    await expect(dialogo.getByRole('progressbar')).toHaveAttribute('value', '1');
+    await expect(dialogo.locator('.missao-segmentos span').first()).toHaveCSS('background-image', /linear-gradient/);
     expect(await dialogo.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
     await page.keyboard.press('Tab');
     expect(await dialogo.evaluate((el) => el.contains(document.activeElement))).toBe(true);
