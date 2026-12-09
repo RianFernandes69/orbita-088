@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.11" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.11" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.11" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.12" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.12" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.12" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -877,7 +877,7 @@
                     </button>
 
                     <p class="confirmacao-atendimento" id="aviso-privacidade-pedido" hidden>
-                        Ao abrir o pedido preenchido, o link do WhatsApp inclui os dados necessários ao atendimento.
+                        Prepare e copie o pedido. Cole a mensagem na conversa para solicitar a confirmação.
                         <a class="link-privacidade" href="privacidade.html">Aviso de privacidade</a>
                     </p>
                     <button
@@ -889,24 +889,17 @@
                         aria-describedby="aviso-privacidade-pedido"
                     >
                         <svg class="ic" aria-hidden="true"><use href="#i-wa" /></svg>
-                        Finalizar pedido no WhatsApp
+                        Preparar pedido para WhatsApp
                     </button>
 
-                    <button type="button" id="preparar-sem-url" disabled hidden>
-                        <svg class="ic" aria-hidden="true"><use href="#i-copy" /></svg>
-                        <span>Prefiro copiar meu pedido</span>
-                    </button>
                     <p class="demo" id="demo" aria-live="polite" hidden></p>
                     <p class="confirmacao-atendimento" id="confirmacao-atendimento" hidden>
                         Seu pedido será confirmado pela hamburgueria pelo WhatsApp.
                     </p>
                     <div class="apoio-checkout" id="pedido-preparado" hidden>
                         <p id="estado-pedido" role="status" tabindex="-1"></p>
-                        <button type="button" class="btn-out" id="reabrir-whatsapp">Abrir WhatsApp novamente</button>
-                        <button type="button" class="btn-out" id="whatsapp-sem-texto">
-                            Abrir conversa sem preencher
-                        </button>
                         <button type="button" class="btn-out" id="copiar-pedido">Copiar pedido</button>
+                        <button type="button" class="btn-out" id="whatsapp-sem-texto">Abrir WhatsApp</button>
                         <p class="taxa-aviso" id="estado-copia" role="status"></p>
                         <label class="observacao-item" id="copia-manual" hidden>
                             Texto do pedido para copiar
@@ -1385,8 +1378,8 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12.11"></script>
+        <script type="module" src="js/script.js?v=8.12.12"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12.11 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.12 | Desenvolvido por RF.dev -->

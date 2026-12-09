@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.12 · Privacidade no WhatsApp
+
+- O checkout prepara uma mensagem para copiar e abre somente a conversa, com alternativa de cópia manual.
+
 ## V8.12.11 · Ajustes em Descubra sua órbita
 
 - Remove o contorno do título com foco programático, suaviza as órbitas e reorganiza a recomendação e suas ações para telas largas e estreitas.
