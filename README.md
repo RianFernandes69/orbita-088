@@ -8,11 +8,11 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.12** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A demonstração está disponível na Vercel. [Site público](https://orbita088.vercel.app/)
+**Status da V8.12.3** · Em desenvolvimento e homologação, sem autorização para operação comercial. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. A demonstração está disponível na Vercel. [Site público](https://orbita088.vercel.app/)
 
-## Hotfix de navegação e órbita
+## Navegação e Fluxo V13
 
-O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clicar, mantém a seção escolhida mesmo quando Sobre e Contato chegam à mesma posição. A esfera da abertura percorre o anel a 1,3×, com profundidade, rastro e pulsos discretos. O site respeita a preferência por movimento reduzido. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
+O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clicar, mantém a seção escolhida mesmo quando Sobre e Contato chegam à mesma posição. A abertura usa o Fluxo V13, com sete feixes em um ciclo de 5 segundos. A preferência por movimento reduzido mantém o anel estático. O cardápio lê os produtos e calcula os pedidos no navegador. [Arquitetura](docs/arquitetura.md) · [Histórico de versões](CHANGELOG.md)
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
@@ -44,7 +44,7 @@ orbita-088/
 ├── images/
 │   ├── categorias/           # Imagens de navegação
 │   ├── produtos/             # Imagens de itens do cardápio
-│   ├── hero-burger.png       # Imagem de destaque
+│   ├── v811/hero-burger-sem-anel.webp  # Imagem de destaque
 │   ├── mascote-orbi.svg      # Mascote
 │   ├── produto-provisorio.png
 │   ├── v811/                 # Variantes WebP da V8.11

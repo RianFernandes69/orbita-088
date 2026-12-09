@@ -579,9 +579,15 @@ body.carrinho-aberto #voltar-topo {
         offset-distance: 100%;
     }
 }
-@keyframes flutua {
+@keyframes planeta-hero {
+    0%,
+    100% {
+        opacity: 0;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px), 0);
+    }
     50% {
-        transform: translateY(-10px);
+        opacity: 1;
+        transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--sy, 0) * -0.05px - 10px), 0);
     }
 }
 @keyframes brilha {
@@ -824,6 +830,7 @@ body.carrinho-aberto #voltar-topo {
         z-index: 0;
         margin-bottom: -8px;
         overflow: hidden;
+        overflow: clip;
     }
 
     .art-p {
@@ -834,6 +841,9 @@ body.carrinho-aberto #voltar-topo {
     .art-p img {
         object-fit: contain;
         object-position: center;
+    }
+
+    .art-p img {
         -webkit-mask-image: linear-gradient(0deg, transparent, #000 18%);
         mask-image: linear-gradient(0deg, transparent, #000 18%);
         -webkit-mask-composite: initial;
@@ -1697,6 +1707,20 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+@media (min-width: 861px) {
+    .orbit-fx > g {
+        mask: url(#orbit-temper);
+    }
+
+    #orbit-fade stop:first-child {
+        stop-opacity: 0.06;
+    }
+
+    #orbit-fade stop:nth-child(2) {
+        stop-opacity: 0.2;
+    }
+}
+
 /* 61. ACESSIBILIDADE — MOVIMENTO REDUZIDO */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1723,8 +1747,11 @@ body.carrinho-aberto #voltar-topo {
     .pt {
         transform: none !important;
     }
-    .orbit-fx {
-        display: none;
+    .pl2 {
+        left: -1.5%;
+    }
+    .orbit-light {
+        visibility: hidden;
     }
 }
 

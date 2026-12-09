@@ -25,13 +25,7 @@
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="Órbita 088 Hamburgueria | Tianguá, CE" />
         <meta name="twitter:description" content="Consulte o cardápio e personalize seu pedido." />
-        <link
-            rel="preload"
-            as="image"
-            imagesrcset="images/v811/hero-burger-480.webp 480w, images/v811/hero-burger-768.webp 768w, images/v811/hero-burger-900.webp 900w"
-            imagesizes="(max-width: 860px) 100vw, 66vw"
-            fetchpriority="high"
-        />
+        <link rel="preload" as="image" href="images/v811/hero-burger-sem-anel.webp" fetchpriority="high" />
         <link
             rel="preload"
             href="fonts/v811/montserrat-latin-wght-normal.woff2"
@@ -40,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12" />
-        <link rel="stylesheet" href="css/style.css?v=8.12" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.3" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.3" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.3" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -294,13 +288,7 @@
                 <div class="hero-art" aria-hidden="true">
                     <div class="art-p">
                         <img
-                            src="images/v811/hero-burger-900.webp"
-                            srcset="
-                                images/v811/hero-burger-480.webp 480w,
-                                images/v811/hero-burger-768.webp 768w,
-                                images/v811/hero-burger-900.webp 900w
-                            "
-                            sizes="(max-width: 860px) 100vw, 66vw"
+                            src="images/v811/hero-burger-sem-anel.webp"
                             alt=""
                             width="900"
                             height="472"
@@ -311,35 +299,73 @@
                             class="orbit-fx"
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 900 472"
-                            preserveAspectRatio="xMidYMid slice"
+                            preserveAspectRatio="none"
                             aria-hidden="true"
                             focusable="false"
                         >
                             <defs>
                                 <path
-                                    id="orbit-track-front"
-                                    d="M 18 335 C 55 395, 267 387, 456 298 S 763 105, 707 101"
+                                    id="orbit-track"
+                                    d="M 398 317
+                                       C 591.30 254.04 730.09 163.15 708 114
+                                       C 685.91 64.85 511.30 76.04 318 139
+                                       C 124.70 201.96 -14.09 292.85 8 342
+                                       C 30.09 391.15 204.70 379.96 398 317 Z"
                                 />
-                                <path id="orbit-track-back" d="M 707 101 C 620 69, 204 145, 18 335" />
-
-                                <mask id="burger-occlusion" maskUnits="userSpaceOnUse">
-                                    <rect x="0" y="0" width="900" height="472" fill="white" />
+                                <clipPath id="burger-occlusion" clipPathUnits="userSpaceOnUse">
+                                    <!-- Só a silhueta acima do eixo inclinado bloqueia a volta traseira. -->
                                     <path
-                                        d="M 96 263 C 80 210, 117 153, 134 118
-                                         C 158 47, 233 8, 350 8 C 490 1, 580 47, 609 141
-                                         C 665 158, 689 211, 691 267 C 708 335, 663 396, 625 422
-                                         L 164 429 C 104 411, 89 357, 96 263 Z"
-                                        fill="black"
+                                        clip-rule="evenodd"
+                                        d="M -40 0 H 900 V 472 H -40 Z
+                                           M 145 297 Q 134 282 139 267 Q 140 249 164 231
+                                           Q 139 236 128 230 Q 113 228 106 216
+                                           Q 105 206 119 204 L 137 191
+                                           C 128 125 177 60 230 36 C 326 -5 432 7 503 32
+                                           C 544 47 573 75 592 106 Q 606 131 609 146 Z"
                                     />
+                                </clipPath>
+
+                                <linearGradient
+                                    id="orbit-fade"
+                                    gradientUnits="userSpaceOnUse"
+                                    x1="0"
+                                    y1="0"
+                                    x2="280"
+                                    y2="0"
+                                >
+                                    <stop offset="0%" stop-color="white" stop-opacity="0.3" />
+                                    <stop offset="58%" stop-color="white" stop-opacity="0.58" />
+                                    <stop offset="100%" stop-color="white" />
+                                </linearGradient>
+                                <mask
+                                    id="orbit-temper"
+                                    maskUnits="userSpaceOnUse"
+                                    x="-40"
+                                    y="0"
+                                    width="940"
+                                    height="472"
+                                >
+                                    <rect x="-40" width="940" height="472" fill="url(#orbit-fade)" />
                                 </mask>
 
-                                <filter id="spark-glow" x="-300%" y="-300%" width="700%" height="700%">
-                                    <feGaussianBlur stdDeviation="7" />
-                                </filter>
+                                <linearGradient id="orbit-base-cor" gradientUnits="userSpaceOnUse" x1="0" x2="715">
+                                    <stop offset="0%" stop-color="#B96329" stop-opacity="0.42" />
+                                    <stop offset="32%" stop-color="#F09641" stop-opacity="0.85" />
+                                    <stop offset="57%" stop-color="#EA7D29" stop-opacity="0.57" />
+                                    <stop offset="100%" stop-color="#FFB258" />
+                                </linearGradient>
                             </defs>
-
-                            <g class="orbit-back" mask="url(#burger-occlusion)"></g>
-                            <g class="orbit-front"></g>
+                            <g clip-path="url(#burger-occlusion)">
+                                <use
+                                    href="#orbit-track"
+                                    class="orbit-base"
+                                    fill="none"
+                                    stroke="url(#orbit-base-cor)"
+                                    stroke-width="2.6"
+                                    opacity="0.56"
+                                />
+                            </g>
+                            <g class="orbit-light" clip-path="url(#burger-occlusion)"></g>
                         </svg>
                     </div>
                 </div>
@@ -1132,8 +1158,8 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12"></script>
+        <script type="module" src="js/script.js?v=8.12.3"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.3 | Desenvolvido por RF.dev -->

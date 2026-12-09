@@ -8,22 +8,33 @@ import { PNG } from 'pngjs';
 import { criarServidor } from '../../tools/servidor.mjs';
 import { abrirCarrinho, abrirSite, adicionar, expect, selecionarRetirada, test } from '../navegador.js';
 
-const referencia = 'b2f20cee5b8d4f7c78e696dc54f4e0fd0959b1dd';
-let pasta, servidor, base;
+const referencias = [];
+let base, heroAprovada, cardapioDefinitivo;
 
-test.beforeAll(async () => {
-    pasta = mkdtempSync(join(tmpdir(), 'orbita-visual-'));
-    const arquivo = execFileSync('git', ['archive', referencia], { maxBuffer: 32 * 1024 * 1024 });
+async function servirReferencia(revisao) {
+    const pasta = mkdtempSync(join(tmpdir(), 'orbita-visual-'));
+    const referencia = { pasta, servidor: null };
+    referencias.push(referencia);
+    const arquivo = execFileSync('git', ['archive', revisao], { maxBuffer: 32 * 1024 * 1024 });
     execFileSync('tar', ['-x', '-C', pasta], { input: arquivo });
-    servidor = await criarServidor(pasta);
+    const servidor = await criarServidor(pasta);
+    referencia.servidor = servidor;
     servidor.listen(0, '127.0.0.1');
     await once(servidor, 'listening');
-    base = `http://127.0.0.1:${servidor.address().port}`;
+    return `http://127.0.0.1:${servidor.address().port}`;
+}
+
+test.beforeAll(async () => {
+    base = await servirReferencia('b2f20cee5b8d4f7c78e696dc54f4e0fd0959b1dd');
+    cardapioDefinitivo = await servirReferencia('3e3d43bb2b7667f1d0136edd70673268a44deadc');
+    heroAprovada = await servirReferencia('7cf75402b11f0cc18c4acd5b9783c591ba57626e');
 });
 
 test.afterAll(async () => {
-    if (servidor) await new Promise((resolve) => servidor.close(resolve));
-    if (pasta) rmSync(pasta, { force: true, recursive: true });
+    for (const { pasta, servidor } of referencias) {
+        if (servidor) await new Promise((resolve) => servidor.close(resolve));
+        rmSync(pasta, { force: true, recursive: true });
+    }
 });
 
 async function capturar(page, url) {
@@ -42,7 +53,7 @@ async function capturar(page, url) {
         const mask = nome === 'categorias' ? [alvo.locator('.chip .ic')] : [];
         telas.set(nome, await alvo.screenshot({ animations: 'disabled', mask }));
     };
-    await quadro('inicio', '#inicio');
+    if (url === '/') await quadro('inicio', '#inicio');
     await quadro('categorias', '.categorias-fixas');
     await quadro('cardapio', '.card:not([hidden])');
     await adicionar(page, 2);
@@ -65,9 +76,13 @@ async function capturar(page, url) {
 }
 
 for (const largura of [390, 1440]) {
-    test(`compara dez quadros com a V8.11.5 em ${largura} px`, async ({ page }, info) => {
+    test(`compara a Hero com o V13 e os demais quadros com a V8.11.5 em ${largura} px`, async ({ page }, info) => {
         await page.setViewportSize({ width: largura, height: 850 });
         const antes = await capturar(page, base);
+        await abrirSite(page, undefined, `${heroAprovada}/?orbita=fluxo-v13`);
+        await expect(page.locator('.orbit-v8-base')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        antes.set('inicio', await page.locator('#inicio').screenshot({ animations: 'disabled' }));
         const depois = await capturar(page, '/');
         const divergencias = [];
         for (const [nome, original] of antes) {
@@ -90,5 +105,64 @@ for (const largura of [390, 1440]) {
             await info.attach(nome + '-depois', { body: atual, contentType: 'image/png' });
         }
         expect(divergencias).toEqual([]);
+    });
+}
+
+async function capturarFases(page, url) {
+    await page.goto(url);
+    await page.locator('.art-p img').evaluate((img) => img.decode());
+    await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(async () => {
+        const animacoes = document.getAnimations();
+        for (const animacao of animacoes) animacao.pause();
+        await Promise.all(animacoes.map((animacao) => animacao.ready));
+    });
+    const quadros = [];
+    for (let fase = 0; fase < 9; fase++) {
+        const tempo = (5000 * fase) / 9;
+        await page.evaluate(async (ms) => {
+            window.tempoDaOrbita = ms;
+            for (const animacao of document.getAnimations()) {
+                animacao.currentTime = ms;
+            }
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }, tempo);
+        const svg = await page.locator('.orbit-fx').evaluate((no) => no.outerHTML);
+        const esfera = await page.locator('.pl2').evaluate((no) => {
+            const estilo = getComputedStyle(no);
+            return [estilo.animationDuration, estilo.opacity, estilo.transform];
+        });
+        quadros.push({ svg, esfera, imagem: await page.locator('.art-p').screenshot() });
+    }
+    return quadros;
+}
+
+for (const largura of [390, 1366]) {
+    test(`compara nove fases do Fluxo V13 em ${largura} px`, async ({ page }) => {
+        await page.setViewportSize({ width: largura, height: 844 });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        // Mantém os quadros reais do navegador, com o mesmo instante nas duas animações.
+        await page.addInitScript(() => {
+            const agendar = window.requestAnimationFrame.bind(window);
+            window.tempoDaOrbita = 0;
+            window.requestAnimationFrame = (callback) => agendar(() => callback(window.tempoDaOrbita));
+        });
+        const antes = await capturarFases(page, cardapioDefinitivo);
+        const depois = await capturarFases(page, '/');
+        expect(new Set(antes.map((quadro) => quadro.svg)).size).toBe(9);
+        for (const [i, quadro] of depois.entries()) {
+            expect(quadro.svg).toBe(antes[i].svg);
+            expect(quadro.esfera).toEqual(antes[i].esfera);
+            const a = PNG.sync.read(antes[i].imagem);
+            const b = PNG.sync.read(quadro.imagem);
+            expect([a.width, a.height]).toEqual([b.width, b.height]);
+            const pixels = pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.1, includeAA: true });
+            if (pixels) {
+                await test.info().attach('referencia', { body: antes[i].imagem, contentType: 'image/png' });
+                await test.info().attach('release', { body: quadro.imagem, contentType: 'image/png' });
+            }
+            expect(pixels, `fase ${i + 1} em ${largura} px`).toBe(0);
+        }
     });
 }

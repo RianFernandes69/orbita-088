@@ -60,13 +60,11 @@ A verificação final local executou 40 testes. Foram 13 unitários, 7 de integr
 
 ## Navegação e órbita
 
-O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podia aparecer na área visível sem cruzar essa linha antes da regra de fim da página. O ponto de referência agora é o centro da área útil abaixo do cabeçalho. Contato assume ao fim da rolagem manual. O recalculo por quadro também atende redimensionamentos.
+O scroll spy usava uma linha de referência fixa perto do cabeçalho. Sobre podia aparecer na área visível sem cruzar essa linha antes da regra de fim da página. O ponto de referência agora é o centro da área útil abaixo do cabeçalho. Contato assume quando o rodapé chega ao cabeçalho ou a rolagem manual alcança o fim da página. O recalculo por quadro também atende redimensionamentos.
 
 O clique em um link do menu mantém a seção escolhida ativa durante a rolagem da âncora nativa. Sobre e Contato podem alcançar a mesma posição máxima, então a regra do rodapé se aplica à rolagem manual. Uma nova rolagem do usuário ou a mudança de âncora fora do menu devolve a seleção ao scroll spy.
 
-`js/interface/orbita.js` calcula a distância ao longo das curvas frontais e traseiras do anel em SVG. A camada traseira usa uma máscara vetorial da silhueta do hambúrguer. O rastro, o halo, a onda, o reflexo e as partículas acompanham a mesma trajetória. As configurações de velocidade (1,3×) e intensidade ficam na constante `ORBITA`. O efeito reutiliza os elementos SVG e pausa fora da área visível, em abas ocultas e com movimento reduzido.
-
-A validação da integração na base da main passou com 13 testes unitários e 31 testes Playwright. A verificação adicional em Chromium cobriu navegação por rolagem e clique em 1440 × 900, 768 × 1024 e 390 × 844, um ciclo orbital, movimento reduzido e ausência de erros no console.
+O Fluxo V13 usa um SVG alinhado à imagem responsiva e recortado pela silhueta do hambúrguer. O módulo `js/interface/orbita.js` atualiza três filamentos e quatro ondas em um ciclo de 5 segundos. O efeito pausa fora da tela e em abas ocultas. Com movimento reduzido, apenas a base orbital fica visível. A esfera usa uma animação CSS de 9 segundos. O mascote do carrinho vazio é estático.
 
 ## Ícones das categorias
 

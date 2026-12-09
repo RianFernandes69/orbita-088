@@ -1,5 +1,11 @@
 # Histórico do site público
 
+## V8.12.3 · Fluxo V13 definitivo
+
+- A Hero combina a imagem sem anel com três filamentos e quatro ondas em um ciclo de 5 s. A esfera flutua e o mascote do carrinho vazio fica estático. Em movimento reduzido, permanece a base orbital.
+
+- A navegação mantém Sobre ativo enquanto o início do rodapé ainda está abaixo do cabeçalho.
+
 ## Navegação do site
 
 - O menu mantém Sobre selecionado após o clique, mesmo quando a âncora chega ao fim da página. A rolagem manual continua destacando Contato ao alcançar o rodapé.
