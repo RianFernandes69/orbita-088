@@ -2,7 +2,7 @@
 
 ## V8.12.5 · Faixa de benefícios
 
-- Uma faixa contínua reúne os quatro benefícios da Hero, com pausa por teclado e lista estática em movimento reduzido.
+- A faixa contínua entre a Hero e o cardápio reúne os quatro benefícios, com pausa por teclado e lista estática em movimento reduzido. Em telas pequenas, a faixa ficou mais baixa, com rolagem mais lenta e fade lateral mais amplo.
 
 ## V8.12.4 · Navegação mobile
 

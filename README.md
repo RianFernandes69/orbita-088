@@ -16,7 +16,7 @@ O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clica
 
 No celular, o menu abre abaixo da busca e permite rolar até Contato quando a altura da janela é reduzida.
 
-A faixa de benefícios mantém os quatro textos e ícones em movimento contínuo. O controle permite pausar a faixa, e a preferência por movimento reduzido apresenta a lista estática.
+A faixa entre a abertura e o cardápio mantém os quatro benefícios em movimento contínuo. No celular, a rolagem é mais lenta e o botão de pausa ocupa menos espaço. A preferência por movimento reduzido apresenta a lista estática.
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 

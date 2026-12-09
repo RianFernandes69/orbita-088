@@ -868,12 +868,6 @@ body.carrinho-aberto #voltar-topo {
         display: none;
     }
 
-    .benef {
-        width: 100%;
-        min-height: 44px;
-        margin-top: 24px;
-    }
-
     /* Cardápio e seção sobre */
 
     .layout {
@@ -966,6 +960,56 @@ body.carrinho-aberto #voltar-topo {
 
     .wrap {
         width: calc(100% - 32px);
+    }
+
+    .benef {
+        width: calc(100% - 32px);
+        margin-top: 14px;
+        border-radius: 9px;
+    }
+
+    .benef li {
+        gap: 9px;
+        padding: 6px 11px;
+        font-weight: 500;
+    }
+
+    .benef li::after {
+        margin-inline-start: 3px;
+        font-size: 0.52rem;
+    }
+
+    .benef .ic {
+        width: 17px;
+        height: 17px;
+        filter: drop-shadow(0 0 3px rgb(255 138 36 / 28%));
+    }
+
+    .benef-controle {
+        width: 28px;
+        border-inline-start: 1px solid rgb(255 138 36 / 16%);
+        color: #c9a46e;
+    }
+
+    .benef-controle [aria-hidden] {
+        width: 7px;
+        height: 9px;
+    }
+
+    .benef-pausa:checked + .benef-controle [aria-hidden] {
+        width: 0;
+        height: 0;
+        border-width: 4px 0 4px 6px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .benef-janela {
+            mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+        }
+
+        .benef-faixa {
+            animation-duration: 34s;
+        }
     }
 
     /* Cabeçalho */
@@ -1219,6 +1263,10 @@ body.carrinho-aberto #voltar-topo {
 /* 60. RESPONSIVIDADE — ATÉ 360PX */
 
 @media (max-width: 360px) {
+    .benef {
+        width: calc(100% - 16px);
+    }
+
     .logo-ic {
         width: 28px;
     }
