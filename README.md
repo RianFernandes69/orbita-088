@@ -5,7 +5,7 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.3** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. A homologação usa a base do cardápio público **V8.12.8**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.4** organiza a criação e os detalhes de pedidos com adicionais destacados, resumo financeiro e histórico de status. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.8**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
@@ -36,7 +36,7 @@ flowchart LR
     cliente["Cliente"] --> site["Cardápio V8.12.8"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.8.3"] --> api["API Mission Control V9.8.3"]
+    admin["Painel administrativo V9.8.4"] --> api["API Mission Control V9.8.4"]
     site -.->|Catálogo e avaliações em homologação| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db

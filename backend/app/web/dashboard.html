@@ -558,7 +558,7 @@
             </div>
             <dialog id="order-editor" class="modal catalog-editor order-editor" aria-labelledby="order-editor-title">
                 <form id="order-form" class="form-stack">
-                    <div class="panel-heading">
+                    <div class="panel-heading modal-header">
                         <h2 id="order-editor-title">Novo pedido</h2>
                         <button
                             class="button modal-x"
@@ -620,7 +620,7 @@
                         <fieldset class="catalog-editor-fields form-stack">
                             <legend>Itens</legend>
                             <div id="order-item-picker" class="form-stack"></div>
-                            <p class="muted">Ajuste quantidades, opções e observações nos itens adicionados.</p>
+
                             <div id="order-lines" class="form-stack"></div>
                         </fieldset>
                         <div class="catalog-fields-row">
@@ -645,31 +645,38 @@
                         <p class="feedback" id="order-editor-error" role="alert" hidden></p>
                     </div>
                     <div class="modal-actions">
+                        <strong id="order-live-total" class="order-live-total" hidden></strong>
                         <button class="button" id="order-quote" type="button">Calcular total</button>
                         <button class="button primary" id="order-save" type="submit" disabled>Registrar pedido</button>
                     </div>
                 </form>
             </dialog>
             <dialog id="order-detail" class="modal catalog-editor order-editor" aria-labelledby="order-detail-title">
-                <div class="form-stack">
-                    <div class="panel-heading">
+                <div class="order-detail-shell">
+                    <div class="panel-heading modal-header">
                         <h2 id="order-detail-title">Detalhes do pedido</h2>
                         <button class="button" type="button" id="order-detail-close" data-modal-close>Fechar</button>
                     </div>
-                    <div id="order-detail-content" class="form-stack"></div>
-                    <form id="order-transition" class="form-stack" hidden>
-                        <label
-                            >Próximo status
-                            <span class="select-field"
-                                ><select name="status" aria-describedby="order-status-help"></select></span
-                        ></label>
-                        <p id="order-status-help" class="muted">
-                            As opções dependem da etapa atual. Cancelamentos exigem motivo.
-                        </p>
-                        <label>Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea></label>
-                        <button class="button primary" type="submit">Atualizar status</button>
-                    </form>
-                    <p class="feedback" id="order-detail-error" role="alert" hidden></p>
+                    <div class="order-detail-body form-stack">
+                        <div id="order-detail-content" class="form-stack"></div>
+                        <form id="order-transition" class="form-stack order-detail-panel" hidden>
+                            <label
+                                >Próximo status
+                                <span class="select-field"
+                                    ><select name="status" aria-describedby="order-status-help"></select></span
+                            ></label>
+                            <p id="order-status-help" class="muted">
+                                As opções dependem da etapa atual. Cancelamentos exigem motivo.
+                            </p>
+                            <label
+                                >Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea>
+                            </label>
+                            <button class="button primary order-transition-submit" type="submit">
+                                Atualizar status
+                            </button>
+                        </form>
+                        <p class="feedback" id="order-detail-error" role="alert" hidden></p>
+                    </div>
                 </div>
             </dialog>
 

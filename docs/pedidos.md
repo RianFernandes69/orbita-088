@@ -1,8 +1,8 @@
-# Pedidos administrativos · Mission Control V9.8.1
+# Pedidos administrativos · Mission Control V9.8.4
 
 ## Operação
 
-Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. O seletor carrega automaticamente itens disponíveis na ordem do cardápio e mostra miniaturas e preços base. Pesquise pelo nome ou filtre pelo tipo e categoria. Adicione o item, escolha as opções e ajuste quantidade e observações. A cotação é calculada no servidor após mudanças nos itens, taxas ou descontos. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro.
+Em **Pedidos**, selecione **Novo pedido**, identifique o cliente e informe retirada ou entrega, forma de pagamento e o endereço quando aplicável. O seletor carrega automaticamente itens disponíveis na ordem do cardápio e mostra miniaturas e preços base. Pesquise pelo nome ou filtre pelo tipo e categoria. Adicione o item, ajuste a quantidade e escolha as opções. Os adicionais selecionados ficam destacados junto aos respectivos acréscimos. A cotação é calculada no servidor após mudanças nos itens, taxas ou descontos. O botão **Calcular total** permite atualizar a cotação antes de confirmar o registro. O resumo separa os valores por item, subtotal, taxa e desconto. O total calculado fica visível junto às ações enquanto a cotação está atualizada.
 
 A referência do WhatsApp é opcional. Use um identificador estável da mensagem ou do pedido quando disponível. O painel registra a forma de pagamento informada e não cobra nem confirma liquidação.
 
@@ -19,7 +19,7 @@ A mesma chave de idempotência devolve o pedido original para a mesma solicitaç
 
 `Pendente → Confirmado → Em preparo → Pronto`. Para retirada, **Pronto** pode avançar para **Concluído**. Para entrega, deve passar primeiro por **Saiu para entrega**. Antes da conclusão, o operador pode cancelar com motivo obrigatório. **Concluído** e **Cancelado** são estados terminais.
 
-O registro inicial e cada alteração gravam operador, data, revisão, status anterior e novo status. A atualização exige a revisão corrente e trava a linha do pedido durante a transação. O histórico comercial e os eventos ficam disponíveis nos detalhes. O painel evita expor dados do cliente nos logs gerais.
+O registro inicial e cada alteração gravam operador, data, revisão, status anterior e novo status. A atualização exige a revisão corrente e trava a linha do pedido durante a transação. Os detalhes separam código ORB, cliente e status do resumo financeiro. Cada item apresenta a quantidade, o valor registrado e as opções e observações. O histórico e a atualização de status têm áreas dedicadas. O painel evita expor dados do cliente nos logs gerais.
 
 ## Indicadores financeiros
 

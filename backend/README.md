@@ -1,4 +1,4 @@
-# Mission Control V9.8.3
+# Mission Control V9.8.4
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -91,13 +91,13 @@ A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam
 
 ### Catálogo administrativo
 
-A V9.8.3 usa a base V8.12.8 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
+A V9.8.4 usa a base V8.12.8 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
 
-Na V9.8.3, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
+Na V9.8.4, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
 O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.
 
-Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
+Produtos são agrupados pela ordem das categorias. A criação do pedido destaca adicionais selecionados e separa os valores do item, subtotal, taxa, desconto e total. Os detalhes separam código ORB, status, itens, valores e histórico em painéis. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
 
 A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 

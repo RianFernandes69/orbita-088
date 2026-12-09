@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.4 · Apresentação de pedidos no Mission Control
+
+- Compacta a busca e a edição de itens, destaca adicionais selecionados e alinha preços, subtotais e total.
+- Organiza detalhes, histórico e ações do pedido nos dois temas, em desktop e mobile.
+
 ## V9.8.3 · Preparação do Mission Control para homologação
 
 - Sincroniza a base pública V8.12.8 e valida o pacote de homologação, incluindo o uso das imagens empacotadas no painel.
