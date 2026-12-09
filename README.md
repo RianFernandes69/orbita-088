@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.12.7** · Versão do cardápio público na Vercel. A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
+**Status da V8.12.8** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## Navegação e Fluxo V13
 
@@ -16,7 +16,7 @@ O menu acompanha Início, Cardápio, Sobre e Contato na rolagem manual. Ao clica
 
 No celular, o menu abre abaixo da busca e permite rolar até Contato quando a altura da janela é reduzida.
 
-A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largura da página. Em telas ultralargas, a sequência se repete mais vezes para manter os itens próximos. A faixa ganhou altura e elementos ligeiramente maiores no desktop e no celular. No celular, a rolagem é mais lenta. Clique ou toque na própria faixa para pausar e retomar. Pelo teclado, use Tab para focar a faixa e Espaço para alternar. A preferência por movimento reduzido apresenta a lista estática.
+A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largura da página. Em telas ultralargas, a sequência se repete mais vezes para manter os itens próximos. A faixa combina um feixe dourado na superfície e linhas de luz nas bordas. No mobile, o intervalo após os botões da Hero fica em torno de 22 px. No celular, a rolagem é mais lenta. Clique ou toque na própria faixa para pausar e retomar. Pelo teclado, use Tab para focar a faixa e Espaço para alternar. A preferência por movimento reduzido mantém a lista estática e desativa os feixes animados.
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 

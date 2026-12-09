@@ -24,16 +24,24 @@ test('repete a faixa sem lacuna e pausa por teclado', async ({ page }) => {
     await pausa.focus();
     await pausa.press('Space');
     await expect(faixa).toHaveCSS('animation-play-state', 'paused');
+    const efeitos = page.locator('#beneficios');
+    await expect
+        .poll(() => efeitos.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.playState)))
+        .toEqual(['paused', 'paused', 'paused', 'paused']);
     await page.locator('.benef-controle').click();
     await expect(faixa).toHaveCSS('animation-play-state', 'running');
+    await expect
+        .poll(() => efeitos.evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.playState)))
+        .toEqual(['running', 'running', 'running', 'running']);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(faixa).toHaveCSS('animation-name', 'none');
+    await expect.poll(() => efeitos.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await expect(grupos.last()).toBeHidden();
     await expect(pausa).toBeHidden();
     await expect(page.getByText('Pedido rápido pelo WhatsApp', { exact: true }).first()).toBeVisible();
 });
 
-for (const largura of [320, 390, 1366, 1920, 2560]) {
+for (const largura of [320, 390, 768, 1366, 1920, 2560]) {
     test(`mantém a faixa de ponta a ponta e o loop contínuo em ${largura} px`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: 844 });
         await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -76,6 +84,11 @@ for (const largura of [320, 390, 1366, 1920, 2560]) {
                 altura: el.offsetHeight,
                 larguraUtil: el.clientWidth,
                 maiorBeneficio: Math.max(...textos),
+                efeitos: [
+                    getComputedStyle(secao, '::before').animationDirection,
+                    getComputedStyle(secao, '::after').animationDirection,
+                    getComputedStyle(el, '::before').animationName
+                ],
                 grupos: grupos.length,
                 larguraCiclo: inicioDaCopia - inicio.left,
                 lacuna: Math.max(...lacunas),
@@ -86,6 +99,7 @@ for (const largura of [320, 390, 1366, 1920, 2560]) {
             };
         });
         expect(medidas.overflow).toBe(0);
+        expect(medidas.efeitos).toEqual(['normal', 'reverse', 'beneficio-varredura']);
         for (const desvio of medidas.bordas) expect(Math.abs(desvio)).toBeLessThanOrEqual(1);
         expect(Math.abs(medidas.espacoVertical)).toBeLessThanOrEqual(1);
         expect(medidas.grupos).toBe(largura >= 1440 ? 4 : 2);
@@ -104,6 +118,14 @@ for (const largura of [320, 390, 1366, 1920, 2560]) {
         }
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect(janela).toHaveCSS('mask-image', 'none');
+        if (largura <= 860) {
+            const intervalo = await page.locator('#beneficios').evaluate((el) => {
+                const botao = document.getElementById('pedir-hero');
+                return el.getBoundingClientRect().top - botao.getBoundingClientRect().bottom;
+            });
+            expect(intervalo).toBeGreaterThanOrEqual(20);
+            expect(intervalo).toBeLessThanOrEqual(24);
+        }
         await expect(janela.getByRole('listitem')).toHaveCount(4);
         expect(await janela.evaluate((el) => el.scrollWidth)).toBe(await janela.evaluate((el) => el.clientWidth));
     });

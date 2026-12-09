@@ -856,10 +856,13 @@ body.carrinho-aberto #voltar-topo {
     .hero-in {
         position: relative;
         z-index: 1;
-        padding-block: 8px 36px;
+        padding-block: 8px 21px;
     }
     .hero-txt {
         max-width: 100%;
+    }
+    .hero .cta {
+        margin-bottom: 0;
     }
     h1 {
         font-size: clamp(2.4rem, 8vw, 3.6rem);
@@ -1053,7 +1056,7 @@ body.carrinho-aberto #voltar-topo {
         margin-bottom: 0;
     }
     .hero-in {
-        padding-block: 6px 32px;
+        padding-block-start: 6px;
     }
     .hero .eyebrow {
         font-size: 0.66rem;
@@ -1081,7 +1084,6 @@ body.carrinho-aberto #voltar-topo {
     .cta {
         flex-direction: column;
         gap: 11px;
-        margin-bottom: 24px;
     }
     .cta .btn {
         width: 100%;

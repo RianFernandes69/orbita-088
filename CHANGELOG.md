@@ -1,5 +1,10 @@
 # Histórico do site público
 
+## V8.12.8 · Luz no marquee
+
+- Light Sweep e Energy Flow acrescentam uma varredura suave na superfície e luz em sentidos opostos nas bordas da faixa. Os efeitos acompanham a pausa e respeitam movimento reduzido.
+- No mobile, o espaço entre os botões da Hero e a faixa caiu para cerca de 22 px.
+
 ## V8.12.7 · Acabamento do marquee
 
 - A faixa ganhou cerca de 20% de altura no desktop e no celular, com texto ligeiramente maior e mais encorpado e ícones e separadores proporcionais. A cadência foi preservada.

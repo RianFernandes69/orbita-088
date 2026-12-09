@@ -603,6 +603,7 @@ em {
 .benef {
     --benef-fade: 22px;
     position: relative;
+    overflow: clip;
     scroll-margin-top: var(--altura-cabecalho);
     border-block: 1px solid rgb(255 138 36 / 18%);
     background: linear-gradient(110deg, #17110d, #0c0a09 60%, #19110d);
@@ -675,6 +676,84 @@ em {
 
 .benef-pausa:checked ~ .benef-janela .benef-faixa {
     animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .benef-janela {
+        position: relative;
+    }
+
+    .benef::before,
+    .benef::after,
+    .benef-janela::before {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        pointer-events: none;
+    }
+
+    .benef-janela::before {
+        inset-block: 0;
+        background: linear-gradient(
+            110deg,
+            transparent 36%,
+            rgb(234 117 34 / 7%) 46%,
+            rgb(255 204 115 / 16%) 50%,
+            rgb(255 152 54 / 8%) 54%,
+            transparent 64%
+        );
+        animation: beneficio-varredura 12s ease-in-out infinite;
+    }
+
+    .benef::before,
+    .benef::after {
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            transparent 33%,
+            rgb(255 127 28 / 22%) 44%,
+            rgb(255 215 138 / 85%) 50%,
+            rgb(255 149 48 / 28%) 56%,
+            transparent 67%
+        );
+        animation: beneficio-energia 9s linear infinite;
+    }
+
+    .benef::before {
+        inset-block-start: 0;
+    }
+
+    .benef::after {
+        inset-block-end: 0;
+        animation-duration: 11s;
+        animation-direction: reverse;
+        animation-delay: -4s;
+    }
+
+    .benef:has(.benef-pausa:checked)::before,
+    .benef:has(.benef-pausa:checked)::after,
+    .benef-pausa:checked ~ .benef-janela::before {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes beneficio-varredura {
+    0% {
+        transform: translateX(-70%);
+    }
+    65%,
+    100% {
+        transform: translateX(70%);
+    }
+}
+
+@keyframes beneficio-energia {
+    from {
+        transform: translateX(-67%);
+    }
+    to {
+        transform: translateX(67%);
+    }
 }
 
 @keyframes percorrer-beneficios {
