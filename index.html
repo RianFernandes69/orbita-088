@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.8" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.8" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.8" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.9" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.9" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.9" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -1096,7 +1096,9 @@
                             A Órbita 088 nasceu em Tianguá com uma ideia simples: hambúrguer artesanal de verdade,
                             ingredientes selecionados e uma identidade que faz cada pedido parecer uma pequena viagem.
                         </p>
-                        <a href="#cardapio" class="btn"> Iniciar a missão <span aria-hidden="true">→</span> </a>
+                        <button type="button" class="btn" id="iniciar-missao" aria-haspopup="dialog" disabled>
+                            Iniciar a missão <span aria-hidden="true">→</span>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -1220,10 +1222,71 @@
             <p id="detalhes-texto"></p>
         </dialog>
 
+        <dialog class="detalhes-modal missao-modal" id="missao-dialog" aria-labelledby="missao-titulo">
+            <button type="button" class="fechar-detalhes missao-fechar" data-missao-fechar aria-label="Fechar missão">
+                <span aria-hidden="true">✕</span>
+            </button>
+            <header>
+                <p class="eyebrow missao-rotulo">Descubra sua órbita</p>
+                <h2 id="missao-titulo" tabindex="-1">Sua próxima missão começa aqui</h2>
+                <progress id="missao-progresso" value="1" max="4" aria-label="Progresso da missão"></progress>
+            </header>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua próxima missão começa aqui">
+                <div class="missao-orbita" aria-hidden="true"><span></span></div>
+                <p>Escolha o sabor e o tamanho da sua fome. A gente encontra uma combinação no cardápio para você.</p>
+                <button type="button" class="btn" id="missao-comecar">Começar</button>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Qual é a sua vibe hoje?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-vibe="classico">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>O clássico que nunca falha.
+                    </button>
+                    <button type="button" data-missao-vibe="bacon">
+                        <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>Muito bacon e intensidade.
+                    </button>
+                    <button type="button" data-missao-vibe="galactico">
+                        <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>Fome de outro planeta.
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Como será sua missão?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-formato="hamburguer">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>Só o hambúrguer.
+                    </button>
+                    <button type="button" data-missao-formato="combo">
+                        <svg class="ic" aria-hidden="true"><use href="#i-cat-drink" /></svg>Experiência completa
+                        (combo).
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua recomendação" hidden>
+                <article id="missao-produto" class="missao-produto">
+                    <img id="missao-foto" alt="" width="320" height="240" decoding="async" />
+                    <div class="missao-produto-texto">
+                        <h3 id="missao-nome"></h3>
+                        <p id="missao-descricao"></p>
+                        <p id="missao-combo" hidden>Inclui um refrigerante. Escolha a marca e o volume no carrinho.</p>
+                        <strong id="missao-preco"></strong>
+                        <p id="missao-fechada" hidden>
+                            A loja está fechada. Você pode montar o carrinho e finalizar no horário de atendimento.
+                        </p>
+                    </div>
+                </article>
+                <button type="button" class="btn" id="missao-adicionar">Adicionar e configurar no carrinho</button>
+                <button type="button" class="btn btn-ghost" id="missao-reiniciar">Explorar outra missão</button>
+            </section>
+            <p id="missao-erro" role="status"></p>
+            <footer class="missao-acoes">
+                <button type="button" class="btn btn-ghost" id="missao-voltar" hidden>Voltar</button>
+                <button type="button" class="btn btn-ghost" data-missao-fechar>Continuar navegando</button>
+            </footer>
+        </dialog>
+
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12.8"></script>
+        <script type="module" src="js/script.js?v=8.12.9"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12.8 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.9 | Desenvolvido por RF.dev -->

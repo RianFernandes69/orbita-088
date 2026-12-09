@@ -150,6 +150,7 @@ export function criarPersistencia({ estado, aoAlterar, avisarArmazenamento, avis
                 aviso('Não foi possível aplicar a alteração do carrinho. Tente novamente.');
             })
             .finally(() => acoesPendentes--);
+        return filaCarrinho;
     }
 
     function sincronizarCarrinho(bruto) {

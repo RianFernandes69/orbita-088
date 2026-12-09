@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.9 · Descubra sua órbita
+
+- Iniciar a missão abre um guia de escolha com fotos, preços e produtos do catálogo. A experiência completa inclui refrigerante configurável no carrinho.
+
 ## V8.12.8 · Luz no marquee
 
 - Light Sweep e Energy Flow acrescentam uma varredura suave na superfície e luz em sentidos opostos nas bordas da faixa. Os efeitos acompanham a pausa e respeitam movimento reduzido.

@@ -1,5 +1,5 @@
 import { $, definirOculto, definirTexto } from './interface/dom.js';
-import { VERSAO } from './config.js?v=8.12.8';
+import { VERSAO } from './config.js?v=8.12.9';
 import {
     aplicarFiltro,
     iniciarBusca,
@@ -9,13 +9,14 @@ import {
 } from './interface/catalogo.js';
 import { aviso } from './interface/feedback.js';
 import { catalogo } from './catalogo.js';
-import { criarCarrinhoUI } from './interface/carrinho.js';
+import { criarCarrinhoUI } from './interface/carrinho.js?v=8.12.9';
 import { criarCheckoutUI } from './interface/checkout.js';
 import { criarEstadoCarrinho } from './carrinho.js';
 import { iniciarOrbita } from './interface/orbita.js?v=8.12.3';
+import { iniciarMissao } from './interface/missao.js?v=8.12.9';
 import { iniciarOrbi } from './interface/orbi.js';
-import { criarNavegacao } from './interface/navegacao.js?v=8.12.7';
-import { criarPersistencia } from './dados/persistencia.js';
+import { criarNavegacao } from './interface/navegacao.js?v=8.12.9';
+import { criarPersistencia } from './dados/persistencia.js?v=8.12.9';
 import { registrarFalha } from './diagnostico.js';
 
 /* Órbita 088 — ponto de entrada V8.12 */
@@ -70,6 +71,7 @@ function iniciarSistema() {
     navegacao.iniciarMenu();
     navegacao.iniciarBotaoTopo();
     navegacao.iniciarDetalhes();
+    iniciarMissao({ adicionarProdutos: interfaceCarrinho.adicionarProdutos, abrirCarrinho: navegacao.abrirCarrinho });
     checkout.iniciarDadosPedido();
     checkout.iniciarPagamento();
     interfaceCarrinho.atualizarCarrinho();
