@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.3 · Preparação do Mission Control para homologação
+
+- Sincroniza a base pública V8.12.8 e valida o pacote de homologação, incluindo o uso das imagens empacotadas no painel.
+- Restringe o build administrativo a refs do Mission Control e verifica 0007 e 0008 sobre pedidos existentes em PostgreSQL descartável.
+
 ## V9.8.2 · Build do Mission Control
 
 - O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.

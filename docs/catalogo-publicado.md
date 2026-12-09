@@ -12,7 +12,7 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI, na raiz do checkout da V9.8.2, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Após aprovação do CI, na raiz do checkout da V9.8.3, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
@@ -53,11 +53,19 @@ V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](avaliacoes
 
 O projeto administrativo usa `backend` como diretório raiz, com acesso aos arquivos da raiz do repositório habilitado. O arquivo `backend/.python-version` fixa Python 3.13. O comando de build em `backend/vercel.json` prepara o cardápio e inclui os arquivos gerados no pacote da função FastAPI. Habilite o catálogo e configure banco e origem da autenticação especificamente no ambiente de homologação.
 
-No painel da Vercel, replique o `ignoreCommand` como **Ignored Build Step** do projeto administrativo. A configuração por projeto também cobre branches públicas em que `backend/vercel.json` está ausente. Se a integração rejeitar o diretório raiz antes de executar o comando, filtre essas referências na configuração da integração. O projeto do cardápio mantém sua configuração própria na raiz do repositório.
+O projeto administrativo deve usar o mesmo **Ignored Build Step** de `backend/vercel.json`, configurado no painel para cobrir refs onde esse arquivo não existe. Só as branches administrativas e de homologação iniciam build:
 
-Em 9 de dezembro de 2026, o staging hospedado ainda respondeu `200` no readiness, `503` no catálogo e `404` em avaliações. Na revisão `350d9af`, o primeiro endpoint consulta o banco, o segundo fica sem snapshot público ativo e o terceiro ainda não foi implementado. Confirme a revisão aplicada e a identidade do branch Neon com acesso operacional. A leitura dos endpoints públicos não informa a revisão real.
+```sh
+case "$VERCEL_GIT_COMMIT_REF" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac
+```
 
-No PostgreSQL 17 isolado, as revisões `0007_order_number` e `0008_reviews` foram aplicadas a partir de `0006_public_menu`. O Alembic não encontrou divergências de esquema. O catálogo respondeu `503` antes da publicação e `200` depois de publicar um snapshot de teste. As avaliações responderam `200`. Em homologação permanecem a verificação de pedidos e códigos ORB já existentes, a conferência de adicionais importados e a validação dos modais pelos operadores.
+O projeto do cardápio conserva sua configuração na raiz. Os checks administrativos falharam também em refs públicas que não contêm o diretório `backend`. O build da V9.8.2 na branch administrativa concluiu. Se a integração resolver o diretório raiz antes do Ignored Build Step, o filtro de refs deve agir na integração Git antes da criação do deploy. O acesso ao painel é necessário para confirmar essa ordem e aplicar o filtro.
+
+Em 9 de dezembro de 2026, o staging hospedado respondeu `200` no readiness, `503 http_503` no catálogo e `404 http_404` em avaliações. No código de `350d9af`, o catálogo responde assim quando não há snapshot ativo, e a rota de avaliações ainda não existe. Readiness confirma conectividade com o PostgreSQL. Identidade e revisão do branch Neon devem ser confirmadas pelo operador, via consulta somente leitura a `alembic_version`, antes de qualquer promoção.
+
+Em PostgreSQL 17 descartável, a V9.8.3 aplicou `0007_order_number` sobre pedidos existentes e preservou os números após aplicar `0008_reviews`. O `alembic check` passou. Catálogo e avaliações responderam `200` no preview com o snapshot de teste publicado. A regressão de navegador cobriu novo pedido, variações e adicionais, persistência do editor, fechamento de modais e publicação. Na homologação faltam validar os dados importados, os códigos ORB dos pedidos existentes e a operação dos modais com a equipe.
+
+A branch de desenvolvimento incorpora o histórico de `deploy/mission-control-staging`, de modo que a futura promoção pode ser feita por avanço direto após confirmar o Neon e o backup. A V9.8.3 lê `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` do ambiente. Configure esse valor para o staging antes de promovê-lo.
 
 ## Reparo do catálogo existente
 

@@ -6,5 +6,5 @@
             "includeFiles": "app/homologacao_assets/**"
         }
     },
-    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in main|fix/cardapio-*|release/cardapio-*) exit 0;; *) exit 1;; esac"
+    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
 }
