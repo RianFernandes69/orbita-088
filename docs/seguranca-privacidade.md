@@ -27,3 +27,5 @@ Para atender titulares, confirme identidade pelo canal aprovado, localize regist
 ## Ambientes e acesso administrativo
 
 PostgreSQL remoto exige `sslmode=verify-full` e uma CA confiável pelo cliente. Configure `sslrootcert` conforme o certificado do provedor e confirme a identidade pelo nome DNS. Loopback explícito continua disponível para bancos isolados. Separe banco, role e credenciais de desenvolvimento, homologação e produção. Use um papel de escrita da aplicação separado do papel de migração, sem acesso recíproco entre ambientes. Confirme variáveis por projeto, branch e alvo na Vercel. O filtro do projeto administrativo precisa estar configurado também no painel para branches públicas sem diretório `backend`.
+
+Para homologação, siga a sequência de [backup, restauração e validação](catalogo-publicado.md#recuperação-e-critérios-de-aceite). Mantenha a manutenção de privacidade manual até aprovação da política de retenção.

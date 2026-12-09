@@ -36,7 +36,7 @@ async def test_postgres_readiness_after_migration(api_client):
 
 
 @pytest.mark.postgres
-def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
+def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
     url = os.getenv("MISSION_CONTROL_TEST_DATABASE_URL")
     if not url:
         pytest.skip("MISSION_CONTROL_TEST_DATABASE_URL ausente")
@@ -55,6 +55,8 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
         config = Config("alembic.ini")
         command.upgrade(config, "0006_public_menu")
         owner, older, newer = uuid4(), uuid4(), uuid4()
+        order_history = "SELECT to_jsonb(o) - 'number' - 'privacy_redacted_at' FROM admin_orders o ORDER BY id"
+        event_history = "SELECT to_jsonb(e) FROM admin_order_events e ORDER BY id"
         with scoped.begin() as connection:
             connection.execute(
                 text(
@@ -67,12 +69,22 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
                 text(
                     "INSERT INTO admin_orders "
                     "(id, idempotency_key, fingerprint, created_by, customer, fulfillment, payment, note, "
-                    "status, revision, items, subtotal_cents, delivery_cents, discount_cents, total_cents) "
-                    "VALUES (:id, :id, 'fixture', :owner, 'Pedido existente', 'pickup', 'pix', '', "
-                    "'pending', 1, '[]', 1200, 0, 0, 1200)"
+                    "status, revision, items, subtotal_cents, delivery_cents, discount_cents, total_cents, completed_at) "
+                    "VALUES (:id, :id, 'fixture', :owner, 'Pedido existente', 'delivery', 'pix', 'Fixture', "
+                    ":status, 2, '[]', 2300, 500, 300, 2500, "
+                    "CASE WHEN CAST(:status AS varchar) = 'completed' THEN now() ELSE NULL END)"
                 ),
-                [{"id": older, "owner": owner}, {"id": newer, "owner": owner}],
+                [{"id": older, "owner": owner, "status": "completed"},
+                 {"id": newer, "owner": owner, "status": "cancelled"}],
             )
+            connection.execute(
+                text("INSERT INTO admin_order_events (id, order_id, actor_id, status, revision, reason) "
+                     "VALUES (:id, :order, :owner, :status, 2, 'Histórico QA')"),
+                [{"id": uuid4(), "order": older, "owner": owner, "status": "completed"},
+                 {"id": uuid4(), "order": newer, "owner": owner, "status": "cancelled"}],
+            )
+            original_orders = connection.execute(text(order_history)).scalars().all()
+            original_events = connection.execute(text(event_history)).scalars().all()
         command.upgrade(config, "0007_order_number")
         with scoped.connect() as connection:
             codes = connection.execute(
@@ -96,6 +108,8 @@ def test_existing_orders_survive_number_and_review_migrations(monkeypatch):
             assert connection.execute(
                 text("SELECT id, number FROM admin_orders ORDER BY id")
             ).all() == codes
+            assert connection.execute(text(order_history)).scalars().all() == original_orders
+            assert connection.execute(text(event_history)).scalars().all() == original_events
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one() == "0011_privacy_redaction"

@@ -2,6 +2,8 @@
 
 ## V9.8.7 · Segurança e privacidade administrativas
 
+- Sincroniza a homologação com o cardápio V8.12.12, preserva a recotação e consolida o ensaio de migração e recuperação até a revisão 0011.
+
 - Corrige a contabilização de tentativas bloqueadas em login e avaliações e serializa mudanças de promoções com a etapa final de registro do pedido.
 - Reduz a exposição de dados de clientes a funcionários e exige TLS verificado em PostgreSQL remoto.
 - Inclui manutenção de privacidade sob demanda e marcadores de minimização sem remover registros financeiros.

@@ -5,11 +5,11 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.7** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.10**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.7** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.12**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
-**Status da V8.12.10** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
+**Status da V8.12.12** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## O que está implementado
 
@@ -25,6 +25,8 @@ A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largu
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
+O checkout prepara e copia a mensagem. A conversa abre com apenas o número de atendimento na URL. Em homologação, preparar, copiar e abrir a conversa exigem uma cotação atual do catálogo publicado. [Operação da homologação](docs/catalogo-publicado.md#migração-e-promoção-do-staging)
+
 ## Arquitetura e tecnologias
 
 O site usa HTML, CSS, SVG e módulos JavaScript nativos. IndexedDB mantém a revisão do carrinho, e o espelho em `localStorage` sincroniza as abas. A interface usa imagens WebP responsivas e a fonte Montserrat local. [Arquitetura do site](docs/arquitetura.md) · [Licença da fonte](fonts/v811/OFL.txt)
@@ -33,7 +35,7 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Cardápio V8.12.10"]
+    cliente["Cliente"] --> site["Cardápio V8.12.12"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
     admin["Painel administrativo V9.8.7"] --> api["API Mission Control V9.8.7"]

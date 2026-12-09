@@ -85,13 +85,13 @@ docker compose up -d --wait db
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8000/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento ainda sinalizam integrações pendentes. A alteração de senha pede nova autenticação.
+Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8011/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento usam o PostgreSQL. A alteração de senha pede nova autenticação.
 
 A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
 
 ### Catálogo administrativo
 
-A V9.8.7 usa a base V8.12.10 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
+A V9.8.7 usa a base V8.12.12 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
 
 A revisão `0011_privacy_redaction` adiciona marcadores de minimização e não altera pedidos existentes. Na V9.8.7, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 

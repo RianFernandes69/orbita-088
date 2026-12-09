@@ -642,24 +642,36 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     }
 
     function iniciarWhatsApp() {
-        $('#finalizar')?.addEventListener('click', validarAntes(() => {
-            const mensagem = pedidoAtual();
-            if (!mensagem) return;
-            limparPedidoPreparado();
-            mensagemPreparada = mensagem;
-            definirOculto('#pedido-preparado', false);
-            definirTexto('#estado-pedido', 'Pedido preparado. Copie, abra o WhatsApp e cole a mensagem na conversa.');
-            $('#estado-pedido').focus();
-        }));
-        $('#whatsapp-sem-texto')?.addEventListener('click', validarAntes((janela) => {
-            if (!pedidoPreparadoAtual()) return;
-            definirTexto(
-                '#estado-pedido',
-                abrirWhatsApp(janela)
-                    ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
-                    : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
-            );
-        }, { popup: true, preparado: true }));
+        $('#finalizar')?.addEventListener(
+            'click',
+            validarAntes(() => {
+                const mensagem = pedidoAtual();
+                if (!mensagem) return;
+                limparPedidoPreparado();
+                mensagemPreparada = mensagem;
+                definirOculto('#pedido-preparado', false);
+                definirTexto(
+                    '#estado-pedido',
+                    'Pedido preparado. Copie, abra o WhatsApp e cole a mensagem na conversa.'
+                );
+                $('#estado-pedido').focus();
+            })
+        );
+        $('#whatsapp-sem-texto')?.addEventListener(
+            'click',
+            validarAntes(
+                (janela) => {
+                    if (!pedidoPreparadoAtual()) return;
+                    definirTexto(
+                        '#estado-pedido',
+                        abrirWhatsApp(janela)
+                            ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
+                            : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+                    );
+                },
+                { popup: true, preparado: true }
+            )
+        );
 
         $('#copiar-pedido')?.addEventListener(
             'click',
