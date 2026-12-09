@@ -1883,11 +1883,6 @@ body.carrinho-aberto #voltar-topo {
     padding-inline-end: 36px;
 }
 
-.missao-modal[data-etapa='0'] header {
-    padding-inline: 32px;
-    text-align: center;
-}
-
 .missao-modal .missao-rotulo {
     display: block;
     margin: 0;
@@ -1905,8 +1900,8 @@ body.carrinho-aberto #voltar-topo {
     text-wrap: balance;
 }
 
-.missao-modal h2:focus-visible {
-    outline-offset: 4px;
+.missao-modal h2:focus {
+    outline: none;
 }
 
 .missao-segmentos {
@@ -1914,10 +1909,6 @@ body.carrinho-aberto #voltar-topo {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
     max-width: 188px;
-}
-
-.missao-modal[data-etapa='0'] .missao-segmentos {
-    margin-inline: auto;
 }
 
 .missao-segmentos span {
@@ -1974,85 +1965,33 @@ body.carrinho-aberto #voltar-topo {
 }
 
 .missao-orbita {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: min(100%, 284px);
-    height: clamp(106px, 31vw, 158px);
+    display: block;
+    width: min(100%, 320px);
+    height: clamp(100px, 32vw, 138px);
     margin-inline: auto;
-    isolation: isolate;
+    overflow: visible;
     background:
-        radial-gradient(circle at 19% 31%, #f6c780 0 1px, transparent 2px),
-        radial-gradient(circle at 77% 25%, #ed9b58 0 1px, transparent 2px),
-        radial-gradient(circle at 80% 70%, #d7a274 0 1px, transparent 2px),
-        radial-gradient(circle at 28% 76%, #edb685 0 1px, transparent 2px),
-        radial-gradient(ellipse at center, #b55e252e, transparent 66%);
+        radial-gradient(circle at 20% 25%, #fac990 0 1px, transparent 2px),
+        radial-gradient(circle at 77% 18%, #dd9054 0 1px, transparent 2px),
+        radial-gradient(circle at 80% 78%, #d7a274 0 1px, transparent 2px),
+        radial-gradient(circle at 24% 79%, #edb685 0 1px, transparent 2px);
 }
 
-.missao-planeta {
-    width: clamp(53px, 14vw, 72px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 34% 27%, #ffd18d 0, #c17036 24%, #482316 52%, #19100e 78%), #412319;
-    box-shadow:
-        inset 0 0 0 1px #ffc07972,
-        0 0 30px #e5883f55;
+.missao-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: missao-pulsar 4.4s ease-in-out infinite alternate;
 }
 
-.missao-anel {
-    position: absolute;
-    width: 65%;
-    max-width: 180px;
-    aspect-ratio: 2.6;
-    transform: rotate(-19deg) scaleY(0.78);
-    border: 1px solid #cf965a8c;
-    border-radius: 50%;
-    box-shadow: 0 2px 13px #e1803b29;
-}
-
-.missao-anel-externo {
-    width: 82%;
-    max-width: 230px;
-    transform: rotate(19deg) scaleY(0.8);
-    border-color: #a1704677;
-    box-shadow: none;
-}
-
-.missao-anel span {
-    position: absolute;
-    inset: 0;
-}
-
-.missao-anel span::after {
-    position: absolute;
-    top: calc(50% - 3px);
-    left: calc(50% - 3px);
-    width: 6px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #ffcf89;
-    box-shadow: 0 0 10px #ff983f;
-    offset-path: ellipse(50% 50% at 50% 50%);
-    offset-anchor: center;
-    offset-distance: 12%;
-    animation: missao-orbitar 7s linear infinite;
-    content: '';
-}
-
-.missao-anel-externo span::after {
-    width: 4px;
-    animation-duration: 11s;
-    animation-direction: reverse;
-    animation-delay: -3s;
-}
-
-@keyframes missao-orbitar {
+@keyframes missao-pulsar {
     from {
-        offset-distance: 0%;
+        opacity: 0.52;
+        transform: scale(0.92);
     }
 
     to {
-        offset-distance: 100%;
+        opacity: 0.92;
+        transform: scale(1.08);
     }
 }
 
@@ -2308,7 +2247,7 @@ body.carrinho-aberto #voltar-topo {
 
 @media (prefers-reduced-motion: reduce) {
     .missao-etapa,
-    .missao-anel span::after {
+    .missao-halo {
         animation: none;
     }
 }
@@ -2422,4 +2361,92 @@ body.carrinho-aberto #voltar-topo {
 
 .review-rating label:has(:focus-visible) {
     outline: 2px solid var(--gold);
+}
+
+.missao-modal .missao-resumo {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+}
+
+.missao-resumo .btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    text-align: center;
+    white-space: normal;
+}
+
+.missao-resumo #missao-adicionar {
+    line-height: 1.25;
+}
+
+.missao-resumo .missao-secundario {
+    min-height: 38px;
+    margin-top: 2px;
+    border-radius: 10px;
+}
+
+.missao-modal .missao-total {
+    background: #302116;
+}
+
+.missao-modal .missao-acoes {
+    margin-top: 4px;
+    flex-wrap: nowrap;
+}
+
+.missao-acoes .missao-link {
+    text-decoration-color: #b48b69;
+}
+
+.missao-modal .missao-opcoes button {
+    min-height: 53px;
+}
+
+@media (min-width: 560px) {
+    .missao-modal[data-etapa='3'] {
+        width: min(680px, calc(100% - 24px));
+    }
+
+    .missao-modal [data-missao-etapa]:last-of-type {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .missao-modal .missao-resumo {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .missao-modal .missao-resumo .missao-total {
+        margin-top: auto;
+    }
+
+    .missao-resumo #missao-adicionar {
+        font-size: 0.88rem;
+    }
+
+    .missao-modal .missao-produto {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .missao-modal .missao-produto img {
+        height: 160px;
+        min-height: 0;
+    }
+
+    .missao-modal .missao-produto-texto {
+        padding: 11px;
+    }
+}
+
+@media (max-width: 559px) {
+    .missao-modal .missao-produto img {
+        height: 100%;
+        min-height: 112px;
+    }
 }

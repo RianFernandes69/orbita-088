@@ -25,8 +25,10 @@ for (const largura of [390, 1440]) {
             await selecionarRetirada(page);
             await page.getByText('Pix', { exact: true }).click();
             await page.locator('#finalizar').focus();
+            await page.keyboard.press('Enter');
+            await expect(page.locator('#estado-pedido')).toBeFocused();
             await page.keyboard.press('Tab');
-            await expect(page.locator('#preparar-sem-url')).toBeFocused();
+            await expect(page.locator('#copiar-pedido')).toBeFocused();
             await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
             const result = await page.evaluate(() =>
                 window.axe.run({

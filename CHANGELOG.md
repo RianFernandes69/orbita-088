@@ -29,6 +29,14 @@
 
 - O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.
 
+## V8.12.12 · Privacidade no WhatsApp
+
+- O checkout prepara uma mensagem para copiar e abre somente a conversa, com alternativa de cópia manual.
+
+## V8.12.11 · Ajustes em Descubra sua órbita
+
+- Remove o contorno do título com foco programático, suaviza as órbitas e reorganiza a recomendação e suas ações para telas largas e estreitas.
+
 ## V8.12.10 · Descubra sua órbita
 
 - Redesenha o guia com introdução orbital, progresso segmentado, escolhas destacadas e fotografia em primeiro plano. O total e a confirmação ficam agrupados ao final da recomendação.

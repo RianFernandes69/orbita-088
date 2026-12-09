@@ -321,7 +321,6 @@ export function criarCarrinhoUI({
 
         definirOculto('#confirmacao-atendimento', !qtd);
         definirOculto('#aviso-privacidade-pedido', !qtd);
-        definirOculto('#preparar-sem-url', !qtd);
         definirTexto('#badge', qtd);
         definirTexto('#cnt', qtd);
         const textoItens = qtd === 1 ? '1 item no carrinho' : `${qtd} itens no carrinho`;
