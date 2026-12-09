@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.3" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.3" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.3" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.12" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.12" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.12" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -397,23 +397,87 @@
                                 Pedir pelo WhatsApp
                             </button>
                         </div>
+                    </div>
+                </div>
+            </section>
 
-                        <ul class="benef in">
+            <section class="benef" id="beneficios" aria-label="Destaques do cardápio">
+                <input class="sr-only benef-pausa" id="benef-pausa" type="checkbox" />
+                <label class="benef-controle" for="benef-pausa" title="Pausar ou retomar a faixa de benefícios">
+                    <span class="sr-only">Pausar faixa de benefícios</span>
+                </label>
+                <div class="benef-janela">
+                    <div class="benef-faixa">
+                        <ul class="benef-grupo" role="list" aria-label="Benefícios">
                             <li>
                                 <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
-                                <span>Hambúrguer<br />artesanal</span>
+                                <span>Hambúrguer artesanal</span>
                             </li>
                             <li>
                                 <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
-                                <span>Ingredientes<br />selecionados</span>
+                                <span>Ingredientes selecionados</span>
                             </li>
                             <li>
                                 <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
-                                <span>Experiência<br />única</span>
+                                <span>Experiência única</span>
                             </li>
                             <li>
                                 <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
-                                <span>Pedido rápido<br />pelo WhatsApp</span>
+                                <span>Pedido rápido pelo WhatsApp</span>
+                            </li>
+                        </ul>
+                        <ul class="benef-grupo" aria-hidden="true">
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
+                                <span>Hambúrguer artesanal</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
+                                <span>Ingredientes selecionados</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
+                                <span>Experiência única</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
+                                <span>Pedido rápido pelo WhatsApp</span>
+                            </li>
+                        </ul>
+                        <ul class="benef-grupo benef-grupo-extra" aria-hidden="true">
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
+                                <span>Hambúrguer artesanal</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
+                                <span>Ingredientes selecionados</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
+                                <span>Experiência única</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
+                                <span>Pedido rápido pelo WhatsApp</span>
+                            </li>
+                        </ul>
+                        <ul class="benef-grupo benef-grupo-extra" aria-hidden="true">
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>
+                                <span>Hambúrguer artesanal</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-leaf" /></svg>
+                                <span>Ingredientes selecionados</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>
+                                <span>Experiência única</span>
+                            </li>
+                            <li>
+                                <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>
+                                <span>Pedido rápido pelo WhatsApp</span>
                             </li>
                         </ul>
                     </div>
@@ -813,7 +877,7 @@
                     </button>
 
                     <p class="confirmacao-atendimento" id="aviso-privacidade-pedido" hidden>
-                        Ao abrir o pedido preenchido, o link do WhatsApp inclui os dados necessários ao atendimento.
+                        Prepare e copie o pedido. Cole a mensagem na conversa para solicitar a confirmação.
                         <a class="link-privacidade" href="privacidade.html">Aviso de privacidade</a>
                     </p>
                     <button
@@ -825,24 +889,17 @@
                         aria-describedby="aviso-privacidade-pedido"
                     >
                         <svg class="ic" aria-hidden="true"><use href="#i-wa" /></svg>
-                        Finalizar pedido no WhatsApp
+                        Preparar pedido para WhatsApp
                     </button>
 
-                    <button type="button" id="preparar-sem-url" disabled hidden>
-                        <svg class="ic" aria-hidden="true"><use href="#i-copy" /></svg>
-                        <span>Prefiro copiar meu pedido</span>
-                    </button>
                     <p class="demo" id="demo" aria-live="polite" hidden></p>
                     <p class="confirmacao-atendimento" id="confirmacao-atendimento" hidden>
                         Seu pedido será confirmado pela hamburgueria pelo WhatsApp.
                     </p>
                     <div class="apoio-checkout" id="pedido-preparado" hidden>
                         <p id="estado-pedido" role="status" tabindex="-1"></p>
-                        <button type="button" class="btn-out" id="reabrir-whatsapp">Abrir WhatsApp novamente</button>
-                        <button type="button" class="btn-out" id="whatsapp-sem-texto">
-                            Abrir conversa sem preencher
-                        </button>
                         <button type="button" class="btn-out" id="copiar-pedido">Copiar pedido</button>
+                        <button type="button" class="btn-out" id="whatsapp-sem-texto">Abrir WhatsApp</button>
                         <p class="taxa-aviso" id="estado-copia" role="status"></p>
                         <label class="observacao-item" id="copia-manual" hidden>
                             Texto do pedido para copiar
@@ -1032,7 +1089,9 @@
                             A Órbita 088 nasceu em Tianguá com uma ideia simples: hambúrguer artesanal de verdade,
                             ingredientes selecionados e uma identidade que faz cada pedido parecer uma pequena viagem.
                         </p>
-                        <a href="#cardapio" class="btn"> Iniciar a missão <span aria-hidden="true">→</span> </a>
+                        <button type="button" class="btn" id="iniciar-missao" aria-haspopup="dialog" disabled>
+                            Iniciar a missão <span aria-hidden="true">→</span>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -1165,6 +1224,167 @@
             <p id="detalhes-texto"></p>
         </dialog>
 
+        <dialog class="detalhes-modal missao-modal" id="missao-dialog" aria-labelledby="missao-titulo" data-etapa="0">
+            <button type="button" class="fechar-detalhes missao-fechar" data-missao-fechar aria-label="Fechar missão">
+                <span aria-hidden="true">✕</span>
+            </button>
+            <header>
+                <p class="eyebrow missao-rotulo">Descubra sua órbita</p>
+                <h2 id="missao-titulo" tabindex="-1">Sua próxima missão começa aqui</h2>
+                <progress
+                    class="sr-only"
+                    id="missao-progresso"
+                    value="1"
+                    max="4"
+                    aria-label="Progresso da missão"
+                ></progress>
+                <div class="missao-segmentos" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+            </header>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua próxima missão começa aqui">
+                <svg class="missao-orbita" viewBox="0 0 320 150" aria-hidden="true" focusable="false">
+                    <defs>
+                        <radialGradient id="missao-luz" cx="34%" cy="26%" r="76%">
+                            <stop stop-color="#ffd69a" />
+                            <stop offset=".33" stop-color="#c4743c" />
+                            <stop offset=".7" stop-color="#472719" />
+                            <stop offset="1" stop-color="#20120f" />
+                        </radialGradient>
+                        <radialGradient id="missao-halo">
+                            <stop offset=".36" stop-color="#f8a24e" stop-opacity=".34" />
+                            <stop offset="1" stop-color="#d97632" stop-opacity="0" />
+                        </radialGradient>
+                        <linearGradient id="missao-profundidade" x2="0" y2="1">
+                            <stop stop-color="#747474" />
+                            <stop offset=".53" stop-color="#aaa" />
+                            <stop offset="1" stop-color="#fff" />
+                        </linearGradient>
+                        <mask id="missao-oclusao" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="150">
+                            <rect width="320" height="150" fill="url(#missao-profundidade)" />
+                            <path d="M125 75 A35 35 0 0 1 195 75Z" fill="#000" />
+                        </mask>
+                        <path id="missao-trajeto-1" d="M266 75 A106 28 0 1 0 54 75 A106 28 0 1 0 266 75Z" />
+                        <path id="missao-trajeto-2" d="M292 75 A132 38 0 1 0 28 75 A132 38 0 1 0 292 75Z" />
+                    </defs>
+                    <circle class="missao-halo" cx="160" cy="75" r="73" fill="url(#missao-halo)" />
+                    <path
+                        d="M266 75 A106 28 0 0 0 54 75"
+                        transform="rotate(-16 160 75)"
+                        fill="none"
+                        stroke="#b47a49"
+                        opacity=".45"
+                    />
+                    <path
+                        d="M292 75 A132 38 0 0 0 28 75"
+                        transform="rotate(15 160 75)"
+                        fill="none"
+                        stroke="#b47a49"
+                        opacity=".45"
+                    />
+                    <circle cx="160" cy="75" r="35" fill="url(#missao-luz)" stroke="#d99253" stroke-opacity=".55" />
+                    <g transform="rotate(-16 160 75)" mask="url(#missao-oclusao)">
+                        <path d="M54 75 A106 28 0 0 0 266 75" fill="none" stroke="#e7a061" opacity=".53" />
+                        <circle r="1.2" fill="#ffd194" opacity="0.24">
+                            <animateMotion dur="7s" begin="-1.00s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-1" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="1.8" fill="#ffd194" opacity="0.42">
+                            <animateMotion dur="7s" begin="-1.07s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-1" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="3.3" fill="#ffd194" opacity="0.98">
+                            <animateMotion dur="7s" begin="-1.14s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-1" />
+                            </animateMotion>
+                        </circle>
+                    </g>
+                    <g transform="rotate(15 160 75)" mask="url(#missao-oclusao)">
+                        <path d="M28 75 A132 38 0 0 0 292 75" fill="none" stroke="#e7a061" opacity=".53" />
+                        <circle r="1.2" fill="#ffd194" opacity="0.24">
+                            <animateMotion dur="11s" begin="-5.00s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-2" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="1.8" fill="#ffd194" opacity="0.42">
+                            <animateMotion dur="11s" begin="-5.07s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-2" />
+                            </animateMotion>
+                        </circle>
+                        <circle r="3.3" fill="#ffd194" opacity="0.98">
+                            <animateMotion dur="11s" begin="-5.14s" calcMode="paced" repeatCount="indefinite">
+                                <mpath href="#missao-trajeto-2" />
+                            </animateMotion>
+                        </circle>
+                    </g>
+                </svg>
+                <p>Escolha o sabor e o tamanho da sua fome. A gente encontra uma combinação no cardápio para você.</p>
+                <button type="button" class="btn" id="missao-comecar">Começar</button>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Qual é a sua vibe hoje?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-vibe="classico" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>O clássico que nunca falha.
+                    </button>
+                    <button type="button" data-missao-vibe="bacon" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-bolt" /></svg>Muito bacon e intensidade.
+                    </button>
+                    <button type="button" data-missao-vibe="galactico" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-rocket" /></svg>Fome de outro planeta.
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Como será sua missão?" hidden>
+                <div class="missao-opcoes">
+                    <button type="button" data-missao-formato="hamburguer" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-burger" /></svg>Só o hambúrguer.
+                    </button>
+                    <button type="button" data-missao-formato="combo" aria-pressed="false">
+                        <svg class="ic" aria-hidden="true"><use href="#i-cat-drink" /></svg>Experiência completa
+                        (combo).
+                    </button>
+                </div>
+            </section>
+            <section class="missao-etapa" data-missao-etapa data-titulo="Sua recomendação" hidden>
+                <article id="missao-produto" class="missao-produto">
+                    <img id="missao-foto" alt="" width="320" height="240" decoding="async" />
+                    <div class="missao-produto-texto">
+                        <h3 id="missao-nome"></h3>
+                        <p id="missao-descricao"></p>
+                        <strong id="missao-preco-hamburguer"></strong>
+                    </div>
+                </article>
+                <div class="missao-resumo">
+                    <p class="missao-aviso" id="missao-fechada" hidden>
+                        <svg class="ic" aria-hidden="true"><use href="#i-clock" /></svg>
+                        <span
+                            ><strong>Loja fechada.</strong> Monte o carrinho e finalize no horário de atendimento.</span
+                        >
+                    </p>
+                    <label class="missao-combo" id="missao-combo" hidden>
+                        <span class="missao-combo-rotulo">
+                            Refrigerante <strong id="missao-preco-bebida" aria-hidden="true"></strong>
+                        </span>
+                        <select id="missao-variante" aria-describedby="missao-preco-bebida"></select>
+                    </label>
+                    <p class="missao-total" role="status">Total <strong id="missao-preco"></strong></p>
+                    <button type="button" class="btn" id="missao-adicionar">Confirmar e adicionar ao carrinho</button>
+                    <button type="button" class="btn btn-ghost missao-secundario" id="missao-reiniciar">
+                        Explorar outra missão
+                    </button>
+                </div>
+            </section>
+            <p id="missao-erro" role="status"></p>
+            <footer class="missao-acoes">
+                <button type="button" class="missao-link" id="missao-voltar" hidden>
+                    <span aria-hidden="true">←</span> Voltar
+                </button>
+                <button type="button" class="missao-link" data-missao-fechar>Continuar navegando</button>
+            </footer>
+        </dialog>
+
         <!-- 11. JAVASCRIPT -->
 
         <dialog class="review-dialog" id="form-avaliacao" aria-labelledby="titulo-form-avaliacao">
@@ -1208,6 +1428,8 @@
             </form>
         </dialog>
         <script type="module" src="js/interface/avaliacoes.js"></script>
-        <script type="module" src="js/script.js?v=8.12.3"></script>
+        <script type="module" src="js/script.js?v=8.12.12"></script>
     </body>
 </html>
+
+<!-- ÓRBITA 088 — V8.12.12 | Desenvolvido por RF.dev -->

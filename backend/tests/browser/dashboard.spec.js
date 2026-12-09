@@ -93,6 +93,14 @@ test.describe('dashboard com API e banco reais', () => {
             await nav.getByRole('link', { name }).click();
             await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
             await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+            if (name === 'Relatórios') {
+                await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
+                await expect(page.locator('#overview-top-products')).toBeVisible();
+            }
+            if (name === 'Configurações') {
+                await expect(page.getByRole('heading', { name: 'Dados do estabelecimento' })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Salvar dados' })).toBeEnabled();
+            }
         }
         const period = page.getByRole('combobox', { name: 'Período' });
         if (

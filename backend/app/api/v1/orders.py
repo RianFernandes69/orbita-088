@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import String, cast, func, or_, select, text
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
@@ -17,6 +17,8 @@ from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
 from app.services.catalog_photos import photo_response
 from app.services.order_pricing import price_order
 from app.services.orders import (
+    TERMINAL_STATUSES,
+    can_read_order_pii,
     create_order,
     details,
     find_order,
@@ -39,7 +41,7 @@ Offset = Annotated[int, Query(ge=0, le=100_000)]
 
 @router.get("")
 def list_orders(
-    _: Operator,
+    actor: Operator,
     db: Database,
     q: Search = "",
     status: Status | None = None,
@@ -49,15 +51,24 @@ def list_orders(
 ):
     orders = select(Order)
     if term := q.strip():
-        orders = orders.where(
-            or_(
-                Order.number == order_number(term),
-                Order.customer.icontains(term, autoescape=True),
-                Order.phone.contains(term, autoescape=True),
-                Order.external_reference.icontains(term, autoescape=True),
-                cast(Order.id, String).startswith(term, autoescape=True),
-            )
-        )
+        number = order_number(term)
+        if number is not None and term.upper().startswith("ORB-"):
+            orders = orders.where(Order.number == number)
+        else:
+            filters = [Order.number == number]
+            if can_read_order_pii(actor):
+                filters.extend([
+                    Order.customer.icontains(term, autoescape=True),
+                    Order.phone.contains(term, autoescape=True),
+                    Order.external_reference.icontains(term, autoescape=True),
+                    cast(Order.id, String).startswith(term, autoescape=True),
+                ])
+            else:
+                filters.append(
+                    Order.status.not_in(TERMINAL_STATUSES)
+                    & func.substring(Order.customer, "^[^[:space:]]+").icontains(term, autoescape=True)
+                )
+            orders = orders.where(or_(*filters))
     if status:
         orders = orders.where(Order.status == status)
     if fulfillment:
@@ -65,7 +76,7 @@ def list_orders(
     return {
         "total": db.scalar(select(func.count()).select_from(orders.subquery())),
         "items": [
-            order_summary(order)
+            order_summary(order, actor)
             for order in db.scalars(
                 orders.order_by(Order.created_at.desc(), Order.id.desc())
                 .limit(limit)
@@ -274,8 +285,22 @@ def metrics(
             )
         ).one()
         revenue = int(revenue)
+        products = db.execute(
+            text("""
+                SELECT item->>'name' AS name, sum((item->>'quantity')::integer) AS quantity
+                FROM admin_orders
+                CROSS JOIN LATERAL jsonb_array_elements(items) AS line(item)
+                WHERE status = 'completed' AND completed_at >= :since AND completed_at < :until
+                GROUP BY item->>'kind', item->>'catalog_id', item->>'name'
+                ORDER BY quantity DESC, name, item->>'catalog_id', item->>'kind'
+                LIMIT 10
+            """),
+            {"since": since, "until": until},
+        ).mappings()
         result.update(
             revenue_cents=revenue,
+            completed=completed,
+            top_products=[dict(row) for row in products],
             average_cents=(2 * revenue + completed) // (2 * completed)
             if completed
             else 0,
@@ -295,14 +320,14 @@ def register_order(
     order, created = create_order(db, actor, payload)
     if not created:
         response.status_code = 200
-    return details(db, order)
+    return details(db, order, actor)
 
 
 @router.get("/{order_id}")
-def detail_order(order_id: UUID, _: Operator, db: Database):
-    return details(db, find_order(db, order_id))
+def detail_order(order_id: UUID, actor: Operator, db: Database):
+    return details(db, find_order(db, order_id), actor)
 
 
 @router.patch("/{order_id}/status")
 def change_status(order_id: UUID, payload: StatusInput, actor: Operator, db: Database):
-    return details(db, transition(db, actor, order_id, payload))
+    return details(db, transition(db, actor, order_id, payload), actor)

@@ -1,9 +1,9 @@
-import { openDialog, requestDialogClose, resetDialogBaseline } from './modal.js';
+import { openDialog, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
 import { action } from './catalog-library.js';
 import { byId, dateTime, element, icon, message, showFeedback } from './dashboard-ui.js';
 import { formatMoney } from './money-field.js';
-import { ORDERS, setupOrderEditor } from './order-editor.js';
+import { ORDERS, orderAmounts, setupOrderEditor } from './order-editor.js';
 
 const STATUS = {
     pending: 'Pendente',
@@ -24,20 +24,22 @@ function recordDescription(record) {
 }
 
 function lineDetails(item) {
-    const result = element('li');
-    const content = element('div');
+    const result = element('li', undefined, 'order-detail-item');
+    const heading = element('div', undefined, 'order-price-row');
+    const name = element('span', undefined, 'order-item-name');
+    name.append(element('span', `${item.quantity} ×`, 'order-quantity'), element('strong', item.name));
+    heading.append(name, element('strong', formatMoney(item.line_cents)));
+    result.append(heading);
     const choices = (value) => value.map(({ group, name }) => group + ': ' + name).join(' · ');
-    content.append(element('strong', `${item.quantity} × ${item.name} · ${formatMoney(item.line_cents)}`));
-    if (item.promotion_id) content.append(element('small', 'Promoção aplicada · Base ' + formatMoney(item.base_cents)));
-    if (item.note) content.append(element('small', item.note));
-    if (item.choices.length) content.append(element('small', choices(item.choices)));
+    if (item.promotion_id) result.append(element('small', 'Promoção aplicada · Base ' + formatMoney(item.base_cents)));
+    if (item.choices.length) result.append(element('small', choices(item.choices), 'order-item-options'));
     for (const component of item.components) {
         const label = [`${component.quantity} × ${component.name}`, choices(component.choices)]
             .filter(Boolean)
             .join(' · ');
-        content.append(element('small', component.group ? component.group + ' · ' + label : label));
+        result.append(element('small', component.group ? component.group + ' · ' + label : label));
     }
-    result.append(content);
+    if (item.note) result.append(element('small', 'Observação · ' + item.note, 'order-note'));
     return result;
 }
 
@@ -72,6 +74,7 @@ export function setupOrders({ onExpired, isOwner }) {
     }
 
     async function load() {
+        filters.elements.q.placeholder = isOwner() ? 'Código, nome, telefone ou referência' : 'Código ou primeiro nome';
         const id = ++listRequest;
         const params = new URLSearchParams(new FormData(filters));
         for (const [key, value] of [...params]) if (!value.trim()) params.delete(key);
@@ -116,9 +119,9 @@ export function setupOrders({ onExpired, isOwner }) {
 
     function displayDetail(order) {
         currentOrder = order;
-        const items = element('ul', undefined, 'data-list');
+        const items = element('ul', undefined, 'order-detail-items');
         items.replaceChildren(...order.items.map(lineDetails));
-        const history = element('ol', undefined, 'data-list');
+        const history = element('ol', undefined, 'order-history');
         for (const entry of order.history) {
             const row = element('li');
             const description = element('div');
@@ -139,20 +142,28 @@ export function setupOrders({ onExpired, isOwner }) {
         ]
             .filter(Boolean)
             .join(' · ');
+        const identity = element('header', undefined, 'order-identity');
+        const customer = element('div');
+        customer.append(element('span', order.code, 'order-code'), element('h3', order.customer));
+        identity.append(customer, element('span', STATUS[order.status], 'order-status-chip'));
+        const context = element(
+            'p',
+            [dateTime.format(new Date(order.created_at)), operator].filter(Boolean).join(' · '),
+            'muted'
+        );
+        const products = element('section', undefined, 'order-detail-panel order-detail-products');
+        products.append(element('h3', 'Itens registrados'), items);
+        const finance = element('section', undefined, 'order-detail-panel order-detail-finance');
+        finance.append(element('h3', 'Resumo financeiro'), orderAmounts(order));
+        const timeline = element('section', undefined, 'order-detail-panel order-detail-history');
+        timeline.append(element('h3', 'Histórico de status'), history);
+        const grid = element('div', undefined, 'order-detail-grid');
+        grid.append(products, finance, timeline);
         content.replaceChildren(
-            element('p', recordDescription(order), 'muted'),
-            element('h3', order.customer),
-            element('p', operator),
-            ...(order.note ? [element('p', order.note)] : []),
-            element('h3', 'Itens registrados'),
-            items,
-            element(
-                'p',
-                `Itens ${formatMoney(order.subtotal_cents)} · Taxa ${formatMoney(order.delivery_cents)} · Desconto ${formatMoney(order.discount_cents)}`
-            ),
-            element('strong', 'Total ' + formatMoney(order.total_cents)),
-            element('h3', 'Histórico de status'),
-            history
+            identity,
+            context,
+            ...(order.note ? [element('p', 'Observação do pedido · ' + order.note, 'order-note')] : []),
+            grid
         );
         if (order.status === 'completed') {
             const invitation = action('Gerar convite para avaliação', async () => {
@@ -181,7 +192,7 @@ export function setupOrders({ onExpired, isOwner }) {
                     }
                 }
             });
-            content.append(invitation);
+            timeline.append(invitation);
         }
         transition.reset();
         const status = transition.elements.status;
@@ -222,7 +233,6 @@ export function setupOrders({ onExpired, isOwner }) {
         content.replaceChildren();
         currentOrder = undefined;
     });
-    detailClose.addEventListener('click', () => requestDialogClose(detail));
     detail.addEventListener('cancel', (event) => {
         if (saving) event.preventDefault();
     });
@@ -270,6 +280,7 @@ export function setupOrders({ onExpired, isOwner }) {
                   ]
                 : []),
             ['Total de pedidos', 'bag', data?.total ?? '—', 'Registrados no período'],
+            ['Pedidos cancelados', 'circleX', data?.counts.cancelled ?? '—', 'Registrados no período'],
             ['Pedidos pendentes', 'clock', data?.counts.pending ?? '—', 'Aguardando confirmação']
         ];
         byId('metrics').replaceChildren(
@@ -298,6 +309,13 @@ export function setupOrders({ onExpired, isOwner }) {
             ...(data?.recent.length
                 ? data.recent.map((order) => element('li', recordDescription(order)))
                 : [element('li', unavailable ? 'Pedidos indisponíveis.' : 'Nenhum pedido no período.')])
+        );
+        byId('overview-top-products').replaceChildren(
+            ...(data?.top_products?.length
+                ? data.top_products.map(({ name, quantity }) =>
+                      element('li', `${name} · ${quantity} ${quantity === 1 ? 'unidade' : 'unidades'}`)
+                  )
+                : [element('li', unavailable ? 'Ranking indisponível.' : 'Nenhum item vendido no período.')])
         );
         if (data && isOwner())
             periodStatus.textContent =

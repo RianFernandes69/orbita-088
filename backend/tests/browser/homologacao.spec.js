@@ -23,8 +23,14 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
         await route.continue();
     });
     await page.locator('#finalizar').click();
+    await expect(page.locator('#pedido-preparado')).toBeVisible();
+    expect(pedidos).toHaveLength(0);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.locator('#copiar-pedido').click();
+    await expect(page.locator('#texto-pedido')).toHaveValue(/Grande/);
+    await page.locator('#whatsapp-sem-texto').click();
     await expect.poll(() => pedidos.length).toBe(1);
-    expect(pedidos[0].searchParams.get('text')).toContain('Grande');
+    expect(pedidos[0].search).toBe('');
 
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', async (route) => {
@@ -32,7 +38,7 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
         payload.lines[0].expected_unit_cents -= 100;
         await route.continue({ postData: JSON.stringify(payload) });
     });
-    await page.locator('#reabrir-whatsapp').click();
+    await page.locator('#whatsapp-sem-texto').click();
     await expect(page.getByText('Preços, opções ou disponibilidade mudaram.', { exact: false })).toBeVisible();
     expect(pedidos).toHaveLength(1);
 

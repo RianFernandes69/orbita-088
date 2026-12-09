@@ -46,8 +46,10 @@ function item(id, cat, nome, preco, desc = '') {
     };
 }
 
-function hamburguer(id, nome, preco, ingredientes) {
-    return item(id, HAMBURGUERES, nome, preco, `${ingredientes}. Acompanha fritas.`);
+function hamburguer(id, nome, preco, ingredientes, foto) {
+    const produto = item(id, HAMBURGUERES, nome, preco, `${ingredientes}. Acompanha fritas.`);
+    if (foto) produto.foto = foto;
+    return produto;
 }
 
 function comOpcoes(id, cat, nome, rotulo, variantes, desc = '') {
@@ -162,7 +164,8 @@ const CARDAPIO_HAMBURGUERES = [
         5,
         'Decola Bacon',
         30,
-        'Pão brioche, dois smash bovinos, seis fatias de bacon, duas fatias de cheddar e duas camadas de baconese'
+        'Pão brioche, dois smash bovinos, seis fatias de bacon, duas fatias de cheddar e duas camadas de baconese',
+        'images/missao/decola-bacon.webp'
     ),
 
     hamburguer(
@@ -172,7 +175,13 @@ const CARDAPIO_HAMBURGUERES = [
         'Pão brioche com gergelim, dois smash bovinos, queijo cheddar, alface americana, cebola, picles e molho especial'
     ),
 
-    hamburguer(7, 'Eclipse', 19, 'Pão brioche, blend bovino, queijo cheddar, molho barbecue e creme especial'),
+    hamburguer(
+        7,
+        'Eclipse',
+        19,
+        'Pão brioche, blend bovino, queijo cheddar, molho barbecue e creme especial',
+        'images/missao/eclipse.webp'
+    ),
 
     hamburguer(
         8,
@@ -220,7 +229,8 @@ const CARDAPIO_HAMBURGUERES = [
         14,
         'Missão Crocante',
         30,
-        'Pão brioche, três smash bovinos, fatias de cheddar, bacon fatiado, creme cheddar, molho barbecue e creme especial'
+        'Pão brioche, três smash bovinos, fatias de cheddar, bacon fatiado, creme cheddar, molho barbecue e creme especial',
+        'images/missao/missao-crocante.webp'
     ),
 
     hamburguer(

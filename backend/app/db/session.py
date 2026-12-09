@@ -2,7 +2,7 @@ from collections.abc import Iterator
 
 from fastapi import Request
 from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -18,11 +18,17 @@ class DatabaseUnavailable(Exception):
 def build_engine(settings: Settings) -> Engine | None:
     if settings.database_url is None:
         return None
+    url = make_url(settings.database_url.get_secret_value())
+    connect_args = {"connect_timeout": 3}
+    if url.host in {"localhost", "127.0.0.1", "::1"}:
+        connect_args["hostaddr"] = "127.0.0.1" if url.host == "localhost" else url.host
+    else:
+        connect_args["gssencmode"] = "disable"
     return create_engine(
-        settings.database_url.get_secret_value(),
+        url,
         pool_pre_ping=True,
         pool_timeout=3,
-        connect_args={"connect_timeout": 3},
+        connect_args=connect_args,
         hide_parameters=True,
         echo=False,
         echo_pool=False,

@@ -16,9 +16,11 @@ PERMISSIONS = {
         {
             "users:read",
             "users:write",
+            "establishment:manage",
             "audit:read",
             "catalog:write",
             "orders:operate",
+            "orders:read_pii",
             "orders:discount",
             "orders:finance",
             "reviews:manage",

@@ -12,13 +12,13 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI, na raiz do checkout da V9.8.1, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.7, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
 $alembic = '.\.venv\Scripts\alembic.exe'
 $current = & $alembic current
-if ($LASTEXITCODE -ne 0 -or $current -notmatch '^000[5678]_(admin_orders|public_menu|order_number|reviews)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
+if ($LASTEXITCODE -ne 0 -or $current -notmatch '^(0005_admin_orders|0006_public_menu|0007_order_number|0008_reviews|0009_order_number_immutable|0010_establishment_settings|0011_privacy_redaction)(?:\s|$)') { throw 'Confirme a revisão atual antes de continuar.' }
 
 $backup = Join-Path $env:LOCALAPPDATA ("orbita088-staging-{0}.dump" -f (Get-Date -Format yyyyMMdd-HHmmss))
 pg_dump --format=custom --no-password --file="$backup"
@@ -31,7 +31,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão 
 & $alembic current
 ```
 
-Confirme a revisão `0008_reviews`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
+Confirme a revisão `0011_privacy_redaction`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
 
 ### Distinguir conexão e publicação
 
@@ -39,15 +39,33 @@ Na homologação, consulte `/api/v1/health/ready` antes de diagnosticar `/api/v1
 
 O acesso operacional deve usar `MISSION_CONTROL_DATABASE_URL` do ambiente Neon de staging e credenciais libpq protegidas para backup. Confira o endpoint e o branch Neon também no projeto Vercel ligado a `deploy/mission-control-staging`. Para testar restauração, use uma instância descartável e isolada, sem selecionar o destino de produção.
 
-### Estado verificado em 6 de dezembro de 2026
+### Recuperação e critérios de aceite
 
-O [PR #3](https://github.com/RianFernandes69/orbita-088/pull/3) contém a V9.8.1 do Mission Control e a V8.12.3 do cardápio. Para conferir a Hero com o Fluxo V13 padrão, use o [preview de desenvolvimento do cardápio](https://orbita-088-git-feature-mission-control-v96-rianfernandes69.vercel.app). O HTML e o módulo orbital servidos em homologação ainda correspondem a `350d9af24a9db0453f6896d10adaa71263a5894f`. O readiness responde 200 e as avaliações respondem 404. O catálogo retorna `http_503`, que nessa revisão indica que a consulta terminou sem encontrar um snapshot ativo. Uma falha de conexão retorna `database_unavailable`. As contagens de produtos e categorias hospedadas e a revisão do banco dependem de acesso operacional.
+1. Registre o SHA, a revisão, o snapshot ativo e as contagens e somas em centavos de `admin_orders` por status. Suspenda as gravações antes do backup e mantenha o acesso ao banco anterior durante a janela.
+2. Restaure o dump em um banco descartável vazio com `pg_restore --exit-on-error --no-owner --no-privileges --dbname=orbita_restore <arquivo.dump>`, usando um perfil libpq do destino descartável. Compare a revisão e as contagens e somas. Depois do upgrade, execute `alembic check` e compare também códigos ORB e histórico de pedidos.
+3. Se o deploy falhar e o esquema permanecer compatível, redirecione a homologação ao deployment anterior e repita os testes de leitura. Se houver falha de integridade, mantenha as gravações suspensas, restaure em outro banco dedicado, valide e só então aponte a homologação para ele. Reconcilie eventuais gravações feitas após o backup antes da reabertura.
+4. Com o novo deploy, valide login OWNER, relatório de pedidos e `/api/v1/health/ready`. Em **Produtos → Publicação**, confira produtos ativos, preços, fotos e opções e confirme a publicação da prévia. Se o cadastro estiver vazio, exporte com `node tools/exportar-catalogo.mjs --output <arquivo.json>` e, a partir de `backend`, importe com `python -m app.import_catalog <arquivo.json>`. Confira a contagem antes de publicar.
+5. Exija HTTP 200 em `/homologacao/`, `/api/v1/catalog` e `/api/v1/reviews`. Em **Avaliações**, valide acesso OWNER. Lista pública vazia é válida. Para reverter apenas o catálogo, restaure a versão anterior em **Produtos → Publicação**. Mantenha a exclusão automática desativada.
 
-Para liberar a operação, um administrador precisa confirmar no projeto Vercel `orbita088-mission-control` que a branch `deploy/mission-control-staging` usa um branch Neon dedicado à homologação. No ambiente de execução autorizado, configure `MISSION_CONTROL_DATABASE_URL` com a conexão direta a esse banco e a configuração libpq com `PGHOST`, `PGDATABASE`, `PGUSER`, `PGSSLMODE=require` e um arquivo de senha protegido. A conta de operação precisa de leitura para o backup e de permissão para aplicar as migrações. Após a promoção, a publicação do catálogo requer acesso OWNER no Mission Control de homologação.
+## Configuração dos projetos na Vercel
 
-## Etapas posteriores
+Mantenha o projeto público vinculado à main, com diretório raiz na raiz do repositório e sem variáveis do banco. No administrativo, configure Root Directory `backend`, acesso a arquivos externos ao diretório raiz, Python 3.13 e o comando de build versionado em `backend/vercel.json`.
 
-V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](avaliacoes.md), equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.
+Configure o **Ignored Build Step** administrativo também no painel:
+
+```sh
+case "$VERCEL_GIT_COMMIT_REF" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac
+```
+
+No projeto público, mantenha previews de mudanças do cardápio e ignore refs administrativas no painel:
+
+```sh
+case "$VERCEL_GIT_COMMIT_REF" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 0;; *) exit 1;; esac
+```
+
+Teste com uma ref pública e uma administrativa. Se a Vercel resolver `backend` antes do filtro e ainda criar builds públicos, desconecte a integração Git do projeto administrativo e dispare deployments somente a partir do checkout administrativo aprovado, via CLI vinculada ao ID desse projeto. Mantenha a integração Git do cardápio na main. Confira o ID do projeto antes de cada deploy manual.
+
+No ambiente de homologação, configure `MISSION_CONTROL_DATABASE_URL` com host do banco dedicado e `sslmode=verify-full` (e `sslrootcert` quando a CA não estiver no trust store), `MISSION_CONTROL_AUTH_ORIGIN` com a origem HTTPS exata, `MISSION_CONTROL_AUTH_SECURE_COOKIE=true` e `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true`. Separe credenciais de aplicação e migração. Valide no painel do provedor o endpoint, branch e role de cada ambiente sem copiar segredos para logs. Reserve as credenciais de homologação para a ref de homologação. Use outro banco e outras credenciais para previews de PR.
 
 ## Reparo do catálogo existente
 

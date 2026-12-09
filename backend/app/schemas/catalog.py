@@ -21,7 +21,9 @@ Asset = Annotated[
         pattern=r"^(categorias|produtos|v811|biblioteca)/[a-zA-Z0-9_-]+\.(webp|png|jpg|jpeg)$",
     ),
 ]
-IMAGE_ROOT = Path(__file__).resolve().parents[3] / "images"
+_APP_ROOT = Path(__file__).resolve().parents[1]
+_BUNDLED_IMAGES = _APP_ROOT / "homologacao_assets" / "images"
+IMAGE_ROOT = _BUNDLED_IMAGES if _BUNDLED_IMAGES.is_dir() else _APP_ROOT.parents[1] / "images"
 
 
 class Option(Input):

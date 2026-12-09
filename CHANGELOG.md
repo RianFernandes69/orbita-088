@@ -1,5 +1,74 @@
 # Histórico de versões
 
+## V9.8.7 · Segurança e privacidade administrativas
+
+- Sincroniza a homologação com o cardápio V8.12.12, preserva a recotação e consolida o ensaio de migração e recuperação até a revisão 0011.
+
+- Corrige a contabilização de tentativas bloqueadas em login e avaliações e serializa mudanças de promoções com a etapa final de registro do pedido.
+- Reduz a exposição de dados de clientes a funcionários e exige TLS verificado em PostgreSQL remoto.
+- Inclui manutenção de privacidade sob demanda e marcadores de minimização sem remover registros financeiros.
+
+## V9.8.6 · Relatórios e estabelecimento
+
+- Relatórios por período usam os indicadores dos pedidos e os snapshots históricos dos itens vendidos. O proprietário pode editar os dados administrativos do estabelecimento com validação, revisão e auditoria.
+
+## V9.8.5 · Integridade dos códigos ORB
+
+- Busca com o código ORB completo identifica apenas o pedido numerado e distingue referências externas de WhatsApp.
+- A revisão `0009_order_number_immutable` impede renumeração. A regressão cobre pedidos existentes, emissão concorrente, cancelamento e acesso de funcionários.
+
+## V9.8.4 · Apresentação de pedidos no Mission Control
+
+- Compacta a busca e a edição de itens, destaca adicionais selecionados e alinha preços, subtotais e total.
+- Organiza detalhes, histórico e ações do pedido nos dois temas, em desktop e mobile.
+
+## V9.8.3 · Preparação do Mission Control para homologação
+
+- Sincroniza a base pública V8.12.8 e valida o pacote de homologação, incluindo o uso das imagens empacotadas no painel.
+- Restringe o build administrativo a refs do Mission Control e verifica 0007 e 0008 sobre pedidos existentes em PostgreSQL descartável.
+
+## V9.8.2 · Build do Mission Control
+
+- O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.
+
+## V8.12.12 · Privacidade no WhatsApp
+
+- O checkout prepara uma mensagem para copiar e abre somente a conversa, com alternativa de cópia manual.
+
+## V8.12.11 · Ajustes em Descubra sua órbita
+
+- Remove o contorno do título com foco programático, suaviza as órbitas e reorganiza a recomendação e suas ações para telas largas e estreitas.
+
+## V8.12.10 · Descubra sua órbita
+
+- Redesenha o guia com introdução orbital, progresso segmentado, escolhas destacadas e fotografia em primeiro plano. O total e a confirmação ficam agrupados ao final da recomendação.
+
+## V8.12.9 · Descubra sua órbita
+
+- Iniciar a missão abre um guia de escolha com fotos, preços e produtos do catálogo. A experiência completa mostra os itens, o refrigerante escolhido e o total antes de adicionar ao carrinho mediante confirmação.
+
+## V8.12.8 · Luz no marquee
+
+- Light Sweep e Energy Flow acrescentam uma varredura suave na superfície e luz em sentidos opostos nas bordas da faixa. Os efeitos acompanham a pausa e respeitam movimento reduzido.
+- No mobile, o espaço entre os botões da Hero e a faixa caiu para cerca de 22 px.
+
+## V8.12.7 · Acabamento do marquee
+
+- A faixa ganhou cerca de 20% de altura no desktop e no celular, com texto ligeiramente maior e mais encorpado e ícones e separadores proporcionais. A cadência foi preservada.
+- A navegação mantém Início ativo ao abrir no topo de uma tela alta.
+
+## V8.12.6 · Faixa de ponta a ponta
+
+- O marquee ocupa toda a largura da página logo abaixo da Hero, com bordas horizontais, pausa pela própria faixa e uma sequência mais densa em telas ultralargas.
+
+## V8.12.5 · Faixa de benefícios
+
+- A faixa contínua entre a Hero e o cardápio reúne os quatro benefícios, com pausa por teclado e lista estática em movimento reduzido. Em telas pequenas, a faixa ficou mais baixa, com rolagem mais lenta e fade lateral mais amplo.
+
+## V8.12.4 · Navegação mobile
+
+- O menu abre abaixo da busca e permite rolar até o último link em janelas com pouca altura.
+
 ## V8.12.3 · Fluxo V13 definitivo
 
 - A Hero usa o Fluxo V13 por padrão, com a mesma aparência, oclusão e ciclo de 5 s da versão aprovada. Mantém a base estática em movimento reduzido e o mascote estático do carrinho vazio.

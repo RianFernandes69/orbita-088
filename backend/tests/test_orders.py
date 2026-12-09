@@ -160,6 +160,51 @@ async def test_order_snapshots_promotions_and_concurrent_registration(
         ] == []
 
 
+async def test_public_codes_are_unique_under_concurrency_and_search_exactly(
+    access, api_client
+):
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        group = await category(client)
+        product, _ = await catalog_product(client, group["id"])
+        draft = {"fulfillment": "pickup", "lines": [line(product)]}
+        quote = await preview(client, draft)
+        responses = await asyncio.gather(
+            *(
+                client.post(ORDERS, headers=ORIGIN, json=order_payload(draft, quote))
+                for _ in range(4)
+            )
+        )
+        assert all(response.status_code == 201 for response in responses)
+        orders = [response.json() for response in responses]
+        assert len({order["code"] for order in orders}) == 4
+        canonical = orders[0]
+        code = canonical["code"]
+        imported = await client.post(
+            ORDERS,
+            headers=ORIGIN,
+            json=order_payload(
+                draft, quote, external_reference=code, note="Recebido manualmente"
+            ),
+        )
+        assert imported.status_code == 201
+        assert imported.json()["external_reference"] == code.lower()
+        assert imported.json()["code"] not in {order["code"] for order in orders}
+        result = await client.get(ORDERS, params={"q": code.lower()})
+        assert result.json()["total"] == 1
+        assert result.json()["items"][0]["id"] == canonical["id"]
+        by_reference = await client.get(ORDERS, params={"q": code[1:]})
+        assert by_reference.json()["items"][0]["id"] == imported.json()["id"]
+        changed = await client.patch(
+            f'{ORDERS}/{canonical["id"]}/status',
+            headers=ORIGIN,
+            json={"status": "cancelled", "revision": canonical["revision"], "reason": "Teste"},
+        )
+        assert changed.status_code == 200
+        assert changed.json()["code"] == code
+
+
 async def test_combo_variations_availability_transitions_and_metrics(
     access, api_client
 ):
@@ -315,7 +360,9 @@ async def test_order_permission_validation_and_local_period(access, api_client):
         group = await category(client)
         product, _ = await catalog_product(client, group["id"])
         await sign_in(client, create_account(engine, "EMPLOYEE"))
-        assert (await client.get(ROOT + "/products")).status_code == 403
+        for path in (ROOT + "/products", "/api/v1/admin/users", "/api/v1/admin/reviews"):
+            assert (await client.get(path)).status_code == 403
+        assert (await client.get("/api/v1/auth/me")).json()["role"] == "EMPLOYEE"
         assert (await client.get(ORDERS + "/catalog")).json()["items"][0][
             "id"
         ] == product["id"]
@@ -345,6 +392,7 @@ async def test_order_permission_validation_and_local_period(access, api_client):
         metrics = (await client.get(ORDERS + "/metrics")).json()
         assert metrics["counts"]["pending"] == 1
         assert "revenue_cents" not in metrics
+        assert "top_products" not in metrics
         past = await client.get(
             ORDERS + "/metrics",
             params={"period": "custom", "start": "2000-01-01", "end": "2000-01-02"},
@@ -426,3 +474,51 @@ async def test_delivery_requires_dispatch_and_cancellations_do_not_generate_reve
         assert metrics["total"] == 2
         assert metrics["counts"]["cancelled"] == 1
         assert metrics["revenue_cents"] == metrics["average_cents"] == 2100
+        assert sum(row["quantity"] for row in metrics["top_products"]) == 1
+
+
+async def test_employee_sees_only_identity_needed_for_preparation_and_dispatch(
+    access, api_client
+):
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        group = await category(client)
+        product, _ = await catalog_product(client, group["id"])
+        draft = {
+            "fulfillment": "delivery",
+            "lines": [line(product, note="Embalar separadamente")],
+        }
+        created = await client.post(
+            ORDERS, headers=ORIGIN,
+            json=order_payload(
+                draft, await preview(client, draft), customer="Cliente\tSobrenome",
+                phone="+5588999990000", address="Rua de teste",
+                external_reference="ref-privada", note="Entregar no portão",
+            ),
+        )
+        assert created.status_code == 201
+        owner_view = created.json()
+        path = ORDERS + "/" + owner_view["id"]
+        await sign_in(client, create_account(engine, "EMPLOYEE"))
+        for query in ("Sobrenome", "999990000", "ref-privada"):
+            assert (await client.get(ORDERS, params={"q": query})).json()["total"] == 0
+        assert (await client.get(ORDERS, params={"q": "Cliente"})).json()["total"] == 1
+        preparing = (await client.get(path)).json()
+        assert preparing["customer"] == "Cliente"
+        assert preparing["phone"] is preparing["address"] is preparing["external_reference"] is None
+        assert preparing["items"][0]["note"] == "Embalar separadamente"
+        for revision, status in enumerate(("confirmed", "preparing", "ready", "cancelled"), 1):
+            changed = await client.patch(
+                path + "/status", headers=ORIGIN,
+                json={"status": status, "revision": revision, "reason": "Motivo de teste"},
+            )
+            assert changed.status_code == 200
+            if status == "ready":
+                assert changed.json()["address"] == "Rua de teste"
+                assert changed.json()["phone"] == "+5588999990000"
+        done = (await client.get(path)).json()
+        assert done["phone"] is done["address"] is None
+        assert done["note"] == done["items"][0]["note"] == ""
+        assert done["history"][-1]["reason"] == ""
+        assert done["total_cents"] == owner_view["total_cents"]

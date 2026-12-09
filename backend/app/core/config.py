@@ -37,6 +37,12 @@ class Settings(BaseSettings):
             raise ValueError("Use uma URL postgresql+psycopg válida.") from None
         if url.drivername != "postgresql+psycopg" or not url.database:
             raise ValueError("Informe o driver postgresql+psycopg e o nome do banco.")
+        if not url.host or any(key in url.query for key in ("host", "hostaddr", "service")):
+            raise ValueError("Informe o host do PostgreSQL na URL, sem redirecionadores.")
+        if url.host not in {"localhost", "127.0.0.1", "::1"} and url.query.get(
+            "sslmode"
+        ) != "verify-full":
+            raise ValueError("Conexões remotas exigem sslmode=verify-full.")
         return value
 
     @field_validator("auth_origin")

@@ -11,8 +11,24 @@ const dialog = byId('order-editor');
 const form = byId('order-form');
 const lines = byId('order-lines');
 const total = byId('order-quote-output');
+const liveTotal = byId('order-live-total');
 const save = byId('order-save');
 const quote = byId('order-quote');
+export function orderAmounts(order) {
+    const summary = element('dl', undefined, 'order-amounts');
+    for (const [label, value] of [
+        ['Subtotal', order.subtotal_cents],
+        ['Taxa', order.delivery_cents],
+        ['Desconto', order.discount_cents],
+        ['Total', order.total_cents]
+    ]) {
+        const row = element('div', undefined, label === 'Total' ? 'order-grand-total' : undefined);
+        row.append(element('dt', label), element('dd', formatMoney(value)));
+        summary.append(row);
+    }
+    return summary;
+}
+
 function choiceGroups(container, record, preset) {
     const readers = [];
     for (const [source, groups] of Object.entries(record.groups)) {
@@ -122,7 +138,7 @@ function comboControls(wrapper, combo, invalidate) {
 
 function lineCard(record, invalidate) {
     const block = element('fieldset', undefined, 'catalog-editor-fields form-stack order-line');
-    block.append(element('legend', record.name + ' · base ' + formatMoney(record.price_cents)));
+    block.append(element('legend', record.name));
     const note = element('input');
     note.maxLength = 600;
     const quantity = element('input');
@@ -136,8 +152,10 @@ function lineCard(record, invalidate) {
     label.dataset.integerLabel = '';
     number.append(label, quantity);
     bindInteger(quantity);
-    const fields = element('div', undefined, 'catalog-fields-row');
-    fields.append(number, field('Observação do item', note));
+    const fields = element('div', undefined, 'order-line-fields');
+    const price = element('div', undefined, 'order-base-price');
+    price.append(element('small', 'Preço base unitário'), element('strong', formatMoney(record.price_cents)));
+    fields.append(price, number, field('Observação do item', note));
     block.append(fields);
     const readOptions =
         record.kind === 'combo' ? comboControls(block, record, invalidate) : choiceGroups(block, record);
@@ -175,6 +193,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         quoteToken = null;
         save.disabled = true;
         total.replaceChildren();
+        liveTotal.hidden = true;
     }
 
     function changed() {
@@ -255,21 +274,16 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
                     return;
                 }
                 quoteToken = result.quote_token;
-                total.replaceChildren(
-                    ...result.items.map((item) =>
-                        element(
-                            'p',
-                            `${item.quantity} × ${item.name}: ${formatMoney(item.line_cents)}` +
-                                (item.promotion_id ? ' · promoção aplicada' : ''),
-                            'muted'
-                        )
-                    ),
-                    element(
-                        'p',
-                        `Itens ${formatMoney(result.subtotal_cents)} · Taxa ${formatMoney(result.delivery_cents)} · Desconto ${formatMoney(result.discount_cents)}`
-                    ),
-                    element('strong', 'Total ' + formatMoney(result.total_cents))
-                );
+                const items = element('ul', undefined, 'order-quote-items');
+                for (const item of result.items) {
+                    const row = element('li', undefined, 'order-price-row');
+                    const name = `${item.quantity} × ${item.name}${item.promotion_id ? ' · promoção aplicada' : ''}`;
+                    row.append(element('span', name), element('strong', formatMoney(item.line_cents)));
+                    items.append(row);
+                }
+                total.replaceChildren(element('h3', 'Resumo financeiro'), items, orderAmounts(result));
+                liveTotal.textContent = 'Total ' + formatMoney(result.total_cents);
+                liveTotal.hidden = false;
             }
         } catch (error) {
             if (current === generation && dialog.open) {

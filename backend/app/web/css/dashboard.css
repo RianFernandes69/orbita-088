@@ -792,3 +792,18 @@ body:has(.drawer[open], .modal[open]) {
     justify-content: space-between;
     background: var(--sidebar-surface);
 }
+
+.settings-establishment:has(form) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+}
+
+#establishment-form {
+    margin-top: 12px;
+}
+
+#establishment-fields {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+}

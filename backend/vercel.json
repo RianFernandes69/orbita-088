@@ -1,0 +1,10 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "buildCommand": "node ../tools/preparar-homologacao.mjs",
+    "functions": {
+        "app/main.py": {
+            "includeFiles": "app/homologacao_assets/**"
+        }
+    },
+    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
+}

@@ -1,0 +1,31 @@
+# Segurança e privacidade do Mission Control
+
+## Inventário e acesso
+
+| Dados                                                                 | Origem e uso                                          | Persistência                                       |
+| --------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------- |
+| Nome de cliente, telefone, endereço, observações e referência externa | Registro e atendimento do pedido recebido manualmente | Pedido, notas dos itens e histórico de status      |
+| Código ORB, itens, valores e eventos                                  | Operação, conciliação e registros financeiros         | Snapshot e histórico do pedido                     |
+| Nome apresentado, nota, comentário e resposta                         | Avaliações verificadas e moderadas                    | Avaliação e convite temporário com hash            |
+| Nome, e-mail, senha em hash, sessão em hash e eventos                 | Conta administrativa e auditoria                      | Contas, sessões, limites de tentativas e auditoria |
+
+No preparo, funcionários veem o primeiro nome e observações operacionais dos pedidos em aberto. Em entregas prontas ou em despacho, veem endereço e telefone. Nos encerrados, o código identifica o pedido e os campos pessoais ficam mascarados. A busca do funcionário usa código e primeiro nome de pedidos abertos. O proprietário tem acesso à identificação completa quando necessário.
+
+## Retenção e atendimento
+
+A revisão `0011_privacy_redaction` cria marcadores sem executar minimização. Não há agendamento ou prazo padrão. Aplique somente após aprovar política, base legal, escopo, data de corte e registros sujeitos a preservação. Em ambiente autorizado, com o PostgreSQL já configurado e a partir de `backend/`:
+
+```sh
+python -m app.privacy_maintenance --orders-before AAAA-MM-DD --hold-order UUID
+python -m app.privacy_maintenance --reviews-before AAAA-MM-DD --purge-expired
+```
+
+Por padrão os comandos mostram só contagens. Depois de conferir as exclusões da seleção e aprovar a execução, acrescente `--apply`. Reaplique a análise entre lotes. Pedidos concluídos ou cancelados antes da data de corte têm identificação, notas e motivos livres minimizados, preservando código, valores, itens, status e trilha de operações. Avaliações selecionadas são ocultadas e perdem nome, comentário e resposta. A opção de expiração remove sessões e convites vencidos. O UUID informado em `--hold-order` protege o pedido e sua avaliação em todos os lotes. Códigos e vínculos remanescentes podem permitir associação por dados externos.
+
+Para atender titulares, confirme identidade pelo canal aprovado, localize registros com acesso de proprietário e confira WhatsApp, pedidos, avaliações e backups. Registre escopo, decisão, preservações necessárias e evidência de conclusão com acesso restrito. O comando por data não substitui tratamento individual. Proteja backups com criptografia e controle de acesso, valide restauração isolada e reaplique as minimizações antes de devolver um backup restaurado ao uso. Rotação, retenção e descarte dos backups dependem da política aprovada.
+
+## Ambientes e acesso administrativo
+
+PostgreSQL remoto exige `sslmode=verify-full` e uma CA confiável pelo cliente. Configure `sslrootcert` conforme o certificado do provedor e confirme a identidade pelo nome DNS. Loopback explícito continua disponível para bancos isolados. Separe banco, role e credenciais de desenvolvimento, homologação e produção. Use um papel de escrita da aplicação separado do papel de migração, sem acesso recíproco entre ambientes. Confirme variáveis por projeto, branch e alvo na Vercel. O filtro do projeto administrativo precisa estar configurado também no painel para branches públicas sem diretório `backend`.
+
+Para homologação, siga a sequência de [backup, restauração e validação](catalogo-publicado.md#recuperação-e-critérios-de-aceite). Mantenha a manutenção de privacidade manual até aprovação da política de retenção.

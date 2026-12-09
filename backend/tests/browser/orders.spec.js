@@ -67,12 +67,26 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await editor.getByRole('checkbox', { name: /Bacon de teste/ }).check();
     await editor.getByRole('checkbox', { name: /Queijo de teste/ }).check();
     await expect(editor.getByRole('checkbox', { name: /Molho de teste/ })).toBeDisabled();
-    await expect(editor.locator('#order-quote-output')).toContainText('Total R$ 42,00');
+    await expect(editor.locator('.order-choice:has(:checked)')).toHaveCount(2);
+    await expect(editor.locator('#order-quote-output .order-grand-total dd')).toHaveText('R$ 42,00');
     await editor.getByRole('button', { name: 'Registrar pedido' }).click();
     const detail = page.locator('#order-detail');
     await expect(detail).toBeVisible();
     await expect(detail).toContainText(name);
-    await expect(detail).toContainText('Tamanho: Grande');
+    await expect(detail.locator('.order-item-options')).toContainText('Tamanho: Grande');
+    await expect(detail.locator('.order-identity .order-code')).toContainText(/ORB-\d{6}/);
+    await expect(detail.locator('.order-grand-total dd')).toHaveText('R$ 42,00');
+    for (const theme of ['claro', 'escuro']) {
+        await page
+            .getByRole('button', { name: new RegExp('Ativar tema ' + theme) })
+            .evaluate((button) => button.click());
+        await page.setViewportSize({ width: 320, height: 700 });
+        await expect(detail.getByRole('button', { name: 'Fechar janela', exact: true })).toBeInViewport();
+        expect(
+            await detail.locator('.order-detail-body').evaluate((body) => body.scrollWidth <= body.clientWidth)
+        ).toBe(true);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     for (const status of ['confirmed', 'preparing', 'ready', 'completed']) {
         await detail.getByRole('combobox', { name: 'Próximo status' }).selectOption(status);
         await detail.getByRole('button', { name: 'Atualizar status' }).click();

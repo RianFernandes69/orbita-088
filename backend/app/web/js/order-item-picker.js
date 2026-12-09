@@ -24,7 +24,7 @@ export function setupItemPicker(container, endpoint, { onAdd, onExpired }) {
         ['combo', 'Combos']
     ]);
     const category = selectField([['', 'Todas']]);
-    const filters = element('div', undefined, 'catalog-fields-row');
+    const filters = element('div', undefined, 'order-picker-filters');
     filters.append(field('Buscar item', query), field('Tipo', kind.wrapper), field('Categoria', category.wrapper));
     const status = element('p', '', 'muted');
     status.setAttribute('role', 'status');
@@ -66,7 +66,10 @@ export function setupItemPicker(container, endpoint, { onAdd, onExpired }) {
                     )
                 );
             const details = element('div');
-            details.append(element('strong', item.name), element('p', formatMoney(item.price_cents), 'muted'));
+            details.append(
+                element('strong', item.name),
+                element('p', formatMoney(item.price_cents), 'order-picker-price')
+            );
             const add = action('Adicionar', () => onAdd(item));
             add.setAttribute('aria-label', 'Adicionar ' + item.name);
             row.append(details, add);

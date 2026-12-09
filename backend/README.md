@@ -1,4 +1,4 @@
-# Mission Control V9.8.1
+# Mission Control V9.8.7
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -27,7 +27,7 @@ test -x .venv/bin/python || python3.13 -m venv .venv
 Edite o `.env` local e substitua `CHANGE_ME` por uma senha exclusiva de desenvolvimento, em hexadecimal. Preserve a configuração se já existir um volume ativo. O PostgreSQL aplica a senha inicial somente ao criar o volume. Mantenha o arquivo fora do Git e evite imprimir a URL resolvida ou a saída completa de `docker compose config`.
 
 - `POSTGRES_PASSWORD` alimenta o banco local do Compose e a interpolação do exemplo de URL.
-- `MISSION_CONTROL_DATABASE_URL` define o endereço do banco para a API e o Alembic. Use o esquema `postgresql+psycopg` e informe o nome do banco. O exemplo conecta pelo host em `127.0.0.1`. A API em contêiner usa o nome de serviço `db`. Para URL externa, codifique os caracteres reservados da senha.
+- `MISSION_CONTROL_DATABASE_URL` define o endereço do banco para a API e o Alembic. Use o esquema `postgresql+psycopg` e informe o nome do banco. O exemplo conecta pelo host em `127.0.0.1`. A API em contêiner usa o loopback compartilhado com o PostgreSQL local. Para URL externa, codifique os caracteres reservados da senha.
 - `MISSION_CONTROL_CORS_ORIGINS` aceita uma lista JSON de origens HTTP(S) exatas, como `["http://localhost:5173"]`, sem caminho ou barra final. O padrão é `[]`.
 - `MISSION_CONTROL_DOCS_ENABLED` habilita Swagger e OpenAPI. A aplicação desabilita ambos por padrão, e o exemplo local habilita ambos.
 - `MISSION_CONTROL_TEST_DATABASE_URL` é lida somente pelo teste de integração. Informe uma URL resolvida de um banco de teste já migrado.
@@ -47,7 +47,7 @@ No Windows, use o executável do ambiente virtual diretamente, inclusive no term
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --no-access-log
 ```
 
 No Linux, execute os mesmos módulos com `.venv/bin/python`.
@@ -56,7 +56,7 @@ No Linux, execute os mesmos módulos com `.venv/bin/python`.
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m pip check
 .venv/bin/python -m alembic upgrade head
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8011 --no-access-log
 ```
 
 ### API e PostgreSQL no Compose
@@ -68,7 +68,7 @@ docker compose up -d --build --wait
 docker compose exec api python -m alembic upgrade head
 ```
 
-O Compose publica as portas 5432 e 8010 apenas no loopback. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
+A API compartilha a rede do contêiner do banco para conectar por loopback. O Compose publica as portas 5432 e 8010 apenas no loopback do host. No modo com Uvicorn no host, use a porta 8011. `docker compose down` encerra os serviços e preserva o volume. Aplique migrations como uma etapa independente da inicialização da API.
 
 ## Painel administrativo
 
@@ -85,17 +85,19 @@ docker compose up -d --wait db
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 ```
 
-Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8000/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento ainda sinalizam integrações pendentes. A alteração de senha pede nova autenticação.
+Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8011/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento usam o PostgreSQL. A alteração de senha pede nova autenticação.
 
 A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
 
 ### Catálogo administrativo
 
-Na V9.8.1, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
+A V9.8.7 usa a base V8.12.12 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
+
+A revisão `0011_privacy_redaction` adiciona marcadores de minimização e não altera pedidos existentes. Na V9.8.7, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
 O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.
 
-Produtos são agrupados pela ordem das categorias. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
+Produtos são agrupados pela ordem das categorias. A criação do pedido destaca adicionais selecionados e separa os valores do item, subtotal, taxa, desconto e total. Os detalhes separam código ORB, status, itens, valores e histórico em painéis. Em **Pedidos**, os itens disponíveis carregam automaticamente, com pesquisa instantânea, fotos e filtros. O servidor mantém a cotação e a validação de disponibilidade. A aba **Publicação** usa a migração `0006_public_menu` para prévia, publicação, histórico e reversão. [Homologação, migração e staging](../docs/catalogo-publicado.md)
 
 A revisão `0004_merchandising` adiciona ofertas, seus vínculos e imagens. No Windows, instale as dependências bloqueadas antes de executar `alembic upgrade head`. Os arquivos WebP ficam no PostgreSQL. Use o banco local ou de teste para homologação e faça backup do banco para preservar as fotografias. [API, regras e armazenamento](../docs/catalogo.md#promoções-combos-e-imagens)
 
@@ -129,7 +131,7 @@ A revisão `0005_admin_orders` cria pedidos e eventos de status. Execute `python
 
 ## Rotas e diagnóstico
 
-Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou consulte o [OpenAPI](http://127.0.0.1:8010/openapi.json).
+As URLs abaixo usam a porta do Compose. Para a API no host, troque 8010 por 8011. Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou consulte o [OpenAPI](http://127.0.0.1:8010/openapi.json).
 
 | Rota `GET`             | Comportamento                                                                                           |
 | ---------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -139,7 +141,7 @@ Com a documentação habilitada, abra o [Swagger](http://127.0.0.1:8010/docs) ou
 
 No PowerShell, use `curl.exe -i http://127.0.0.1:8010/api/v1/health/ready` para ver o status e o cabeçalho `X-Request-ID`. Em Linux, use `curl -i`. Correlacione o ID do cabeçalho com `request_id` do corpo de erro e dos logs. Uma falha de prontidão retorna `database_unavailable` e deixa as duas sondas de processo respondendo.
 
-Para reproduzir a interrupção em um ambiente descartável, mantenha a API ativa, pare somente o banco com `docker compose stop db` e consulte as três rotas. Depois execute `docker compose start db` e consulte a prontidão até retornar HTTP 200. O `pool_pre_ping` do SQLAlchemy verifica conexões reaproveitadas. A sonda usa `SELECT 1`, com limite de tempo na consulta, e a revisão do esquema é validada separadamente pelo Alembic.
+Para reproduzir a interrupção com a API no host e o banco descartável no Compose, mantenha a API ativa, pare somente o banco com `docker compose stop db` e consulte as três rotas. Depois execute `docker compose start db` e consulte a prontidão até retornar HTTP 200. O `pool_pre_ping` do SQLAlchemy verifica conexões reaproveitadas. A sonda usa `SELECT 1`, com limite de tempo na consulta, e a revisão do esquema é validada separadamente pelo Alembic.
 
 ## Testes e migrations
 
@@ -193,7 +195,7 @@ O formato reduz detalhes para evitar vazamentos. Ele cobre o runner e o ambiente
 
 O CORS é ativado com origens explícitas, permite `GET` sem credenciais no modo de sondas e expõe `X-Request-ID`. Ao habilitar a autenticação, somente a origem administrativa pode usar credenciais. Os logs de requisição incluem método, rota declarada, status, duração e ID. Os diagnósticos de falha registram classe e localização da exceção. URLs completas, corpos, senhas e mensagens internas ficam fora do log estruturado. Mantenha o access log padrão desabilitado como nos comandos acima.
 
-Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. A API persiste apenas contas administrativas e seus registros operacionais. Clientes e pedidos seguem fora desse banco.
+Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes de persistir dados pessoais, defina finalidade, controle de acesso e retenção conforme a LGPD. O banco persiste contas, pedidos e avaliações, incluindo dados pessoais descritos no [inventário e procedimento de privacidade](../docs/seguranca-privacidade.md).
 
 ## Solução de problemas no Windows
 
@@ -201,8 +203,14 @@ Custodie segredos em variáveis do ambiente ou em um gestor de segredos. Antes d
 - **Docker fora do PATH.** Inicie o Docker Desktop, aguarde o Engine e reabra o terminal. Use `Get-Command docker`, `docker version` e `docker compose version` para identificar se falta o executável, o Engine ou o plugin. Se operar dentro do WSL 2, confirme a integração da distribuição no Docker Desktop.
 - **Compose não encontra a configuração.** Execute `Set-Location .\backend` a partir da raiz. Confirme `Get-Item .\compose.yaml` e `docker compose ps`.
 - **PostgreSQL não conecta.** Verifique `docker compose ps db`, `docker compose exec db pg_isready -h 127.0.0.1 -U mission_control -d mission_control` e `Test-NetConnection 127.0.0.1 -Port 5432`. Compare a origem da URL com o modo de execução e confira se uma variável do processo sobrescreve o `.env`. Para volumes existentes, confira a senha estabelecida no banco.
-- **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Encerre sua própria instância de Uvicorn ou pare a API em contêiner com `docker compose stop api`. Outra opção local é `--port 8011`, ajustando as URLs de diagnóstico.
+- **Porta 8010 ocupada.** Identifique o processo via `Get-NetTCPConnection -LocalPort 8010 -State Listen`. Se estiver executando o banco no Compose e a API no host, use `--port 8011` e ajuste as URLs de diagnóstico.
 - **Uvicorn encerra.** Confira `$LASTEXITCODE`, o terminal e a disponibilidade da porta. Rode novamente em primeiro plano com o comando sem `--reload` deste guia. Na primeira simulação manual registrada na V9.1, o processo encerrou sem traceback e a causa ficou indeterminada. As verificações posteriores passaram após reiniciar sem `--reload`.
 - **Uso de `SecretStr` nos testes.** Construa `Settings(_env_file=None, database_url=url)` com a URL em texto. Evite atribuição direta e `model_copy(update=...)` com texto, pois ambos contornam a validação do tipo. O acesso ao valor por `get_secret_value()` deve ocorrer apenas no ponto que precisa abrir a conexão.
 
 Para corrigir textos corrompidos em registros já importados, consulte o [reparo com simulação](../docs/catalogo-publicado.md#reparo-do-catálogo-existente).
+
+### Relatórios e estabelecimento
+
+Relatórios reutiliza os filtros da Visão geral no fuso America/Fortaleza. Pedidos e cancelamentos seguem a data do registro. Faturamento e ticket usam pedidos concluídos pela data de conclusão e seus totais históricos. O ranking soma unidades dos itens vendidos, incluindo combos como itens, pelos snapshots dos pedidos.
+
+A revisão `0010_establishment_settings` inicializa o cadastro com nome, cidade, WhatsApp e horários publicados na V8.12.10. Somente OWNER pode consultar e editar. As gravações validam os campos, exigem a revisão vigente e geram auditoria. O cardápio público tem configuração própria.

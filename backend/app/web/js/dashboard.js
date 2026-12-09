@@ -12,13 +12,7 @@ const sections = {
     'visao-geral': ['Visão geral', 'Acompanhe a operação da Órbita 088.', 'dashboard'],
     pedidos: ['Pedidos', 'Registre e acompanhe os pedidos da operação.', 'bag'],
     produtos: ['Produtos', 'Gerencie o cardápio e a disponibilidade.', 'package', null, true],
-    relatorios: [
-        'Relatórios',
-        'Analise o desempenho da operação.',
-        'bars',
-        'Os relatórios serão habilitados quando houver um histórico operacional de vendas.',
-        true
-    ],
+    relatorios: ['Relatórios', 'Analise o desempenho da operação por período.', 'bars', null, true],
     equipe: ['Equipe', 'Gerencie contas administrativas e consulte atividades.', 'team', null, true],
     avaliacoes: ['Avaliações', 'Acompanhe o retorno dos clientes.', 'star', null, true],
     configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
@@ -139,7 +133,8 @@ function renderRoute({ focus = true } = {}) {
         else link.removeAttribute('aria-current');
     }
 
-    byId('overview').hidden = route !== 'visao-geral';
+    const metricsVisible = route === 'visao-geral' || route === 'relatorios';
+    byId('overview').hidden = !metricsVisible;
     byId('orders').hidden = route !== 'pedidos';
     byId('reviews').hidden = route !== 'avaliacoes';
     byId('team').hidden = route !== 'equipe';
@@ -150,7 +145,8 @@ function renderRoute({ focus = true } = {}) {
         byId('module-icon').replaceChildren(icon(iconName));
         byId('unavailable-detail').textContent = unavailable;
     }
-    if (route === 'visao-geral') void orders.loadOverview();
+    if (metricsVisible) void orders.loadOverview();
+    if (route === 'configuracoes' && auth.isOwner(currentUser) && !establishmentRevision) void loadEstablishment();
     if (route === 'avaliacoes') void loadReviews();
     if (route === 'pedidos') void orders.load();
     if (route === 'equipe') void loadTeam();
@@ -417,4 +413,56 @@ async function initialize() {
 
 byId('session-retry').addEventListener('click', initialize);
 renderDashboardIcons();
+
+const establishmentForm = byId('establishment-form');
+const establishmentFields = byId('establishment-fields');
+const establishmentStatus = byId('establishment-status');
+const establishmentReload = byId('establishment-reload');
+const establishmentPath = '/admin/establishment';
+let establishmentRevision;
+
+function showEstablishment(data) {
+    establishmentRevision = data.revision;
+    for (const input of establishmentFields.querySelectorAll('input')) {
+        input.value = input.type === 'time' ? data[input.name].slice(0, 5) : data[input.name];
+    }
+}
+
+async function loadEstablishment() {
+    establishmentFields.disabled = true;
+    establishmentReload.hidden = true;
+    establishmentStatus.textContent = 'Carregando dados…';
+    try {
+        showEstablishment(await api.get(establishmentPath));
+        establishmentFields.disabled = false;
+        establishmentStatus.textContent = '';
+    } catch (error) {
+        if (error.status === 401) return goToLogin();
+        establishmentStatus.textContent = 'Não foi possível carregar os dados.';
+        establishmentReload.hidden = false;
+    }
+}
+
+establishmentReload.addEventListener('click', loadEstablishment);
+establishmentForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!establishmentRevision || establishmentFields.disabled) return;
+    const data = Object.fromEntries(new FormData(establishmentForm));
+    establishmentFields.disabled = true;
+    establishmentStatus.textContent = 'Salvando dados…';
+    try {
+        showEstablishment(await api.patch(establishmentPath, { ...data, revision: establishmentRevision }));
+        establishmentStatus.textContent = 'Dados salvos.';
+    } catch (error) {
+        if (error.status === 401) return goToLogin();
+        establishmentStatus.textContent =
+            error.status === 409
+                ? 'Os dados foram alterados em outra sessão. Recarregue para editar.'
+                : 'Não foi possível salvar. Confira os dados e os horários.';
+        establishmentReload.hidden = error.status !== 409;
+    } finally {
+        establishmentFields.disabled = !establishmentReload.hidden;
+    }
+});
+
 void initialize();
