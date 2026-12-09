@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.2 · Build do Mission Control
+
+- O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.
+
 ## V8.12.3 · Fluxo V13 definitivo
 
 - A Hero usa o Fluxo V13 por padrão, com a mesma aparência, oclusão e ciclo de 5 s da versão aprovada. Mantém a base estática em movimento reduzido e o mascote estático do carrinho vazio.

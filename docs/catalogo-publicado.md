@@ -12,7 +12,7 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI, na raiz do checkout da V9.8.1, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Após aprovação do CI, na raiz do checkout da V9.8.2, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=require`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
@@ -48,6 +48,16 @@ Para liberar a operação, um administrador precisa confirmar no projeto Vercel 
 ## Etapas posteriores
 
 V9.7 cobre relatórios e custos. V9.8 cobre [avaliações integradas](avaliacoes.md), equipe e configurações. V9.9 cobre segurança, LGPD e otimização. V10.0 consolida a versão candidata. Somente depois de validar a candidata, siga a sequência V10.1 caixa e pagamentos manuais, V10.2 estoque e fichas técnicas, V10.3 cozinha, V10.4 clientes, V10.5 marketing e fidelização e V10.6 fornecedores e compras.
+
+## Configuração dos projetos na Vercel
+
+O projeto administrativo usa `backend` como diretório raiz, com acesso aos arquivos da raiz do repositório habilitado. O arquivo `backend/.python-version` fixa Python 3.13. O comando de build em `backend/vercel.json` prepara o cardápio e inclui os arquivos gerados no pacote da função FastAPI. Habilite o catálogo e configure banco e origem da autenticação especificamente no ambiente de homologação.
+
+No painel da Vercel, replique o `ignoreCommand` como **Ignored Build Step** do projeto administrativo. A configuração por projeto também cobre branches públicas em que `backend/vercel.json` está ausente. Se a integração rejeitar o diretório raiz antes de executar o comando, filtre essas referências na configuração da integração. O projeto do cardápio mantém sua configuração própria na raiz do repositório.
+
+Em 9 de dezembro de 2026, o staging hospedado ainda respondeu `200` no readiness, `503` no catálogo e `404` em avaliações. Na revisão `350d9af`, o primeiro endpoint consulta o banco, o segundo fica sem snapshot público ativo e o terceiro ainda não foi implementado. Confirme a revisão aplicada e a identidade do branch Neon com acesso operacional. A leitura dos endpoints públicos não informa a revisão real.
+
+No PostgreSQL 17 isolado, as revisões `0007_order_number` e `0008_reviews` foram aplicadas a partir de `0006_public_menu`. O Alembic não encontrou divergências de esquema. O catálogo respondeu `503` antes da publicação e `200` depois de publicar um snapshot de teste. As avaliações responderam `200`. Em homologação permanecem a verificação de pedidos e códigos ORB já existentes, a conferência de adicionais importados e a validação dos modais pelos operadores.
 
 ## Reparo do catálogo existente
 
