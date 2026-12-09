@@ -1,5 +1,5 @@
 import { $, definirOculto, definirTexto } from './interface/dom.js';
-import { VERSAO } from './config.js?v=8.12.10';
+import { VERSAO } from './config.js?v=8.12.11';
 import {
     aplicarFiltro,
     iniciarBusca,
@@ -13,7 +13,7 @@ import { criarCarrinhoUI } from './interface/carrinho.js?v=8.12.9-2';
 import { criarCheckoutUI } from './interface/checkout.js';
 import { criarEstadoCarrinho } from './carrinho.js';
 import { iniciarOrbita } from './interface/orbita.js?v=8.12.3';
-import { iniciarMissao } from './interface/missao.js?v=8.12.10';
+import { iniciarMissao } from './interface/missao.js?v=8.12.11';
 import { iniciarOrbi } from './interface/orbi.js';
 import { criarNavegacao } from './interface/navegacao.js?v=8.12.9';
 import { criarPersistencia } from './dados/persistencia.js?v=8.12.9';

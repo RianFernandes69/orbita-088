@@ -22,6 +22,8 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
     if (!abrir || !dialogo) return;
 
     const titulo = $('#missao-titulo');
+    const orbita = dialogo.querySelector('.missao-orbita');
+    const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
     const progresso = $('#missao-progresso');
     const etapas = [...dialogo.querySelectorAll('[data-missao-etapa]')];
     const voltar = $('#missao-voltar');
@@ -53,7 +55,17 @@ export function iniciarMissao({ adicionarProdutos, abrirCarrinho }) {
         erro.textContent = '';
         dialogo.scrollTop = 0;
         titulo.focus({ preventScroll: true });
+        atualizarOrbita();
     }
+
+    function atualizarOrbita() {
+        if (dialogo.open && etapa === 0 && !movimentoReduzido.matches) orbita.unpauseAnimations();
+        else orbita.pauseAnimations();
+    }
+
+    dialogo.addEventListener('close', atualizarOrbita);
+    movimentoReduzido.addEventListener('change', atualizarOrbita);
+    atualizarOrbita();
 
     function atualizarTotal() {
         if (!recomendacao) return;
