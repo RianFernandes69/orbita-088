@@ -784,7 +784,7 @@ body.carrinho-aberto #voltar-topo {
 
     .nav {
         position: fixed;
-        inset: var(--altura-cabecalho) 0 auto;
+        inset: var(--altura-cabecalho-total) 0 auto;
         margin: 0;
         translate: none;
         flex-direction: column;
@@ -800,7 +800,10 @@ body.carrinho-aberto #voltar-topo {
     }
 
     .nav.aberto {
-        max-height: 320px;
+        max-height: min(320px, calc(100vh - var(--altura-cabecalho-total)));
+        max-height: min(320px, calc(100dvh - var(--altura-cabecalho-total)));
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
         visibility: visible;
     }
     .nav a {
@@ -1026,9 +1029,6 @@ body.carrinho-aberto #voltar-topo {
     .icb .ic {
         width: 21px;
         height: 21px;
-    }
-    .nav {
-        top: var(--altura-cabecalho);
     }
     .busca input {
         font-size: 16px;

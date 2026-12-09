@@ -1,5 +1,9 @@
 # Histórico do site público
 
+## V8.12.4 · Navegação mobile
+
+- O menu abre abaixo da busca e permite rolar até o último link em janelas com pouca altura.
+
 ## V8.12.3 · Fluxo V13 definitivo
 
 - A Hero combina a imagem sem anel com três filamentos e quatro ondas em um ciclo de 5 s. A esfera flutua e o mascote do carrinho vazio fica estático. Em movimento reduzido, permanece a base orbital.

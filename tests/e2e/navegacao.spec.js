@@ -103,3 +103,31 @@ test('mantém Sobre ativo quando o começo do rodapé aparece abaixo do cabeçal
     });
     await expect(current).toHaveAttribute('href', '#contato');
 });
+
+test('mantém busca e links do menu acessíveis após rotação e em janela baixa', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('#menu-btn').click();
+    await page.locator('#busca-btn').click();
+
+    for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 667, height: 375 },
+        { width: 667, height: 220 }
+    ]) {
+        await page.setViewportSize(viewport);
+        const busca = page.locator('#busca-in');
+        const menu = page.locator('#nav');
+        await expect
+            .poll(async () => {
+                const [campo, nav] = await Promise.all([busca.boundingBox(), menu.boundingBox()]);
+                return nav.y >= campo.y + campo.height && nav.y + nav.height <= viewport.height;
+            })
+            .toBe(true);
+        await busca.click();
+    }
+
+    await page.locator('#nav a[href="#contato"]').click();
+    await expect(page.locator('#menu-btn')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page).toHaveURL(/#contato$/);
+});
