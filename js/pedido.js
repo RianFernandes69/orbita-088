@@ -164,11 +164,10 @@ export function mensagemPedido(carrinho, d, pagamento) {
 }
 export const whatsappConfigurado = () =>
     typeof WHATSAPP === 'string' && /^55[1-9][0-9]{9,10}$/.test(WHATSAPP) && WHATSAPP === WHATSAPP.trim();
-export function criarUrlWhatsApp(mensagem = '') {
-    if (!whatsappConfigurado() || typeof mensagem !== 'string') return null;
+export function criarUrlWhatsApp() {
+    if (!whatsappConfigurado()) return null;
 
     const url = new URL('https://wa.me/');
     url.pathname = WHATSAPP;
-    if (mensagem) url.searchParams.set('text', mensagem);
     return url.href;
 }

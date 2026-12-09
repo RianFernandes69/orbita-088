@@ -8,7 +8,7 @@
 
 A aplicação permite consultar o cardápio, personalizar lanches e montar um pedido com os dados de entrega ou retirada. O cliente revisa os valores no carrinho e recebe uma mensagem pronta para enviar pelo WhatsApp. O projeto integra o portfólio RF.dev e reúne interface responsiva, regras de checkout e integração com o canal de atendimento da hamburgueria.
 
-**Status da V8.12.11** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
+**Status da V8.12.12** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## Navegação e Fluxo V13
 
@@ -33,7 +33,7 @@ Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulso
 - **Entrega e retirada** com entrega restrita a Tianguá, validação dos campos de endereço e taxa estimada por região ou sob consulta. A retirada é isenta de taxa.
 - **Pagamento** por Pix, cartão de crédito, cartão de débito ou dinheiro. No campo de troco, a digitação aceita somente os dígitos de 0 a 9, que representam centavos. Os separadores são inseridos pela máscara. Por exemplo, `5000` aparece como `R$ 50,00` imediatamente. Textos monetários colados, como `R$ 50,00` e `50.00`, preservam o valor indicado. Ao colar somente dígitos, aplica-se a regra de centavos. Uma colagem inválida é rejeitada e o valor anterior permanece no campo. O limite de R$ 1.000,00 é configurado pela constante `LIMITE_DINHEIRO_CENTAVOS`. O campo sinaliza valores inválidos, insuficientes ou acima do limite, inclusive quando a taxa de entrega está sob consulta.
 - **Privacidade** com aviso no rodapé e antes da finalização, orientações sobre observações e controle para limpar o carrinho e o rascunho desta aba.
-- **WhatsApp** com mensagem preenchida com itens, variações, adicionais, observações, valores e dados do pedido. O cliente pode reabrir o WhatsApp ou preparar e copiar o pedido para abrir a conversa sem dados do pedido na URL. Se a cópia automática falhar, o texto fica disponível para seleção manual. A confirmação do pedido cabe à hamburgueria após o envio da mensagem.
+- **WhatsApp** com mensagem preenchida com itens, variações, adicionais, observações, valores e dados do pedido. O cliente prepara e copia a mensagem antes de abrir o WhatsApp. O endereço da conversa contém apenas o número de atendimento. Se a cópia automática falhar, o texto fica disponível para seleção manual. A confirmação do pedido cabe à hamburgueria após o envio da mensagem.
 
 ## Tecnologias
 
@@ -110,7 +110,7 @@ git switch feature/arquitetura-testes
 
 O [aviso de privacidade](privacidade.html) explica quais dados são usados, como solicitar acesso, correção ou exclusão, o canal de teste e as pendências jurídicas. A retirada dispensa endereço. Observações são armazenadas com o item e devem conter apenas instruções de preparo. Os diagnósticos usam códigos fixos e dispensam dados do cliente.
 
-A integração aceita somente um número brasileiro validado em um destino fixo HTTPS de `wa.me`. A finalização convencional inclui o texto codificado em um parâmetro da URL, que pode ficar no histórico ou nos registros de terceiros. **Prefiro copiar meu pedido** permite abrir a conversa sem o parâmetro e colar a mensagem diretamente. O envio e a confirmação ocorrem na conversa.
+A integração aceita somente um número brasileiro validado em um destino fixo HTTPS de `wa.me`. Use **Preparar pedido para WhatsApp**, copie a mensagem e abra a conversa. O link contém apenas o número de atendimento. Caso a área de transferência falhe, copie o texto exibido manualmente. O envio e a confirmação ocorrem na conversa.
 
 As observações são inseridas por `value` e `textContent`. Os demais fragmentos HTML são gerados pelo aplicativo com conteúdo textual escapado, IDs validados e imagens limitadas a caminhos locais. As validações do navegador ajudam a recuperar dados e evitar erros de uso. O preço e o pedido precisarão ser validados por um futuro back-end para resistir a adulterações deliberadas.
 

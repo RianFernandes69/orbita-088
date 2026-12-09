@@ -67,11 +67,14 @@ for (const largura of [320, 375, 390, 430, 768, 1024, 1440]) {
             await expect(page.locator('#troco-calculado')).toBeVisible();
             await expect(finalizar).toBeEnabled();
             await finalizar.click();
-            await expect.poll(() => pedidos[0]?.searchParams.get('text')).toContain('Rua de Teste');
+            await expect(page.locator('#pedido-preparado')).toBeVisible();
+            expect(pedidos).toHaveLength(0);
+            await page.locator('#whatsapp-sem-texto').click();
+            await expect.poll(() => pedidos[0]?.search).toBe('');
             await selecionarRetirada(page);
             await expect(page.locator('#cliente-rua')).toHaveValue('');
             await expect(page.locator('#aviso-privacidade-pedido')).toBeVisible();
-            await page.getByRole('button', { name: 'Prefiro copiar meu pedido' }).click();
+            await finalizar.click();
             await expect(page.locator('#pedido-preparado')).toBeVisible();
             await page.locator('#whatsapp-sem-texto').click();
             await expect.poll(() => pedidos[1]?.search).toBe('');
@@ -80,6 +83,8 @@ for (const largura of [320, 375, 390, 430, 768, 1024, 1440]) {
             if (largura <= 1100) await page.keyboard.press('Escape');
             await page.getByRole('link', { name: 'Privacidade', exact: true }).click();
             await expect(page.getByRole('heading', { name: 'Aviso de privacidade' })).toBeVisible();
+            await expect(page.getByText('somente com o número de atendimento', { exact: false })).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(largura);
         });
     });
 }
@@ -91,7 +96,6 @@ test('estabelecimento fechado bloqueia finalização e preparo', async ({ page, 
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
     await expect(page.locator('#finalizar')).toBeDisabled();
-    await expect(page.locator('#preparar-sem-url')).toBeDisabled();
     await expect(page.locator('#aviso-funcionamento')).toBeVisible();
     expect(pedidos).toHaveLength(0);
 });

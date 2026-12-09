@@ -90,8 +90,7 @@ test('mensagem de retirada preserva itens e pagamento sem dados de endereço', (
     assert.match(mensagem, /Sem cebola/);
     assert.match(mensagem, /Troco estimado/);
     assert(!mensagem.includes('Não compartilhar'));
-    assert.equal(new URL(criarUrlWhatsApp(mensagem)).searchParams.get('text'), mensagem);
+    assert.equal(new URL(criarUrlWhatsApp(mensagem)).search, '');
     assert.equal(new URL(criarUrlWhatsApp()).search, '');
-    assert.equal(criarUrlWhatsApp({}), null);
     assert.equal(mensagemPedido(c, { ...pedido, nome: '' }, pagamento), null);
 });

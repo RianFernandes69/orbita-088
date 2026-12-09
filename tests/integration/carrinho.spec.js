@@ -135,7 +135,7 @@ test('prepara pedido e oferece cópia manual se a área de transferência falhar
     await abrirCarrinho(page);
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
-    await page.getByRole('button', { name: 'Prefiro copiar meu pedido' }).click();
+    await page.locator('#finalizar').click();
     expect(pedidos).toHaveLength(0);
     await page.locator('#copiar-pedido').click();
     await expect(page.locator('#texto-pedido')).toHaveValue(/Cliente Teste/);

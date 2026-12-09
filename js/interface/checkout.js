@@ -465,7 +465,6 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             finalizar.classList.toggle('cidade-invalida', qtd > 0 && invalida);
             finalizar.classList.toggle('pagamento-invalido', dadosValidos && !pagamentoValido);
             finalizar.setAttribute('aria-disabled', String(finalizar.disabled));
-            $('#preparar-sem-url').disabled = finalizar.disabled;
 
             const estado = !aberto ? 'fechado' : qtd && invalida ? 'cidade-invalida' : 'aberto';
 
@@ -544,10 +543,10 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         definirOculto('#pedido-preparado', true);
     }
 
-    function abrirWhatsApp(mensagem) {
+    function abrirWhatsApp() {
         let janela;
         try {
-            const destino = criarUrlWhatsApp(mensagem);
+            const destino = criarUrlWhatsApp();
             if (!destino) return false;
 
             janela = window.open('about:blank', '_blank');
@@ -597,44 +596,24 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         return '';
     }
 
-    function tentarAbrirWhatsApp(mensagem) {
-        const abriu = abrirWhatsApp(mensagem);
-        definirTexto(
-            '#estado-pedido',
-            abriu
-                ? 'Pedido preparado. A abertura no WhatsApp foi solicitada. Envie a mensagem na conversa para pedir a confirmação.'
-                : 'Pedido preparado. Não foi possível abrir o WhatsApp. Tente novamente ou copie o pedido.'
-        );
-    }
-
     function iniciarWhatsApp() {
-        const preparar = (preencher) => {
+        $('#finalizar')?.addEventListener('click', () => {
             const mensagem = pedidoAtual();
             if (!mensagem) return;
-
             limparPedidoPreparado();
             mensagemPreparada = mensagem;
             definirOculto('#pedido-preparado', false);
-            definirOculto('#reabrir-whatsapp', !preencher);
-            if (preencher) tentarAbrirWhatsApp(mensagem);
-            else definirTexto('#estado-pedido', 'Pedido preparado. Copie o texto e abra a conversa sem preencher.');
+            definirTexto('#estado-pedido', 'Pedido preparado. Copie, abra o WhatsApp e cole a mensagem na conversa.');
             $('#estado-pedido').focus();
-        };
-        $('#finalizar')?.addEventListener('click', () => preparar(true));
-        $('#preparar-sem-url')?.addEventListener('click', () => preparar(false));
+        });
         $('#whatsapp-sem-texto')?.addEventListener('click', () => {
             if (!pedidoPreparadoAtual()) return;
             definirTexto(
                 '#estado-pedido',
-                abrirWhatsApp('')
+                abrirWhatsApp()
                     ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
                     : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
             );
-        });
-
-        $('#reabrir-whatsapp')?.addEventListener('click', () => {
-            const mensagem = pedidoPreparadoAtual();
-            if (mensagem) tentarAbrirWhatsApp(mensagem);
         });
 
         $('#copiar-pedido')?.addEventListener('click', async () => {

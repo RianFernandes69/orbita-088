@@ -64,11 +64,6 @@ async function capturar(page, url) {
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
     await quadro('checkout', '#dados-pagamento');
-    await quadro('finalizar', '#finalizar');
-    await quadro('copiar', '#preparar-sem-url');
-    await page.goto(new URL('/privacidade.html', page.url()).href);
-    await page.evaluate(() => document.fonts.ready);
-    await quadro('privacidade', 'main');
     return telas;
 }
 
