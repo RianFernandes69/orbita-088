@@ -106,11 +106,12 @@ async function capturarFases(page, url) {
     const arte = page.locator('.art-p');
     await arte.locator('img').evaluate((img) => img.decode());
     await arte.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => window.orbitaIntersecta === true);
+    await page.waitForFunction(() => window.orbitaIntersecta === true, undefined, { polling: 25 });
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
         document.querySelector('.hero-in').style.opacity = '0';
         document.querySelector('.deco').style.opacity = '0';
+        document.querySelector('#topo').style.opacity = '0';
         document.querySelector('#inicio').style.background = '#090909';
         const animacoes = document.getAnimations();
         for (const animacao of animacoes) animacao.pause();
@@ -165,16 +166,18 @@ for (const largura of [390, 1366]) {
             };
             window.aguardarPinturaOrbital = () => new Promise((resolve) => agendar(() => agendar(resolve)));
 
-            // Aguarda a notificação real de visibilidade antes de sair da fase zero.
-            // Ela reinicia o relógio interno da órbita e pode chegar após o primeiro frame.
+            // A captura compara a órbita visível. O teste funcional cobre a suspensão real fora da tela.
             const Observador = window.IntersectionObserver;
             window.IntersectionObserver = class extends Observador {
                 constructor(callback, opcoes) {
                     super((entradas, observador) => {
-                        callback(entradas, observador);
-                        for (const entrada of entradas) {
-                            if (entrada.target.matches('.orbit-fx')) window.orbitaIntersecta = entrada.isIntersecting;
-                        }
+                        const entregues = entradas.filter((entrada) => {
+                            if (!entrada.target.matches('.orbit-fx')) return true;
+                            if (!entrada.isIntersecting || window.orbitaIntersecta) return false;
+                            window.orbitaIntersecta = true;
+                            return true;
+                        });
+                        if (entregues.length) callback(entregues, observador);
                     }, opcoes);
                 }
             };
