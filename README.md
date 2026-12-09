@@ -1,13 +1,15 @@
-# Órbita 088 · Mission Control V9.5.1
+# Órbita 088 · Mission Control
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A Visão geral usa pedidos reais para seus indicadores. Relatórios comerciais completos permanecem no roadmap.
 
-O **Mission Control V9.8.2** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. O cardápio de desenvolvimento está na **V8.12.3** e a produção está na **V8.12.0**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
+O **Mission Control V9.8.2** inclui pedidos manuais com preços calculados no servidor, códigos ORB, histórico de status e avaliações verificadas para homologação. A homologação usa a base do cardápio público **V8.12.8**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
+
+**Status da V8.12.8** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## O que está implementado
 
@@ -17,6 +19,12 @@ A **V9.2** adiciona autenticação administrativa, sessões persistentes e contr
 
 O catálogo administrativo possui cinco abas. Promoções com vigência de Fortaleza, combos com componentes fixos e grupos de escolha, e imagens otimizadas em WebP são persistidos no PostgreSQL. O cardápio público continua independente.
 
+No celular, o menu abre abaixo da busca e permite rolar até Contato quando a altura da janela é reduzida.
+
+A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largura da página. Em telas ultralargas, a sequência se repete mais vezes para manter os itens próximos. A faixa combina um feixe dourado na superfície e linhas de luz nas bordas. No mobile, o intervalo após os botões da Hero fica em torno de 22 px. No celular, a rolagem é mais lenta. Clique ou toque na própria faixa para pausar e retomar. Pelo teclado, use Tab para focar a faixa e Espaço para alternar. A preferência por movimento reduzido mantém a lista estática e desativa os feixes animados.
+
+Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
+
 ## Arquitetura e tecnologias
 
 O site usa HTML, CSS, SVG e módulos JavaScript nativos. IndexedDB mantém a revisão do carrinho, e o espelho em `localStorage` sincroniza as abas. A interface usa imagens WebP responsivas e a fonte Montserrat local. [Arquitetura do site](docs/arquitetura.md) · [Licença da fonte](fonts/v811/OFL.txt)
@@ -25,7 +33,7 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Cardápio V8.12.3 em desenvolvimento"]
+    cliente["Cliente"] --> site["Cardápio V8.12.8"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
     admin["Painel administrativo V9.8.2"] --> api["API Mission Control V9.8.2"]

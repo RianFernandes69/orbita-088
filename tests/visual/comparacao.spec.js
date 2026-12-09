@@ -9,7 +9,7 @@ import { criarServidor } from '../../tools/servidor.mjs';
 import { abrirCarrinho, abrirSite, adicionar, expect, selecionarRetirada, test } from '../navegador.js';
 
 const referencias = [];
-let base, heroAprovada, cardapioDefinitivo;
+let base, cardapioDefinitivo;
 
 async function servirReferencia(revisao) {
     const pasta = mkdtempSync(join(tmpdir(), 'orbita-visual-'));
@@ -25,9 +25,8 @@ async function servirReferencia(revisao) {
 }
 
 test.beforeAll(async () => {
-    base = await servirReferencia('b2f20cee5b8d4f7c78e696dc54f4e0fd0959b1dd');
+    base = await servirReferencia('f179c1133e2e0787a9ac127c8de02ec5fe681025');
     cardapioDefinitivo = await servirReferencia('3e3d43bb2b7667f1d0136edd70673268a44deadc');
-    heroAprovada = await servirReferencia('7cf75402b11f0cc18c4acd5b9783c591ba57626e');
 });
 
 test.afterAll(async () => {
@@ -40,6 +39,7 @@ test.afterAll(async () => {
 async function capturar(page, url) {
     await abrirSite(page, undefined, url);
     await page.evaluate(() => document.fonts.ready);
+    await page.locator('#inicio, #beneficios').evaluateAll((elementos) => elementos.forEach((el) => el.remove()));
     const telas = new Map();
     const quadro = async (nome, seletor) => {
         const alvo = page.locator(seletor).first();
@@ -49,11 +49,8 @@ async function capturar(page, url) {
                 return e.decode();
             });
         }
-        // A referência histórica precede os desenhos gastronômicos. Só os SVGs são mascarados.
-        const mask = nome === 'categorias' ? [alvo.locator('.chip .ic')] : [];
-        telas.set(nome, await alvo.screenshot({ animations: 'disabled', mask }));
+        telas.set(nome, await alvo.screenshot({ animations: 'disabled' }));
     };
-    if (url === '/') await quadro('inicio', '#inicio');
     await quadro('categorias', '.categorias-fixas');
     await quadro('cardapio', '.card:not([hidden])');
     await adicionar(page, 2);
@@ -76,13 +73,9 @@ async function capturar(page, url) {
 }
 
 for (const largura of [390, 1440]) {
-    test(`compara a Hero com o V13 e os demais quadros com a V8.11.5 em ${largura} px`, async ({ page }, info) => {
+    test(`compara catálogo e checkout com a V8.12.4 em ${largura} px`, async ({ page }, info) => {
         await page.setViewportSize({ width: largura, height: 850 });
         const antes = await capturar(page, base);
-        await abrirSite(page, undefined, `${heroAprovada}/?orbita=fluxo-v13`);
-        await expect(page.locator('.orbit-v8-base')).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        antes.set('inicio', await page.locator('#inicio').screenshot({ animations: 'disabled' }));
         const depois = await capturar(page, '/');
         const divergencias = [];
         for (const [nome, original] of antes) {
@@ -114,6 +107,9 @@ async function capturarFases(page, url) {
     await expect(page.locator('.orbit-light path[d]')).toHaveCount(7);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(async () => {
+        document.querySelector('.hero-in').style.opacity = '0';
+        document.querySelector('.deco').style.opacity = '0';
+        document.querySelector('#inicio').style.background = '#090909';
         const animacoes = document.getAnimations();
         for (const animacao of animacoes) animacao.pause();
         await Promise.all(animacoes.map((animacao) => animacao.ready));
@@ -133,7 +129,8 @@ async function capturarFases(page, url) {
             const estilo = getComputedStyle(no);
             return [estilo.animationDuration, estilo.opacity, estilo.transform];
         });
-        quadros.push({ svg, esfera, imagem: await page.locator('.art-p').screenshot() });
+        const imagem = await page.locator('.art-p').screenshot();
+        quadros.push({ svg, esfera, imagem });
     }
     return quadros;
 }

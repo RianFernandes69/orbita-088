@@ -335,7 +335,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
     function secaoNaRolagem() {
         const pagina = document.scrollingElement;
-        if (pagina.scrollTop > 0 && Math.ceil(pagina.scrollTop + pagina.clientHeight) >= pagina.scrollHeight) {
+        if (pagina.scrollTop <= 0) return 'inicio';
+        if (Math.ceil(pagina.scrollTop + pagina.clientHeight) >= pagina.scrollHeight) {
             return 'contato';
         }
 
