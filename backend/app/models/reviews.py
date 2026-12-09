@@ -32,6 +32,7 @@ class Review(Base):
     order_id: Mapped[UUID] = mapped_column(
         ForeignKey("admin_orders.id", ondelete="RESTRICT"), primary_key=True
     )
+    privacy_redacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rating: Mapped[int]
     name: Mapped[str] = mapped_column(String(60))
     comment: Mapped[str] = mapped_column(String(1000))
