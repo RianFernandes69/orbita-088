@@ -39,7 +39,7 @@ test.afterAll(async () => {
 async function capturar(page, url) {
     await abrirSite(page, undefined, url);
     await page.evaluate(() => document.fonts.ready);
-    await page.locator('#inicio').evaluate((hero) => hero.remove());
+    await page.locator('#inicio, #beneficios').evaluateAll((elementos) => elementos.forEach((el) => el.remove()));
     const telas = new Map();
     const quadro = async (nome, seletor) => {
         const alvo = page.locator(seletor).first();
