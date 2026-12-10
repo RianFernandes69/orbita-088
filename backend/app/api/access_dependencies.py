@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access import COOKIE, PERMISSIONS, digest
 from app.core.http import RecentAuthenticationRequired
+from app.core.performance import timed
 from app.db.session import get_session
 from app.models.access import LoginSession, User
 from app.services.access import ABSOLUTE, audit, now
@@ -26,6 +27,7 @@ def protect_origin(request: Request) -> None:
         raise HTTPException(403)
 
 
+@timed("auth_ms")
 def current_session(request: Request, db: Database) -> tuple[User, LoginSession]:
     if request.app.state.settings.auth_origin is None:
         raise HTTPException(401)
@@ -56,6 +58,7 @@ def current_session(request: Request, db: Database) -> tuple[User, LoginSession]
     return user, session
 
 
+@timed("auth_ms")
 def read_session(request: Request, db: Database) -> tuple[User, LoginSession]:
     token = request.cookies.get(COOKIE, "")
     if (

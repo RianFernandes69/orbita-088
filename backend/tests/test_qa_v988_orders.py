@@ -229,7 +229,12 @@ async def test_report_groups_renamed_products_and_uses_one_connection(qa_access,
         seed_order(db, owner, start, status="completed", cents=5400, completed=start, quantity=2)
         later = start + timedelta(hours=1)
         renamed = seed_order(db, owner, later, status="completed", cents=101, completed=later)
-        renamed.items = [{**renamed.items[0], "name": "Nome atual"}]
+        original = renamed.items[0]
+        renamed.items = [
+            {**original, "line_cents": 90 if index == 0 else 1,
+             "name": "Nome atual" if index == 11 else "Nome anterior"}
+            for index in range(12)
+        ]
         renamed.payment = "card"
         seed_order(db, owner, later, status="cancelled", cents=901)
         seed_order(db, owner, start - timedelta(hours=1), status="cancelled", cents=10)
@@ -271,7 +276,7 @@ async def test_report_groups_renamed_products_and_uses_one_connection(qa_access,
         assert result["previous"]["total"] == result["previous"]["cancellation_rate"] == 1
         assert result["average_cents"] == 2751
         assert result["top_products"] == result["top_product_revenue"] == [
-            {"name": "Nome atual", "quantity": 3, "revenue_cents": 5501}
+            {"name": "Nome atual", "quantity": 14, "revenue_cents": 5501}
         ]
 
 

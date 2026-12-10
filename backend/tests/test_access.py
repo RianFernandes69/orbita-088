@@ -218,6 +218,7 @@ async def test_rate_limit_and_credential_free_audit(access, api_client, monkeypa
             select(AuditEvent).where(AuditEvent.action == "login_invalid")
         ).all()
         assert db.get(LoginBucket, digest("global")).attempts == 12
+        assert sorted(bucket.attempts for bucket in db.scalars(select(LoginBucket))) == [12, 12]
         assert len(failed) == 12
         assert all(
             event.actor_id is None and event.resource_id is None for event in failed

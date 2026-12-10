@@ -1,7 +1,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     public_catalog_enabled: bool = False
     auth_origin: str | None = None
     auth_secure_cookie: bool = True
+    performance_sample_percent: int = Field(default=0, ge=0, le=100)
 
     @field_validator("database_url")
     @classmethod

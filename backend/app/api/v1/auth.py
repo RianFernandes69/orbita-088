@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.routing import APIRoute
 from sqlalchemy import select
 
 from app.api.access_dependencies import (
@@ -10,6 +9,7 @@ from app.api.access_dependencies import (
     protect_origin,
     session_profile,
 )
+from app.api.performance import MeasuredRoute
 from app.core.access import (
     COOKIE,
     DUMMY_HASH,
@@ -18,6 +18,7 @@ from app.core.access import (
     hash_password,
     verifies,
 )
+from app.core.performance import timed
 from app.models.access import LoginSession, User
 from app.schemas.access import Login, PasswordChange, UserView
 from app.services.access import allow_login, audit, issue_session, now, revoke_sessions
@@ -25,7 +26,7 @@ from app.services.access import allow_login, audit, issue_session, now, revoke_s
 # FRONTEIRA HTTP
 
 
-class PrivateRoute(APIRoute):
+class PrivateRoute(MeasuredRoute):
     body_limit = 16_384
 
     def get_route_handler(self):
@@ -74,6 +75,7 @@ def set_session(
 
 
 @router.post("/login", response_model=UserView)
+@timed("auth_ms")
 def login(payload: Login, request: Request, response: Response, db: Database):
     client = request.client.host if request.client else "unknown"
     if not allow_login(db, client):

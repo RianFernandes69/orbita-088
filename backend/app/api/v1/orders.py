@@ -227,7 +227,12 @@ def order_catalog(
     }
 
 
-@router.get("/metrics")
+def start_metrics_snapshot(db: Database) -> None:
+    # Dependência da rota executada antes da autorização e da primeira consulta.
+    db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+
+
+@router.get("/metrics", dependencies=[Depends(start_metrics_snapshot)])
 def metrics(
     actor: Operator,
     db: Database,
@@ -256,11 +261,7 @@ def metrics(
         }[period]
         end = start if period == "yesterday" else today
     finance = "orders:finance" in PERMISSIONS.get(actor.role, ())
-    # A autorização já terminou. Devolve a conexão antes de abrir o snapshot.
-    db.rollback()
-    # As séries, os totais e os rankings compartilham o mesmo estado do banco.
-    with db.get_bind().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
-        return period_metrics(connection, start, end, finance)
+    return period_metrics(db.connection(), start, end, finance)
 
 
 def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dict:
@@ -360,7 +361,12 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
                         sum((item->>'quantity')::integer) AS quantity,
                         sum((item->>'line_cents')::bigint) AS revenue_cents
                     FROM admin_orders
-                    CROSS JOIN LATERAL jsonb_array_elements(items) WITH ORDINALITY AS line(item, position)
+                    CROSS JOIN LATERAL (
+                        SELECT entry.item, entry.position
+                        FROM jsonb_array_elements(items) WITH ORDINALITY AS entry(item, position)
+                        -- Expõe um limite ao planejador sem descartar itens do snapshot.
+                        LIMIT jsonb_array_length(items)
+                    ) AS line
                     WHERE NOT is_test AND status = 'completed'
                         AND completed_at >= :since AND completed_at < :until
                     GROUP BY 1, 2

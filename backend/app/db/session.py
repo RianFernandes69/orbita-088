@@ -32,7 +32,12 @@ def build_engine(settings: Settings) -> Engine | None:
             if "sslrootcert" not in url.query:
                 connect_args["sslrootcert"] = certifi.where()
 
-    return create_engine(
+    pool = {}
+    if settings.performance_sample_percent:
+        from app.db.performance import MeasuredPool, instrument_engine
+
+        pool["poolclass"] = MeasuredPool
+    engine = create_engine(
         url,
         pool_pre_ping=True,
         pool_timeout=3,
@@ -40,7 +45,11 @@ def build_engine(settings: Settings) -> Engine | None:
         hide_parameters=True,
         echo=False,
         echo_pool=False,
+        **pool,
     )
+    if settings.performance_sample_percent:
+        instrument_engine(engine)
+    return engine
 
 
 def get_session(request: Request) -> Iterator[Session]:

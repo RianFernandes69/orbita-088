@@ -4,6 +4,8 @@ from threading import BoundedSemaphore
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
+from app.core.performance import timed
+
 # CREDENCIAIS E PERMISSÕES
 
 PASSWORDS = PasswordHasher()
@@ -35,6 +37,7 @@ PERMISSIONS = {
 }
 
 
+@timed("password_verify_ms")
 def verifies(password_hash: str, password: str) -> bool:
     try:
         with PASSWORD_SLOTS:

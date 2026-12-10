@@ -2,11 +2,12 @@ from datetime import UTC, datetime, timedelta
 from secrets import token_urlsafe
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, or_, select, text
+from sqlalchemy import case, delete, func, literal, or_, select, text, union_all
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.access import digest
+from app.core.performance import timed
 from app.models.access import AuditEvent, LoginBucket, LoginSession, User
 
 # SESSÕES E AUDITORIA
@@ -88,35 +89,41 @@ def allow_login(db: Session, client: str) -> bool:
     return allow_attempt(db, client, namespace="", global_limit=120, client_limit=12)
 
 
+@timed("rate_limit_ms")
 def allow_attempt(
     db: Session, client: str, *, namespace: str, global_limit: int, client_limit: int
 ) -> bool:
     window = int(now().timestamp()) // WINDOW_SECONDS
-    with db.begin_nested() as attempt:
-        for key, limit in (
-            (digest(namespace + "global"), global_limit),
-            (digest(namespace + "ip:" + client), client_limit),
-        ):
-            statement = insert(LoginBucket).values(key=key, window=window, attempts=1)
-            stored = db.execute(
-                statement.on_conflict_do_update(
-                    index_elements=[LoginBucket.key],
-                    set_={
-                        "window": window,
-                        "attempts": case(
-                            (LoginBucket.window < window, 1),
-                            else_=LoginBucket.attempts + 1,
-                        ),
-                    },
-                    where=or_(
-                        LoginBucket.window < window,
-                        (LoginBucket.window == window) & (LoginBucket.attempts < limit),
-                    ),
-                ).returning(LoginBucket.attempts)
-            ).scalar_one_or_none()
-            if stored is None:
-                attempt.rollback()
-                return False
+    global_key = digest(namespace + "global")
+    client_key = digest(namespace + "ip:" + client)
+    candidates = union_all(
+        select(literal(global_key).label("key"), literal(0).label("position")),
+        select(literal(client_key), literal(1)),
+    ).subquery()
+    statement = insert(LoginBucket).from_select(
+        ("key", "window", "attempts"),
+        select(candidates.c.key, literal(window), literal(1)).order_by(candidates.c.position),
+    )
+    limit = case((LoginBucket.key == global_key, global_limit), else_=client_limit)
+    stored = db.scalars(statement.on_conflict_do_update(
+        index_elements=[LoginBucket.key],
+        set_={
+            "window": window,
+            "attempts": case(
+                (LoginBucket.window < window, 1),
+                else_=LoginBucket.attempts + 1,
+            ),
+        },
+        where=or_(
+            LoginBucket.window < window,
+            (LoginBucket.window == window) & (LoginBucket.attempts < limit),
+        ),
+    ).returning(LoginBucket.key)).all()
+    if len(stored) != 2:
+        # O limitador é a primeira operação da sessão nestas rotas.
+        # Desfaz ambos os contadores se qualquer limite recusar a tentativa.
+        db.rollback()
+        return False
     # Mantém somente as janelas recentes, sem reter o histórico de IP.
     expired = (
         select(LoginBucket.key)

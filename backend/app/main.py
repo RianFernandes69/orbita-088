@@ -1,5 +1,10 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from time import perf_counter
+from uuid import uuid4
+
+_MODULE_STARTED = perf_counter()
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +17,7 @@ from app.core.http import (
     RequestLoggingMiddleware,
     register_exception_handlers,
 )
+from app.core.observability import log_event
 from app.db.session import build_engine
 from app.homologacao import mount_homologacao
 from app.web_routes import mount_web_assets
@@ -21,12 +27,25 @@ from app.web_routes import router as web_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    started = perf_counter()
     config = settings if settings is not None else Settings()
+    instance_id = uuid4().hex if config.performance_sample_percent else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        lifespan_started = perf_counter()
         engine = build_engine(config)
-        app.state.session_factory = sessionmaker(engine) if engine is not None else None
+        options = {}
+        if config.performance_sample_percent:
+            from app.db.performance import MeasuredSession
+
+            options["class_"] = MeasuredSession
+        app.state.session_factory = sessionmaker(engine, **options) if engine is not None else None
+        if config.performance_sample_percent:
+            log_event(
+                logging.INFO, "application_started", instance_id=instance_id,
+                lifespan_ms=round((perf_counter() - lifespan_started) * 1000, 3),
+            )
 
         try:
             yield
@@ -46,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.state.settings = config
+    app.state.performance_instance_id = instance_id
 
     # ==================== ROTAS ====================
 
@@ -89,9 +109,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ==================== OBSERVABILIDADE ====================
 
-    app.add_middleware(RequestLoggingMiddleware)
+    app.add_middleware(
+        RequestLoggingMiddleware,
+        sample_percent=config.performance_sample_percent,
+        instance_id=instance_id,
+    )
+    if config.performance_sample_percent:
+        log_event(
+            logging.INFO, "application_configured", instance_id=instance_id,
+            configure_ms=round((perf_counter() - started) * 1000, 3),
+        )
 
     return app
 
 
 app = create_app()
+if app.state.settings.performance_sample_percent:
+    log_event(
+        logging.INFO, "application_imported", instance_id=app.state.performance_instance_id,
+        import_ms=round((perf_counter() - _MODULE_STARTED) * 1000, 3),
+    )

@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.observability import error_location, log_event, postgres_sqlstate
+from app.core.performance import RequestPerformance, performance
 from app.db.session import DatabaseUnavailable
 from app.schemas.errors import ErrorResponse
 
@@ -35,15 +36,30 @@ def error_response(
 
 
 class RequestLoggingMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(
+        self, app: ASGIApp, sample_percent: int = 0, instance_id: str | None = None,
+    ) -> None:
         self.app = app
+        self.sample_percent = sample_percent
+        self.instance_id = instance_id
+        self.first_api_request = True
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
-        request_id = uuid4().hex
+        generated = uuid4()
+        request_id = generated.hex
+        token = None
+        sample = None
+        first_api_request = False
+        if self.sample_percent and scope["path"].startswith("/api/v1/"):
+            first_api_request = self.first_api_request
+            self.first_api_request = False
+            if first_api_request or generated.int % 100 < self.sample_percent:
+                sample = RequestPerformance()
+                token = performance.set(sample)
         scope.setdefault("state", {})["request_id"] = request_id
         start = perf_counter()
         status = 500
@@ -61,7 +77,17 @@ class RequestLoggingMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
+            if token is not None:
+                performance.reset(token)
             route = scope.get("route")
+            timings = (
+                {
+                    "timings": sample.fields(),
+                    "instance_id": self.instance_id,
+                    "first_api_request": first_api_request,
+                }
+                if sample is not None else {}
+            )
             log_event(
                 logging.INFO,
                 "request_completed",
@@ -70,6 +96,7 @@ class RequestLoggingMiddleware:
                 route=getattr(route, "path", None),
                 status=status,
                 duration_ms=round((perf_counter() - start) * 1000, 2),
+                **timings,
             )
 
 
