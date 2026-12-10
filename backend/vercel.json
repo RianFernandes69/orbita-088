@@ -1,7 +1,8 @@
 {
     "git": {
         "deploymentEnabled": {
-            "feature/mission-control-v9.8.8": false
+            "feature/mission-control-v9.8.8": false,
+            "qa/**": false
         }
     },
     "$schema": "https://openapi.vercel.sh/vercel.json",

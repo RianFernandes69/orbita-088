@@ -244,6 +244,7 @@ export function setupOrders({ onExpired, isOwner }) {
 
     function openConfirmation(order, { mode, label, description, reason = '' }) {
         pendingOperation = { order, mode };
+        confirmSubmit.disabled = false;
         confirmForm.reset();
         confirmForm.elements.reason.value = reason;
         byId('order-confirm-title').textContent = label;

@@ -85,3 +85,5 @@ Para proprietários, a próxima etapa é autenticação WebAuthn com credenciais
 ## Consulta de auditoria
 
 `GET /api/v1/admin/audit` mantém a lista paginada por `limit` e `offset`. Aceita `q` para ação, nome, código ORB ou referência, `actor` para o nome do responsável, `action` para a ação exata, `success` para o resultado e `start` e `end` para datas inclusivas em America/Fortaleza. A resposta inclui `actor_name` e `resource_name` quando os recursos podem ser identificados. Os nomes são resolvidos no momento da consulta. Quando ausentes, as referências disponíveis continuam acessíveis nos detalhes da timeline.
+
+As rotas de classificação e arquivamento de testes verificam a idade do login original. O 403 com `code: recent_auth_required` é auditado. O painel limpa o formulário e exige nova confirmação após outro login.

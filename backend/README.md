@@ -216,3 +216,5 @@ Para corrigir textos corrompidos em registros já importados, consulte o [reparo
 Relatórios reutiliza os filtros da Visão geral no fuso America/Fortaleza. Pedidos e cancelamentos seguem a data do registro. Faturamento e ticket usam pedidos concluídos pela data de conclusão e seus totais históricos. O ranking soma unidades dos itens vendidos, incluindo combos como itens, pelos snapshots dos pedidos.
 
 A revisão `0010_establishment_settings` inicializa o cadastro com nome, cidade, WhatsApp e horários publicados na V8.12.10. Somente OWNER pode consultar e editar. As gravações validam os campos, exigem a revisão vigente e geram auditoria. O cardápio público tem configuração própria.
+
+Consulte o [procedimento de integração e homologação](../docs/integracao-v988.md) para validar a revisão `0012_test_orders`, o readiness, a autenticação recente e as rotas administrativas em banco isolado.

@@ -27,3 +27,5 @@ Em um ambiente isolado, execute `python -m alembic upgrade head` no diretório `
 Rode `python -m pytest tests/test_reviews.py` com `MISSION_CONTROL_TEST_DATABASE_URL` apontando para um banco descartável. O cenário cobre emissão, renovação, validação, concorrência, permissões, moderação, indicadores e limite de envio. Para o fluxo no navegador, configure `MC_TEST_OWNER` e `MC_TEST_PASSWORD` com uma conta descartável e rode `npx playwright test -c mission-control.playwright.config.js orders.spec.js` na raiz com a API local.
 
 A classificação de um pedido como teste impede emissão e resgate de convites e exclui sua avaliação das consultas públicas e administrativas. Os registros associados são preservados.
+
+A classificação ou o arquivamento de um pedido expira seus convites na mesma transação. Avaliações associadas permanecem armazenados para fins de integridade, sujeitos às regras de retenção.

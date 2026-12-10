@@ -364,3 +364,27 @@ test('evidência visual desktop e mobile', async ({ page }) => {
         }
     }
 });
+
+test('confirmação expirada exige novo login e descarta a operação pendente', async ({ page }) => {
+    const order = await openOrder(page);
+    let attempts = 0;
+    await page.route('**/admin/orders/*/test', async (route) => {
+        attempts += 1;
+        await route.fulfill({ status: 403, json: { code: 'recent_auth_required' } });
+    });
+    const confirm = page.locator('#order-confirm');
+    const trigger = order.getByRole('button', { name: 'Classificar como teste' });
+    await trigger.click();
+    await confirm.getByLabel('Justificativa').fill('Validação de interface');
+    await confirm.getByRole('checkbox').check();
+    await confirm.getByRole('button', { name: 'Classificar como teste' }).click();
+    await expect(confirm.getByRole('alert')).toContainText('saia da sessão e entre novamente');
+    await expect(confirm.getByRole('checkbox')).not.toBeChecked();
+    await expect(confirm.getByLabel('Justificativa')).toHaveValue('');
+    await expect(confirm.getByRole('button', { name: 'Classificar como teste' })).toBeDisabled();
+    await confirm.getByRole('button', { name: 'Voltar' }).click();
+    await trigger.click();
+    await expect(confirm.getByRole('button', { name: 'Classificar como teste' })).toBeEnabled();
+    await expect(confirm.getByRole('checkbox')).not.toBeChecked();
+    expect(attempts).toBe(1);
+});

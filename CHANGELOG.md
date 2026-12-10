@@ -2,6 +2,8 @@
 
 ## V9.8.8 · Relatórios e operação do Mission Control
 
+- A integração final acrescenta login recente para ações de teste, readiness compatível com o esquema e interfaces especializadas de pedidos, relatórios, avaliações, categorias e auditoria.
+
 - A Visão geral reúne filtros próximos ao título, resumo de movimento e indicadores compactos. A sidebar ganha controle próprio no desktop e superfícies compartilhadas nos dois temas.
 
 - Relatórios interativos, CSV e comparação em America/Fortaleza, com registro e conclusão apresentados separadamente.
