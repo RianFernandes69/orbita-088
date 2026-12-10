@@ -133,6 +133,7 @@ export function setupOverview({ onExpired, isOwner }) {
     const reports = byId('report-charts');
     let request = 0;
     let custom;
+    let invalidDates = false;
     let showRanking = false;
 
     byId('overview-ranking-link').addEventListener('click', (event) => {
@@ -191,15 +192,17 @@ export function setupOverview({ onExpired, isOwner }) {
         try {
             const data = await api.get('/admin/orders/metrics?' + query);
             if (id !== request) return;
-            periodStatus.textContent = data?.period
-                ? shortDate(data.period.start) + ' a ' + shortDate(data.period.end) + ' · America/Fortaleza'
-                : '';
+            if (!invalidDates) {
+                periodStatus.textContent = data?.period
+                    ? shortDate(data.period.start) + ' a ' + shortDate(data.period.end) + ' · America/Fortaleza'
+                    : '';
+            }
             render(data);
             status.textContent =
                 selected === 'custom' && !custom ? 'Indicadores de hoje. Selecione as datas para filtrar.' : '';
         } catch (error) {
             if (id !== request) return;
-            periodStatus.textContent = '';
+            if (!invalidDates) periodStatus.textContent = '';
             render(null, true);
             status.textContent = 'Falha ao carregar indicadores.';
             if (error.status === 401) onExpired();
@@ -220,6 +223,7 @@ export function setupOverview({ onExpired, isOwner }) {
     }
 
     period.addEventListener('change', () => {
+        invalidDates = false;
         periodDates.hidden = period.value !== 'custom';
         if (period.value !== 'custom') custom = null;
         void load();
@@ -227,7 +231,8 @@ export function setupOverview({ onExpired, isOwner }) {
     periodDates.addEventListener('submit', (event) => {
         event.preventDefault();
         const { start, end } = Object.fromEntries(new FormData(periodDates));
-        if (end < start) {
+        invalidDates = end < start;
+        if (invalidDates) {
             periodStatus.textContent = 'A data final deve ser igual ou posterior à inicial.';
             periodDates.elements.end.focus();
             return;

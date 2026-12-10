@@ -111,6 +111,17 @@ test.describe('dashboard com API e banco reais', () => {
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
             await page.setViewportSize({ width: 1440, height: 900 });
         }
+        const operations = page.locator('#overview-operational');
+        await expect(operations).not.toHaveAttribute('aria-busy', 'true');
+        const fallback = Promise.withResolvers();
+        await page.route(
+            '**/api/v1/admin/orders/metrics?period=today',
+            async (route) => {
+                await fallback.promise;
+                await route.continue();
+            },
+            { times: 1 }
+        );
         const period = page.getByRole('combobox', { name: 'Período' });
         if (
             await page.evaluate(
@@ -139,6 +150,8 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByLabel('De', { exact: true }).fill('2026-12-03');
         await page.getByLabel('Até', { exact: true }).fill('2026-12-01');
         await page.getByRole('button', { name: 'Aplicar' }).click();
+        fallback.resolve();
+        await expect(operations).not.toHaveAttribute('aria-busy', 'true');
         await expect(page.locator('#period-status')).toContainText('data final');
         await page.getByLabel('Até', { exact: true }).fill('2026-12-04');
         await page.getByRole('button', { name: 'Aplicar' }).click();
