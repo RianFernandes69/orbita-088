@@ -2,6 +2,8 @@
 
 ## V9.8.8 · Relatórios e operação do Mission Control
 
+- O workflow Mission Control valida o refinamento em Chromium, com API local e banco PostgreSQL descartável.
+
 - A inspeção final refina o ranking da Visão geral, a lista e o editor de pedidos, os componentes expansíveis e os estados vazios dos módulos.
 
 - A integração final acrescenta login recente para ações de teste, readiness compatível com o esquema e interfaces especializadas de pedidos, relatórios, avaliações, categorias e auditoria.

@@ -25,3 +25,5 @@ npx playwright test --config mission-control.playwright.config.js polish.spec.js
 ```
 
 Use uma base nova para `polish.spec.js`, que cadastra os registros da evidência. Com `MC_POLISH_CAPTURE=1`, o cenário grava as capturas principais. Em execuções consecutivas pela mesma origem, separe as suítes por janela de login para respeitar o limite de 12 tentativas por minuto por IP. O limite permaneceu habilitado.
+
+Após a integração, o workflow **Mission Control** executa `polish.spec.js` no runner Linux, em banco recriado com Alembic e sessão OWNER descartável. As contagens anteriores neste documento registram a rodada da branch de origem.

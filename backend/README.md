@@ -218,3 +218,5 @@ Relatórios reutiliza os filtros da Visão geral no fuso America/Fortaleza. Pedi
 A revisão `0010_establishment_settings` inicializa o cadastro com nome, cidade, WhatsApp e horários publicados na V8.12.10. Somente OWNER pode consultar e editar. As gravações validam os campos, exigem a revisão vigente e geram auditoria. O cardápio público tem configuração própria.
 
 Consulte o [procedimento de integração e homologação](../docs/integracao-v988.md) para validar a revisão `0012_test_orders`, o readiness, a autenticação recente e as rotas administrativas em banco isolado.
+
+O workflow **Mission Control** executa `polish.spec.js` após recriar o esquema em PostgreSQL descartável. A API escuta apenas no loopback do runner e a conta OWNER é criada com senha temporária mascarada. Para repetir localmente, use uma base nova e execute `npx playwright test -c mission-control.playwright.config.js polish.spec.js` com as variáveis de teste acima.

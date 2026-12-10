@@ -82,3 +82,5 @@ A migration `0012_test_orders` adiciona os marcadores `is_test` e `deleted_at`, 
 - A exportação CSV usa esse mesmo resultado e inclui séries, distribuições, comparação, taxas e rankings. Valores monetários são exportados em centavos.
 
 Pedidos de teste ficam fora de todos os agregados. Um pedido registrado em um dia e concluído no seguinte contribui para o faturamento e a quantidade concluída no segundo dia. Essa diferença de datas explica como o painel anterior podia mostrar faturamento sem pedidos registrados no período.
+
+A Visão geral apresenta os três primeiros itens do ranking por quantidade, com receita operacional da linha e acesso por teclado ao ranking completo. A lista de pedidos destaca código ORB, modalidade, status e preço. O editor mantém os controles de orçamento e registro no rodapé.

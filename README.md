@@ -185,3 +185,5 @@ O [guia de encerramento de versões](AGENTS.md) define testes, revisão de segre
 Desenvolvido por **Rian Fernandes — RF.dev**. [GitHub](https://github.com/RianFernandes69)
 
 A [integração do Mission Control V9.8.8](docs/integracao-v988.md) reúne os contratos finais, a validação em banco isolado e o procedimento de homologação.
+
+O [refinamento final da V9.8.8](docs/qa-v988-final-polish.md) documenta o ranking, o histórico de pedidos, o editor e as telas administrativas.

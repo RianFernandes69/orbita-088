@@ -70,5 +70,41 @@ jobs:
             - run: curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8010/api/v1/health/ready
             - run: python -m alembic downgrade base
             - run: python -m alembic upgrade head
+            - name: Instalar Playwright e Chromium
+              working-directory: .
+              run: |
+                  npm ci
+                  npx playwright install --with-deps chromium
+            - name: Validar o refinamento com API e PostgreSQL descartáveis
+              run: |
+                  export MC_TEST_ORIGIN=http://127.0.0.1:8018
+                  export MISSION_CONTROL_AUTH_ORIGIN="$MC_TEST_ORIGIN"
+                  export MISSION_CONTROL_AUTH_SECURE_COOKIE=false
+                  export MC_TEST_OWNER=polish-ci@example.test
+                  export MC_TEST_PASSWORD="$(openssl rand -hex 24)"
+                  printf '::add-mask::%s\n' "$MC_TEST_PASSWORD"
+                  python - <<'PYTHON'
+                  from os import environ
+
+                  from sqlalchemy.orm import Session
+
+                  from app.bootstrap import create_initial_owner
+                  from app.core.config import Settings
+                  from app.db.session import build_engine
+                  from app.schemas.access import UserCreate
+
+                  with Session(build_engine(Settings())) as session:
+                      create_initial_owner(session, UserCreate(
+                          name="Proprietário de QA",
+                          email=environ["MC_TEST_OWNER"],
+                          password=environ["MC_TEST_PASSWORD"],
+                      ))
+                  PYTHON
+                  python -m uvicorn app.main:app --host 127.0.0.1 --port 8018 --no-access-log &
+                  api_pid=$!
+                  trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+                  curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
+                  cd ..
+                  npx playwright test --config mission-control.playwright.config.js polish.spec.js
             - if: always()
               run: docker compose down

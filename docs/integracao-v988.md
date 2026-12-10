@@ -19,3 +19,5 @@ A branch de desenvolvimento reúne a estrutura de `1b53e6c`, o backend auditado 
 ## Filtros da Vercel
 
 O arquivo público tinha bloqueio apenas para a branch de desenvolvimento. O filtro administrativo aceitava apenas as referências do Mission Control. Uma branch `qa/**` podia acionar o projeto público porque este não tinha exclusão correspondente. Os dois arquivos versionados agora explicitam `git.deploymentEnabled` para bloquear a branch de desenvolvimento e `qa/**`. Confirme a aplicação nos dois projetos quando autorizado. No projeto público preserve o filtro recíproco para referências administrativas. No projeto administrativo preserve a raiz `backend`, a política de TLS e o banco dedicado. O servidor simulado de QA roda localmente e fica fora do pacote público.
+
+O polimento final foi integrado por avanço direto a partir de `6a9b5f2`. O workflow Mission Control inclui o cenário `polish.spec.js` em uma instância local com PostgreSQL descartável e a revisão `0012_test_orders`. [Evidências e reprodução](qa-v988-final-polish.md)
