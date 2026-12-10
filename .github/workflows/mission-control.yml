@@ -105,6 +105,6 @@ jobs:
                   trap 'kill "$api_pid" 2>/dev/null || true' EXIT
                   curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
                   cd ..
-                  npx playwright test --config mission-control.playwright.config.js polish.spec.js
+                  npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
             - if: always()
               run: docker compose down

@@ -51,14 +51,27 @@ const elements = {
 
 const particles = [];
 const trail = [];
+const brand = document.querySelector('.brand-panel');
+const authentication = document.querySelector('.auth-panel');
+const visible = new Map();
+const starContext = elements.stars?.getContext('2d');
 
 let waves = [];
+let stars = [];
 let elapsed = 0;
+let skyElapsed = 0;
 let lastFrame = null;
 let animationId = null;
-let starObserver = null;
+let timerId = null;
+let nextOrbit = 0;
+let nextDetail = 0;
+let nextStars = 0;
+let editing = false;
+let orbitRunning = false;
+let skyRunning = false;
 let starWidth = 0;
 let starHeight = 0;
+let starScale = 0;
 
 /* ==================== UTILITÁRIOS ==================== */
 
@@ -87,63 +100,52 @@ function createCircle(attributes = {}) {
 /* ==================== CAMPO ESTELAR ==================== */
 
 function createStars() {
+    if (!starContext) return;
     const width = elements.stars.clientWidth;
     const height = elements.stars.clientHeight;
-
+    const scale = Math.min(2, window.devicePixelRatio || 1);
+    const count = mobileScreen.matches ? CONFIG.mobileStars : CONFIG.desktopStars;
     if (!width || !height) return;
-
-    if (width === starWidth && height === starHeight) return;
+    if (width === starWidth && height === starHeight && scale === starScale && count === stars.length) return;
 
     starWidth = width;
     starHeight = height;
+    starScale = scale;
+    elements.stars.width = Math.ceil(width * scale);
+    elements.stars.height = Math.ceil(height * scale);
+    starContext.setTransform(scale, 0, 0, scale, 0, 0);
+    stars = Array.from({ length: count }, (_, index) => {
+        const bright = index % 13 === 0;
+        const medium = index % 4 === 0;
+        const duration = random(2800, 8500);
+        return {
+            x: random(0, width),
+            y: random(0, height),
+            radius: bright ? random(0.9, 1.35) : medium ? random(0.55, 0.9) : random(0.25, 0.55),
+            color: index % 5 === 0 ? '#f3d58a' : index % 7 === 0 ? '#a8c7ff' : '#ffffff',
+            opacity: random(0.25, 0.9),
+            low: random(0.15, 0.45),
+            high: bright ? 1 : random(0.65, 0.95),
+            duration,
+            phase: random(0, duration)
+        };
+    });
+    drawStars();
+}
 
-    elements.stars.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    elements.stars.replaceChildren();
-
-    const count = mobileScreen.matches ? CONFIG.mobileStars : CONFIG.desktopStars;
-
-    const fragment = document.createDocumentFragment();
-
-    for (let i = 0; i < count; i++) {
-        const bright = i % 13 === 0;
-        const medium = i % 4 === 0;
-
-        const radius = bright ? random(0.9, 1.35) : medium ? random(0.55, 0.9) : random(0.25, 0.55);
-
-        const color = i % 5 === 0 ? '#f3d58a' : i % 7 === 0 ? '#a8c7ff' : '#ffffff';
-
-        const star = createCircle({
-            cx: random(0, width),
-            cy: random(0, height),
-            r: radius,
-            fill: color,
-            opacity: random(0.25, 0.9)
-        });
-
-        const animationClass = bright ? 'star--bright' : ['star--slow', 'star--medium', 'star--fast'][i % 3];
-
-        star.classList.add(animationClass);
-
-        /* Distribui as fases das animações sem estilos inline. */
-
-        if (!reducedMotion.matches && typeof star.animate === 'function') {
-            const duration = random(2800, 8500);
-
-            star.classList.remove(animationClass);
-
-            star.animate([{ opacity: random(0.15, 0.45) }, { opacity: bright ? 1 : random(0.65, 0.95) }], {
-                duration,
-                iterations: Infinity,
-                direction: 'alternate',
-                easing: 'ease-in-out',
-                delay: -random(0, duration)
-            });
-        }
-
-        fragment.appendChild(star);
+function drawStars() {
+    if (!starContext || !stars.length) return;
+    const still = reducedMotion.matches;
+    starContext.clearRect(0, 0, starWidth, starHeight);
+    for (const { x, y, radius, color, opacity, low, high, duration, phase } of stars) {
+        // O brilho mantém os períodos e fases independentes no mesmo campo rasterizado.
+        const pulse = (1 - Math.cos((Math.PI * (skyElapsed + phase)) / duration)) / 2;
+        starContext.globalAlpha = still ? opacity : low + (high - low) * pulse;
+        starContext.fillStyle = color;
+        starContext.beginPath();
+        starContext.arc(x, y, radius, 0, TWO_PI);
+        starContext.fill();
     }
-
-    elements.stars.appendChild(fragment);
 }
 
 /* ==================== PARTÍCULAS ORBITAIS ==================== */
@@ -261,7 +263,6 @@ function updateTrail(angle) {
         setAttributes(point, {
             cx: position.x,
             cy: position.y,
-            r: 2.7 * (1 - index / (CONFIG.trailCount + 1)),
             opacity: clamp(strength * 0.5 * visibility * CONFIG.intensity)
         });
     });
@@ -314,7 +315,6 @@ function updateWaves(time) {
         setAttributes(wave, {
             r: radius,
             opacity: clamp(pulse * 0.55 * CONFIG.intensity),
-            'stroke-opacity': 1,
             'stroke-width': 1.1 - progress * 0.6
         });
     });
@@ -339,132 +339,133 @@ function updateParticles(time) {
 
 /* ==================== RENDERIZAÇÃO ==================== */
 
-function render(time) {
+function renderOrbit(time) {
     const angle = (time / CONFIG.orbitDuration) * TWO_PI;
-
     updatePlanet(time);
     updateSatellite(angle);
     updateTrail(angle);
     updateRing(time);
+}
+
+function renderDetails(time) {
     updateWaves(time);
     updateParticles(time);
 }
 
-/* ==================== MOTOR DE ANIMAÇÃO ==================== */
+function advance(deadline, now, interval) {
+    // Mantém o prazo ancorado mesmo quando um frame é atrasado.
+    return deadline + (1 + Math.floor(Math.max(0, now - deadline) / interval)) * interval;
+}
+
+function schedule() {
+    const deadline = Math.min(
+        orbitRunning ? Math.min(nextOrbit, nextDetail) : Infinity,
+        skyRunning ? nextStars : Infinity
+    );
+    if (!Number.isFinite(deadline)) return;
+    const delay = deadline - performance.now() - 8;
+    if (delay > 1) {
+        timerId = setTimeout(() => {
+            timerId = null;
+            animationId = requestAnimationFrame(animate);
+        }, delay);
+    } else animationId = requestAnimationFrame(animate);
+}
 
 function animate(timestamp) {
-    if (reducedMotion.matches || document.hidden || !elements.scene.isConnected) {
-        animationId = null;
-        lastFrame = null;
-        return;
-    }
-
-    if (lastFrame === null) lastFrame = timestamp;
-
-    const delta = Math.min(timestamp - lastFrame, 50);
-
-    elapsed += delta * CONFIG.speed;
-    lastFrame = timestamp;
-
-    render(elapsed);
-
-    animationId = requestAnimationFrame(animate);
-}
-
-/* ==================== CONTROLE DE EXECUÇÃO ==================== */
-
-function stopAnimation() {
-    if (animationId !== null) {
-        cancelAnimationFrame(animationId);
-    }
-
     animationId = null;
-    lastFrame = null;
+    if (document.hidden || reducedMotion.matches || !elements.scene.isConnected) return;
+    const now = Math.max(timestamp, performance.now());
+    const delta = lastFrame === null ? 0 : timestamp - lastFrame;
+    lastFrame = timestamp;
+    if (orbitRunning) {
+        elapsed += delta * CONFIG.speed;
+        if (now >= nextOrbit) {
+            renderOrbit(elapsed);
+            nextOrbit = advance(nextOrbit, now, 1000 / (editing ? 24 : mobileScreen.matches ? 30 : 45));
+        }
+        if (now >= nextDetail) {
+            renderDetails(elapsed);
+            nextDetail = advance(nextDetail, now, 1000 / (editing ? 12 : 20));
+        }
+    }
+    if (skyRunning) {
+        skyElapsed += delta;
+        if (now >= nextStars) {
+            drawStars();
+            nextStars = advance(nextStars, now, 1000 / (editing ? 8 : 12));
+        }
+    }
+    schedule();
 }
 
-function startAnimation() {
-    if (animationId !== null || reducedMotion.matches || document.hidden) return;
+function syncMotion() {
+    if (timerId !== null) clearTimeout(timerId);
+    if (animationId !== null) cancelAnimationFrame(animationId);
+    timerId = animationId = lastFrame = null;
 
-    lastFrame = null;
-    animationId = requestAnimationFrame(animate);
+    const allowed = !reducedMotion.matches && !document.hidden;
+    orbitRunning = allowed && visible.get(elements.scene);
+    skyRunning = allowed && visible.get(brand) && Boolean(starContext);
+    for (const panel of [brand, elements.scene, authentication]) {
+        panel.toggleAttribute('data-motion-paused', !allowed || !visible.get(panel));
+    }
+
+    const now = performance.now();
+    nextOrbit = nextDetail = nextStars = now;
+    schedule();
 }
-
-/* ==================== ACESSIBILIDADE ==================== */
 
 function applyMotionPreference() {
-    stopAnimation();
-
-    /* Recria estrelas de acordo com a preferência atual. */
-
-    elements.stars.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
-
-    starWidth = 0;
-    starHeight = 0;
-
-    createStars();
-
     if (reducedMotion.matches) {
-        render(0);
-
-        elements.body.setAttribute('transform', 'translate(0 0)');
+        renderOrbit(0);
+        renderDetails(0);
         elements.ringLight.setAttribute('opacity', '.35');
-
         trail.forEach((point) => point.setAttribute('opacity', '0'));
         waves.forEach((wave) => wave.setAttribute('opacity', '.08'));
-
-        return;
     }
-
-    startAnimation();
+    if (!document.hidden && visible.get(brand)) drawStars();
+    syncMotion();
 }
-
-/* ==================== VISIBILIDADE DA PÁGINA ==================== */
-
-function handleVisibility() {
-    const animations = elements.stars.getAnimations({
-        subtree: true
-    });
-
-    if (document.hidden) {
-        stopAnimation();
-        animations.forEach((animation) => animation.pause());
-    } else if (!reducedMotion.matches) {
-        animations.forEach((animation) => animation.play());
-        startAnimation();
-    }
-}
-
-/* ==================== INICIALIZAÇÃO ==================== */
 
 function initialize() {
-    if (Object.values(elements).some((element) => !element)) {
-        console.error('[Mission Control] Não foi possível inicializar o Orb Energy System.');
-
-        return;
-    }
+    if (Object.values(elements).some((element) => !element) || !brand || !authentication) return;
 
     waves = Array.from(elements.waves.children);
-
-    createStars();
+    waves.forEach((wave) => wave.setAttribute('stroke-opacity', '1'));
     createParticles();
     createTrail();
+    renderOrbit(0);
+    renderDetails(0);
 
-    render(0);
-
-    if (typeof ResizeObserver === 'function') {
-        starObserver = new ResizeObserver(createStars);
-        starObserver.observe(elements.stars);
+    for (const panel of [brand, elements.scene, authentication]) {
+        const bounds = panel.getBoundingClientRect();
+        visible.set(panel, bounds.bottom > 0 && bounds.top < window.innerHeight);
+    }
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            for (const entry of entries) visible.set(entry.target, entry.isIntersecting);
+            syncMotion();
+        });
+        for (const panel of visible.keys()) observer.observe(panel);
     } else {
-        window.addEventListener('resize', createStars);
+        // Na ausência do observador, a pausa por visibilidade da aba continua ativa.
+        for (const panel of visible.keys()) visible.set(panel, true);
     }
 
+    createStars();
+    if ('ResizeObserver' in window) new ResizeObserver(createStars).observe(elements.stars);
+    else window.addEventListener('resize', createStars);
+    mobileScreen.addEventListener('change', createStars);
     reducedMotion.addEventListener('change', applyMotionPreference);
-
-    document.addEventListener('visibilitychange', handleVisibility);
-
+    document.addEventListener('visibilitychange', syncMotion);
+    authentication.addEventListener('focusin', (event) => {
+        editing = event.target.matches('.login-form input');
+    });
+    authentication.addEventListener('focusout', (event) => {
+        editing = Boolean(event.relatedTarget?.matches?.('.login-form input'));
+    });
     applyMotionPreference();
 }
-
-/* ==================== EXECUÇÃO ==================== */
 
 initialize();

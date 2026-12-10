@@ -1,7 +1,7 @@
 /* =========================================================
    ÓRBITA 088 — MISSION CONTROL
    V9.2.1 | Login + Orb Energy System
-   Intensidade: 1.65 | Velocidade: 1.4x
+   Intensidade: 1.65 | Velocidade: 1.3x
    ========================================================= */
 
 /* ==================== CONFIGURAÇÕES ==================== */
@@ -65,38 +65,6 @@
     inset: 0;
     width: 100%;
     height: 100%;
-}
-
-.star--slow {
-    animation: star-twinkle 6.2s ease-in-out infinite alternate;
-}
-.star--medium {
-    animation: star-twinkle 4.3s ease-in-out infinite alternate-reverse;
-}
-.star--fast {
-    animation: star-twinkle 2.8s ease-in-out infinite alternate;
-}
-.star--bright {
-    animation: star-bright 5.6s ease-in-out infinite;
-}
-
-@keyframes star-twinkle {
-    from {
-        opacity: 0.25;
-    }
-    to {
-        opacity: 0.95;
-    }
-}
-
-@keyframes star-bright {
-    0%,
-    100% {
-        opacity: 0.45;
-    }
-    50% {
-        opacity: 1;
-    }
 }
 
 /* ==================== NEBULOSA ==================== */
@@ -853,7 +821,6 @@
 /* ==================== ACESSIBILIDADE ==================== */
 
 @media (prefers-reduced-motion: reduce) {
-    .star-field circle,
     .space-nebula,
     .shooting-star,
     .environment-indicator,
@@ -922,4 +889,11 @@
     .orb-external-rings circle {
         animation: none;
     }
+}
+
+.brand-panel[data-motion-paused]::after,
+.brand-panel[data-motion-paused] :is(.space-nebula, .shooting-star, .environment-indicator),
+#mission-orb[data-motion-paused] .orb-external-rings circle,
+.auth-panel[data-motion-paused] .auth-card::before {
+    animation-play-state: paused;
 }

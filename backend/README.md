@@ -72,7 +72,7 @@ A API compartilha a rede do contêiner do banco para conectar por loopback. O Co
 
 ## Painel administrativo
 
-O Orb Energy System do login usa velocidade de 1,3× na revisão local. A órbita do hambúrguer é um efeito independente, no site público.
+O Orb Energy System do login mantém a velocidade de 1,3×. A cena pausa em aba oculta ou fora da viewport e reduz a frequência de repintura enquanto um campo do login está em foco. Com movimento reduzido, a esfera e as estrelas ficam estáticas. A órbita do hambúrguer no site público é independente. [Medições e validação](../docs/integracao-v988.md#desempenho-do-login)
 
 Com o banco local pronto, configure `MISSION_CONTROL_AUTH_ORIGIN=http://127.0.0.1:8000` e `MISSION_CONTROL_AUTH_SECURE_COOKIE=false` no `backend/.env`. A origem precisa corresponder ao endereço usado no navegador. Use HTTPS e cookie Secure fora do loopback.
 

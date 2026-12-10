@@ -9,6 +9,21 @@ A branch de desenvolvimento reúne a estrutura de `1b53e6c`, o backend auditado 
 - Os [relatórios de backend](qa-v988-backend-final.md) e [interface](qa-v988-interface-final.md) registram as evidências das branches de origem. A suíte especializada de UI usa dados simulados como complemento da validação isolada da aplicação real.
 - O [polimento da inspeção visual](qa-v988-final-polish.md) registra as correções de interface e a validação com PostgreSQL descartável.
 
+## Desempenho do login
+
+A base `eb49bf0` e o fechamento foram comparados em Chromium 156 headless, com viewport de 390 × 844, DPR 2, CPU simulada a 4× e movimento normal. Foram três amostras de 2,5 s por versão, alternando a ordem, com as mesmas entradas e recursos servidos localmente. O teste de digitação inseriu o mesmo endereço com intervalo de 25 ms entre teclas.
+
+| Mediana                                                  | Release Candidate | Fechamento |
+| -------------------------------------------------------- | ----------------: | ---------: |
+| Tempo de tarefas na thread principal na janela de 2,5 s  |          2.069 ms |   1.199 ms |
+| Recomputações de estilo                                  |               149 |        116 |
+| Animações CSS/WAAPI ativas                               |                94 |          9 |
+| P95 entre evento de tecla e o próximo callback de quadro |             20 ms |      14 ms |
+
+O último indicador é uma aproximação de capacidade de resposta, sem medição de INP ou de tela física. As estrelas mantêm densidade, matizes e períodos independentes de brilho em um canvas. A órbita preserva suas fórmulas, trajetória e relógio de 1,3×. Órbita, partículas e estrelas atualizam em cadências distintas. A frequência de atualização cai enquanto um campo do login está em foco. O observador de interseção e a visibilidade da página suspendem os efeitos correspondentes. As estrelas cadentes, os brilhos e os anéis mantêm seus ciclos CSS. A preferência por movimento reduzido oferece uma cena estática.
+
+`login-motion.spec.js` cobre movimento, pausa, retomada, digitação e alteração da preferência de movimento. O resultado de laboratório ainda precisa de inspeção em aparelho físico durante a homologação.
+
 ## Homologação autorizada
 
 1. Confirme o SHA aprovado, a origem HTTPS, os projetos e o branch Neon de homologação. Use a conexão direta com credenciais protegidas e registre a revisão Alembic. Gere um backup atualizado do Neon de homologação com `pg_dump --format=custom --no-password`, usando as variáveis libpq e um arquivo de senha protegido. Guarde o arquivo com acesso restrito e registre data, ambiente e checksum.
@@ -21,6 +36,6 @@ A branch de desenvolvimento reúne a estrutura de `1b53e6c`, o backend auditado 
 
 ## Filtros da Vercel
 
-O arquivo público tinha bloqueio apenas para a branch de desenvolvimento. O filtro administrativo aceitava apenas as referências do Mission Control. Uma branch `qa/**` podia acionar o projeto público porque este não tinha exclusão correspondente. Os dois arquivos versionados agora explicitam `git.deploymentEnabled` para bloquear a branch de desenvolvimento e `qa/**`. Confirme a aplicação nos dois projetos quando autorizado. No projeto público preserve o filtro recíproco para referências administrativas. No projeto administrativo preserve a raiz `backend`, a política de TLS e o banco dedicado. O servidor simulado de QA roda localmente e fica fora do pacote público.
+O arquivo público tinha bloqueio apenas para a branch de desenvolvimento. O filtro administrativo aceitava apenas as referências do Mission Control. Uma branch `qa/**` podia acionar o projeto público porque este não tinha exclusão correspondente. Os dois arquivos versionados agora explicitam `git.deploymentEnabled` para bloquear a branch de desenvolvimento e `qa/**`. Confirme a aplicação nos dois projetos quando autorizado. No projeto público preserve o filtro recíproco para referências administrativas. No projeto administrativo preserve a raiz `backend`, a política de TLS e o banco dedicado. O projeto público exclui evidências, ferramentas, fixtures e suítes de QA pelo `.vercelignore` da raiz. O projeto administrativo usa `backend/.vercelignore` para excluir testes e dependências de desenvolvimento. O empacotador da homologação copia apenas HTML público e os diretórios `css`, `fonts`, `images` e `js`. As regras foram verificadas localmente em uma cópia limpa, sem build remoto.
 
-O polimento final foi integrado por avanço direto a partir de `6a9b5f2`. O workflow Mission Control inclui o cenário `polish.spec.js` em uma instância local com PostgreSQL descartável e a revisão `0012_test_orders`. [Evidências e reprodução](qa-v988-final-polish.md)
+O polimento final foi integrado por avanço direto a partir de `6a9b5f2`. O workflow Mission Control inclui os cenários `polish.spec.js` e `login-motion.spec.js` em uma instância local com PostgreSQL descartável e a revisão `0012_test_orders`. [Evidências e reprodução](qa-v988-final-polish.md)

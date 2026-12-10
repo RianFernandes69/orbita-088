@@ -1,3 +1,4 @@
 tools/qa-v988-interface-final/
-docs/qa-v988-final-capturas/
-docs/qa-v988-polish-capturas/
+docs/qa-v988-*
+tests/
+backend/tests/

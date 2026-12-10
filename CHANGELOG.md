@@ -2,6 +2,8 @@
 
 ## V9.8.8 · Relatórios e operação do Mission Control
 
+- Reduz o custo da animação do login com campo estelar rasterizado, cadências independentes e pausa de efeitos fora de vista. Os filtros de publicação excluem evidências e ferramentas de QA.
+
 - O release candidate compacta gráficos de um dia, melhora a separação no editor e completa os estados de carregamento da Visão geral e Equipe.
 
 - O workflow Mission Control valida o refinamento em Chromium, com API local e banco PostgreSQL descartável.
