@@ -1,3 +1,4 @@
+import { moduleLoading, moduleState } from './module-states.js';
 import { openDialog, requestDialogClose } from './modal.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
@@ -99,8 +100,16 @@ function auditRow(event) {
     timestamp.dateTime = event.created_at;
     heading.append(element('strong', actions[event.action] || event.action), outcome, timestamp);
     info.append(heading);
-    const context = [event.actor_name, event.resource_name].filter(Boolean);
-    if (context.length) info.append(element('p', context.join(' · '), 'muted'));
+    const context = element('dl', undefined, 'audit-context');
+    for (const [label, value] of [
+        ['Responsável', event.actor_name || (event.actor_id ? 'Nome indisponível' : 'Sistema')],
+        ['Recurso', event.resource_name || 'Sem identificação']
+    ]) {
+        const field = element('div');
+        field.append(element('dt', label), element('dd', value));
+        context.append(field);
+    }
+    info.append(context);
     const technical = element('details', undefined, 'audit-references');
     technical.append(element('summary', 'Referências técnicas'));
     const values = element('dl');
@@ -169,11 +178,13 @@ async function loadPage(page, render, onExpired, offset = page.offset, filters) 
         previous.disabled = offset === 0;
         next.disabled = entries.length <= PAGE_SIZE || offset + PAGE_SIZE > 100000;
         status.textContent = entries.length ? `Página ${offset / PAGE_SIZE + 1}` : 'Nenhum registro encontrado.';
+        return entries.length;
     } catch (error) {
         if (error.status === 401) onExpired();
         if (error.status === 403) list.replaceChildren();
         else [previous.disabled, next.disabled] = controls;
         status.textContent = message(error);
+        return null;
     } finally {
         list.removeAttribute('aria-busy');
         page.busy = false;
@@ -222,6 +233,8 @@ export function setupTeam({ onExpired, onAccountChanged }) {
     const loadUsers = (offset) => loadPage(users, (entries) => entries.map(userRow), onExpired, offset);
     const auditForm = byId('audit-filters');
     const auditSubmit = byId('load-audit');
+    const auditState = byId('audit-state');
+    const auditList = byId('audit-list');
     let auditFilters = new URLSearchParams();
     for (const [key, label] of Object.entries(actions).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))) {
         auditForm.elements.action.add(new Option(label, key));
@@ -231,8 +244,22 @@ export function setupTeam({ onExpired, onAccountChanged }) {
         byId('audit-pagination').hidden = false;
         auditSubmit.disabled = true;
         try {
-            await loadPage(audit, auditGroups, onExpired, offset, auditFilters);
-            byId('audit-pagination').hidden = byId('audit-prev').disabled && byId('audit-next').disabled;
+            auditList.hidden = true;
+            auditState.replaceChildren(moduleLoading('Carregando atividades…'));
+            const count = await loadPage(audit, auditGroups, onExpired, offset, auditFilters);
+            auditState.replaceChildren();
+            if (count === null) {
+                auditState.append(
+                    moduleState('Atividades indisponíveis', null, {
+                        label: 'Tentar novamente',
+                        run: () => void loadAudit(offset)
+                    })
+                );
+            } else if (!count) {
+                auditState.append(moduleState('Nenhuma atividade', 'Ajuste os filtros para pesquisar novamente.'));
+            } else auditList.hidden = false;
+            byId('audit-pagination').hidden =
+                count === null || (byId('audit-prev').disabled && byId('audit-next').disabled);
         } finally {
             auditSubmit.disabled = false;
         }

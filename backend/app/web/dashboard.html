@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/modules-v988.css" />
         <script type="module" src="/mission-control/assets/js/dashboard.js"></script>
     </head>
     <body class="dashboard">
@@ -191,6 +192,7 @@
                         </form>
                         <p id="review-feedback" role="status" hidden></p>
                         <div id="review-indicators" class="form-stack"></div>
+                        <h2 id="review-history" hidden>Histórico de avaliações</h2>
                         <div id="review-results" class="form-stack"></div>
                         <div class="modal-actions">
                             <button class="button" type="button" id="review-previous" hidden>Anterior</button>
@@ -273,23 +275,28 @@
                                 <label>Responsável <input name="actor" maxlength="120" /></label>
                                 <label
                                     >Ação
-                                    <select name="action" aria-label="Ação">
-                                        <option value="">Todas</option>
-                                    </select></label
+                                    <span class="select-field"
+                                        ><select name="action" aria-label="Ação">
+                                            <option value="">Todas</option>
+                                        </select></span
+                                    ></label
                                 >
                                 <label
                                     >Status
-                                    <select name="success" aria-label="Status">
-                                        <option value="">Todos</option>
-                                        <option value="true">Concluído</option>
-                                        <option value="false">Recusado</option>
-                                    </select></label
+                                    <span class="select-field"
+                                        ><select name="success" aria-label="Status">
+                                            <option value="">Todos</option>
+                                            <option value="true">Concluído</option>
+                                            <option value="false">Recusado</option>
+                                        </select></span
+                                    ></label
                                 >
                                 <label>Data inicial <input type="date" name="start" /></label>
                                 <label>Data final <input type="date" name="end" /></label>
                                 <button class="button" id="load-audit" type="submit">Consultar atividades</button>
                             </form>
                             <p role="status" id="audit-status" class="muted"></p>
+                            <div id="audit-state"></div>
                             <ul class="audit-timeline" id="audit-list"></ul>
                             <div class="pagination" id="audit-pagination" hidden>
                                 <button class="button" id="audit-prev" type="button" disabled>Anterior</button
@@ -706,29 +713,54 @@
                 <div class="order-detail-shell">
                     <div class="panel-heading modal-header">
                         <h2 id="order-detail-title">Detalhes do pedido</h2>
-                        <button class="button" type="button" id="order-detail-close" data-modal-close>Fechar</button>
+                        <button class="button" type="button" id="order-detail-close" data-modal-close autofocus>
+                            ×
+                        </button>
                     </div>
                     <div class="order-detail-body form-stack">
                         <div id="order-detail-content" class="form-stack"></div>
-                        <form id="order-transition" class="form-stack order-detail-panel" hidden>
-                            <label
-                                >Próximo status
-                                <span class="select-field"
-                                    ><select name="status" aria-describedby="order-status-help"></select></span
-                            ></label>
-                            <p id="order-status-help" class="muted">
-                                As opções dependem da etapa atual. Cancelamentos exigem motivo.
-                            </p>
-                            <label
-                                >Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea>
-                            </label>
-                            <button class="button primary order-transition-submit" type="submit">
-                                Atualizar status
-                            </button>
-                        </form>
+                        <section id="order-management" class="order-detail-panel" hidden>
+                            <h3>Gerenciamento</h3>
+                            <form id="order-transition" class="form-stack" hidden>
+                                <label
+                                    >Próximo status
+                                    <span class="select-field"
+                                        ><select name="status" aria-describedby="order-status-help"></select></span
+                                ></label>
+                                <p id="order-status-help" class="muted">
+                                    As opções dependem da etapa atual. Cancelamentos exigem motivo.
+                                </p>
+                                <label
+                                    >Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea>
+                                </label>
+                                <button class="button primary order-transition-submit" type="submit">
+                                    Atualizar status
+                                </button>
+                            </form>
+                            <div id="order-management-actions"></div>
+                        </section>
                         <p class="feedback" id="order-detail-error" role="alert" hidden></p>
                     </div>
                 </div>
+            </dialog>
+
+            <dialog id="order-confirm" class="modal" aria-labelledby="order-confirm-title">
+                <form id="order-confirm-form" class="form-stack">
+                    <div class="panel-heading">
+                        <h2 id="order-confirm-title">Confirmar operação</h2>
+                        <button class="button modal-x" type="button" data-modal-close autofocus>×</button>
+                    </div>
+                    <p id="order-confirm-description" class="muted"></p>
+                    <label>Justificativa <textarea name="reason" rows="3" maxlength="400" required></textarea></label>
+                    <label class="order-test-check"
+                        ><input type="checkbox" name="confirmed" required /><span id="order-confirm-label"></span
+                    ></label>
+                    <p id="order-confirm-error" class="feedback" role="alert" hidden></p>
+                    <div class="modal-actions">
+                        <button id="order-confirm-back" class="button" type="button">Voltar</button>
+                        <button id="order-confirm-submit" class="button" type="submit">Confirmar</button>
+                    </div>
+                </form>
             </dialog>
 
             <dialog id="catalog-editor" class="modal catalog-editor" aria-labelledby="catalog-editor-title">

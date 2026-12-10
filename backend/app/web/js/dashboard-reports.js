@@ -1,7 +1,6 @@
-import { element } from './dashboard-ui.js';
+import { element, icon } from './dashboard-ui.js';
 import { formatMoney } from './money-field.js';
 
-const palette = ['#c79845', '#778bb0', '#72a597', '#ae8199', '#9e946e', '#657e92', '#b77969'];
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 
 function panel(title, caption) {
@@ -44,65 +43,135 @@ export function shortDate(day) {
     return day.split('-').reverse().join('/');
 }
 
-function series(title, rows, key, format, hasData) {
-    const article = panel(title);
-    if (!hasData) {
+const chartPainters = new WeakMap();
+const axisNumber = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+
+function series(title, rows, key, format, hasData, { columns = false, label = shortDate, caption } = {}) {
+    const article = panel(title, caption);
+    if (!hasData || !rows.length) {
         article.append(empty());
         return article;
     }
 
+    const plot = element('div', undefined, 'report-plot');
+    const axis = element('div', undefined, 'report-axis');
+    axis.setAttribute('aria-hidden', 'true');
     const graph = element('canvas', undefined, 'analytics-line');
-    graph.width = 640;
-    graph.height = 200;
+    graph.width = 840;
+    graph.height = 220;
     graph.setAttribute('aria-hidden', 'true');
+    const graphic = element('div', undefined, 'report-graphic');
+    const tooltip = element('span', undefined, 'report-hover');
+    tooltip.setAttribute('aria-hidden', 'true');
+    graphic.append(graph, tooltip);
     const slider = element('input');
     slider.type = 'range';
     slider.min = 0;
     slider.max = rows.length - 1;
     slider.value = slider.max;
-    const label = element('label', 'Dia em destaque');
-    label.append(slider);
-    const reading = element('output');
+    const control = element('label', 'Ponto em destaque', 'report-chart-control');
+    control.append(slider);
+    const reading = element('output', undefined, 'report-reading');
     reading.setAttribute('aria-live', 'polite');
     const ctx = graph.getContext('2d');
     const max = Math.max(1, ...rows.map((row) => row[key]));
-    const x = (index) => (rows.length === 1 ? 320 : 18 + (604 * index) / (rows.length - 1));
-    const y = (value) => 180 - (156 * value) / max;
-    function draw(index) {
-        const row = rows[index];
-        slider.value = index;
-        reading.textContent = shortDate(row.date) + ' · ' + format(row[key]);
-        ctx.clearRect(0, 0, 640, 200);
+    const magnitude = 10 ** Math.floor(Math.log10(max));
+    const interval =
+        key === 'revenue_cents'
+            ? (Math.ceil(max / ((3 * magnitude) / 2)) * magnitude) / 2
+            : Math.max(1, Math.ceil(max / 3));
+    const ceiling = interval * 3;
+    for (const value of [ceiling, interval * 2, interval, 0]) {
+        axis.append(
+            element('span', key === 'revenue_cents' ? axisNumber.format(value / 100) : axisNumber.format(value))
+        );
+    }
+    const cell = 816 / rows.length;
+    const x = (index) => 12 + cell * (index + 0.5);
+    const y = (value) => 211 - (202 * value) / ceiling;
+    let selected = rows.length - 1;
+    function draw() {
+        const style = getComputedStyle(article);
+        const accent = style.getPropertyValue('--brand-ink').trim();
+        const axes = style.getPropertyValue('--color-border-hover').trim();
+        const surface = style.getPropertyValue('--color-surface').trim();
+        if (!ctx || !accent) return;
+        ctx.clearRect(0, 0, 840, 220);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#8886';
-        for (const line of [24, 76, 128, 180]) {
+        ctx.strokeStyle = axes;
+        for (const value of [ceiling, interval * 2, interval, 0]) {
             ctx.beginPath();
-            ctx.moveTo(18, line);
-            ctx.lineTo(622, line);
+            ctx.moveTo(0, y(value));
+            ctx.lineTo(840, y(value));
+            ctx.stroke();
+        }
+        if (columns) {
+            const bar = Math.min(54, cell * 0.63);
+            rows.forEach((row, index) => {
+                ctx.fillStyle = accent;
+                ctx.globalAlpha = selected === index ? 1 : 0.67;
+                ctx.fillRect(x(index) - bar / 2, y(row[key]), bar, 211 - y(row[key]));
+            });
+            ctx.globalAlpha = 1;
+        } else if (rows.length > 1) {
+            const trace = () =>
+                rows.forEach((row, index) => {
+                    if (index) ctx.lineTo(x(index), y(row[key]));
+                    else ctx.moveTo(x(index), y(row[key]));
+                });
+            ctx.beginPath();
+            trace();
+            ctx.lineTo(x(rows.length - 1), 211);
+            ctx.lineTo(x(0), 211);
+            ctx.closePath();
+            const wash = ctx.createLinearGradient(0, 9, 0, 211);
+            wash.addColorStop(0, accent);
+            wash.addColorStop(1, surface);
+            ctx.globalAlpha = 0.22;
+            ctx.fillStyle = wash;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.beginPath();
+            trace();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = accent;
             ctx.stroke();
         }
         ctx.beginPath();
-        ctx.strokeStyle = '#b78635';
-        ctx.lineWidth = 3;
-        rows.forEach((entry, i) => {
-            if (i) ctx.lineTo(x(i), y(entry[key]));
-            else ctx.moveTo(x(i), y(entry[key]));
-        });
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x(index), y(row[key]), 7, 0, 2 * Math.PI);
-        ctx.fillStyle = palette[0];
+        ctx.arc(x(selected), y(rows[selected][key]), columns ? 4 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
         ctx.fill();
     }
-    slider.addEventListener('input', () => draw(Number(slider.value)));
+    function select(index) {
+        selected = index;
+        const row = rows[index];
+        const value = label(row.date) + ' · ' + format(row[key]);
+        slider.value = index;
+        slider.setAttribute('aria-valuetext', value);
+        reading.textContent = value;
+        tooltip.textContent = value;
+        tooltip.style.setProperty('--report-point', x(index) / 8.4 + '%');
+        draw();
+    }
+    slider.addEventListener('input', () => select(Number(slider.value)));
+    function pick(event) {
+        const rect = graph.getBoundingClientRect();
+        const position = (((event.clientX - rect.left) * 840) / rect.width - 12) / cell;
+        const index = Math.max(0, Math.min(rows.length - 1, Math.floor(position)));
+        if (index !== selected) select(index);
+    }
+    graph.addEventListener('pointerdown', pick);
     graph.addEventListener('pointermove', (event) => {
-        const index = Math.round((((event.offsetX / graph.clientWidth) * 640 - 18) / 604) * (rows.length - 1));
-        draw(Math.max(0, Math.min(rows.length - 1, index)));
+        if (event.pointerType === 'mouse') pick(event);
     });
-    draw(rows.length - 1);
-    const dates = element('p', shortDate(rows[0].date) + ' — ' + shortDate(rows.at(-1).date), 'muted');
-    article.append(graph, dates, reading);
-    if (rows.length > 1) article.append(label);
+    const dates = element('div', undefined, 'report-axis-labels');
+    const marks = [...new Set([0, Math.floor(rows.length / 2), rows.length - 1])];
+    dates.append(...marks.map((index) => element('span', label(rows[index].date))));
+    plot.append(axis, graphic, dates);
+    article.append(plot, reading);
+    if (rows.length > 1) article.append(control);
+    select(selected);
+    chartPainters.set(article, draw);
     return article;
 }
 
@@ -112,51 +181,106 @@ function statusChart(stats, labels) {
         article.append(empty());
         return article;
     }
-    const graph = element('canvas', undefined, 'analytics-donut');
-    graph.width = graph.height = 192;
-    graph.setAttribute('aria-hidden', 'true');
-    const ctx = graph.getContext('2d');
-    const legend = element('ul', undefined, 'analytics-legend');
-    const output = element('output', stats.total + ' pedidos');
-    const segments = Object.entries(labels);
-    function draw(selected) {
-        ctx.clearRect(0, 0, 192, 192);
-        let angle = -Math.PI / 2;
-        segments.forEach(([key], index) => {
-            const end = angle + (2 * Math.PI * stats.counts[key]) / stats.total;
-            ctx.beginPath();
-            ctx.strokeStyle = palette[index];
-            ctx.globalAlpha = selected === undefined || selected === index ? 1 : 0.22;
-            ctx.lineWidth = 28;
-            ctx.arc(96, 96, 68, angle, end);
-            ctx.stroke();
-            angle = end;
-        });
-        output.textContent =
-            selected === undefined
-                ? stats.total + ' pedidos'
-                : labels[segments[selected][0]] +
-                  ' · ' +
-                  percent.format(stats.counts[segments[selected][0]] / stats.total);
-    }
-    segments.forEach(([key, name], index) => {
+    const ring = element('div', undefined, 'report-ring');
+    ring.setAttribute('aria-hidden', 'true');
+    const reading = element('span', String(stats.total));
+    ring.append(reading, element('small', 'pedidos'));
+    const legend = element('ul', undefined, 'report-status-list');
+    const inactive = element('ul', undefined, 'report-status-list');
+    let position = 0;
+    const segments = Object.entries(labels).map(([key, name], index) => {
+        const count = stats.counts[key] ?? 0;
+        const ratio = count / stats.total;
+        const color = 'var(--report-segment-' + index + ')';
+        const start = position;
+        position += ratio * 100;
         const item = element('li');
-        const button = element('button', name + ' · ' + stats.counts[key], 'button');
+        const button = element('button', undefined, 'button');
         button.type = 'button';
-        button.title = percent.format(stats.counts[key] / stats.total) + ' dos pedidos';
         button.setAttribute('aria-pressed', 'false');
+        const swatch = element('span', undefined, 'report-swatch');
+        swatch.style.setProperty('--swatch', color);
+        swatch.setAttribute('aria-hidden', 'true');
+        button.append(swatch, element('span', name + ' · ' + count), element('strong', percent.format(ratio)));
         button.addEventListener('click', () => {
             const active = button.getAttribute('aria-pressed') === 'true';
-            for (const peer of legend.querySelectorAll('button')) peer.setAttribute('aria-pressed', 'false');
+            segments.forEach(({ control }) => control.setAttribute('aria-pressed', 'false'));
             button.setAttribute('aria-pressed', String(!active));
-            draw(active ? undefined : index);
+            paint(active ? null : index);
         });
         item.append(button);
+        (count ? legend : inactive).append(item);
+        return { color, start, end: position, control: button, count };
+    });
+    function paint(selected) {
+        const wedges = segments.map(({ color, start, end }, index) => {
+            const fill =
+                selected === null || selected === index
+                    ? color
+                    : 'color-mix(in srgb, ' + color + ' 25%, var(--color-surface-elevated))';
+            return fill + ' ' + start + '% ' + end + '%';
+        });
+        ring.style.setProperty('--report-ring', 'conic-gradient(' + wedges.join(',') + ')');
+        reading.textContent = String(selected === null ? stats.total : segments[selected].count);
+    }
+    paint(null);
+    article.append(ring, legend);
+    if (inactive.children.length) {
+        const disclosure = element('details', undefined, 'report-zero-status');
+        const count = inactive.children.length;
+        disclosure.append(
+            element('summary', count === 1 ? '1 status sem pedidos' : count + ' status sem pedidos'),
+            inactive
+        );
+        article.append(disclosure);
+    }
+    return article;
+}
+
+function paymentChart(rows) {
+    const article = panel('Pagamento registrado', 'Participação entre pedidos com forma informada');
+    const total = rows.reduce((sum, [, count]) => sum + count, 0);
+    if (!total) {
+        article.append(empty());
+        return article;
+    }
+    const track = element('div', undefined, 'report-payment-track');
+    track.setAttribute('aria-hidden', 'true');
+    const legend = element('ul', undefined, 'report-payment-list');
+    rows.forEach(([label, count], index) => {
+        const color = 'var(--report-segment-' + [5, 2, 1, 3][index] + ')';
+        if (count) {
+            const segment = element('span');
+            segment.style.setProperty('--segment-width', (count / total) * 100 + '%');
+            segment.style.setProperty('--swatch', color);
+            track.append(segment);
+        }
+        const item = element('li');
+        const swatch = element('span', undefined, 'report-swatch');
+        swatch.style.setProperty('--swatch', color);
+        swatch.setAttribute('aria-hidden', 'true');
+        item.append(swatch, element('span', label), element('strong', count + ' · ' + percent.format(count / total)));
         legend.append(item);
     });
-    draw();
-    article.append(graph, output, legend);
+    article.append(track, legend);
     return article;
+}
+
+function indicatorStrip(data) {
+    const strip = element('dl', undefined, 'report-indicators');
+    for (const [label, value, symbol] of [
+        ['Faturamento operacional', formatMoney(data.revenue_cents), 'wallet'],
+        ['Pedidos registrados', data.total, 'bag'],
+        ['Concluídos', data.completed, 'circleCheck'],
+        ['Ticket médio', data.completed ? formatMoney(data.average_cents) : '—', 'receipt']
+    ]) {
+        const item = element('div');
+        const title = element('dt', label);
+        title.append(icon(symbol));
+        item.append(title, element('dd', String(value)));
+        strip.append(item);
+    }
+    return strip;
 }
 
 function comparison(data) {
@@ -259,7 +383,10 @@ function exportCSV(data, groups) {
     setTimeout(() => URL.revokeObjectURL(href), 30000);
 }
 
+const reportThemes = new WeakMap();
+
 export function renderReports(container, data, status, payment, fulfillment) {
+    reportThemes.get(container)?.disconnect();
     container.replaceChildren();
     if (!data?.daily || data.revenue_cents == null) return;
     const labeled = (labels, counts) => Object.entries(labels).map(([key, label]) => [label, counts[key] ?? 0]);
@@ -273,17 +400,44 @@ export function renderReports(container, data, status, payment, fulfillment) {
         ])
     };
     const toolbar = element('div', undefined, 'analytics-toolbar');
+    const summary = element('p', 'Faturamento por conclusão · Pedidos por registro', 'muted');
     const button = element('button', 'Exportar CSV', 'button');
     button.type = 'button';
     button.addEventListener('click', () => exportCSV(data, groups));
-    toolbar.append(button);
+    toolbar.append(summary, button);
     const rankedRevenue = data.top_product_revenue.map(({ name, revenue_cents }) => [name, revenue_cents]);
+    const peak = groups.hora_registro.map(([date, orders]) => ({ date, orders }));
+    const revenue = series(
+        'Evolução do faturamento operacional',
+        data.daily,
+        'revenue_cents',
+        formatMoney,
+        data.completed,
+        {
+            caption: 'Receita em reais, por data de conclusão'
+        }
+    );
+    const orders = series('Evolução dos pedidos registrados', data.daily, 'orders', String, data.total, {
+        columns: true,
+        caption: 'Pedidos por dia de registro'
+    });
+    revenue.classList.add('report-wide');
+    orders.classList.add('report-wide');
+    const hourChart = series('Horários de maior movimento', peak, 'orders', String, data.total, {
+        columns: true,
+        label: (hour) => hour,
+        caption: 'Pedidos por hora local de registro'
+    });
+    hourChart.classList.add('report-wide');
     container.append(
         toolbar,
-        series('Evolução do faturamento operacional', data.daily, 'revenue_cents', formatMoney, data.completed),
-        series('Evolução dos pedidos registrados', data.daily, 'orders', String, data.total),
-        comparison(data),
+        indicatorStrip(data),
+        revenue,
         statusChart(data, status),
+        orders,
+        comparison(data),
+        hourChart,
+        paymentChart(groups.pagamento_registrado),
         barsPanel(
             'Produtos e combos mais vendidos',
             data.top_products.map(({ name, quantity }) => [name, quantity])
@@ -292,15 +446,15 @@ export function renderReports(container, data, status, payment, fulfillment) {
             'Itens com maior receita',
             rankedRevenue,
             formatMoney,
-            'Valores dos itens após promoções, antes do desconto geral e da entrega.'
+            'Após promoções, antes do desconto geral e da entrega.'
         ),
-        barsPanel(
-            'Horários de maior movimento',
-            groups.hora_registro.filter(([, count]) => count > 0),
-            String,
-            'Pelo horário local de registro'
-        ),
-        barsPanel('Pagamento registrado', groups.pagamento_registrado),
-        barsPanel('Modalidade de atendimento', groups.atendimento)
+        barsPanel('Modalidade de atendimento', groups.atendimento, String, 'Pedidos por modalidade de registro')
     );
+    const repaint = () => {
+        for (const chart of [revenue, orders, hourChart]) chartPainters.get(chart)?.();
+    };
+    repaint();
+    const observer = new MutationObserver(repaint);
+    observer.observe(container.closest('[data-theme]'), { attributes: true, attributeFilter: ['data-theme'] });
+    reportThemes.set(container, observer);
 }
