@@ -72,7 +72,7 @@ A API compartilha a rede do contêiner do banco para conectar por loopback. O Co
 
 ## Painel administrativo
 
-O Orb Energy System do login usa velocidade de 1,3× na revisão local. A órbita do hambúrguer é um efeito independente, no site público.
+O Orb Energy System do login mantém a velocidade de 1,3×. A cena pausa em aba oculta ou fora da viewport e reduz a frequência de repintura enquanto um campo do login está em foco. Com movimento reduzido, a esfera e as estrelas ficam estáticas. A órbita do hambúrguer no site público é independente. [Medições e validação](../docs/integracao-v988.md#desempenho-do-login)
 
 Com o banco local pronto, configure `MISSION_CONTROL_AUTH_ORIGIN=http://127.0.0.1:8000` e `MISSION_CONTROL_AUTH_SECURE_COOKIE=false` no `backend/.env`. A origem precisa corresponder ao endereço usado no navegador. Use HTTPS e cookie Secure fora do loopback.
 
@@ -87,7 +87,9 @@ docker compose up -d --wait db
 
 Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8011/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento usam o PostgreSQL. A alteração de senha pede nova autenticação.
 
-A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
+A Visão geral usa a prontidão do PostgreSQL. Em **Relatórios**, o OWNER vê pedidos por data de registro e faturamento operacional por data de conclusão, com comparação e CSV. O período segue `America/Fortaleza`. Consulte [critérios e contratos](../docs/pedidos.md) e [filtros da auditoria](../docs/autenticacao.md#consulta-de-auditoria).
+
+A V9.8.8 requer a revisão `0012_test_orders` antes de iniciar o backend. Aplique `python -m alembic upgrade head` em banco descartável e valide com `python -m alembic check`. Registros anteriores continuam comerciais até classificação explícita. A branch `feature/mission-control-v9.8.8` desabilita deployments Git nos dois projetos da Vercel.
 
 ### Catálogo administrativo
 
@@ -214,3 +216,7 @@ Para corrigir textos corrompidos em registros já importados, consulte o [reparo
 Relatórios reutiliza os filtros da Visão geral no fuso America/Fortaleza. Pedidos e cancelamentos seguem a data do registro. Faturamento e ticket usam pedidos concluídos pela data de conclusão e seus totais históricos. O ranking soma unidades dos itens vendidos, incluindo combos como itens, pelos snapshots dos pedidos.
 
 A revisão `0010_establishment_settings` inicializa o cadastro com nome, cidade, WhatsApp e horários publicados na V8.12.10. Somente OWNER pode consultar e editar. As gravações validam os campos, exigem a revisão vigente e geram auditoria. O cardápio público tem configuração própria.
+
+Consulte o [procedimento de integração e homologação](../docs/integracao-v988.md) para validar a revisão `0012_test_orders`, o readiness, a autenticação recente e as rotas administrativas em banco isolado.
+
+O workflow **Mission Control** executa `polish.spec.js` após recriar o esquema em PostgreSQL descartável. A API escuta apenas no loopback do runner e a conta OWNER é criada com senha temporária mascarada. Para repetir localmente, use uma base nova e execute `npx playwright test -c mission-control.playwright.config.js polish.spec.js` com as variáveis de teste acima.

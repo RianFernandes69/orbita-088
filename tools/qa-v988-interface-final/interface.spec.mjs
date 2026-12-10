@@ -1,0 +1,390 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { devices, expect, test } from '@playwright/test';
+import axe from 'axe-core';
+import { demoResponse, metrics, session } from './fixtures.mjs';
+
+const dashboard = '/mission-control/dashboard';
+const captures = fileURLToPath(new URL('../../docs/qa-v988-final-capturas/', import.meta.url));
+const widths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+
+async function openOrder(page) {
+    await page.goto(dashboard + '#pedidos');
+    await page.getByRole('button', { name: 'Ver pedido ORB-0891' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Detalhes do pedido' });
+    await expect(dialog.getByText('Cheddar extra', { exact: false })).toBeVisible();
+    return dialog;
+}
+
+async function openReview(page) {
+    await page.goto(dashboard + '#avaliacoes');
+    await expect(page.getByRole('heading', { name: 'Distribuição por nota' })).toBeVisible();
+}
+
+async function openAudit(page) {
+    await page.goto(dashboard + '#equipe');
+    await page.getByRole('button', { name: 'Consultar atividades' }).click();
+    await expect(page.locator('#audit-list .audit-day')).toHaveCount(2);
+}
+
+async function openCategories(page) {
+    await page.goto(dashboard + '#produtos');
+    await page.getByRole('tab', { name: 'Categorias' }).click();
+    await page.locator('#catalog-category-list summary').filter({ hasText: 'Hambúrgueres' }).click();
+    await expect(page.locator('#catalog-category-list').getByText('2 disponíveis')).toBeVisible();
+}
+
+async function openReports(page) {
+    await page.goto(dashboard + '#relatorios');
+    await page.getByRole('combobox', { name: 'Período', exact: true }).selectOption('week');
+    await expect(page.locator('#report-charts canvas')).toHaveCount(3);
+}
+
+async function geometry(page, scope) {
+    expect(
+        await page.evaluate((selector) => {
+            const viewport = document.documentElement.clientWidth;
+            const edges = [...document.querySelectorAll(selector)].flatMap((element) => {
+                const bounds = element.getBoundingClientRect();
+                return bounds.width > 0 &&
+                    getComputedStyle(element).visibility === 'visible' &&
+                    (bounds.left < -1 || bounds.right > viewport + 1)
+                    ? [element.id || element.className || element.tagName]
+                    : [];
+            });
+            return { overflow: document.documentElement.scrollWidth - viewport, edges };
+        }, scope)
+    ).toEqual({ overflow: 0, edges: [] });
+}
+
+for (const width of widths) {
+    test(width + ' px · cinco módulos em claro e escuro', async ({ page }) => {
+        await page.setViewportSize({ width, height: 850 });
+        const errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (entry) => {
+            if (entry.text().includes('Content Security Policy')) errors.push(entry.text());
+        });
+        for (const theme of ['dark', 'light']) {
+            const order = await openOrder(page);
+            await expect(page.locator('#console')).toHaveAttribute('data-theme', theme);
+            await geometry(
+                page,
+                '#order-detail, .order-identity, .order-context > div, .order-detail-panel, .order-price-row > *'
+            );
+            await order.getByRole('button', { name: 'Classificar como teste' }).click();
+            await geometry(page, '#order-confirm, #order-confirm :is(button, textarea, label)');
+            await page.keyboard.press('Escape');
+            await page.keyboard.press('Escape');
+            await openReports(page);
+            await geometry(
+                page,
+                '#report-charts > *, #report-charts canvas, #report-charts td, .report-indicators > div'
+            );
+            await openReview(page);
+            await geometry(page, '#reviews :is(form, article, select, textarea), .review-scorecard');
+            await openAudit(page);
+            await geometry(page, '#audit-filters :is(input, select, button), .audit-event > div');
+            await openCategories(page);
+            await geometry(page, '#catalog-category-list :is(summary, li, button), .category-meta');
+            if (theme === 'dark') await page.getByRole('button', { name: 'Ativar tema claro' }).click();
+        }
+        expect(errors).toEqual([]);
+    });
+}
+
+test('pedido · confirmação, validação, revisão e recuperação de conflito', async ({ page }) => {
+    const detail = await openOrder(page);
+    const trigger = detail.getByRole('button', { name: 'Classificar como teste' });
+    await expect(detail.getByRole('button', { name: 'Arquivar pedido de teste' })).toHaveCount(0);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const confirm = page.getByRole('dialog', { name: 'Classificar como teste' });
+    await expect(confirm.getByRole('button', { name: 'Fechar janela' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await confirm.getByRole('button', { name: 'Classificar como teste' }).click();
+    await expect(confirm.getByLabel('Justificativa')).toBeFocused();
+    await confirm.getByLabel('Justificativa').fill('Validação de interface');
+    await confirm.getByRole('checkbox').check();
+    const request = page.waitForRequest((entry) => entry.method() === 'PATCH' && entry.url().endsWith('/test'));
+    await confirm.getByRole('button', { name: 'Classificar como teste' }).click();
+    expect((await request).postDataJSON()).toEqual({ revision: 4, confirmed: true, reason: 'Validação de interface' });
+    const archive = detail.getByRole('button', { name: 'Arquivar pedido de teste' });
+    await expect(archive).toBeFocused();
+    await page.route('**/test/delete', (route) => route.fulfill({ status: 409, json: { code: 'conflict' } }), {
+        times: 1
+    });
+    const archiveDialog = page.getByRole('dialog', { name: 'Arquivar pedido de teste' });
+    const archiveOrder = async () => {
+        await archive.click();
+        await archiveDialog.getByLabel('Justificativa').fill('Fim do teste');
+        await archiveDialog.getByRole('checkbox').check();
+        await archiveDialog.getByRole('button', { name: 'Arquivar pedido de teste' }).click();
+    };
+    await archiveOrder();
+    await expect(archiveDialog).toBeHidden();
+    await expect(detail.getByRole('alert')).toBeVisible();
+    await archiveOrder();
+    await expect(detail).toBeHidden();
+    await expect(page.locator('#order-rows li')).toHaveCount(0);
+});
+
+test('pedido · cancelamento mantém justificativa e revisão', async ({ page }) => {
+    const detail = await openOrder(page);
+    await detail.getByLabel('Próximo status').selectOption('cancelled');
+    await detail.getByLabel('Motivo ou observação').fill('Cancelamento solicitado.');
+    await detail.getByRole('button', { name: 'Revisar cancelamento' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Cancelar pedido' });
+    await expect(confirm.getByLabel('Justificativa')).toHaveValue('Cancelamento solicitado.');
+    await confirm.getByRole('checkbox').check();
+    const sent = page.waitForRequest((entry) => entry.method() === 'PATCH' && entry.url().endsWith('/status'));
+    await confirm.getByRole('button', { name: 'Cancelar pedido' }).click();
+    expect((await sent).postDataJSON()).toEqual({
+        status: 'cancelled',
+        revision: 4,
+        reason: 'Cancelamento solicitado.'
+    });
+    await expect(detail.locator('.order-status-chip')).toHaveText('Cancelado');
+    await expect(detail.getByText('Cancelamento solicitado.', { exact: true })).toBeVisible();
+});
+
+test('pedido · perfil funcionário e retry de leitura', async ({ context, page, baseURL }) => {
+    await context.addCookies([{ name: 'v988_role', value: 'employee', url: baseURL }]);
+    await page.route(
+        '**/orders/demo-order',
+        (route) => route.fulfill({ status: 503, json: { code: 'database_unavailable' } }),
+        { times: 1 }
+    );
+    await page.goto(dashboard + '#pedidos');
+    await page.getByRole('button', { name: 'Ver pedido ORB-0891' }).click();
+    const detail = page.locator('#order-detail');
+    await expect(detail.getByRole('alert')).toBeVisible();
+    await detail.getByRole('button', { name: 'Tentar novamente' }).click();
+    await expect(detail.getByText('ORB-0891', { exact: true })).toBeVisible();
+    await expect(detail.getByRole('button', { name: 'Classificar como teste' })).toHaveCount(0);
+});
+
+test('relatórios · teclado, CSV, dia único e nenhum pedido', async ({ page }) => {
+    await openReports(page);
+    const report = page.locator('#report-charts');
+    const chart = report
+        .locator('article')
+        .filter({ has: page.getByRole('heading', { name: 'Evolução do faturamento operacional' }) });
+    const point = chart.getByRole('slider');
+    await point.focus();
+    await page.keyboard.press('Home');
+    await expect(point).toHaveAttribute('aria-valuetext', /02\/12\/2026/);
+    await expect(chart.locator('output')).toContainText('02/12/2026');
+    const donut = report.getByRole('button', { name: /^Concluído ·/ });
+    await donut.click();
+    await expect(donut).toHaveAttribute('aria-pressed', 'true');
+    const pending = page.waitForEvent('download');
+    await report.getByRole('button', { name: 'Exportar CSV' }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe('orbita-relatorio-2026-12-02.csv');
+    const csv = await readFile(await download.path(), 'utf8');
+    expect(csv).toContain('"ranking_receita";"Decola Bacon"');
+    const period = page.getByRole('combobox', { name: 'Período', exact: true });
+    await period.selectOption('today');
+    await expect(chart.locator('canvas')).toHaveCount(1);
+    await expect(chart.getByRole('slider')).toHaveCount(0);
+    await period.selectOption('custom');
+    await page.locator('#period-dates [name="start"]').fill('2025-01-01');
+    await page.locator('#period-dates [name="end"]').fill('2025-01-01');
+    await page.locator('#period-dates').getByRole('button', { name: 'Aplicar' }).click();
+    await expect(report.getByText('Nenhum dado para este período.').first()).toBeVisible();
+    await expect(report.locator('canvas')).toHaveCount(0);
+
+    const noSales = metrics('week');
+    noSales.counts.pending += noSales.completed;
+    noSales.counts.completed = noSales.completed = noSales.revenue_cents = noSales.average_cents = 0;
+    noSales.daily = noSales.daily.map((day) => ({ ...day, completed: 0, revenue_cents: 0 }));
+    noSales.top_products = noSales.top_product_revenue = [];
+    await page.route('**/orders/metrics?period=week', (route) => route.fulfill({ json: noSales }));
+    await page.route(
+        '**/orders/metrics?period=week',
+        (route) => route.fulfill({ status: 503, json: { code: 'database_unavailable' } }),
+        { times: 1 }
+    );
+    await period.selectOption('week');
+    await expect(report.getByText('Relatório indisponível')).toBeVisible();
+    await report.getByRole('button', { name: 'Tentar novamente' }).click();
+    await expect(chart.getByText('Nenhum dado para este período.')).toBeVisible();
+    await expect(report.locator('canvas')).toHaveCount(2);
+});
+
+test('avaliações · moderação, resposta e dois tipos de vazio', async ({ page }) => {
+    await openReview(page);
+    const review = page.locator('.review-admin-card').first();
+    await review.getByLabel('Moderação').selectOption('published');
+    await review.getByLabel('Resposta oficial').fill('Obrigado pelo retorno!');
+    await review.getByRole('button', { name: 'Salvar moderação' }).click();
+    await expect(page.locator('#review-feedback')).toHaveText('Moderação registrada.');
+    await expect(review.getByLabel('Resposta oficial')).toHaveValue('Obrigado pelo retorno!');
+    await page.getByRole('searchbox', { name: 'Buscar' }).fill('Sem resultado');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.getByText('Nenhuma avaliação corresponde aos filtros.')).toBeVisible();
+    await page.route('**/admin/reviews?*', (route) =>
+        route.fulfill({ json: { total: 0, average: null, items: [], distribution: {}, evolution: [], pending: 0 } })
+    );
+    await page.getByRole('button', { name: 'Limpar filtros' }).click();
+    await expect(page.getByText('Ainda não há avaliações.')).toBeVisible();
+});
+
+test('auditoria · erro real, retry, referências e select compartilhado', async ({ page }) => {
+    await page.route(
+        '**/admin/audit?*',
+        (route) =>
+            route.fulfill({
+                status: 503,
+                json: { code: 'database_unavailable' },
+                headers: { 'X-Request-ID': 'qa-retry' }
+            }),
+        { times: 1 }
+    );
+    await page.goto(dashboard + '#equipe');
+    await page.getByRole('button', { name: 'Consultar atividades' }).click();
+    await expect(page.locator('#audit-status')).toContainText('qa-retry');
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+    await expect(page.locator('#audit-list .audit-day')).toHaveCount(2);
+    await expect(page.locator('#audit-filters .select-field select')).toHaveCount(2);
+    const reference = page.getByText('Referências técnicas', { exact: true }).first();
+    await reference.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('demo-request-0')).toBeVisible();
+
+    const [, sample] = demoResponse(session(), 'GET', new URL('http://localhost/api/v1/admin/audit'));
+    const rows = Array.from({ length: 21 }, (_, index) => ({ ...sample[0], id: 'page-demo-' + index }));
+    await page.route('**/admin/audit?*', (route) => {
+        const query = new URL(route.request().url()).searchParams;
+        return route.fulfill({ json: rows.slice(Number(query.get('offset'))) });
+    });
+    await page.getByRole('button', { name: 'Consultar atividades' }).click();
+    const paging = page.locator('#audit-pagination');
+    await expect(page.locator('#audit-list .audit-event')).toHaveCount(20);
+    await paging.getByRole('button', { name: 'Próxima' }).click();
+    await expect(page.locator('#audit-status')).toHaveText('Página 2');
+    await expect(page.locator('#audit-list .audit-event')).toHaveCount(1);
+    await paging.getByRole('button', { name: 'Anterior' }).click();
+    await expect(page.locator('#audit-status')).toHaveText('Página 1');
+});
+
+test('toque · gráfico e categoria, movimento reduzido', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+        ...devices['Pixel 7'],
+        baseURL,
+        reducedMotion: 'reduce',
+        colorScheme: 'dark'
+    });
+    try {
+        const page = await context.newPage();
+        await openReports(page);
+        const chart = page.locator('#report-charts canvas').first();
+        await chart.tap({ position: { x: 8, y: 35 } });
+        await expect(page.locator('.report-reading').first()).toContainText('02/12/2026');
+        await page.goto(dashboard + '#produtos');
+        await page.getByRole('tab', { name: 'Categorias' }).tap();
+        const accordion = page.locator('#catalog-category-list details').first();
+        await accordion.locator('summary').tap();
+        await expect(accordion.getByText('2 disponíveis')).toBeVisible();
+        await accordion.locator('summary').tap();
+        await expect(accordion.getByText('Decola Bacon')).toBeHidden();
+        expect(
+            await accordion.evaluate((element) => getComputedStyle(element, '::details-content').transitionDuration)
+        ).toBe('0s');
+    } finally {
+        await context.close();
+    }
+});
+
+for (const theme of ['dark', 'light']) {
+    test('axe · ' + theme + ' · módulos e confirmação', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.route('**/qa-axe.js', (route) =>
+            route.fulfill({
+                contentType: 'text/javascript',
+                body: axe.source
+            })
+        );
+        async function audit(selector) {
+            if (!(await page.evaluate(() => Boolean(window.axe)))) await page.addScriptTag({ url: '/qa-axe.js' });
+            const violations = await page.evaluate(
+                async (scope) =>
+                    (await window.axe.run(scope)).violations.map(({ id, nodes }) => ({
+                        id,
+                        targets: nodes.map(({ target }) => target)
+                    })),
+                selector
+            );
+            expect(violations).toEqual([]);
+        }
+        const order = await openOrder(page);
+        await audit('#order-detail');
+        await order.getByRole('button', { name: 'Classificar como teste' }).click();
+        await audit('#order-confirm');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await openReports(page);
+        await audit('#report-charts');
+        await openReview(page);
+        await audit('#reviews');
+        await openAudit(page);
+        await audit('.audit-panel');
+        await openCategories(page);
+        await audit('#catalog-category-list');
+    });
+}
+
+test('evidência visual desktop e mobile', async ({ page }) => {
+    test.skip(process.env.QA_V988_CAPTURE !== '1', 'Capturas solicitadas explicitamente.');
+    for (const [size, width, height] of [
+        ['desktop', 1440, 900],
+        ['mobile', 390, 844]
+    ]) {
+        await page.setViewportSize({ width, height });
+        for (const [module, open] of [
+            ['pedido', openOrder],
+            ['relatorios', openReports],
+            ['avaliacoes', openReview],
+            ['auditoria', openAudit],
+            ['categorias', openCategories]
+        ]) {
+            await open(page);
+            await page.evaluate(() => document.activeElement?.blur());
+            await page.screenshot({ path: captures + module + '-' + size + '.png', fullPage: module !== 'pedido' });
+            if (module === 'pedido') {
+                await page.locator('#order-detail').getByRole('button', { name: 'Classificar como teste' }).click();
+                await page.screenshot({ path: captures + 'confirmacao-' + size + '.png' });
+                await page.keyboard.press('Escape');
+                await page.keyboard.press('Escape');
+            }
+        }
+    }
+});
+
+test('confirmação expirada exige novo login e descarta a operação pendente', async ({ page }) => {
+    const order = await openOrder(page);
+    let attempts = 0;
+    await page.route('**/admin/orders/*/test', async (route) => {
+        attempts += 1;
+        await route.fulfill({ status: 403, json: { code: 'recent_auth_required' } });
+    });
+    const confirm = page.locator('#order-confirm');
+    const trigger = order.getByRole('button', { name: 'Classificar como teste' });
+    await trigger.click();
+    await confirm.getByLabel('Justificativa').fill('Validação de interface');
+    await confirm.getByRole('checkbox').check();
+    await confirm.getByRole('button', { name: 'Classificar como teste' }).click();
+    await expect(confirm.getByRole('alert')).toContainText('saia da sessão e entre novamente');
+    await expect(confirm.getByRole('checkbox')).not.toBeChecked();
+    await expect(confirm.getByLabel('Justificativa')).toHaveValue('');
+    await expect(confirm.getByRole('button', { name: 'Classificar como teste' })).toBeDisabled();
+    await confirm.getByRole('button', { name: 'Voltar' }).click();
+    await trigger.click();
+    await expect(confirm.getByRole('button', { name: 'Classificar como teste' })).toBeEnabled();
+    await expect(confirm.getByRole('checkbox')).not.toBeChecked();
+    expect(attempts).toBe(1);
+});

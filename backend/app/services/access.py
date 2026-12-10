@@ -29,6 +29,7 @@ def audit(
     resource: UUID | None = None,
     catalog_resource: UUID | None = None,
     review_order: UUID | None = None,
+    order: UUID | None = None,
     success: bool = True,
 ) -> None:
     db.add(
@@ -39,6 +40,7 @@ def audit(
             resource_id=resource,
             catalog_resource_id=catalog_resource,
             review_order_id=review_order,
+            order_id=order,
             success=success,
         )
     )

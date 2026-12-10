@@ -62,6 +62,12 @@ test.describe('dashboard com API e banco reais', () => {
         await login(page, owner);
         await expect(page.getByText('Sistema disponível')).toBeVisible();
         await expect(page.locator('#profile-role')).toHaveText('Proprietário');
+        await expect(page.locator('.topbar #open-nav')).toBeHidden();
+        await expect(page.locator('.sidebar-header #toggle-nav')).toBeVisible();
+        await expect(page.locator('#metrics .metric')).toHaveCount(4);
+        await expect(page.locator('#metrics')).not.toContainText('Conciliação indisponível');
+        await expect(page.locator('#reconciliation-note')).toContainText('Conciliação indisponível');
+        await expect(page.getByRole('heading', { name: 'Movimento no período' })).toBeVisible();
         const violations = async () =>
             page.evaluate(async (source) => {
                 new Function(source)();
@@ -95,13 +101,27 @@ test.describe('dashboard com API e banco reais', () => {
             await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
             if (name === 'Relatórios') {
                 await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
-                await expect(page.locator('#overview-top-products')).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'Produtos e combos mais vendidos' })).toBeVisible();
             }
             if (name === 'Configurações') {
                 await expect(page.getByRole('heading', { name: 'Dados do estabelecimento' })).toBeVisible();
                 await expect(page.getByRole('button', { name: 'Salvar dados' })).toBeEnabled();
             }
+            await page.setViewportSize({ width: 320, height: 760 });
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+            await page.setViewportSize({ width: 1440, height: 900 });
         }
+        const operations = page.locator('#overview-operational');
+        await expect(operations).not.toHaveAttribute('aria-busy', 'true');
+        const fallback = Promise.withResolvers();
+        await page.route(
+            '**/api/v1/admin/orders/metrics?period=today',
+            async (route) => {
+                await fallback.promise;
+                await route.continue();
+            },
+            { times: 1 }
+        );
         const period = page.getByRole('combobox', { name: 'Período' });
         if (
             await page.evaluate(
@@ -112,7 +132,10 @@ test.describe('dashboard com API e banco reais', () => {
             await period.press('Space');
             await expect(page.locator('#period:open')).toBeVisible();
             expect(await period.evaluate((el) => getComputedStyle(el, '::picker(select)').backgroundColor)).toBe(
-                'rgb(21, 26, 35)'
+                await page
+                    .locator('.panel')
+                    .filter({ has: page.getByRole('heading', { name: 'Movimento no período' }) })
+                    .evaluate((el) => getComputedStyle(el).backgroundColor)
             );
             await page.keyboard.press('Escape');
             await expect(page.locator('#period:open')).toHaveCount(0);
@@ -127,6 +150,8 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByLabel('De', { exact: true }).fill('2026-12-03');
         await page.getByLabel('Até', { exact: true }).fill('2026-12-01');
         await page.getByRole('button', { name: 'Aplicar' }).click();
+        fallback.resolve();
+        await expect(operations).not.toHaveAttribute('aria-busy', 'true');
         await expect(page.locator('#period-status')).toContainText('data final');
         await page.getByLabel('Até', { exact: true }).fill('2026-12-04');
         await page.getByRole('button', { name: 'Aplicar' }).click();
@@ -137,6 +162,48 @@ test.describe('dashboard com API e banco reais', () => {
         expect(await violations()).toEqual([]);
         await page.getByRole('button', { name: 'Recolher menu' }).click();
         await expect(page.locator('#console')).toHaveAttribute('data-collapsed', '');
+        await expect(page.locator('#sidebar #toggle-nav')).toBeFocused();
+        await expect(page.locator('#sidebar #toggle-nav')).toHaveAttribute('aria-expanded', 'false');
+        await nav.getByRole('link', { name: 'Pedidos' }).focus();
+        await expect(page.locator('#nav-tooltip')).toHaveText('Pedidos');
+        await expect(page.locator('#nav-tooltip')).toBeVisible();
+    });
+
+    test('resume registros por data e mostra o período vazio sem repetir relatórios', async ({ page }) => {
+        const sample = {
+            date: '2026-12-10',
+            orders: 3
+        };
+        await page.route('**/api/v1/admin/orders/metrics?**', async (route) => {
+            const response = await route.fetch();
+            const source = await response.json();
+            const empty = new URL(route.request().url()).searchParams.get('period') === 'yesterday';
+            const orders = empty ? 0 : sample.orders;
+            await route.fulfill({
+                response,
+                json: {
+                    ...source,
+                    total: orders,
+                    counts: {
+                        ...Object.fromEntries(Object.keys(source.counts).map((key) => [key, 0])),
+                        pending: orders
+                    },
+                    daily: [{ ...sample, orders }],
+                    recent: []
+                }
+            });
+        });
+        await login(page, owner);
+        const chart = page.locator('#overview-trend');
+        await expect(chart.locator('.overview-single-day strong')).toHaveText('3');
+        await expect(chart).toContainText('pedidos registrados');
+        await expect(chart.locator('time')).toHaveAttribute('datetime', sample.date);
+        await expect(chart.getByRole('meter')).toHaveCount(0);
+        await expect(page.locator('#overview-order-status [data-status="pending"] dd')).toHaveText('3');
+        await expect(page.locator('#report-charts')).toBeHidden();
+        await page.getByRole('combobox', { name: 'Período' }).selectOption('yesterday');
+        await expect(chart).toContainText('Nenhum pedido registrado neste período.');
+        await expect(chart.getByRole('meter')).toHaveCount(0);
     });
 
     test('proprietário cria, edita e desativa uma conta e consulta auditoria', async ({ page }) => {
@@ -156,22 +223,33 @@ test.describe('dashboard com API e banco reais', () => {
             await expect(page.locator('#team-status')).not.toHaveText(oldPage);
             await expect(page.locator('#user-list')).not.toHaveAttribute('aria-busy', 'true');
         }
-        await expect(user).toContainText('Funcionário · Ativa');
+        await expect(user.locator('.team-role')).toHaveText('Funcionário');
+        await expect(user.locator('.team-account-state')).toHaveText('Ativa');
         await user.getByRole('button', { name: 'Editar' }).click();
         await page.locator('#user-dialog').getByLabel('Nome', { exact: true }).fill('Conta editada');
         await page.getByRole('button', { name: 'Confirmar' }).click();
         await expect(user).toContainText('Conta editada');
         await user.getByRole('button', { name: 'Desativar' }).click();
         await page.getByRole('button', { name: 'Confirmar' }).click();
-        await expect(user).toContainText('Funcionário · Inativa');
+        await expect(user.locator('.team-role')).toHaveText('Funcionário');
+        await expect(user.locator('.team-account-state')).toHaveText('Inativa');
         await user.getByRole('button', { name: 'Ativar' }).click();
         await page.getByRole('button', { name: 'Confirmar' }).click();
-        await expect(user).toContainText('Funcionário · Ativa');
+        await expect(user.locator('.team-role')).toHaveText('Funcionário');
+        await expect(user.locator('.team-account-state')).toHaveText('Ativa');
         await user.getByRole('button', { name: 'Desativar' }).click();
         await page.getByRole('button', { name: 'Confirmar' }).click();
-        await expect(user).toContainText('Funcionário · Inativa');
+        await expect(user.locator('.team-role')).toHaveText('Funcionário');
+        await expect(user.locator('.team-account-state')).toHaveText('Inativa');
         await page.getByRole('button', { name: 'Consultar atividades' }).click();
-        await expect(page.locator('#audit-list')).toContainText('Conta desativada');
+        const audit = page.locator('#audit-list');
+        await expect(audit).toContainText('Conta desativada');
+        await page.getByLabel('Ação', { exact: true }).selectOption('user_deactivated');
+        await page.getByRole('button', { name: 'Consultar atividades' }).click();
+        const event = audit.locator('.audit-event').filter({ hasText: 'Conta editada' }).first();
+        await expect(event).toBeVisible();
+        await event.getByText('Referências técnicas').click();
+        await expect(event.getByRole('button', { name: 'Copiar referência de recurso' })).toBeVisible();
     });
 
     test('funcionário recebe somente suas opções e encerra a sessão renovada', async ({ page, context }) => {

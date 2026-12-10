@@ -34,3 +34,16 @@ A V9.4 reutiliza seletores, switches, campos BRL e controles inteiros nas cinco 
 O módulo Pedidos da V9.5 reutiliza os modais, seletores, máscara BRL, controles inteiros, paginação e realimentação do painel. A cotação aparece no formulário e precisa estar atualizada antes de registrar o pedido.
 
 Na V9.5.1, o X permanece no cabeçalho dos modais durante a rolagem. X, botões de fechar e Esc solicitam confirmação quando há alterações pendentes. Gravações concluídas dispensam confirmação.
+
+Na V9.8.8, a barra lateral recolhida mostra rótulos em tooltips. O drawer móvel usa foco modal. Relatórios oferecem leitura por teclado no seletor de datas dos gráficos, valores disponíveis nas barras e comparação tabular. As animações de navegação, painéis e acordeões respeitam a preferência de movimento reduzido.
+
+## Estrutura compartilhada da V9.8.8
+
+- `dashboard.css` concentra os tokens de superfície, texto, borda e foco dos dois temas em `.dashboard`. Os componentes dos módulos herdam esses tokens.
+- `dashboard.html` e `dashboard.js` usam `#toggle-nav` na sidebar desktop e `#open-nav` na topbar mobile. Ambos declaram o painel controlado via `aria-controls`. O drawer mantém o foco modal.
+- `setupOverview({ onExpired, isOwner })` em `dashboard-overview.js` retorna a função de carregar indicadores e controla a barra de período compartilhada. O contrato `GET /api/v1/admin/orders/metrics` permanece o mesmo. Na Visão geral, os registros diários são reunidos em até sete faixas no período escolhido.
+- `dashboard-orders.js` exporta os rótulos `STATUS`, `PAYMENT` e `FULFILLMENT`. `setupOrders` fica responsável pelo carregamento de Pedidos. O contêiner `#report-charts` usa `renderReports` para indicadores e gráficos especializados, com carregamento e recuperação gerenciados por `setupOverview`. Os módulos usam `modules-v988.css` e os tokens da estrutura compartilhada.
+
+A folha `polish-v988.css` reúne o refinamento final sobre os tokens compartilhados. O ranking da Visão geral mostra até três itens por unidades e transfere o foco ao ranking completo em Relatórios. O novo pedido mantém total e ações visíveis no rodapé do diálogo. O histórico prioriza código ORB, cliente, modalidade, status e preço.
+
+No release candidate, os painéis pendentes da Visão geral e Equipe reutilizam a animação discreta de carregamento. A variante de um dia preserva leitura, eixos e destaque com altura compacta. O editor distingue os dados do cliente com a superfície elevada da paleta.

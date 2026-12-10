@@ -26,7 +26,7 @@ async def test_postgres_readiness_after_migration(api_client):
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0011_privacy_redaction"
+            ).scalar_one() == "0012_test_orders"
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200
@@ -55,8 +55,8 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
         config = Config("alembic.ini")
         command.upgrade(config, "0006_public_menu")
         owner, older, newer = uuid4(), uuid4(), uuid4()
-        order_history = "SELECT to_jsonb(o) - 'number' - 'privacy_redacted_at' FROM admin_orders o ORDER BY id"
-        event_history = "SELECT to_jsonb(e) FROM admin_order_events e ORDER BY id"
+        order_history = "SELECT to_jsonb(o) - 'number' - 'privacy_redacted_at' - 'is_test' - 'deleted_at' FROM admin_orders o ORDER BY id"
+        event_history = "SELECT to_jsonb(e) - 'action' FROM admin_order_events e ORDER BY id"
         with scoped.begin() as connection:
             connection.execute(
                 text(
@@ -95,7 +95,7 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
         assert all(code.number > 0 for code in codes)
         command.upgrade(config, "0008_reviews")
         command.upgrade(config, "0009_order_number_immutable")
-        command.upgrade(config, "0011_privacy_redaction")
+        command.upgrade(config, "head")
         command.check(config)
         with pytest.raises(IntegrityError) as rejected:
             with scoped.begin() as connection:
@@ -111,8 +111,25 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
             assert connection.execute(text(order_history)).scalars().all() == original_orders
             assert connection.execute(text(event_history)).scalars().all() == original_events
             assert connection.execute(
+                text("SELECT count(*) FROM admin_orders WHERE is_test OR deleted_at IS NOT NULL")
+            ).scalar_one() == 0
+            assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0011_privacy_redaction"
+            ).scalar_one() == "0012_test_orders"
+        with scoped.begin() as connection:
+            connection.execute(
+                text("UPDATE admin_orders SET is_test = true WHERE id = :id"),
+                {"id": older},
+            )
+        with pytest.raises(SystemExit, match="RuntimeError"):
+            command.downgrade(config, "0011_privacy_redaction")
+        with scoped.connect() as connection:
+            assert connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one() == "0012_test_orders"
+            assert connection.execute(
+                text("SELECT is_test FROM admin_orders WHERE id = :id"), {"id": older}
+            ).scalar_one() is True
     finally:
         scoped.dispose()
         with base.begin() as connection:

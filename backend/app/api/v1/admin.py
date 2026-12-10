@@ -1,14 +1,20 @@
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import Date, String, cast, func, or_, select
+from sqlalchemy.orm import aliased
 from sqlalchemy.exc import IntegrityError
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
 from app.core.access import hash_password
 from app.models.access import AuditEvent, User
+from app.models.catalog import Category, Product
+from app.models.merchandising import Offer
+from app.models.orders import Order, format_order_code
+from app.schemas.merchandising import FORTALEZA
 from app.schemas.access import AuditView, UserCreate, UserEdit, UserView
 from app.services.access import (
     audit,
@@ -160,10 +166,58 @@ def activate(user_id: UUID, actor: Writer, db: Database, request: Request):
 
 
 @router.get("/audit", response_model=list[AuditView])
-def audit_events(_: Auditor, db: Database, limit: Limit = 25, offset: Offset = 0):
-    return db.scalars(
-        select(AuditEvent)
-        .order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc())
-        .limit(limit)
-        .offset(offset)
-    ).all()
+def audit_events(
+    _: Auditor, db: Database, limit: Limit = 25, offset: Offset = 0,
+    q: Annotated[str, Query(max_length=120)] = "",
+    action: Annotated[str, Query(max_length=48)] = "",
+    actor: Annotated[str, Query(max_length=120)] = "",
+    success: bool | None = None, start: date | None = None, end: date | None = None,
+):
+    if start and end and start > end:
+        raise HTTPException(422)
+    responsible = aliased(User)
+    target = aliased(User)
+    resource = func.coalesce(target.name, Product.name, Category.name, Offer.name)
+    order_text = cast(Order.number, String)
+    order_code = func.concat("ORB-", func.lpad(order_text, func.greatest(6, func.length(order_text)), "0"))
+    day = cast(func.timezone(FORTALEZA.key, AuditEvent.created_at), Date)
+    query = (
+        select(AuditEvent, responsible.name, resource, Order.number)
+        .outerjoin(responsible, responsible.id == AuditEvent.actor_id)
+        .outerjoin(target, target.id == AuditEvent.resource_id)
+        .outerjoin(Product, Product.id == AuditEvent.catalog_resource_id)
+        .outerjoin(Category, Category.id == AuditEvent.catalog_resource_id)
+        .outerjoin(Offer, Offer.id == AuditEvent.catalog_resource_id)
+        .outerjoin(Order, Order.id == func.coalesce(AuditEvent.order_id, AuditEvent.review_order_id))
+    )
+    if term := q.strip():
+        query = query.where(or_(
+            AuditEvent.action.icontains(term, autoescape=True),
+            responsible.name.icontains(term, autoescape=True),
+            resource.icontains(term, autoescape=True),
+            AuditEvent.request_id.icontains(term, autoescape=True),
+            *(cast(column, String).icontains(term, autoescape=True) for column in (
+                AuditEvent.id, AuditEvent.actor_id, AuditEvent.resource_id,
+                AuditEvent.catalog_resource_id, AuditEvent.review_order_id, AuditEvent.order_id,
+            )),
+            Order.number.is_not(None) & order_code.icontains(term, autoescape=True),
+        ))
+    if action:
+        query = query.where(AuditEvent.action == action)
+    if actor.strip():
+        query = query.where(responsible.name.icontains(actor.strip(), autoescape=True))
+    if success is not None:
+        query = query.where(AuditEvent.success == success)
+    if start:
+        query = query.where(day >= start)
+    if end:
+        query = query.where(day <= end)
+    return [
+        AuditView.model_validate(event).model_copy(update={
+            "actor_name": name,
+            "resource_name": format_order_code(number) if number is not None else label,
+        })
+        for event, name, label, number in db.execute(
+            query.order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc()).limit(limit).offset(offset)
+        )
+    ]

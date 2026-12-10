@@ -2,8 +2,9 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from sqlalchemy import String, cast, func, or_, select, text
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import Date, Integer, String, cast, extract, func, or_, select, text
+from sqlalchemy.engine import Connection
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
@@ -13,7 +14,8 @@ from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.models.orders import STATES, Order, format_order_code
 from app.schemas.merchandising import FORTALEZA, Combo
-from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput
+from app.schemas.orders import OrderInput, QuoteInput, Status, StatusInput, TestOrderInput
+from app.services.access import audit
 from app.services.catalog_photos import photo_response
 from app.services.order_pricing import price_order
 from app.services.orders import (
@@ -22,6 +24,7 @@ from app.services.orders import (
     create_order,
     details,
     find_order,
+    manage_test_order,
     order_number,
     order_summary,
     transition,
@@ -34,6 +37,9 @@ class OrderRoute(PrivateRoute):
 
 router = APIRouter(prefix="/admin/orders", tags=["Pedidos"], route_class=OrderRoute)
 Operator = Annotated[User, Depends(require("orders:operate"))]
+TestOwner = Annotated[
+    User, Depends(require("orders:test", max_auth_age=timedelta(minutes=15)))
+]
 Search = Annotated[str, Query(max_length=120)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
@@ -49,7 +55,7 @@ def list_orders(
     limit: Limit = 15,
     offset: Offset = 0,
 ):
-    orders = select(Order)
+    orders = select(Order).where(Order.deleted_at.is_(None))
     if term := q.strip():
         number = order_number(term)
         if number is not None and term.upper().startswith("ORB-"):
@@ -225,7 +231,7 @@ def order_catalog(
 def metrics(
     actor: Operator,
     db: Database,
-    period: Literal["today", "week", "month30", "month", "custom"] = "today",
+    period: Literal["today", "yesterday", "week", "month30", "month", "custom"] = "today",
     start: date | None = None,
     end: date | None = None,
 ):
@@ -236,22 +242,55 @@ def metrics(
             or not end
             or end < start
             or (end - start).days > 365
+            or start < date(1900, 1, 1)
             or end == date.max
         ):
             raise HTTPException(422)
     else:
         start = {
             "today": today,
+            "yesterday": today - timedelta(days=1),
             "week": today - timedelta(days=6),
             "month30": today - timedelta(days=29),
             "month": today.replace(day=1),
         }[period]
-        end = today
-    since = datetime.combine(start, time.min, FORTALEZA).astimezone(UTC)
-    until = datetime.combine(end + timedelta(days=1), time.min, FORTALEZA).astimezone(
-        UTC
-    )
-    in_period = (Order.created_at >= since, Order.created_at < until)
+        end = start if period == "yesterday" else today
+    finance = "orders:finance" in PERMISSIONS.get(actor.role, ())
+    # A autorização já terminou. Devolve a conexão antes de abrir o snapshot.
+    db.rollback()
+    # As séries, os totais e os rankings compartilham o mesmo estado do banco.
+    with db.get_bind().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
+        return period_metrics(connection, start, end, finance)
+
+
+def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dict:
+    def midnight(day):
+        return datetime.combine(day, time.min, FORTALEZA).astimezone(UTC)
+
+    duration = (end - start).days + 1
+    previous_start = start - timedelta(days=duration)
+    since, until, previous_since = midnight(start), midnight(end + timedelta(days=1)), midnight(previous_start)
+    commercial = Order.is_test.is_(False)
+    in_period = (commercial, Order.created_at >= since, Order.created_at < until)
+    previous_period = (commercial, Order.created_at >= previous_since, Order.created_at < since)
+    local_created = func.timezone(FORTALEZA.key, Order.created_at)
+    created_day = cast(local_created, Date)
+    order_days = dict(db.execute(
+        select(created_day, func.count()).where(*in_period).group_by(created_day)
+    ).all())
+    daily = [
+        {"date": day, "orders": order_days.get(day, 0)}
+        for day in (start + timedelta(days=offset) for offset in range(duration))
+    ]
+
+    def distribution(column):
+        return dict(db.execute(
+            select(column, func.count()).where(*in_period).group_by(column)
+        ).all())
+
+    previous_total, previous_cancelled = db.execute(
+        select(func.count(), func.count().filter(Order.status == "cancelled")).where(*previous_period)
+    ).one()
     counts = dict.fromkeys(STATES, 0)
     for status, count in db.execute(
         select(Order.status, func.count()).where(*in_period).group_by(Order.status)
@@ -265,6 +304,16 @@ def metrics(
     )
     result = {
         "total": sum(counts.values()),
+        "period": {"start": start, "end": end, "timezone": FORTALEZA.key},
+        "previous": {
+            "start": previous_start, "end": start - timedelta(days=1),
+            "total": previous_total,
+            "cancellation_rate": previous_cancelled / previous_total if previous_total else None,
+        },
+        "cancellation_rate": counts["cancelled"] / sum(counts.values()) if any(counts.values()) else None,
+        "daily": daily,
+        "hours": distribution(cast(extract("hour", local_created), Integer)),
+        "fulfillment": distribution(Order.fulfillment),
         "counts": counts,
         "recent": [
             {
@@ -276,31 +325,67 @@ def metrics(
             for key, number, status, created in recent
         ],
     }
-    if "orders:finance" in PERMISSIONS.get(actor.role, ()):
-        completed, revenue = db.execute(
-            select(func.count(), func.coalesce(func.sum(Order.total_cents), 0)).where(
-                Order.status == "completed",
-                Order.completed_at >= since,
-                Order.completed_at < until,
+    if finance:
+        completion = (commercial, Order.status == "completed")
+        completed_day = cast(func.timezone(FORTALEZA.key, Order.completed_at), Date)
+        revenue_days = {
+            day: (count, int(revenue))
+            for day, count, revenue in db.execute(
+                select(completed_day, func.count(), func.sum(Order.total_cents))
+                .where(*completion, Order.completed_at >= since, Order.completed_at < until)
+                .group_by(completed_day)
             )
+        }
+        for row in daily:
+            row["completed"], row["revenue_cents"] = revenue_days.get(row["date"], (0, 0))
+        completed = sum(row["completed"] for row in daily)
+        revenue = sum(row["revenue_cents"] for row in daily)
+        last_completed, last_revenue = db.execute(
+            select(func.count(), func.coalesce(func.sum(Order.total_cents), 0))
+            .where(*completion, Order.completed_at >= previous_since, Order.completed_at < since)
         ).one()
-        revenue = int(revenue)
+        result["previous"].update(
+            completed=last_completed, revenue_cents=int(last_revenue),
+            average_cents=(2 * int(last_revenue) + last_completed) // (2 * last_completed) if last_completed else 0,
+        )
         products = db.execute(
             text("""
-                SELECT item->>'name' AS name, sum((item->>'quantity')::integer) AS quantity
-                FROM admin_orders
-                CROSS JOIN LATERAL jsonb_array_elements(items) AS line(item)
-                WHERE status = 'completed' AND completed_at >= :since AND completed_at < :until
-                GROUP BY item->>'kind', item->>'catalog_id', item->>'name'
-                ORDER BY quantity DESC, name, item->>'catalog_id', item->>'kind'
-                LIMIT 10
+                WITH totals AS (
+                    SELECT item->>'kind' AS kind, item->>'catalog_id' AS catalog_id,
+                        (array_agg(item->>'name' ORDER BY completed_at DESC, number DESC,
+                            line.position DESC))[1] AS name,
+                        sum((item->>'quantity')::integer) AS quantity,
+                        sum((item->>'line_cents')::bigint) AS revenue_cents
+                    FROM admin_orders
+                    CROSS JOIN LATERAL jsonb_array_elements(items) WITH ORDINALITY AS line(item, position)
+                    WHERE NOT is_test AND status = 'completed'
+                        AND completed_at >= :since AND completed_at < :until
+                    GROUP BY 1, 2
+                ), ranked AS (
+                    SELECT *, row_number() OVER (ORDER BY quantity DESC, name, catalog_id, kind) AS by_quantity,
+                        row_number() OVER (ORDER BY revenue_cents DESC, name, catalog_id, kind) AS by_revenue
+                    FROM totals
+                )
+                SELECT name, quantity, revenue_cents, by_quantity, by_revenue
+                FROM ranked WHERE by_quantity <= 10 OR by_revenue <= 10
             """),
             {"since": since, "until": until},
-        ).mappings()
+        ).mappings().all()
+
+        def ranking(column):
+            return [
+                {"name": row["name"], "quantity": row["quantity"], "revenue_cents": int(row["revenue_cents"])}
+                for row in sorted(products, key=lambda row: row[column])
+                if row[column] <= 10
+            ]
+
         result.update(
             revenue_cents=revenue,
+            reconciled_cents=None,
+            payment=distribution(Order.payment),
             completed=completed,
-            top_products=[dict(row) for row in products],
+            top_products=ranking("by_quantity"),
+            top_product_revenue=ranking("by_revenue"),
             average_cents=(2 * revenue + completed) // (2 * completed)
             if completed
             else 0,
@@ -315,9 +400,9 @@ def quote_order(payload: QuoteInput, actor: Operator, db: Database):
 
 @router.post("", status_code=201)
 def register_order(
-    payload: OrderInput, actor: Operator, db: Database, response: Response
+    payload: OrderInput, actor: Operator, db: Database, response: Response, request: Request
 ):
-    order, created = create_order(db, actor, payload)
+    order, created = create_order(db, actor, payload, request.state.request_id)
     if not created:
         response.status_code = 200
     return details(db, order, actor)
@@ -331,3 +416,22 @@ def detail_order(order_id: UUID, actor: Operator, db: Database):
 @router.patch("/{order_id}/status")
 def change_status(order_id: UUID, payload: StatusInput, actor: Operator, db: Database):
     return details(db, transition(db, actor, order_id, payload), actor)
+
+
+@router.patch("/{order_id}/test")
+def classify_test(order_id: UUID, payload: TestOrderInput, actor: TestOwner, db: Database, request: Request):
+    order, changed = manage_test_order(db, actor, order_id, payload, remove=False)
+    if changed:
+        audit(db, "order_test_classified", request.state.request_id, actor=actor.id, order=order.id)
+    result = details(db, order, actor)
+    if changed:
+        db.commit()
+    return result
+
+
+@router.post("/{order_id}/test/delete", status_code=204)
+def delete_test(order_id: UUID, payload: TestOrderInput, actor: TestOwner, db: Database, request: Request):
+    order, changed = manage_test_order(db, actor, order_id, payload, remove=True)
+    if changed:
+        audit(db, "order_test_deleted", request.state.request_id, actor=actor.id, order=order.id)
+        db.commit()

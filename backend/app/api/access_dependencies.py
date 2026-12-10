@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
@@ -5,9 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access import COOKIE, PERMISSIONS, digest
+from app.core.http import RecentAuthenticationRequired
 from app.db.session import get_session
 from app.models.access import LoginSession, User
-from app.services.access import audit, now
+from app.services.access import ABSOLUTE, audit, now
 
 # AUTENTICAÇÃO E AUTORIZAÇÃO
 
@@ -78,9 +80,9 @@ def session_profile(request: Request, db: Database) -> User:
 Identity = Annotated[tuple[User, LoginSession], Depends(current_session)]
 
 
-def require(permission: str):
+def require(permission: str, *, max_auth_age: timedelta | None = None):
     def authorize(request: Request, db: Database, identity: Identity) -> User:
-        user, _ = identity
+        user, session = identity
         if permission not in PERMISSIONS.get(user.role, ()):
             audit(
                 db,
@@ -91,6 +93,20 @@ def require(permission: str):
             )
             db.commit()
             raise HTTPException(403)
+        # Refresh preserva o prazo absoluto do login original.
+        if (
+            max_auth_age is not None
+            and now() - (session.deadline - ABSOLUTE) > max_auth_age
+        ):
+            audit(
+                db,
+                "recent_auth_required",
+                request.state.request_id,
+                actor=user.id,
+                success=False,
+            )
+            db.commit()
+            raise RecentAuthenticationRequired
         return user
 
     return authorize

@@ -23,6 +23,7 @@ PERMISSIONS = {
             "orders:read_pii",
             "orders:discount",
             "orders:finance",
+            "orders:test",
             "reviews:manage",
         }
     ),

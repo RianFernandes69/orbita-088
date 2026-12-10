@@ -8,6 +8,12 @@ from app.db.session import DatabaseUnavailable
 def check_database(session: Session) -> None:
     try:
         session.execute(text("SET LOCAL statement_timeout = '3s'"))
-        session.execute(text("SELECT 1"))
+        # Valida os contratos de leitura da V9.8.8 sem consultar linhas.
+        session.execute(text("""
+            SELECT admin_orders.is_test, admin_orders.deleted_at,
+                   admin_order_events.action, admin_audit.order_id
+            FROM admin_orders, admin_order_events, admin_audit
+            LIMIT 0
+        """))
     except SQLAlchemyError as exc:
         raise DatabaseUnavailable from exc

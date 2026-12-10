@@ -29,3 +29,7 @@ Para atender titulares, confirme identidade pelo canal aprovado, localize regist
 PostgreSQL remoto exige `sslmode=verify-full` e uma CA confiável pelo cliente. Configure `sslrootcert` conforme o certificado do provedor e confirme a identidade pelo nome DNS. Loopback explícito continua disponível para bancos isolados. Separe banco, role e credenciais de desenvolvimento, homologação e produção. Use um papel de escrita da aplicação separado do papel de migração, sem acesso recíproco entre ambientes. Confirme variáveis por projeto, branch e alvo na Vercel. O filtro do projeto administrativo precisa estar configurado também no painel para branches públicas sem diretório `backend`.
 
 Para homologação, siga a sequência de [backup, restauração e validação](catalogo-publicado.md#recuperação-e-critérios-de-aceite). Mantenha a manutenção de privacidade manual até aprovação da política de retenção.
+
+No arquivamento lógico de testes, códigos ORB e vínculos de auditoria permanecem disponíveis para retenção e minimização. Evite informações pessoais em justificativas. A classificação e o arquivamento validam no servidor o login recente e são auditados.
+
+O release candidate preserva os contratos de autorização, TLS e auditoria. O procedimento de [homologação](integracao-v988.md#homologação-autorizada) exige verificar destino, restauração, TLS e compatibilidade do esquema antes de qualquer promoção.

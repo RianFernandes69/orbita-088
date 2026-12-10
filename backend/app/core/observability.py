@@ -4,6 +4,9 @@ import traceback
 from datetime import UTC, datetime
 from pathlib import Path
 
+from psycopg import Error as PostgresError
+from sqlalchemy.exc import DBAPIError
+
 # CONFIGURAÇÃO DO LOGGER
 
 
@@ -40,3 +43,8 @@ def error_location(exc: Exception) -> list[dict[str, object]]:
         }
         for frame in traceback.extract_tb(exc.__traceback__)[-8:]
     ]
+
+
+def postgres_sqlstate(exc: BaseException) -> str | None:
+    driver_error = exc.orig if isinstance(exc, DBAPIError) else exc
+    return driver_error.sqlstate if isinstance(driver_error, PostgresError) else None

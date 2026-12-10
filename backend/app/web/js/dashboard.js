@@ -1,3 +1,4 @@
+import { setupOverview } from './dashboard-overview.js';
 import { setupReviews } from './dashboard-reviews.js';
 import { setupOrders } from './dashboard-orders.js';
 import { setupCatalog } from './dashboard-catalog.js';
@@ -23,8 +24,10 @@ const gate = byId('session-gate');
 const sidebar = byId('sidebar');
 const drawer = byId('mobile-nav');
 const toggle = byId('toggle-nav');
+const openNav = byId('open-nav');
 const mobile = window.matchMedia('(max-width: 860px)');
 const nav = byId('nav');
+const navTooltip = byId('nav-tooltip');
 let currentUser;
 let activeRoute;
 let lastRefresh = Date.now();
@@ -100,6 +103,23 @@ function buildNavigation() {
                 link.href = '#' + id;
                 link.setAttribute('aria-label', label);
                 link.title = label;
+                const showTooltip = () => {
+                    if (
+                        mobile.matches ||
+                        !shell.hasAttribute('data-collapsed') ||
+                        !CSS.supports('anchor-name: --nav-tooltip')
+                    )
+                        return;
+                    navTooltip.textContent = label;
+                    navTooltip.hidden = false;
+                };
+                const hideTooltip = () => {
+                    navTooltip.hidden = true;
+                };
+                link.addEventListener('pointerenter', showTooltip);
+                link.addEventListener('focus', showTooltip);
+                link.addEventListener('pointerleave', hideTooltip);
+                link.addEventListener('blur', hideTooltip);
                 link.append(icon(iconName), element('span', label, 'sidebar-label'));
                 link.addEventListener('click', () => {
                     if (drawer.open) drawer.close();
@@ -113,7 +133,9 @@ function buildNavigation() {
 
 const loadReviews = setupReviews(goToLogin);
 const loadCatalog = setupCatalog(goToLogin);
-const orders = setupOrders({ onExpired: goToLogin, isOwner: () => auth.isOwner(currentUser) });
+const isOwner = () => auth.isOwner(currentUser);
+const orders = setupOrders({ onExpired: goToLogin, isOwner });
+const loadOverview = setupOverview({ onExpired: goToLogin, isOwner });
 
 function renderRoute({ focus = true } = {}) {
     const hash = window.location.hash.slice(1);
@@ -135,6 +157,8 @@ function renderRoute({ focus = true } = {}) {
 
     const metricsVisible = route === 'visao-geral' || route === 'relatorios';
     byId('overview').hidden = !metricsVisible;
+    byId('report-charts').hidden = route !== 'relatorios';
+    byId('overview-operational').hidden = route !== 'visao-geral';
     byId('orders').hidden = route !== 'pedidos';
     byId('reviews').hidden = route !== 'avaliacoes';
     byId('team').hidden = route !== 'equipe';
@@ -145,7 +169,7 @@ function renderRoute({ focus = true } = {}) {
         byId('module-icon').replaceChildren(icon(iconName));
         byId('unavailable-detail').textContent = unavailable;
     }
-    if (metricsVisible) void orders.loadOverview();
+    if (metricsVisible) void loadOverview();
     if (route === 'configuracoes' && auth.isOwner(currentUser) && !establishmentRevision) void loadEstablishment();
     if (route === 'avaliacoes') void loadReviews();
     if (route === 'pedidos') void orders.load();
@@ -155,19 +179,22 @@ function renderRoute({ focus = true } = {}) {
 }
 
 function updateNavButton() {
-    const expanded = mobile.matches ? drawer.open : !shell.hasAttribute('data-collapsed');
+    navTooltip.hidden = true;
+    const expanded = !shell.hasAttribute('data-collapsed');
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', expanded ? 'Recolher menu' : 'Expandir menu');
+    openNav.setAttribute('aria-expanded', String(drawer.open));
 }
 
 toggle.addEventListener('click', () => {
-    if (mobile.matches) {
-        drawer.append(sidebar);
-        drawer.showModal();
-        byId('close-nav').focus();
-    } else {
-        shell.toggleAttribute('data-collapsed');
-    }
+    shell.toggleAttribute('data-collapsed');
+    updateNavButton();
+});
+
+openNav.addEventListener('click', () => {
+    drawer.append(sidebar);
+    drawer.showModal();
+    byId('close-nav').focus();
     updateNavButton();
 });
 

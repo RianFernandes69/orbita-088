@@ -10,6 +10,8 @@
         <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/modules-v988.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/polish-v988.css" />
         <script type="module" src="/mission-control/assets/js/dashboard.js"></script>
     </head>
     <body class="dashboard">
@@ -24,12 +26,24 @@
                 <aside class="sidebar" id="sidebar" aria-label="Menu administrativo">
                     <div class="sidebar-header">
                         <div class="brand">
-                            <svg viewBox="0 0 36 36" aria-hidden="true">
-                                <circle cx="18" cy="18" r="8" />
-                                <ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(-36 18 18)" />
-                            </svg>
-                            <div class="sidebar-label"><strong>ÓRBITA 088</strong><small>MISSION CONTROL</small></div>
+                            <span class="brand-mark">
+                                <svg viewBox="0 0 36 36" aria-hidden="true">
+                                    <circle cx="18" cy="18" r="8" />
+                                    <ellipse cx="18" cy="18" rx="16" ry="7" transform="rotate(-36 18 18)" />
+                                </svg>
+                            </span>
+                            <div class="sidebar-label"><small>Órbita 088</small><strong>Mission Control</strong></div>
                         </div>
+                        <button
+                            class="button icon-button rail-toggle"
+                            id="toggle-nav"
+                            type="button"
+                            aria-label="Recolher menu"
+                            aria-controls="sidebar"
+                            aria-expanded="true"
+                        >
+                            <span data-icon-placeholder="sidebar" aria-hidden="true"></span>
+                        </button>
                         <button
                             class="button mobile-close modal-x"
                             id="close-nav"
@@ -54,30 +68,22 @@
                     </div>
                 </aside>
             </div>
+            <div id="nav-tooltip" class="nav-tooltip" aria-hidden="true" hidden></div>
             <dialog id="mobile-nav" class="drawer" aria-label="Menu administrativo"></dialog>
             <div class="workspace">
                 <header class="topbar">
                     <div class="header-group">
                         <button
                             class="button icon-button"
-                            id="toggle-nav"
+                            id="open-nav"
                             type="button"
-                            aria-label="Recolher menu"
-                            aria-controls="sidebar"
-                            aria-expanded="true"
+                            aria-label="Expandir menu"
+                            aria-controls="mobile-nav"
+                            aria-expanded="false"
                         >
                             <span data-icon-placeholder="menu" aria-hidden="true"></span>
                         </button>
-                        <img
-                            class="header-brand"
-                            src="/mission-control/assets/images/mission-control.svg"
-                            width="28"
-                            height="28"
-                            alt=""
-                        />
-                        <p class="breadcrumb">
-                            <span>Mission Control</span><b aria-hidden="true">/</b><strong id="breadcrumb"></strong>
-                        </p>
+                        <p class="breadcrumb"><strong id="breadcrumb"></strong></p>
                     </div>
                     <div class="header-group">
                         <span class="availability" role="status" id="availability">Verificando sistema</span>
@@ -107,51 +113,71 @@
                     </div>
                     <p class="feedback" id="feedback" role="status" hidden></p>
                     <section id="overview" aria-labelledby="title" hidden>
+                        <div class="period-bar">
+                            <div class="period-picker">
+                                <label for="period">Período</label>
+                                <span class="select-field"
+                                    ><select id="period">
+                                        <option value="today">Hoje</option>
+                                        <option value="yesterday">Ontem</option>
+                                        <option value="week">Últimos 7 dias</option>
+                                        <option value="month30">Últimos 30 dias</option>
+                                        <option value="month">Mês atual</option>
+                                        <option value="custom">Período personalizado</option>
+                                    </select></span
+                                >
+                            </div>
+                            <p id="period-status" class="muted" role="status"></p>
+                            <form id="period-dates" class="form-row" hidden>
+                                <label>De <input type="date" name="start" required /></label>
+                                <label>Até <input type="date" name="end" required /></label>
+                                <button class="button" type="submit">Aplicar</button>
+                            </form>
+                        </div>
                         <p class="muted" id="overview-status" role="status"></p>
-                        <div class="metrics" id="metrics"></div>
-                        <div class="overview-grid">
-                            <article class="panel sales-panel" data-owner>
-                                <div class="panel-heading">
-                                    <h2>Evolução das vendas</h2>
-                                    <div class="period-picker">
-                                        <label for="period">Período</label>
-                                        <span class="select-field"
-                                            ><select id="period">
-                                                <option value="today">Hoje</option>
-                                                <option value="week">Últimos 7 dias</option>
-                                                <option value="month30">Últimos 30 dias</option>
-                                                <option value="month">Mês atual</option>
-                                                <option value="custom">Período personalizado</option>
-                                            </select></span
+                        <div id="overview-operational">
+                            <div class="metrics operational-metrics" id="metrics"></div>
+                            <p id="reconciliation-note" class="muted" data-owner hidden>
+                                Pagamentos conciliados <span>Conciliação indisponível</span>
+                            </p>
+                            <div class="operational-grid">
+                                <div class="operational-column">
+                                    <article class="panel operational-trend">
+                                        <h2>Movimento no período</h2>
+                                        <p class="muted">Pedidos por data de registro</p>
+                                        <div id="overview-trend"></div>
+                                    </article>
+                                    <article class="panel operational-recent">
+                                        <div class="panel-heading">
+                                            <h2>Pedidos recentes</h2>
+                                            <a href="#pedidos">Abrir lista</a>
+                                        </div>
+                                        <ul class="data-list" id="overview-recent"></ul>
+                                    </article>
+                                </div>
+                                <div class="operational-column">
+                                    <article class="panel operational-status">
+                                        <h2>Pedidos por status</h2>
+                                        <dl class="order-status" id="overview-order-status"></dl>
+                                    </article>
+                                    <article class="panel overview-ranking" data-owner>
+                                        <header class="ranking-heading">
+                                            <span data-icon-placeholder="trophy" aria-hidden="true"></span>
+                                            <div>
+                                                <h2>Produtos mais vendidos</h2>
+                                                <p class="muted">Líderes em unidades nos pedidos concluídos.</p>
+                                            </div>
+                                        </header>
+                                        <ol id="overview-top-products" class="overview-ranked"></ol>
+                                        <p id="overview-ranking-empty" class="overview-empty" hidden></p>
+                                        <a id="overview-ranking-link" class="ranking-link" href="#relatorios"
+                                            >Ver ranking completo em Relatórios</a
                                         >
-                                    </div>
+                                    </article>
                                 </div>
-                                <form id="period-dates" class="form-row" hidden>
-                                    <label>De <input type="date" name="start" required /></label>
-                                    <label>Até <input type="date" name="end" required /></label>
-                                    <button class="button" type="submit">Aplicar</button>
-                                </form>
-                                <div class="empty-chart">
-                                    <span data-icon-placeholder="trend" aria-hidden="true"></span>
-                                    <strong>Resultados do período</strong>
-                                    <p id="period-status" role="status"></p>
-                                </div>
-                            </article>
-                            <article class="panel">
-                                <h2>Pedidos por status</h2>
-                                <dl class="order-status" id="overview-order-status"></dl>
-                            </article>
+                            </div>
                         </div>
-                        <div class="summary-grid">
-                            <article class="panel">
-                                <h2>Pedidos recentes</h2>
-                                <ul class="data-list" id="overview-recent"></ul>
-                            </article>
-                            <article class="panel" data-owner>
-                                <h2>Produtos mais vendidos</h2>
-                                <ul class="data-list" id="overview-top-products"></ul>
-                            </article>
-                        </div>
+                        <div id="report-charts" class="analytics-grid" hidden></div>
                     </section>
                     <section id="reviews" class="panel form-stack" aria-labelledby="title" hidden>
                         <form id="review-filters" class="catalog-filters">
@@ -190,6 +216,7 @@
                         </form>
                         <p id="review-feedback" role="status" hidden></p>
                         <div id="review-indicators" class="form-stack"></div>
+                        <h2 id="review-history" hidden>Histórico de avaliações</h2>
                         <div id="review-results" class="form-stack"></div>
                         <div class="modal-actions">
                             <button class="button" type="button" id="review-previous" hidden>Anterior</button>
@@ -259,10 +286,42 @@
                         <article class="panel audit-panel">
                             <div class="panel-heading">
                                 <h2>Registro de atividades</h2>
-                                <button class="button" id="load-audit" type="button">Consultar atividades</button>
                             </div>
+                            <form id="audit-filters" class="catalog-filters">
+                                <label
+                                    >Busca
+                                    <input
+                                        type="search"
+                                        name="q"
+                                        maxlength="120"
+                                        placeholder="Recurso, ação ou referência"
+                                /></label>
+                                <label>Responsável <input name="actor" maxlength="120" /></label>
+                                <label
+                                    >Ação
+                                    <span class="select-field"
+                                        ><select name="action" aria-label="Ação">
+                                            <option value="">Todas</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label
+                                    >Status
+                                    <span class="select-field"
+                                        ><select name="success" aria-label="Status">
+                                            <option value="">Todos</option>
+                                            <option value="true">Concluído</option>
+                                            <option value="false">Recusado</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label>Data inicial <input type="date" name="start" /></label>
+                                <label>Data final <input type="date" name="end" /></label>
+                                <button class="button" id="load-audit" type="submit">Consultar atividades</button>
+                            </form>
                             <p role="status" id="audit-status" class="muted"></p>
-                            <ul class="data-list" id="audit-list"></ul>
+                            <div id="audit-state"></div>
+                            <ul class="audit-timeline" id="audit-list"></ul>
                             <div class="pagination" id="audit-pagination" hidden>
                                 <button class="button" id="audit-prev" type="button" disabled>Anterior</button
                                 ><button class="button" id="audit-next" type="button" disabled>Próxima</button>
@@ -559,11 +618,16 @@
                                             >WhatsApp
                                             <input name="whatsapp" type="tel" pattern="55[1-9][0-9]{9,10}" required
                                         /></label>
-                                        <div class="catalog-fields-row">
-                                            <label>Abertura <input name="opens_at" type="time" required /></label>
-                                            <label>Fechamento <input name="closes_at" type="time" required /></label>
-                                        </div>
-                                        <p class="muted">Horário local de Fortaleza (America/Fortaleza).</p>
+                                        <fieldset class="settings-hours">
+                                            <legend>Horários de atendimento</legend>
+                                            <div class="catalog-fields-row">
+                                                <label>Abertura <input name="opens_at" type="time" required /></label>
+                                                <label
+                                                    >Fechamento <input name="closes_at" type="time" required
+                                                /></label>
+                                            </div>
+                                            <p class="muted">Horário local de Fortaleza (America/Fortaleza).</p>
+                                        </fieldset>
                                         <button class="button primary" type="submit">Salvar dados</button>
                                     </fieldset>
                                     <p id="establishment-status" role="status"></p>
@@ -590,8 +654,11 @@
                             ×
                         </button>
                     </div>
-                    <div class="order-editor-body form-stack">
-                        <fieldset class="catalog-editor-fields form-stack">
+                    <div class="order-editor-body form-stack polish-order-editor">
+                        <label id="order-test-field" class="order-test-check" hidden>
+                            <input type="checkbox" name="is_test" value="true" /> Pedido de teste
+                        </label>
+                        <fieldset class="catalog-editor-fields form-stack order-customer-fields">
                             <legend>Cliente e atendimento</legend>
                             <div class="catalog-fields-row">
                                 <label
@@ -637,13 +704,13 @@
                                 >Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea>
                             </label>
                         </fieldset>
-                        <fieldset class="catalog-editor-fields form-stack">
+                        <fieldset class="catalog-editor-fields form-stack order-items-fields">
                             <legend>Itens</legend>
                             <div id="order-item-picker" class="form-stack"></div>
 
                             <div id="order-lines" class="form-stack"></div>
                         </fieldset>
-                        <div class="catalog-fields-row">
+                        <div class="catalog-fields-row order-adjustments">
                             <label id="order-delivery-field" hidden
                                 >Taxa de entrega
                                 <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money
@@ -675,29 +742,54 @@
                 <div class="order-detail-shell">
                     <div class="panel-heading modal-header">
                         <h2 id="order-detail-title">Detalhes do pedido</h2>
-                        <button class="button" type="button" id="order-detail-close" data-modal-close>Fechar</button>
+                        <button class="button" type="button" id="order-detail-close" data-modal-close autofocus>
+                            ×
+                        </button>
                     </div>
                     <div class="order-detail-body form-stack">
                         <div id="order-detail-content" class="form-stack"></div>
-                        <form id="order-transition" class="form-stack order-detail-panel" hidden>
-                            <label
-                                >Próximo status
-                                <span class="select-field"
-                                    ><select name="status" aria-describedby="order-status-help"></select></span
-                            ></label>
-                            <p id="order-status-help" class="muted">
-                                As opções dependem da etapa atual. Cancelamentos exigem motivo.
-                            </p>
-                            <label
-                                >Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea>
-                            </label>
-                            <button class="button primary order-transition-submit" type="submit">
-                                Atualizar status
-                            </button>
-                        </form>
+                        <section id="order-management" class="order-detail-panel" hidden>
+                            <h3>Gerenciamento</h3>
+                            <form id="order-transition" class="form-stack" hidden>
+                                <label
+                                    >Próximo status
+                                    <span class="select-field"
+                                        ><select name="status" aria-describedby="order-status-help"></select></span
+                                ></label>
+                                <p id="order-status-help" class="muted">
+                                    As opções dependem da etapa atual. Cancelamentos exigem motivo.
+                                </p>
+                                <label
+                                    >Motivo ou observação <textarea name="reason" rows="2" maxlength="400"></textarea>
+                                </label>
+                                <button class="button primary order-transition-submit" type="submit">
+                                    Atualizar status
+                                </button>
+                            </form>
+                            <div id="order-management-actions"></div>
+                        </section>
                         <p class="feedback" id="order-detail-error" role="alert" hidden></p>
                     </div>
                 </div>
+            </dialog>
+
+            <dialog id="order-confirm" class="modal" aria-labelledby="order-confirm-title">
+                <form id="order-confirm-form" class="form-stack">
+                    <div class="panel-heading">
+                        <h2 id="order-confirm-title">Confirmar operação</h2>
+                        <button class="button modal-x" type="button" data-modal-close autofocus>×</button>
+                    </div>
+                    <p id="order-confirm-description" class="muted"></p>
+                    <label>Justificativa <textarea name="reason" rows="3" maxlength="400" required></textarea></label>
+                    <label class="order-test-check"
+                        ><input type="checkbox" name="confirmed" required /><span id="order-confirm-label"></span
+                    ></label>
+                    <p id="order-confirm-error" class="feedback" role="alert" hidden></p>
+                    <div class="modal-actions">
+                        <button id="order-confirm-back" class="button" type="button">Voltar</button>
+                        <button id="order-confirm-submit" class="button" type="submit">Confirmar</button>
+                    </div>
+                </form>
             </dialog>
 
             <dialog id="catalog-editor" class="modal catalog-editor" aria-labelledby="catalog-editor-title">

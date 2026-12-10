@@ -12,6 +12,11 @@ export function element(tag, text, className) {
 // ÍCONES LINEARES DO PAINEL
 
 const ICONS = Object.freeze({
+    trophy: 'M7 4h10v7a5 5 0 0 1-10 0V4zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v4m-4 0h8',
+    burger: 'M4 9a8 6 0 0 1 16 0H4zm0 4h16M4 17h16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 6h.1m5-1h.1',
+    drink: 'M5 9h14l-2 12H7L5 9zm-1 0h16m-8 0 2-5 4-2',
+    fries: 'M5 10h14l-2 11H7L5 10zm2 0V4h3v6m1 0V2h3v8m1 0V5h3v5',
+    dessert: 'M7 12h10l-5 10-5-10zm0 0a5 5 0 1 1 10 0M9 16l5 2',
     dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     bag: 'M4 7h16l1 14H3L4 7zm4 2V6a4 4 0 0 1 8 0v3',
     package: 'M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4',
@@ -30,6 +35,7 @@ const ICONS = Object.freeze({
     circleX: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9l6 6m0-6-6 6',
     layers: 'M12 3l9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5',
     logout: 'M10 17l5-5-5-5m5 5H3m11-8h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5',
+    sidebar: 'M3 5h18v14H3zM9 5v14m7-10-3 3 3 3',
     menu: 'M4 6h16M4 12h16M4 18h16',
     plus: 'M5 12h14m-7-7v14',
     minus: 'M5 12h14',

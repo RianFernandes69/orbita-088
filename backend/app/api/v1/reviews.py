@@ -61,6 +61,10 @@ def public_fields(review: Review) -> dict:
     }
 
 
+def commercial_review():
+    return Review.order_id.in_(select(Order.id).where(Order.is_test.is_(False)))
+
+
 def indicators(db: Database, filters: list) -> dict:
     distribution = dict.fromkeys(range(1, 6), 0)
     for rating, count in db.execute(
@@ -82,7 +86,7 @@ def invite(
     order_id: UUID, actor: Operator, db: Database, request: Request, response: Response
 ):
     order = find_order(db, order_id, lock=True)
-    if order.status != "completed" or db.get(Review, order_id) is not None:
+    if order.is_test or order.status != "completed" or db.get(Review, order_id) is not None:
         raise HTTPException(409)
     token = token_urlsafe(32)
     db.merge(
@@ -120,7 +124,9 @@ def submit(payload: Submission, _: PublicEnabled, db: Database, request: Request
     order = db.get(Order, order_id, with_for_update=True)
     invitation = db.get(ReviewInvitation, order_id)
     if (
-        order.status != "completed"
+        order is None
+        or order.is_test
+        or order.status != "completed"
         or invitation is None
         or invitation.digest != key
         or invitation.expires_at <= now()
@@ -151,7 +157,7 @@ def published(
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ):
     response.headers["Cache-Control"] = "no-store"
-    filters = [Review.status == "published"]
+    filters = [Review.status == "published", commercial_review()]
     records = db.scalars(
         select(Review)
         .where(*filters)
@@ -177,7 +183,7 @@ def list_reviews(
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ):
     day = cast(func.timezone(FORTALEZA.key, Review.created_at), Date)
-    filters = []
+    filters = [commercial_review()]
     if status:
         filters.append(Review.status == status)
     if rating:
@@ -214,6 +220,7 @@ def list_reviews(
     )
     return {
         **indicators(db, filters),
+        "pending": db.scalar(select(func.count()).where(*filters, Review.status == "pending")),
         "evolution": [
             {"date": d, "total": n, "average": float(avg)}
             for d, n, avg in reversed(evolution.all())
@@ -236,6 +243,8 @@ def list_reviews(
 def moderate(
     order_id: UUID, payload: Moderation, actor: Manager, db: Database, request: Request
 ):
+    if find_order(db, order_id, lock=True).is_test:
+        raise HTTPException(404)
     review = db.get(Review, order_id, with_for_update=True)
     if not review:
         raise HTTPException(404)

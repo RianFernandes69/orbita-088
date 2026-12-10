@@ -12,7 +12,9 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.7, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Consulte o [procedimento da release candidate](integracao-v988.md#homologação-autorizada) para validar a restauração antes da migração.
+
+Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.8, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend
@@ -31,11 +33,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Migração interrompida. Verifique a revisão 
 & $alembic current
 ```
 
-Confirme a revisão `0011_privacy_redaction`. Após a confirmação, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
+Confirme a revisão `0012_test_orders`. Depois de validar a homologação e obter autorização, promova o código pela branch `deploy/mission-control-staging`. Para empacotar a interface quando a Vercel limita a aplicação ao diretório `backend`, gere os arquivos com `node ../tools/preparar-homologacao.mjs` durante o build do staging, com acesso à raiz do checkout, e inclua `app/homologacao_assets/**` no bundle da função. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` apenas no staging e valide `/homologacao/` e o cabeçalho `X-Robots-Tag`. Para reverter o código, preserve códigos de pedidos, avaliações e histórico de publicação. Confira o deploy em [Mission Control · homologação](https://orbita088-mission-control.vercel.app/homologacao/) e publique o catálogo com o perfil OWNER quando necessário.
 
 ### Distinguir conexão e publicação
 
-Na homologação, consulte `/api/v1/health/ready` antes de diagnosticar `/api/v1/catalog`. Readiness 200 confirma que a consulta de saúde ao PostgreSQL respondeu. Com a configuração pública ativa e a tabela de releases consultável, o catálogo ainda responde 503 quando não há um snapshot ativo. O OWNER deve conferir **Produtos → Publicação**, revisar a prévia e publicar a versão verificada. Só execute o importador oficial se faltar catálogo, após identificar o banco e verificar o backup. Readiness 200 não confirma a revisão Alembic, a identidade do banco ou a existência de um snapshot.
+Na homologação, consulte `/api/v1/health/ready` antes de diagnosticar `/api/v1/catalog`. Readiness 200 confirma acesso ao PostgreSQL e disponibilidade das colunas exigidas pelo painel. Com a configuração pública ativa e a tabela de releases consultável, o catálogo ainda responde 503 quando não há um snapshot ativo. O OWNER deve conferir **Produtos → Publicação**, revisar a prévia e publicar a versão verificada. Só execute o importador oficial se faltar catálogo, após identificar o banco e verificar o backup. Readiness 200 não confirma a revisão Alembic, a identidade do banco ou a existência de um snapshot.
 
 O acesso operacional deve usar `MISSION_CONTROL_DATABASE_URL` do ambiente Neon de staging e credenciais libpq protegidas para backup. Confira o endpoint e o branch Neon também no projeto Vercel ligado a `deploy/mission-control-staging`. Para testar restauração, use uma instância descartável e isolada, sem selecionar o destino de produção.
 
@@ -91,3 +93,5 @@ Se a Vercel empacotar exclusivamente o backend, fotografias oficiais da lista pe
 | V10.6 · Compras     | Fornecedores e insumos, custos, pedidos de compra, recebimentos parciais, lotes e reposição sugerida. Estoque e despesas atualizados uma única vez por recebimento confirmado. |
 
 Cada etapa depende da validação da anterior. Os módulos devem reutilizar permissões, auditoria e Design System, agrupar a navegação e preservar a integridade transacional. Contatos comerciais, disparos e compras automáticas ficam fora do escopo.
+
+Durante a integração da V9.8.8, os dois arquivos `vercel.json` desabilitam deployments Git especificamente para `feature/mission-control-v9.8.8`. Antes de uma homologação autorizada, valide `0012_test_orders` em um banco dedicado. A branch `deploy/mission-control-staging` segue o fluxo de promoção existente.

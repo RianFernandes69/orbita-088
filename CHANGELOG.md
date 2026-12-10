@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## V9.8.8 · Relatórios e operação do Mission Control
+
+- Reduz o custo da animação do login com campo estelar rasterizado, cadências independentes e pausa de efeitos fora de vista. Os filtros de publicação excluem evidências e ferramentas de QA.
+
+- O release candidate compacta gráficos de um dia, melhora a separação no editor e completa os estados de carregamento da Visão geral e Equipe.
+
+- O workflow Mission Control valida o refinamento em Chromium, com API local e banco PostgreSQL descartável.
+
+- A inspeção final refina o ranking da Visão geral, a lista e o editor de pedidos, os componentes expansíveis e os estados vazios dos módulos.
+
+- A integração final acrescenta login recente para ações de teste, readiness compatível com o esquema e interfaces especializadas de pedidos, relatórios, avaliações, categorias e auditoria.
+
+- A Visão geral reúne filtros próximos ao título, resumo de movimento e indicadores compactos. A sidebar ganha controle próprio no desktop e superfícies compartilhadas nos dois temas.
+
+- Relatórios interativos, CSV e comparação em America/Fortaleza, com registro e conclusão apresentados separadamente.
+- Pedidos de teste gerenciados pelo OWNER com justificativa, exclusão lógica e histórico preservado. A revisão `0012_test_orders` mantém registros anteriores comerciais.
+- Navegação recolhível e móvel, análise de avaliações, timeline de auditoria e categorias com disponibilidade.
+- Deployments Git desabilitados na branch de desenvolvimento nos dois projetos Vercel.
+
 ## V9.8.7 · Segurança e privacidade administrativas
 
 - Sincroniza a homologação com o cardápio V8.12.12, preserva a recotação e consolida o ensaio de migração e recuperação até a revisão 0011.
