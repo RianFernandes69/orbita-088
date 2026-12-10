@@ -5,6 +5,8 @@
 
 Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A V9.8.8 do Mission Control apresenta relatórios operacionais com dados do PostgreSQL, avaliações, auditoria e gestão de pedidos de teste. Consulte o [backend](backend/README.md) e os [contratos de pedidos e relatórios](docs/pedidos.md).
 
+A V9.8.9 reduz consultas no domínio administrativo e o custo de inicialização da API. Veja as medições locais e as pendências de homologação no [diagnóstico de desempenho](docs/desempenho-mission-control.md).
+
 O **Mission Control V9.8.7** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.12**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.

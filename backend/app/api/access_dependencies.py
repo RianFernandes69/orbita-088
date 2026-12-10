@@ -33,26 +33,30 @@ def current_session(request: Request, db: Database) -> tuple[User, LoginSession]
     if len(token) != 43 or not token.isascii():
         raise HTTPException(401)
     key = digest(token)
-    user_id = db.scalar(select(LoginSession.user_id).where(LoginSession.digest == key))
-    if user_id is None:
+    user = db.scalar(
+        select(User)
+        .join(LoginSession, LoginSession.user_id == User.id)
+        .where(LoginSession.digest == key)
+        .with_for_update(of=User)
+    )
+    if user is None:
         raise HTTPException(401)
-    user = db.get(User, user_id, with_for_update=True)
+    # A sessão pode ter sido renovada enquanto aguardávamos a trava do usuário.
     session = db.get(LoginSession, key)
     if (
-        not user
-        or not user.active
+        not user.active
         or not session
         or min(session.expires_at, session.deadline) <= now()
     ):
         audit(
-            db, "session_denied", request.state.request_id, actor=user_id, success=False
+            db, "session_denied", request.state.request_id, actor=user.id, success=False
         )
         db.commit()
         raise HTTPException(401)
     return user, session
 
 
-def session_profile(request: Request, db: Database) -> User:
+def read_session(request: Request, db: Database) -> tuple[User, LoginSession]:
     token = request.cookies.get(COOKIE, "")
     if (
         request.app.state.settings.auth_origin is None
@@ -74,14 +78,28 @@ def session_profile(request: Request, db: Database) -> User:
         )
         db.commit()
         raise HTTPException(401)
-    return user
+    return user, session
+
+
+def session_profile(request: Request, db: Database) -> User:
+    return read_session(request, db)[0]
+
+
+def authorization_session(request: Request, db: Database) -> tuple[User, LoginSession]:
+    if request.method in {"GET", "HEAD"}:
+        return read_session(request, db)
+    return current_session(request, db)
 
 
 Identity = Annotated[tuple[User, LoginSession], Depends(current_session)]
 
 
 def require(permission: str, *, max_auth_age: timedelta | None = None):
-    def authorize(request: Request, db: Database, identity: Identity) -> User:
+    def authorize(
+        request: Request,
+        db: Database,
+        identity: Annotated[tuple[User, LoginSession], Depends(authorization_session)],
+    ) -> User:
         user, session = identity
         if permission not in PERMISSIONS.get(user.role, ()):
             audit(

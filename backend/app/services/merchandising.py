@@ -76,16 +76,34 @@ def component_price(product: Product, category: Category, component) -> int | No
     return None
 
 
-def combo_preview(db: Session, payload: Combo, *, strict: bool = False) -> dict:
-    groups = [payload.fixed, *(group.options for group in payload.groups)]
-    ids = {option.product_id for group in groups for option in group}
-    catalog = {
+def combo_product_ids(payload: Combo) -> set[UUID]:
+    return {
+        option.product_id
+        for options in (payload.fixed, *(group.options for group in payload.groups))
+        for option in options
+    }
+
+
+def combo_products(db: Session, ids: set[UUID]) -> dict[UUID, tuple[Product, Category]]:
+    if not ids:
+        return {}
+    return {
         product.id: (product, category)
         for product, category in db.execute(
             select(Product, Category).join(Category).where(Product.id.in_(ids))
         )
     }
-    if strict and catalog.keys() != ids:
+
+
+def combo_preview(
+    db: Session, payload: Combo, *, strict: bool = False,
+    catalog: dict[UUID, tuple[Product, Category]] | None = None,
+) -> dict:
+    groups = [payload.fixed, *(group.options for group in payload.groups)]
+    ids = combo_product_ids(payload)
+    if catalog is None:
+        catalog = combo_products(db, ids)
+    if strict and not ids.issubset(catalog):
         raise HTTPException(422)
     minimum = maximum = 0
     available = True

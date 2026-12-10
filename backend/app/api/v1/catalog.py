@@ -126,7 +126,8 @@ def products(
         .select_from(Product)
         .join(Category, Product.category_id == Category.id)
     ).one()
-    if term := q.strip():
+    term = q.strip()
+    if term:
         joined = joined.where(
             or_(
                 Product.name.icontains(term, autoescape=True),
@@ -137,7 +138,10 @@ def products(
         joined = joined.where(Product.category_id == category_id)
     if availability != "all":
         joined = joined.where(AVAILABLE if availability == "available" else ~AVAILABLE)
-    matched = db.scalar(select(func.count()).select_from(joined.subquery()))
+    if term or category_id:
+        matched = db.scalar(select(func.count()).select_from(joined.subquery()))
+    else:
+        matched = {"all": total, "available": available, "unavailable": total - available}[availability]
     order = (
         (Category.position, Category.name, Category.id, *ORDER[sort])
         if grouped

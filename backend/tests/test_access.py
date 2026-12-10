@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.bootstrap import OwnerExists, create_initial_owner
-from app.core.access import COOKIE, DUMMY_HASH, digest, hash_password, verifies
+from app.core.access import COOKIE, DUMMY_HASH, PASSWORDS, digest, hash_password, verifies
 from app.core.config import Settings
 from app.models.access import AuditEvent, LoginBucket, LoginSession, User
 from app.schemas.access import UserCreate
@@ -24,6 +24,7 @@ API = "/api/v1"
 def test_password_hash_uses_salt_and_checks_password():
     first, second = hash_password(PASSWORD), hash_password(PASSWORD)
     assert first != second
+    assert not PASSWORDS.check_needs_rehash(DUMMY_HASH)
     assert first.startswith("$argon2id$")
     assert verifies(first, PASSWORD)
     assert not verifies(first, NEW_PASSWORD)

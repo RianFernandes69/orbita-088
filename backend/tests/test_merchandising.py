@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from app.models.access import AuditEvent
 from PIL import Image
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 from tests.test_catalog import ORIGIN, ROOT, category, create_account, sign_in
 
@@ -246,3 +246,38 @@ async def test_upload_security_storage_and_audit(access, api_client):
             == events.count("catalog_image_deleted")
             == 1
         )
+
+
+async def test_combo_page_loads_components_in_one_query(access, api_client):
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        group = await category(client)
+        item = await product(client, group["id"])
+        path = ROOT + "/offers/combos"
+        for index in range(3):
+            response = await client.post(path, headers=ORIGIN, json={
+                "name": f"Combo {index}",
+                "price_cents": 800,
+                "fixed": [{"product_id": item["id"]}],
+            })
+            assert response.status_code == 201
+
+        statements = []
+        bind = app.state.session_factory.kw["bind"]
+
+        def record(_conn, _cursor, statement, _parameters, _context, _executemany):
+            statements.append(statement)
+
+        event.listen(bind, "before_cursor_execute", record)
+        try:
+            page = await client.get(path)
+        finally:
+            event.remove(bind, "before_cursor_execute", record)
+
+        assert page.status_code == 200
+        assert len(page.json()["items"]) == 3
+        assert all(item["summary"]["original_min_cents"] == 999 for item in page.json()["items"])
+        assert sum("FROM catalog_products JOIN catalog_categories" in sql for sql in statements) == 1
+        assert sum("FROM admin_users JOIN admin_sessions" in sql for sql in statements) == 1
+        assert not any("FOR UPDATE" in sql for sql in statements)

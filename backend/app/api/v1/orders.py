@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Date, Integer, String, cast, extract, func, or_, select, text
+from sqlalchemy import Date, Integer, String, cast, extract, func, or_, select, text, tuple_
 from sqlalchemy.engine import Connection
 
 from app.api.access_dependencies import Database, require
@@ -275,27 +275,30 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
     previous_period = (commercial, Order.created_at >= previous_since, Order.created_at < since)
     local_created = func.timezone(FORTALEZA.key, Order.created_at)
     created_day = cast(local_created, Date)
-    order_days = dict(db.execute(
-        select(created_day, func.count()).where(*in_period).group_by(created_day)
-    ).all())
+    hour = cast(extract("hour", local_created), Integer)
+    dimensions = [created_day, Order.status, hour, Order.fulfillment]
+    if finance:
+        dimensions.append(Order.payment)
+    distributions = [{} for _ in dimensions]
+    for *values, count in db.execute(
+        select(*dimensions, func.count()).where(*in_period).group_by(
+            func.grouping_sets(*(tuple_(dimension) for dimension in dimensions))
+        )
+    ):
+        # Todas as dimensões são NOT NULL. GROUPING SETS preenche as demais com NULL.
+        for distribution, value in zip(distributions, values, strict=True):
+            if value is not None:
+                distribution[value] = count
+                break
+    order_days, statuses, hours, fulfillment = distributions[:4]
+    counts = dict.fromkeys(STATES, 0) | statuses
     daily = [
         {"date": day, "orders": order_days.get(day, 0)}
         for day in (start + timedelta(days=offset) for offset in range(duration))
     ]
-
-    def distribution(column):
-        return dict(db.execute(
-            select(column, func.count()).where(*in_period).group_by(column)
-        ).all())
-
     previous_total, previous_cancelled = db.execute(
         select(func.count(), func.count().filter(Order.status == "cancelled")).where(*previous_period)
     ).one()
-    counts = dict.fromkeys(STATES, 0)
-    for status, count in db.execute(
-        select(Order.status, func.count()).where(*in_period).group_by(Order.status)
-    ):
-        counts[status] = count
     recent = db.execute(
         select(Order.id, Order.number, Order.status, Order.created_at)
         .where(*in_period)
@@ -312,8 +315,8 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
         },
         "cancellation_rate": counts["cancelled"] / sum(counts.values()) if any(counts.values()) else None,
         "daily": daily,
-        "hours": distribution(cast(extract("hour", local_created), Integer)),
-        "fulfillment": distribution(Order.fulfillment),
+        "hours": hours,
+        "fulfillment": fulfillment,
         "counts": counts,
         "recent": [
             {
@@ -382,7 +385,7 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
         result.update(
             revenue_cents=revenue,
             reconciled_cents=None,
-            payment=distribution(Order.payment),
+            payment=distributions[4],
             completed=completed,
             top_products=ranking("by_quantity"),
             top_product_revenue=ranking("by_revenue"),

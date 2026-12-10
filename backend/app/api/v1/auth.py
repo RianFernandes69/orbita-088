@@ -99,9 +99,11 @@ def login(payload: Login, request: Request, response: Response, db: Database):
             db.delete(previous)
     token, lifetime = issue_session(db, user)
     audit(db, "login", request.state.request_id, actor=user.id)
+    db.flush()
+    profile = UserView.model_validate(user)
     db.commit()
     set_session(response, request, token, lifetime)
-    return user
+    return profile
 
 
 @router.get("/me", response_model=UserView)

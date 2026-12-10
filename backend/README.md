@@ -1,8 +1,12 @@
-# Mission Control V9.8.7
+# Mission Control V9.8.9
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
 [Autenticação, bootstrap e permissões](../docs/autenticacao.md) · [Catálogo, importação e API](../docs/catalogo.md) · [Design System dos formulários](../docs/design-system.md)
+
+## Desempenho
+
+A V9.8.9 usa uma consulta de sessão para leituras administrativas, carrega componentes dos combos em lote e agrega as dimensões de pedidos registrados em uma única consulta. Os relatórios continuam no mesmo snapshot. A revisão de banco exigida segue em `0012_test_orders`. [Método de medição, planos e pendências](../docs/desempenho-mission-control.md)
 
 ## Ambiente local
 

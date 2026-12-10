@@ -1,5 +1,4 @@
 from hashlib import sha256
-from secrets import token_urlsafe
 from threading import BoundedSemaphore
 
 from argon2 import PasswordHasher
@@ -9,7 +8,12 @@ from argon2.exceptions import VerificationError
 
 PASSWORDS = PasswordHasher()
 PASSWORD_SLOTS = BoundedSemaphore(4)
-DUMMY_HASH = PASSWORDS.hash(token_urlsafe(32))
+# Hash de preenchimento para que logins sem usuário ainda executem Argon2.
+# Mantém os mesmos parâmetros de PASSWORDS sem calcular um hash no import.
+DUMMY_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$y57QRmg3CyB6RJW2LIwrGw"
+    "$nPfeYqFaRJKMeuieE0i5qeHSgnN2+IN0DUIgPCkbK1s"
+)
 COOKIE = "mission_control_session"
 PERMISSIONS = {
     "OWNER": frozenset(

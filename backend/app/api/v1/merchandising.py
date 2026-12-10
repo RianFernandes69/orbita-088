@@ -23,6 +23,8 @@ from app.services.catalog import check_revision, find, save
 from app.services.merchandising import (
     best_promotion,
     combo_preview,
+    combo_product_ids,
+    combo_products,
     promotion_preview,
     promotion_state,
     update_targets,
@@ -94,25 +96,29 @@ def offers(
         .asc()
         .nulls_last(),
     }
+    page = db.execute(
+        rows.order_by(order[sort], func.lower(Offer.name), Offer.id)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    combos = {
+        offer.id: Combo.model_validate(offer.configuration)
+        for offer, _ in page if offer.kind == "combo"
+    }
+    catalog = combo_products(db, {key for combo in combos.values() for key in combo_product_ids(combo)})
     return {
         "total": total,
         "items": [
-            view(offer, current, db)
-            for offer, current in db.execute(
-                rows.order_by(order[sort], func.lower(Offer.name), Offer.id)
-                .offset(offset)
-                .limit(limit)
+            view(
+                offer, current,
+                combo_preview(db, combos[offer.id], catalog=catalog) if offer.id in combos else None,
             )
+            for offer, current in page
         ],
     }
 
 
-def view(offer: Offer, state: str, db: Database) -> dict:
-    summary = (
-        combo_preview(db, Combo.model_validate(offer.configuration))
-        if offer.kind == "combo"
-        else None
-    )
+def view(offer: Offer, state: str, summary: dict | None) -> dict:
     return {
         **offer.configuration,
         "id": offer.id,
@@ -167,7 +173,8 @@ def persist(
         if kind == "promotions"
         else ("active" if offer.active else "inactive")
     )
-    return view(offer, state, db)
+    summary = combo_preview(db, payload) if isinstance(payload, Combo) else None
+    return view(offer, state, summary)
 
 
 @router.post("/offers/promotions", status_code=201)
