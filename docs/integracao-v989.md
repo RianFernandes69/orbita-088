@@ -1,0 +1,29 @@
+# Integração da V9.8.9
+
+A branch parte de `f77be8f` e preserva `7befdf1` no histórico. As entregas `qa/v989-supabase-audit` e `feature/mission-control-v9.8.9-layout` ainda estavam ausentes no remoto durante a preparação. A validação final da interface e das otimizações de comunicação depende da entrega de layout.
+
+O ensaio de transferência cobre catálogo, imagens, convites, avaliações, sessões, auditoria, valores financeiros e sequência ORB. Um manifesto com valores financeiros divergentes provoca falha após a cópia e verifica a reversão dos dados e da sequência. O mesmo destino isolado aceita a restauração válida em seguida. A revisão permanece `0012_test_orders`. Os contratos da API e o modelo de permissões da base Supabase continuam em vigor. Consulte [arquitetura](arquitetura.md), [segurança](seguranca-privacidade.md) e [migração](migracao-supabase.md).
+
+## Desempenho local
+
+PostgreSQL 16 descartável em loopback, 5.000 pedidos sintéticos, 20 amostras sequenciais por rota. Tempos do cliente ASGI em milissegundos. O proxy do ensaio acrescentou 30 ms de RTT entre API e banco. A coluna SQL conta comandos observados no SQLAlchemy e não inclui todas as trocas do protocolo ou verificações do pool.
+
+| Rota                  | P50 / P95 local | P50 / P95 com RTT adicional | SQL por requisição |
+| --------------------- | --------------: | --------------------------: | -----------------: |
+| Login                 | 138,17 / 201,41 |             493,51 / 630,15 |                  6 |
+| Logout                |   11,21 / 24,37 |             237,95 / 279,76 |                  4 |
+| Readiness aquecido    |     1,92 / 3,51 |             156,24 / 164,70 |                  2 |
+| Perfil                |    3,33 / 10,91 |             124,57 / 132,61 |                  1 |
+| Métricas e relatórios |   20,67 / 34,94 |             316,38 / 347,44 |                  7 |
+| Pedidos               |   20,24 / 60,29 |             234,22 / 292,74 |                  3 |
+| Equipe                |    8,44 / 16,83 |             155,56 / 171,23 |                  2 |
+| Auditoria             |   11,47 / 23,33 |             158,53 / 176,86 |                  2 |
+| Categorias            |    7,02 / 24,76 |             156,13 / 174,77 |                  2 |
+| Produtos              |    8,01 / 23,73 |             187,46 / 190,38 |                  3 |
+| Combos                |    6,58 / 16,49 |             222,24 / 240,04 |                  4 |
+
+A primeira leitura de readiness mediu 54,34 ms em loopback e 567,21 ms com RTT adicional. Os parâmetros do Argon2 foram preservados. Repita as verificações com o Supavisor e a Vercel reais durante a homologação.
+
+No navegador, após autenticar, a abertura emitiu três GETs da API, para perfil, métricas e readiness. Com atraso sintético de 100 ms por GET na navegação, Relatórios, Pedidos, Avaliações e Configurações emitiram um GET cada. Produtos emitiu duas consultas de dados e três imagens. Equipe e a abertura da aba de Auditoria emitiram uma consulta cada. A amostra descreve a interface herdada.
+
+Os critérios de aprovação e os procedimentos de backup, restauração, retorno com novas gravações e rotação de credenciais estão no [roteiro PowerShell](implantacao-v989-powershell.md).

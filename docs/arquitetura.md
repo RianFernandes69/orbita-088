@@ -75,3 +75,5 @@ O painel consulta indicadores comerciais e operacionais no PostgreSQL. A consult
 O readiness da V9.8.8 verifica as colunas exigidas pelo painel sem ler registros. Ele responde 503 em esquema incompatível e inclui referência para correlacionar o diagnóstico com logs protegidos. Use a revisão Alembic para confirmar o estado do esquema.
 
 A implantação Supabase mantém a API e o banco PostgreSQL como fronteira. O schema dedicado é configurado por sessão, as conexões de runtime e Alembic podem ser separadas e as otimizações de pool e medição permanecem disponíveis. [Arquitetura de conexão](migracao-supabase.md#2-conexões-e-vercel)
+
+A integração V9.8.9 parte da base Supabase sobre as otimizações de performance. Os contratos de frontend/backend e o schema privado permanecem documentados no [registro de integração](integracao-v989.md).

@@ -136,3 +136,5 @@ Measure-OrbitaHttp '/api/v1/health/ready'
 | Manter a geografia e testar compute ativo em homologação      | Ajuda a separar retomada de rede e processamento. Pode elevar o custo de compute e não reduz RTT inter-regional. Depende do plano e de aprovação separada.                                                                                                                                                                       |
 
 Fontes oficiais. [Regiões da Vercel](https://vercel.com/docs/regions) · [Regiões do Neon](https://neon.com/docs/introduction/regions) · [Migração regional do Neon](https://neon.com/docs/import/region-migration).
+
+As medições complementares da integração estão no [relatório V9.8.9](integracao-v989.md). Elas distinguem loopback, RTT simulado e validação futura na Vercel e no Supabase.

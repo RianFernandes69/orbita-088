@@ -228,3 +228,5 @@ Consulte o [procedimento de integração e homologação](../docs/integracao-v98
 O workflow **Mission Control** executa `polish.spec.js` após recriar o esquema em PostgreSQL descartável. A API escuta apenas no loopback do runner e a conta OWNER é criada com senha temporária mascarada. Para repetir localmente, use uma base nova e execute `npx playwright test -c mission-control.playwright.config.js polish.spec.js` com as variáveis de teste acima.
 
 A V9.8.9 aceita um schema dedicado, limites de pool e uma URL exclusiva do Alembic. A configuração legada continua disponível. Veja [variáveis, permissões e backup/restore](../docs/migracao-supabase.md).
+
+Veja os [ensaios da integração](../docs/integracao-v989.md) e o [roteiro Windows](../docs/implantacao-v989-powershell.md) para migrações, grants, backup e rollback.

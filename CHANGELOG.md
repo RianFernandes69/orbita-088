@@ -2,6 +2,8 @@
 
 ## V9.8.9 · Desempenho do Mission Control
 
+- A branch de integração bloqueia deployments automáticos e acrescenta ensaios de destino não vazio, falha tardia, atomicidade e recuperação, com roteiro PowerShell para homologação.
+
 - Atualiza os contadores de limitação em lote e compartilha a conexão do snapshot com a autorização do relatório.
 - Acrescenta amostragem interna de autenticação, PostgreSQL, serialização e inicialização. Documenta ensaios com volumes e RTT simulados e o procedimento de homologação remota.
 

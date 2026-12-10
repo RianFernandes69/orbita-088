@@ -110,6 +110,7 @@ async def seed(engine, app, size):
 PATHS = {
     "ready": "/health/ready", "profile": "/auth/me",
     "metrics": "/admin/orders/metrics?period=month30",
+    "orders": "/admin/orders",
     "team": "/admin/users", "audit": "/admin/audit",
     "categories": "/admin/catalog/categories",
     "products": "/admin/catalog/products?grouped=true&sort=category",
