@@ -261,6 +261,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
                     phone: revision.get('phone')?.trim() || null,
                     address: revision.get('address')?.trim() || null,
                     payment: revision.get('payment'),
+                    is_test: revision.has('is_test'),
                     note: revision.get('note'),
                     external_reference: revision.get('external_reference')?.trim() || null
                 });
@@ -335,6 +336,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         showFeedback('', { target: errorBox });
         setMoney(f.delivery_cents, 0);
         setMoney(f.discount_cents, 0);
+        f.is_test.disabled = byId('order-test-field').hidden = !isOwner();
         f.discount_cents.disabled = byId('order-discount-field').hidden = !isOwner();
         updateFulfillment();
         idempotencyKey = crypto.randomUUID();

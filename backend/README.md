@@ -87,7 +87,9 @@ docker compose up -d --wait db
 
 Execute o bootstrap uma vez por banco. Acesse [Mission Control](http://127.0.0.1:8011/mission-control/login). O painel valida a sessão antes de mostrar o conteúdo. A autorização continua na API. Equipe, auditoria e Produtos estão disponíveis ao proprietário. Relatórios e dados do estabelecimento usam o PostgreSQL. A alteração de senha pede nova autenticação.
 
-A visão geral usa a prontidão real do PostgreSQL. Os filtros de período lidam com seleção e validação de datas. Valores, gráficos e relatórios comerciais dependem de uma fonte de pedidos. A interface usa `America/Fortaleza` para datas e grava apenas a preferência visual no armazenamento local.
+A Visão geral usa a prontidão do PostgreSQL. Em **Relatórios**, o OWNER vê pedidos por data de registro e faturamento operacional por data de conclusão, com comparação e CSV. O período segue `America/Fortaleza`. Consulte [critérios e contratos](../docs/pedidos.md) e [filtros da auditoria](../docs/autenticacao.md#consulta-de-auditoria).
+
+A V9.8.8 requer a revisão `0012_test_orders` antes de iniciar o backend. Aplique `python -m alembic upgrade head` em banco descartável e valide com `python -m alembic check`. Registros anteriores continuam comerciais até classificação explícita. A branch `feature/mission-control-v9.8.8` desabilita deployments Git nos dois projetos da Vercel.
 
 ### Catálogo administrativo
 

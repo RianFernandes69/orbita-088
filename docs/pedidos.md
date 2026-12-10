@@ -1,4 +1,4 @@
-# Pedidos administrativos · Mission Control V9.8.7
+# Pedidos administrativos · Mission Control V9.8.8
 
 ## Operação
 
@@ -8,7 +8,7 @@ A referência do WhatsApp é opcional. Use um identificador estável da mensagem
 
 Pedidos em elaboração permitem editar itens, quantidades, adicionais e observações. Após registrar, os dados comerciais formam um snapshot. O painel aceita alterações de status e motivo, incluindo cancelamento.
 
-Relatórios dedicados e dados do estabelecimento ainda aguardam integração. Os indicadores de pedidos na Visão geral usam a API, com faturamento e ticket médio disponíveis ao proprietário. O recebimento pelo WhatsApp continua sendo registrado manualmente.
+Visão geral e Relatórios usam a API de pedidos. Faturamento, ticket médio, ranking e CSV estão disponíveis ao proprietário. O recebimento pelo WhatsApp continua sendo registrado manualmente.
 
 ## Preços e snapshots
 
@@ -57,6 +57,28 @@ A revisão `0007_order_number` usa uma coluna de identidade PostgreSQL com restr
 
 O formulário mantém o cabeçalho e as ações visíveis durante a rolagem. A seleção respeita as opções ativas e os limites do grupo, e a cotação usa o servidor. A quantidade do item aplica-se à configuração selecionada. Para combinações por unidade, inclua linhas separadas com as opções correspondentes.
 
-Pedidos concluídos podem gerar um [convite para avaliação](avaliacoes.md) a partir dos detalhes.
+Pedidos comerciais concluídos podem gerar um [convite para avaliação](avaliacoes.md) a partir dos detalhes.
 
-Relatórios reutiliza `GET /api/v1/admin/orders/metrics`. O ranking usa nomes, quantidades e identificadores dos itens gravados nos pedidos concluídos no período de conclusão. Combos contam como itens vendidos. Renomeações do catálogo não alteram os nomes já gravados.
+## Pedidos de teste
+
+Na criação, o OWNER pode enviar `is_test: true` em `POST /api/v1/admin/orders`. O padrão é `false`. Para um pedido já criado, o OWNER abre os detalhes e confirma **Classificar como teste**. Confira o código ORB e a identificação do pedido de R$ 54,00 antes de usar essa operação. O valor por si só não identifica um pedido de teste.
+
+| Rota abaixo de `/api/v1/admin/orders` | Resultado                                                         |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `PATCH /{id}/test`                    | Classifica um pedido existente e retorna os detalhes atualizados. |
+| `POST /{id}/test/delete`              | Arquiva um pedido previamente classificado e responde 204.        |
+
+As duas mutações usam `{ revision, confirmed: true, reason }`. A justificativa deve ter entre 1 e 400 caracteres após remoção de espaços externos. Perfil sem permissão recebe 403. Estado ou revisão incompatíveis recebem 409. Após arquivamento, o registro sai da lista e os detalhes retornam 404. A API conserva o pedido, itens, número ORB, eventos e referências. Convites associados ficam inutilizáveis. Avaliações desses pedidos saem dos canais públicos e administrativos. Evite incluir dados pessoais nas justificativas.
+
+A migration `0012_test_orders` adiciona os marcadores `is_test` e `deleted_at`, ação nos eventos de pedido e referência de pedido na auditoria. Faça o upgrade em banco isolado antes da integração. O downgrade é bloqueado quando existem pedidos classificados, pois a reversão perderia a classificação e suas referências de auditoria.
+
+## Relatórios
+
+`GET /api/v1/admin/orders/metrics` aceita `period=today|yesterday|week|month30|month|custom`. O modo `custom` exige `start` e `end` no formato ISO e aceita até 366 datas. As datas locais são inclusivas em America/Fortaleza. Cada consulta usa um instante consistente do banco. A comparação usa as datas imediatamente anteriores, na mesma quantidade de dias do calendário. Hoje e Este mês incluem o dia corrente, que pode estar em andamento.
+
+- `period`, `previous`, `daily`, `total`, `counts`, `recent`, `hours`, `fulfillment` e `cancellation_rate` descrevem registros pela data de criação. Status refletem a situação atual. A taxa é cancelados divididos por registrados, com valor nulo quando o total é zero.
+- Para OWNER, `completed`, `revenue_cents` e `average_cents` usam a data de conclusão. O pagamento registrado em `payment` usa a data de registro. `reconciled_cents` é nulo porque o sistema ainda não tem fonte de conciliação.
+- `top_products` e `top_product_revenue` trazem até dez itens ordenados por quantidade e por receita de linha, respectivamente. Produtos e combos são agrupados pelo identificador, tipo e nome registrado. A receita de linha inclui promoções e adicionais e antecede o desconto geral e a taxa de entrega.
+- A exportação CSV usa esse mesmo resultado e inclui séries, distribuições, comparação, taxas e rankings. Valores monetários são exportados em centavos.
+
+Pedidos de teste ficam fora de todos os agregados. Um pedido registrado em um dia e concluído no seguinte contribui para o faturamento e a quantidade concluída no segundo dia. Essa diferença de datas explica como o painel anterior podia mostrar faturamento sem pedidos registrados no período.

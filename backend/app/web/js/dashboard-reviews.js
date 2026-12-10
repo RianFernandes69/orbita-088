@@ -1,3 +1,4 @@
+import { bars } from './dashboard-reports.js';
 import { api } from './api.js';
 import { dateTime, byId, element, message, showFeedback } from './dashboard-ui.js';
 
@@ -74,7 +75,7 @@ export function setupReviews(onExpired) {
         return article;
     }
 
-    function renderIndicators({ total, average, distribution, evolution }) {
+    function renderIndicators({ total, average, distribution, evolution, pending }) {
         const trend = element('details');
         const daily = element('ul', undefined, 'data-list');
         for (const { date, total, average } of evolution) {
@@ -86,18 +87,36 @@ export function setupReviews(onExpired) {
             );
         }
         trend.append(element('summary', 'Evolução diária dos últimos 90 dias com avaliações'), daily);
-        statistics.replaceChildren(
-            element(
-                'strong',
-                average === null
-                    ? 'Sem avaliações para o filtro'
-                    : `${number.format(average)}/5 · ${total} avaliação(ões)`
+        const positive = distribution[4] + distribution[5];
+        const cards = element('dl', undefined, 'review-scorecards');
+        for (const [label, value] of [
+            ['Nota média', average === null ? '—' : number.format(average) + '/5'],
+            ['Avaliações', total],
+            ['Satisfação', total ? number.format((100 * positive) / total) + '%' : '—'],
+            ['Pendentes de moderação', pending]
+        ]) {
+            const card = element('div', undefined, 'review-scorecard');
+            card.append(element('dt', label), element('dd', String(value)));
+            cards.append(card);
+        }
+        statistics.replaceChildren(cards);
+        if (!total) {
+            statistics.append(element('p', 'Nenhuma avaliação corresponde aos filtros.', 'analytics-empty muted'));
+            return;
+        }
+        statistics.append(
+            element('h3', 'Distribuição por nota'),
+            bars(
+                [5, 4, 3, 2, 1].map((rating) => [
+                    rating + (rating === 1 ? ' estrela' : ' estrelas'),
+                    distribution[rating]
+                ])
             ),
-            element('p', [5, 4, 3, 2, 1].map((rating) => `${rating}★ ${distribution[rating]}`).join(' · ')),
             element(
                 'p',
-                `Positivas ${distribution[4] + distribution[5]} · Neutras ${distribution[3]} · Negativas ${distribution[1] + distribution[2]}`
+                `Positivas ${positive} · Neutras ${distribution[3]} · Negativas ${distribution[1] + distribution[2]}`
             ),
+            element('small', 'Satisfação considera avaliações de quatro e cinco estrelas.', 'muted'),
             ...(evolution.length ? [trend] : [])
         );
     }

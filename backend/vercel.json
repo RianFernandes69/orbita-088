@@ -1,4 +1,9 @@
 {
+    "git": {
+        "deploymentEnabled": {
+            "feature/mission-control-v9.8.8": false
+        }
+    },
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "buildCommand": "node ../tools/preparar-homologacao.mjs",
     "functions": {

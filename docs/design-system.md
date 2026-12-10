@@ -34,3 +34,5 @@ A V9.4 reutiliza seletores, switches, campos BRL e controles inteiros nas cinco 
 O módulo Pedidos da V9.5 reutiliza os modais, seletores, máscara BRL, controles inteiros, paginação e realimentação do painel. A cotação aparece no formulário e precisa estar atualizada antes de registrar o pedido.
 
 Na V9.5.1, o X permanece no cabeçalho dos modais durante a rolagem. X, botões de fechar e Esc solicitam confirmação quando há alterações pendentes. Gravações concluídas dispensam confirmação.
+
+Na V9.8.8, a barra lateral recolhida mostra rótulos em tooltips. O drawer móvel usa foco modal. Relatórios oferecem leitura por teclado no seletor de datas dos gráficos, valores disponíveis nas barras e comparação tabular. As animações de navegação, painéis e acordeões respeitam a preferência de movimento reduzido.

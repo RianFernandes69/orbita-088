@@ -95,12 +95,15 @@ test.describe('dashboard com API e banco reais', () => {
             await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
             if (name === 'Relatórios') {
                 await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
-                await expect(page.locator('#overview-top-products')).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'Produtos e combos mais vendidos' })).toBeVisible();
             }
             if (name === 'Configurações') {
                 await expect(page.getByRole('heading', { name: 'Dados do estabelecimento' })).toBeVisible();
                 await expect(page.getByRole('button', { name: 'Salvar dados' })).toBeEnabled();
             }
+            await page.setViewportSize({ width: 320, height: 760 });
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+            await page.setViewportSize({ width: 1440, height: 900 });
         }
         const period = page.getByRole('combobox', { name: 'Período' });
         if (
@@ -137,6 +140,9 @@ test.describe('dashboard com API e banco reais', () => {
         expect(await violations()).toEqual([]);
         await page.getByRole('button', { name: 'Recolher menu' }).click();
         await expect(page.locator('#console')).toHaveAttribute('data-collapsed', '');
+        await nav.getByRole('link', { name: 'Pedidos' }).focus();
+        await expect(page.locator('#nav-tooltip')).toHaveText('Pedidos');
+        await expect(page.locator('#nav-tooltip')).toBeVisible();
     });
 
     test('proprietário cria, edita e desativa uma conta e consulta auditoria', async ({ page }) => {
@@ -171,7 +177,14 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByRole('button', { name: 'Confirmar' }).click();
         await expect(user).toContainText('Funcionário · Inativa');
         await page.getByRole('button', { name: 'Consultar atividades' }).click();
-        await expect(page.locator('#audit-list')).toContainText('Conta desativada');
+        const audit = page.locator('#audit-list');
+        await expect(audit).toContainText('Conta desativada');
+        await page.getByLabel('Ação', { exact: true }).selectOption('user_deactivated');
+        await page.getByRole('button', { name: 'Consultar atividades' }).click();
+        const event = audit.locator('.audit-event').filter({ hasText: 'Conta editada' }).first();
+        await expect(event).toBeVisible();
+        await event.getByText('Referências técnicas').click();
+        await expect(event.getByRole('button', { name: 'Copiar referência de recurso' })).toBeVisible();
     });
 
     test('funcionário recebe somente suas opções e encerra a sessão renovada', async ({ page, context }) => {

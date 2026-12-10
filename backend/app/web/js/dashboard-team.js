@@ -1,7 +1,7 @@
 import { openDialog, requestDialogClose } from './modal.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
-import { byId, dateTime, element, message, showFeedback } from './dashboard-ui.js';
+import { byId, element, icon, message, showFeedback } from './dashboard-ui.js';
 
 // EQUIPE E AUDITORIA
 
@@ -15,7 +15,11 @@ const actions = {
     logout: 'Sessão encerrada',
     password_changed: 'Senha alterada',
     password_change_denied: 'Alteração de senha recusada',
+    owner_bootstrap: 'Proprietário inicial criado',
+    catalog_published: 'Cardápio publicado',
+    catalog_restored: 'Publicação restaurada',
     catalog_imported: 'Catálogo importado',
+    catalog_encoding_repaired: 'Codificação do catálogo corrigida',
     catalog_category_created: 'Categoria criada',
     catalog_category_updated: 'Categoria atualizada',
     catalog_product_created: 'Produto criado',
@@ -36,7 +40,15 @@ const actions = {
     user_deactivated: 'Conta desativada',
     role_changed: 'Função alterada',
     access_denied: 'Acesso recusado',
-    session_denied: 'Sessão inválida'
+    session_denied: 'Sessão inválida',
+    review_invited: 'Convite de avaliação emitido',
+    review_pending: 'Avaliação em moderação',
+    review_published: 'Avaliação publicada',
+    review_hidden: 'Avaliação ocultada',
+    review_rejected: 'Avaliação rejeitada',
+    order_test_created: 'Pedido criado como teste',
+    order_test_classified: 'Pedido classificado como teste',
+    order_test_deleted: 'Pedido de teste arquivado'
 };
 
 function rowButton(label, handler) {
@@ -63,25 +75,80 @@ function userRow(user) {
     return row;
 }
 
+const auditDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', dateStyle: 'long' });
+const auditTime = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', timeStyle: 'short' });
+
 function auditRow(event) {
-    const row = element('li');
+    const row = element('li', undefined, 'audit-event');
+    const symbol = event.action.startsWith('catalog_')
+        ? 'package'
+        : event.action.startsWith('order_')
+          ? 'bag'
+          : event.action.startsWith('review_')
+            ? 'star'
+            : event.action.startsWith('user_')
+              ? 'account'
+              : 'lock';
+    const badge = element('span', undefined, 'audit-event-icon');
+    badge.append(icon(symbol));
     const info = element('div');
-    info.append(
-        element('strong', actions[event.action] || event.action),
-        element('small', `${dateTime.format(new Date(event.created_at))} · ${event.success ? 'Concluído' : 'Recusado'}`)
-    );
+    const heading = element('div', undefined, 'audit-event-heading');
+    const outcome = element('span', event.success ? 'Concluído' : 'Recusado', 'audit-outcome');
+    outcome.dataset.success = String(event.success);
+    const timestamp = element('time', auditTime.format(new Date(event.created_at)));
+    timestamp.dateTime = event.created_at;
+    heading.append(element('strong', actions[event.action] || event.action), outcome, timestamp);
+    info.append(heading);
+    const context = [event.actor_name, event.resource_name].filter(Boolean);
+    if (context.length) info.append(element('p', context.join(' · '), 'muted'));
+    const technical = element('details', undefined, 'audit-references');
+    technical.append(element('summary', 'Referências técnicas'));
+    const values = element('dl');
     for (const [label, value] of [
+        ['Evento', event.id],
         ['Responsável', event.actor_id],
-        ['Recurso', event.review_order_id || event.catalog_resource_id || event.resource_id],
-        ['Referência', event.request_id]
+        ['Recurso', event.order_id || event.review_order_id || event.catalog_resource_id || event.resource_id],
+        ['Requisição', event.request_id]
     ]) {
-        if (value) info.append(element('small', `${label} · ${value}`));
+        if (!value) continue;
+        const field = element('dd');
+        const copy = rowButton('Copiar', async () => {
+            try {
+                await navigator.clipboard.writeText(value);
+                showFeedback('Referência copiada.', { success: true });
+            } catch {
+                showFeedback('Selecione e copie a referência.');
+            }
+        });
+        copy.setAttribute('aria-label', 'Copiar referência de ' + label.toLowerCase());
+        field.append(element('code', value), copy);
+        values.append(element('dt', label), field);
     }
-    row.append(info);
+    technical.append(values);
+    info.append(technical);
+    row.append(badge, info);
     return row;
 }
 
-async function loadPage(page, row, onExpired, offset = page.offset) {
+function auditGroups(entries) {
+    const groups = [];
+    let previousDay;
+    let list;
+    for (const event of entries) {
+        const day = auditDate.format(new Date(event.created_at));
+        if (day !== previousDay) {
+            const group = element('li', undefined, 'audit-day');
+            list = element('ol');
+            group.append(element('h3', day), list);
+            groups.push(group);
+            previousDay = day;
+        }
+        list.append(auditRow(event));
+    }
+    return groups;
+}
+
+async function loadPage(page, render, onExpired, offset = page.offset, filters) {
     if (page.busy) return;
     const status = byId(`${page.key}-status`);
     const list = byId(page.list);
@@ -93,8 +160,11 @@ async function loadPage(page, row, onExpired, offset = page.offset) {
     list.setAttribute('aria-busy', 'true');
     status.textContent = 'Carregando…';
     try {
-        const entries = await api.get(`/admin/${page.endpoint}?limit=${PAGE_SIZE + 1}&offset=${offset}`);
-        list.replaceChildren(...entries.slice(0, PAGE_SIZE).map(row));
+        const query = new URLSearchParams(filters);
+        query.set('limit', PAGE_SIZE + 1);
+        query.set('offset', offset);
+        const entries = await api.get('/admin/' + page.endpoint + '?' + query);
+        list.replaceChildren(...render(entries.slice(0, PAGE_SIZE)));
         page.offset = offset;
         previous.disabled = offset === 0;
         next.disabled = entries.length <= PAGE_SIZE || offset + PAGE_SIZE > 100000;
@@ -149,12 +219,29 @@ function openUserDialog(mode, user) {
 }
 
 export function setupTeam({ onExpired, onAccountChanged }) {
-    const loadUsers = (offset) => loadPage(users, userRow, onExpired, offset);
-    const loadAudit = (offset) => {
+    const loadUsers = (offset) => loadPage(users, (entries) => entries.map(userRow), onExpired, offset);
+    const auditForm = byId('audit-filters');
+    const auditSubmit = byId('load-audit');
+    let auditFilters = new URLSearchParams();
+    for (const [key, label] of Object.entries(actions).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))) {
+        auditForm.elements.action.add(new Option(label, key));
+    }
+    const loadAudit = async (offset) => {
+        if (audit.busy) return;
         byId('audit-pagination').hidden = false;
-        return loadPage(audit, auditRow, onExpired, offset);
+        auditSubmit.disabled = true;
+        try {
+            await loadPage(audit, auditGroups, onExpired, offset, auditFilters);
+            byId('audit-pagination').hidden = byId('audit-prev').disabled && byId('audit-next').disabled;
+        } finally {
+            auditSubmit.disabled = false;
+        }
     };
-    byId('load-audit').addEventListener('click', () => loadAudit(0));
+    auditForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        auditFilters = new URLSearchParams([...new FormData(auditForm)].filter(([, value]) => value.trim()));
+        void loadAudit(0);
+    });
     for (const [page, load] of [
         [users, loadUsers],
         [audit, loadAudit]

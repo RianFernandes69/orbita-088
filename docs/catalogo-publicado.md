@@ -91,3 +91,5 @@ Se a Vercel empacotar exclusivamente o backend, fotografias oficiais da lista pe
 | V10.6 · Compras     | Fornecedores e insumos, custos, pedidos de compra, recebimentos parciais, lotes e reposição sugerida. Estoque e despesas atualizados uma única vez por recebimento confirmado. |
 
 Cada etapa depende da validação da anterior. Os módulos devem reutilizar permissões, auditoria e Design System, agrupar a navegação e preservar a integridade transacional. Contatos comerciais, disparos e compras automáticas ficam fora do escopo.
+
+Durante a integração da V9.8.8, os dois arquivos `vercel.json` desabilitam deployments Git especificamente para `feature/mission-control-v9.8.8`. Antes de uma homologação autorizada, valide `0012_test_orders` em um banco dedicado. A branch `deploy/mission-control-staging` segue o fluxo de promoção existente.

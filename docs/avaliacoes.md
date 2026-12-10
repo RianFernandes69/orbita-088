@@ -4,7 +4,7 @@ Em Pedidos, abra os detalhes de um pedido concluído e gere um convite. Comparti
 
 O cliente informa um nome público, escolhe de uma a cinco estrelas e pode escrever até 1.000 caracteres. A avaliação entra em moderação e só aparece publicamente quando publicada. Revise nomes, comentários e respostas para evitar exposição de dados pessoais. Modere abuso, spam e violações de privacidade pelo mesmo critério para todas as notas.
 
-O perfil OWNER abre **Avaliações** para filtrar por data, nota, situação ou texto. A busca também aceita o código ORB completo. A média, a distribuição e a evolução consideram os filtros. A média pública inclui todas as notas publicadas. A ação de salvar aplica o estado e a resposta oficial em conjunto. Use **Oculta** para retirar uma avaliação publicada e preservar o registro. A auditoria registra pedido, responsável, ação e horário.
+O perfil OWNER abre **Avaliações** para filtrar por data, nota, situação ou texto. A busca também aceita o código ORB completo. A média, a distribuição, a evolução e o campo `pending` da API administrativa consideram os filtros. O índice de satisfação divide as notas de quatro e cinco estrelas pelo total filtrado e fica indisponível quando não há respostas. A média pública inclui todas as notas publicadas. A ação de salvar aplica o estado e a resposta oficial em conjunto. Use **Oculta** para retirar uma avaliação publicada e preservar o registro. A auditoria registra pedido, responsável, ação e horário.
 
 ## API
 
@@ -25,3 +25,5 @@ As respostas públicas omitem identificadores do pedido e dados de contato. O ba
 Em um ambiente isolado, execute `python -m alembic upgrade head` no diretório `backend`. Confirme `0008_reviews` e execute `python -m alembic check`. Habilite `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true` na instância de homologação que serve `/homologacao/`. Siga o procedimento de backup e implantação do [catálogo publicado](catalogo-publicado.md).
 
 Rode `python -m pytest tests/test_reviews.py` com `MISSION_CONTROL_TEST_DATABASE_URL` apontando para um banco descartável. O cenário cobre emissão, renovação, validação, concorrência, permissões, moderação, indicadores e limite de envio. Para o fluxo no navegador, configure `MC_TEST_OWNER` e `MC_TEST_PASSWORD` com uma conta descartável e rode `npx playwright test -c mission-control.playwright.config.js orders.spec.js` na raiz com a API local.
+
+A classificação de um pedido como teste impede emissão e resgate de convites e exclui sua avaliação das consultas públicas e administrativas. Os registros associados são preservados.

@@ -4,7 +4,7 @@ import { setupMerchandising } from './dashboard-merchandising.js';
 import { api, ApiError } from './api.js';
 import { loadGroups, readGroups } from './catalog-groups.js';
 import { bindInteger, setInteger } from './form-controls.js';
-import { byId, element, message, showFeedback } from './dashboard-ui.js';
+import { byId, element, icon, message, showFeedback } from './dashboard-ui.js';
 import { bindMoney, MAX_CATALOG_CENTS, readMoney, setMoney } from './money-field.js';
 
 // CONSULTA E AÇÕES DO CATÁLOGO
@@ -24,6 +24,14 @@ const categoryNavigation = byId('catalog-category-navigation');
 const photo = thumbnail();
 photo.alt = 'Fotografia atual do produto';
 byId('catalog-photo-preview').append(photo);
+const categoryIcons = [
+    [/burger|hamb[uú]rguer/i, 'burger'],
+    [/bebida|drink|refri|suco/i, 'drink'],
+    [/batata|porç|acompanh/i, 'fries'],
+    [/sobremesa|doce/i, 'dessert'],
+    [/combo/i, 'layers']
+];
+
 const collapsed = new Set();
 const retry = byId('catalog-retry');
 const pagination = byId('catalog-pagination');
@@ -217,8 +225,25 @@ export function setupCatalog(onExpired) {
                         if (section.open) collapsed.delete(category.id);
                         else collapsed.add(category.id);
                     });
-                    const summary = element('summary', category.name);
-                    summary.append(element('span', String(items.length), 'catalog-state'));
+                    const summary = element('summary');
+                    const symbol = categoryIcons.find(([pattern]) => pattern.test(category.name))?.[1] ?? 'package';
+                    const identity = element('span', undefined, 'category-identity');
+                    const marker = element('span', undefined, 'category-icon');
+                    marker.append(icon(symbol));
+                    identity.append(marker, element('strong', category.name));
+                    const metadata = element('span', undefined, 'category-meta');
+                    const active = category.active ? items.filter((item) => item.active).length : 0;
+                    const availability = element(
+                        'span',
+                        category.active ? active + ' disponíveis' : 'Categoria inativa',
+                        'category-availability'
+                    );
+                    availability.dataset.active = String(active > 0);
+                    metadata.append(
+                        element('span', items.length + (items.length === 1 ? ' item' : ' itens')),
+                        availability
+                    );
+                    summary.append(identity, metadata, element('span', undefined, 'category-chevron'));
                     const list = element('ul', undefined, 'catalog-rows');
                     list.replaceChildren(...items.map((item) => productRow(item, updateAvailability)));
                     section.append(summary, list);

@@ -1,4 +1,9 @@
 {
+    "git": {
+        "deploymentEnabled": {
+            "feature/mission-control-v9.8.8": false
+        }
+    },
     "headers": [
         {
             "source": "/(.*)",

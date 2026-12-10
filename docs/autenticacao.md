@@ -81,3 +81,7 @@ Na V9.5.1, o login redireciona ao painel após receber a resposta do servidor. O
 ## MFA e recuperação
 
 Para proprietários, a próxima etapa é autenticação WebAuthn com credenciais vinculadas à origem administrativa. Exigir verificação do usuário e autenticação recente para cadastrar ou remover uma credencial. Cada proprietário deve poder cadastrar dois autenticadores. Oferecer códigos de recuperação de uso único, armazenados como hash, entregues uma vez e protegidos por limite próprio. Em recuperação, exigir verificação humana no canal aprovado, revogar sessões e credenciais antigas, auditar a operação e exigir novo cadastro. Ativar primeiro em homologação e preservar um acesso de contingência testado antes de tornar MFA obrigatório. Esta versão não altera o login.
+
+## Consulta de auditoria
+
+`GET /api/v1/admin/audit` mantém a lista paginada por `limit` e `offset`. Aceita `q` para ação, nome, código ORB ou referência, `actor` para o nome do responsável, `action` para a ação exata, `success` para o resultado e `start` e `end` para datas inclusivas em America/Fortaleza. A resposta inclui `actor_name` e `resource_name` quando os recursos podem ser identificados. Os nomes são resolvidos no momento da consulta. Quando ausentes, as referências disponíveis continuam acessíveis nos detalhes da timeline.

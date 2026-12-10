@@ -1,3 +1,4 @@
+import { renderReports, shortDate } from './dashboard-reports.js';
 import { openDialog, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
 import { action } from './catalog-library.js';
@@ -20,7 +21,12 @@ const FULFILLMENT = { pickup: 'Retirada', delivery: 'Entrega' };
 const PAGE = 15;
 
 function recordDescription(record) {
-    return [record.code, STATUS[record.status], dateTime.format(new Date(record.created_at))].join(' · ');
+    return [
+        record.code,
+        ...(record.is_test ? ['Teste'] : []),
+        STATUS[record.status],
+        dateTime.format(new Date(record.created_at))
+    ].join(' · ');
 }
 
 function lineDetails(item) {
@@ -126,7 +132,14 @@ export function setupOrders({ onExpired, isOwner }) {
             const row = element('li');
             const description = element('div');
             description.append(
-                element('strong', STATUS[entry.status]),
+                element(
+                    'strong',
+                    {
+                        test_created: 'Criado como teste',
+                        test_classified: 'Classificado como teste',
+                        test_deleted: 'Teste arquivado'
+                    }[entry.action] || STATUS[entry.status]
+                ),
                 element('small', dateTime.format(new Date(entry.created_at)) + ' · ' + entry.actor)
             );
             if (entry.reason) description.append(element('small', entry.reason));
@@ -144,7 +157,10 @@ export function setupOrders({ onExpired, isOwner }) {
             .join(' · ');
         const identity = element('header', undefined, 'order-identity');
         const customer = element('div');
-        customer.append(element('span', order.code, 'order-code'), element('h3', order.customer));
+        customer.append(
+            element('span', order.code + (order.is_test ? ' · Teste' : ''), 'order-code'),
+            element('h3', order.customer)
+        );
         identity.append(customer, element('span', STATUS[order.status], 'order-status-chip'));
         const context = element(
             'p',
@@ -165,7 +181,8 @@ export function setupOrders({ onExpired, isOwner }) {
             ...(order.note ? [element('p', 'Observação do pedido · ' + order.note, 'order-note')] : []),
             grid
         );
-        if (order.status === 'completed') {
+        if (isOwner()) content.append(testOrderForm(order));
+        if (order.status === 'completed' && !order.is_test) {
             const invitation = action('Gerar convite para avaliação', async () => {
                 invitation.disabled = true;
                 showFeedback('', { target: detailError });
@@ -200,6 +217,69 @@ export function setupOrders({ onExpired, isOwner }) {
         transition.hidden = !order.next_statuses.length;
         transition.elements.reason.required = status.value === 'cancelled';
         resetDialogBaseline(detail);
+    }
+
+    function testOrderForm(order) {
+        const remove = order.is_test;
+        const label = remove ? 'Arquivar pedido de teste' : 'Classificar como teste';
+        const options = element('details', undefined, 'order-detail-panel test-order-controls');
+        const form = element('form', undefined, 'form-stack');
+        const reason = element('textarea');
+        reason.required = true;
+        reason.maxLength = 400;
+        reason.placeholder = 'Descreva o motivo sem incluir dados pessoais';
+        reason.rows = 2;
+        const reasonLabel = element('label', 'Justificativa');
+        reasonLabel.append(reason);
+        const check = element('input');
+        check.type = 'checkbox';
+        check.required = true;
+        const confirmation = element('label', undefined, 'order-test-check');
+        confirmation.append(check, ' Confirmo a operação para ' + order.code);
+        const button = element('button', label, 'button');
+        button.type = 'submit';
+        form.append(
+            element(
+                'p',
+                remove
+                    ? 'O pedido sairá da operação. Seu número e histórico serão preservados.'
+                    : 'O pedido sairá dos indicadores comerciais e perderá o acesso a avaliações.'
+            ),
+            reasonLabel,
+            confirmation,
+            button
+        );
+        options.append(element('summary', label), form);
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (saving) return;
+            if (!reason.value.trim()) {
+                showFeedback('Informe a justificativa.', { target: detailError });
+                reason.focus();
+                return;
+            }
+            saving = button.disabled = submit.disabled = detailClose.disabled = true;
+            showFeedback('', { target: detailError });
+            const path = ORDERS + '/' + order.id + '/test';
+            const payload = { revision: order.revision, confirmed: check.checked, reason: reason.value.trim() };
+            try {
+                if (remove) {
+                    await api.post(path + '/delete', payload);
+                    detail.close();
+                    showFeedback('Pedido de teste arquivado.', { success: true });
+                } else {
+                    displayDetail(await api.patch(path, payload));
+                    showFeedback('Pedido classificado como teste.', { target: detailError, success: true });
+                }
+                await load();
+            } catch (error) {
+                if (error.status === 409) await openDetail(order.id);
+                showError(error, detailError);
+            } finally {
+                saving = button.disabled = submit.disabled = detailClose.disabled = false;
+            }
+        });
+        return options;
     }
 
     async function openDetail(id) {
@@ -275,8 +355,20 @@ export function setupOrders({ onExpired, isOwner }) {
         const metrics = [
             ...(isOwner()
                 ? [
-                      ['Faturamento', 'wallet', data ? formatMoney(data.revenue_cents) : '—', 'Pedidos concluídos'],
-                      ['Ticket médio', 'receipt', data ? formatMoney(data.average_cents) : '—', 'Por pedido concluído']
+                      [
+                          'Faturamento operacional',
+                          'wallet',
+                          data ? formatMoney(data.revenue_cents) : '—',
+                          'Por data de conclusão'
+                      ],
+                      ['Pedidos concluídos', 'circleCheck', data?.completed ?? '—', 'Concluídos no período'],
+                      ['Pagamentos conciliados', 'wallet', '—', 'Conciliação indisponível'],
+                      [
+                          'Ticket médio',
+                          'receipt',
+                          data?.completed ? formatMoney(data.average_cents) : '—',
+                          'Por pedido concluído'
+                      ]
                   ]
                 : []),
             ['Total de pedidos', 'bag', data?.total ?? '—', 'Registrados no período'],
@@ -317,10 +409,11 @@ export function setupOrders({ onExpired, isOwner }) {
                   )
                 : [element('li', unavailable ? 'Ranking indisponível.' : 'Nenhum item vendido no período.')])
         );
-        if (data && isOwner())
-            periodStatus.textContent =
-                formatMoney(data.revenue_cents) +
-                ' em pedidos concluídos. Valores operacionais, sem conciliação de pagamentos.';
+        periodStatus.textContent = data?.period
+            ? shortDate(data.period.start) + ' a ' + shortDate(data.period.end) + ' · America/Fortaleza'
+            : '';
+        const reports = byId('report-charts');
+        if (!reports.hidden) renderReports(reports, isOwner() ? data : null, STATUS, PAYMENT, FULFILLMENT);
     }
 
     async function loadOverview() {
@@ -331,15 +424,11 @@ export function setupOrders({ onExpired, isOwner }) {
             ...(selected === 'custom' && custom ? custom : {})
         });
         overviewStatus.textContent = 'Carregando indicadores…';
+        byId('report-charts').replaceChildren();
         try {
             const data = await api.get(ORDERS + '/metrics?' + query);
             if (id !== metricsRequest) return;
             renderMetrics(data, false);
-            if (selected === 'custom' && custom && isOwner()) {
-                const format = (value) => value.split('-').reverse().join('/');
-                periodStatus.textContent =
-                    format(custom.start) + ' a ' + format(custom.end) + ' · ' + periodStatus.textContent;
-            }
             overviewStatus.textContent =
                 selected === 'custom' && !custom ? 'Indicadores de hoje. Selecione as datas para filtrar.' : '';
         } catch (error) {

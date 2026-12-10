@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio V8.12.12](../README.md) e a [Mission Control V9.8.7](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo, avaliações e pedidos manuais. A origem isolada da homologação serve o cardápio empacotado com catálogo e avaliações do banco de staging. O checkout recota o carrinho antes de preparar, copiar ou abrir o WhatsApp. [Operação e recuperação](catalogo-publicado.md#migração-e-promoção-do-staging)
+O repositório reúne o [cardápio V8.12.12](../README.md) e a [Mission Control V9.8.8](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo, avaliações e pedidos manuais. A origem isolada da homologação serve o cardápio empacotado com catálogo e avaliações do banco de staging. O checkout recota o carrinho antes de preparar, copiar ou abrir o WhatsApp. [Operação e recuperação](catalogo-publicado.md#migração-e-promoção-do-staging)
 
 ## Site público
 
@@ -69,3 +69,5 @@ Na validação local, passaram 13 testes unitários e 40 testes de navegador do 
 ## Ofertas e biblioteca administrativa
 
 Os endpoints de ofertas e imagens complementam o catálogo sob `/api/v1/admin/catalog`. A migração `0004_merchandising` preserva as tabelas existentes e acrescenta ofertas com revisões otimistas, vínculos referenciais e imagens WebP persistidas no PostgreSQL. A camada de armazenamento tem contrato próprio para futura adoção de um provedor de objetos. O catálogo público continua estático e não consulta essas rotas. [Operação, API e limites](catalogo.md#promoções-combos-e-imagens)
+
+O painel consulta indicadores comerciais e operacionais no PostgreSQL. A consulta de relatórios usa um snapshot consistente por requisição. O arquivamento de pedidos de teste preserva a identidade ORB e mantém suas referências no banco.

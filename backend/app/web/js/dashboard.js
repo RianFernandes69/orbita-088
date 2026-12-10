@@ -25,6 +25,7 @@ const drawer = byId('mobile-nav');
 const toggle = byId('toggle-nav');
 const mobile = window.matchMedia('(max-width: 860px)');
 const nav = byId('nav');
+const navTooltip = byId('nav-tooltip');
 let currentUser;
 let activeRoute;
 let lastRefresh = Date.now();
@@ -100,6 +101,23 @@ function buildNavigation() {
                 link.href = '#' + id;
                 link.setAttribute('aria-label', label);
                 link.title = label;
+                const showTooltip = () => {
+                    if (
+                        mobile.matches ||
+                        !shell.hasAttribute('data-collapsed') ||
+                        !CSS.supports('anchor-name: --nav-tooltip')
+                    )
+                        return;
+                    navTooltip.textContent = label;
+                    navTooltip.hidden = false;
+                };
+                const hideTooltip = () => {
+                    navTooltip.hidden = true;
+                };
+                link.addEventListener('pointerenter', showTooltip);
+                link.addEventListener('focus', showTooltip);
+                link.addEventListener('pointerleave', hideTooltip);
+                link.addEventListener('blur', hideTooltip);
                 link.append(icon(iconName), element('span', label, 'sidebar-label'));
                 link.addEventListener('click', () => {
                     if (drawer.open) drawer.close();
@@ -135,6 +153,9 @@ function renderRoute({ focus = true } = {}) {
 
     const metricsVisible = route === 'visao-geral' || route === 'relatorios';
     byId('overview').hidden = !metricsVisible;
+    byId('report-charts').hidden = route !== 'relatorios';
+    byId('overview-summary').hidden = route === 'relatorios';
+    byId('overview-order-status').closest('article').hidden = route === 'relatorios';
     byId('orders').hidden = route !== 'pedidos';
     byId('reviews').hidden = route !== 'avaliacoes';
     byId('team').hidden = route !== 'equipe';
@@ -155,7 +176,9 @@ function renderRoute({ focus = true } = {}) {
 }
 
 function updateNavButton() {
+    navTooltip.hidden = true;
     const expanded = mobile.matches ? drawer.open : !shell.hasAttribute('data-collapsed');
+    toggle.setAttribute('aria-controls', mobile.matches ? 'mobile-nav' : 'sidebar');
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', expanded ? 'Recolher menu' : 'Expandir menu');
 }

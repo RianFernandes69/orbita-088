@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## V9.8.8 · Relatórios e operação do Mission Control
+
+- Relatórios interativos, CSV e comparação em America/Fortaleza, com registro e conclusão apresentados separadamente.
+- Pedidos de teste gerenciados pelo OWNER com justificativa, exclusão lógica e histórico preservado. A revisão `0012_test_orders` mantém registros anteriores comerciais.
+- Navegação recolhível e móvel, análise de avaliações, timeline de auditoria e categorias com disponibilidade.
+- Deployments Git desabilitados na branch de desenvolvimento nos dois projetos Vercel.
+
 ## V9.8.7 · Segurança e privacidade administrativas
 
 - Sincroniza a homologação com o cardápio V8.12.12, preserva a recotação e consolida o ensaio de migração e recuperação até a revisão 0011.

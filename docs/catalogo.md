@@ -80,3 +80,5 @@ A revisão `0004_merchandising` cria `catalog_images`, `catalog_offers` e `catal
 ### Validação da V9.4
 
 No ambiente local, passaram 32 testes Python com PostgreSQL, oito testes de navegador do Mission Control e as suítes do site público com 13 testes unitários e 45 de navegador. A migração foi aplicada e revertida em um banco descartável vazio, reaplicada e conferida com `alembic check`. A prévia usa outro banco descartável e contas próprias de proprietário e funcionário.
+
+Os acordeões administrativos mostram a quantidade de itens do resultado filtrado e seu estado de disponibilidade. A lista continua usando as ações atuais de edição, ordenação e publicação.
