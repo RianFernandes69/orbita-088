@@ -95,3 +95,5 @@ Se a Vercel empacotar exclusivamente o backend, fotografias oficiais da lista pe
 Cada etapa depende da validação da anterior. Os módulos devem reutilizar permissões, auditoria e Design System, agrupar a navegação e preservar a integridade transacional. Contatos comerciais, disparos e compras automáticas ficam fora do escopo.
 
 Durante a integração da V9.8.8, os dois arquivos `vercel.json` desabilitam deployments Git especificamente para `feature/mission-control-v9.8.8`. Antes de uma homologação autorizada, valide `0012_test_orders` em um banco dedicado. A branch `deploy/mission-control-staging` segue o fluxo de promoção existente.
+
+A mudança de banco para a V9.8.9 segue um procedimento separado. Confira região das Functions, conexão runtime, TLS, filtros de deployment e rollback no [guia Supabase](migracao-supabase.md).

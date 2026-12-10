@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
@@ -97,13 +97,21 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
         command.upgrade(config, "0009_order_number_immutable")
         command.upgrade(config, "head")
         command.check(config)
-        with pytest.raises(IntegrityError) as rejected:
+        with pytest.raises(DBAPIError) as rejected:
             with scoped.begin() as connection:
                 connection.execute(
                     text("UPDATE admin_orders SET number = DEFAULT WHERE id = :id"),
                     {"id": older},
                 )
-        assert rejected.value.orig.sqlstate == "23514"
+        # Algumas versões rejeitam a reatribuição da identidade antes do trigger.
+        assert rejected.value.orig.sqlstate in {"23514", "428C9"}
+        with pytest.raises(DBAPIError) as changed:
+            with scoped.begin() as connection:
+                connection.execute(
+                    text("UPDATE admin_orders SET number = number + 100 WHERE id = :id"),
+                    {"id": older},
+                )
+        assert changed.value.orig.sqlstate == "428C9"
         with scoped.connect() as connection:
             assert connection.execute(
                 text("SELECT id, number FROM admin_orders ORDER BY id")

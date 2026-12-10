@@ -9,6 +9,11 @@
 - Agrupa as distribuições de pedidos no PostgreSQL, carrega componentes de combos em lote e reutiliza contagens do catálogo. Mantém os contratos de API, o snapshot financeiro e a revisão `0012_test_orders`.
 - Documenta medições locais e pontos de verificação em homologação. Os deployments Git da branch de performance ficam desativados nos dois projetos.
 
+## V9.8.9 · Preparação para Supabase São Paulo
+
+- Conexão PostgreSQL direta ou Supavisor em sessão, com schema dedicado opcional, TLS verificado e configurações separadas de runtime e Alembic.
+- Transferência de dados por allowlist, com verificação de estrutura, hashes, finanças e sequência ORB. A revisão permanece `0012_test_orders`.
+
 ## V9.8.8 · Relatórios e operação do Mission Control
 
 - Reduz o custo da animação do login com campo estelar rasterizado, cadências independentes e pausa de efeitos fora de vista. Os filtros de publicação excluem evidências e ferramentas de QA.

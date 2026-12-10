@@ -3,6 +3,7 @@
         "deploymentEnabled": {
             "feature/mission-control-v9.8.8": false,
             "feature/mission-control-v9.8.9-performance": false,
+            "feature/mission-control-v9.8.9-supabase": false,
             "qa/**": false
         }
     },
@@ -13,5 +14,5 @@
             "includeFiles": "app/homologacao_assets/**"
         }
     },
-    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
+    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in feature/mission-control-v9.8.9-supabase) exit 0;; fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
 }

@@ -2,9 +2,11 @@ from collections.abc import Iterator
 
 import certifi
 from fastapi import Request
-from sqlalchemy import create_engine
+from psycopg import sql
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 
@@ -16,11 +18,13 @@ class DatabaseUnavailable(Exception):
 # CONEXÃO E SESSÃO
 
 
-def build_engine(settings: Settings) -> Engine | None:
-    if settings.database_url is None:
+def build_engine(settings: Settings, *, migration: bool = False) -> Engine | None:
+    source = settings.migration_database_url if migration else None
+    source = source or settings.database_url
+    if source is None:
         return None
 
-    url = make_url(settings.database_url.get_secret_value())
+    url = make_url(source.get_secret_value())
     connect_args = {"connect_timeout": 3}
 
     if url.host in {"localhost", "127.0.0.1", "::1"}:
@@ -32,22 +36,50 @@ def build_engine(settings: Settings) -> Engine | None:
             if "sslrootcert" not in url.query:
                 connect_args["sslrootcert"] = certifi.where()
 
-    pool = {}
-    if settings.performance_sample_percent:
+    if not settings.database_prepare_statements:
+        connect_args["prepare_threshold"] = None
+
+    pool = (
+        {"poolclass": NullPool}
+        if migration
+        else {
+            "pool_size": settings.database_pool_size,
+            "max_overflow": settings.database_max_overflow,
+            "pool_timeout": 3,
+        }
+    )
+    measure = settings.performance_sample_percent and not migration
+    if measure:
         from app.db.performance import MeasuredPool, instrument_engine
 
         pool["poolclass"] = MeasuredPool
     engine = create_engine(
         url,
         pool_pre_ping=True,
-        pool_timeout=3,
         connect_args=connect_args,
         hide_parameters=True,
         echo=False,
         echo_pool=False,
         **pool,
     )
-    if settings.performance_sample_percent:
+    if settings.database_schema is not None:
+        schema = sql.Identifier(settings.database_schema)
+
+        @event.listens_for(engine, "connect", insert=True)
+        def set_schema(connection, _):
+            previous = connection.autocommit
+            connection.autocommit = True
+            try:
+                with connection.cursor() as cursor:
+                    # Explicitar pg_temp por último evita que tabelas temporárias sombreiem o esquema.
+                    cursor.execute(sql.SQL("SET search_path TO {}, pg_temp").format(schema))
+                    cursor.execute("SELECT current_schema()")
+                    if cursor.fetchone() != (settings.database_schema,):
+                        raise ValueError("O esquema configurado não existe ou não está acessível.")
+            finally:
+                connection.autocommit = previous
+
+    if measure:
         instrument_engine(engine)
     return engine
 

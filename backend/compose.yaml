@@ -1,6 +1,6 @@
 services:
     db:
-        image: postgres:17-alpine
+        image: ${MC_POSTGRES_IMAGE:-postgres:17-alpine}
         environment:
             POSTGRES_DB: mission_control
             POSTGRES_USER: mission_control
@@ -9,7 +9,7 @@ services:
             - '127.0.0.1:5432:5432'
             - '127.0.0.1:8010:8010'
         volumes:
-            - mission_control_data:/var/lib/postgresql/data
+            - mission_control_data:${MC_POSTGRES_VOLUME_PATH:-/var/lib/postgresql/data}
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U mission_control -d mission_control']
             interval: 2s

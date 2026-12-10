@@ -180,7 +180,9 @@ async def test_each_order_dependency_blocks_physical_removal(qa_access, dependen
 
         with pytest.raises(IntegrityError) as rejected, db.begin_nested():
             db.execute(delete(Order).where(Order.id == key))
-        assert rejected.value.orig.sqlstate == "23503"
+        version = int(db.connection().exec_driver_sql("SHOW server_version_num").scalar_one())
+        # PostgreSQL 18 distingue ON DELETE RESTRICT da violação genérica de FK.
+        assert rejected.value.orig.sqlstate == ("23001" if version >= 180000 else "23503")
         assert db.get(Order, key).number == number
         assert db.scalar(select(dependent.order_id)) == key
 

@@ -189,3 +189,5 @@ Desenvolvido por **Rian Fernandes — RF.dev**. [GitHub](https://github.com/Rian
 A [integração do Mission Control V9.8.8](docs/integracao-v988.md) reúne os contratos finais, a validação em banco isolado e o procedimento de homologação.
 
 O [refinamento final da V9.8.8](docs/qa-v988-final-polish.md) documenta o ranking, o histórico de pedidos, o editor e as telas administrativas. O [fechamento técnico](docs/integracao-v988.md#desempenho-do-login) registra as medições do login em um celular emulado.
+
+A preparação PostgreSQL da V9.8.9 segue o [guia de migração para Supabase São Paulo](docs/migracao-supabase.md).

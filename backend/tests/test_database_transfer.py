@@ -1,0 +1,177 @@
+import os
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+from app.core.config import Settings
+from app.db.session import build_engine
+from tools.transfer_database import TABLES, TransferError, backup, transfer
+
+
+@pytest.mark.postgres
+def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
+    url = os.getenv("MISSION_CONTROL_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Banco PostgreSQL de teste ausente")
+    destination = os.getenv("MISSION_CONTROL_TEST_TRANSFER_TARGET_URL", url)
+    for endpoint in map(make_url, (url, destination)):
+        if endpoint.host not in {"localhost", "127.0.0.1", "::1"} or endpoint.query:
+            pytest.fail("O ensaio exige PostgreSQL descartável local.")
+    target_url = make_url(destination)
+    # Nomes exclusivos permitem executar junto dos demais testes.
+    source = "transfer_" + uuid4().hex
+    target = "transfer_" + uuid4().hex
+    marker = uuid4().hex
+    base = build_engine(Settings(_env_file=None, database_url=url))
+    target_engine = build_engine(Settings(_env_file=None, database_url=destination))
+    monkeypatch.setattr("tools.transfer_database.TARGET_SCHEMA", target)
+    monkeypatch.setenv("ORB_TRANSFER_SOURCE_URL", url)
+    monkeypatch.setenv("ORB_TRANSFER_TARGET_URL", destination)
+    monkeypatch.setenv("ORB_TRANSFER_TARGET_MARKER", marker)
+    identity = f"{target_url.host}:{target_url.port or 5432}/{target_url.database}"
+    config = Config("alembic.ini")
+
+    with base.begin() as conn:
+        conn.execute(CreateSchema(source))
+    with target_engine.begin() as conn:
+        conn.execute(CreateSchema(target))
+        conn.execute(text(f"COMMENT ON SCHEMA {target} IS 'orbita-transfer:{marker}'"))
+    try:
+        for schema, dsn in ((source, url), (target, destination)):
+            monkeypatch.setenv("MISSION_CONTROL_MIGRATION_DATABASE_URL", dsn)
+            monkeypatch.setenv("MISSION_CONTROL_DATABASE_SCHEMA", schema)
+            command.upgrade(config, "head")
+            command.check(config)
+        owner, order, image = uuid4(), uuid4(), uuid4()
+        with base.begin() as conn:
+            conn.execute(text(f"CREATE TABLE {source}.managed_fixture (id int)"))
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.admin_users (id, name, email, password_hash, role, active)
+                VALUES (:id, 'Demonstração', 'teste@example.test', 'fixture', 'OWNER', true)
+            """),
+                {"id": owner},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.catalog_images (id, name, digest, width, height, content)
+                VALUES (:id, 'Amostra', 'digest-qa', 1, 1, decode('000aff', 'hex'))
+            """),
+                {"id": image},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.admin_orders
+                (id, idempotency_key, fingerprint, created_by, customer, fulfillment, payment, note,
+                 status, revision, items, subtotal_cents, delivery_cents, discount_cents, total_cents, completed_at)
+                VALUES (:id, :id, 'fixture', :owner, 'Demonstração', 'delivery', 'pix', 'Fixture',
+                 'completed', 2, '[]', 2300, 500, 300, 2500, now())
+            """),
+                {"id": order, "owner": owner},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.admin_sessions (digest, user_id, expires_at, deadline)
+                VALUES ('sessao-ficticia', :owner, now() + interval '10 minutes', now() + interval '4 hours')
+            """),
+                {"owner": owner},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.admin_order_events (id, order_id, actor_id, status, revision, reason)
+                VALUES (:event, :order, :owner, 'completed', 2, 'Fixture')
+            """),
+                {"event": uuid4(), "order": order, "owner": owner},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.order_reviews (order_id, rating, name, comment, reply, status, revision)
+                VALUES (:order, 4, 'QA', 'Fixture', '', 'hidden', 1)
+            """),
+                {"order": order},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.admin_audit (id, actor_id, order_id, action, success)
+                VALUES (:event, :owner, :order, 'transfer_fixture', true)
+            """),
+                {"event": uuid4(), "order": order, "owner": owner},
+            )
+            conn.execute(
+                text(f"ALTER SEQUENCE {source}.admin_orders_number_seq RESTART WITH 25")
+            )
+            conn.execute(
+                text(f"UPDATE {source}.establishment_settings SET revision = 2")
+            )
+
+        path = tmp_path / "artifact"
+        backup(path, source)
+        assert len(TABLES) + 1 == 16
+        assert not (path / "managed_fixture.csv").exists()
+        with pytest.raises(TransferError, match="identidade"):
+            transfer(path, "wrong:5432/other", 500_000_000, restore=True)
+        monkeypatch.setenv("ORB_TRANSFER_TARGET_MARKER", "f" * 32)
+        with pytest.raises(TransferError, match="marcador"):
+            transfer(path, identity, 500_000_000, restore=True)
+        monkeypatch.setenv("ORB_TRANSFER_TARGET_MARKER", marker)
+
+        image_file = path / "catalog_images.csv"
+        original = image_file.read_bytes()
+        image_file.write_bytes(original.replace(b"Amostra", b"Alterada"))
+        with pytest.raises(TransferError, match="corrompido"):
+            transfer(path, identity, 500_000_000, restore=True)
+        image_file.write_bytes(original)
+        with pytest.raises(TransferError, match="limite"):
+            transfer(path, identity, 1, restore=True)
+
+        transfer(path, identity, 500_000_000, restore=True)
+        transfer(path, identity, 500_000_000, restore=False)
+        with pytest.raises(TransferError, match="marcador"):
+            transfer(path, identity, 500_000_000, restore=True)
+        with target_engine.connect() as conn:
+            assert (
+                conn.scalar(text(f"SELECT total_cents FROM {target}.admin_orders"))
+                == 2500
+            )
+            assert (
+                conn.scalar(
+                    text(f"SELECT revision FROM {target}.establishment_settings")
+                )
+                == 2
+            )
+            assert (
+                conn.scalar(text(f"SELECT content FROM {target}.catalog_images"))
+                == b"\x00\x0a\xff"
+            )
+            assert (
+                conn.scalar(text(f"SELECT password_hash FROM {target}.admin_users"))
+                == "fixture"
+            )
+            assert (
+                conn.scalar(text(f"SELECT digest FROM {target}.admin_sessions"))
+                == "sessao-ficticia"
+            )
+            assert (
+                conn.scalar(text(f"SELECT order_id FROM {target}.admin_order_events"))
+                == order
+            )
+            assert conn.scalar(text(f"SELECT rating FROM {target}.order_reviews")) == 4
+            assert (
+                conn.scalar(text(f"SELECT order_id FROM {target}.admin_audit")) == order
+            )
+            assert (
+                conn.scalar(text(f"SELECT nextval('{target}.admin_orders_number_seq')"))
+                == 25
+            )
+    finally:
+        with target_engine.begin() as conn:
+            conn.execute(DropSchema(target, cascade=True))
+        with base.begin() as conn:
+            conn.execute(DropSchema(source, cascade=True))
+        target_engine.dispose()
+        base.dispose()

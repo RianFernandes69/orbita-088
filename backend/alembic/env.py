@@ -10,8 +10,8 @@ from app.models import access, catalog, establishment, merchandising, orders, pu
 
 def run_migrations() -> None:
     settings = Settings()
-    if settings.database_url is None:
-        raise SystemExit("Defina MISSION_CONTROL_DATABASE_URL para executar o Alembic.")
+    if settings.database_url is None and settings.migration_database_url is None:
+        raise SystemExit("Defina a URL de migrations ou a URL padrão para executar o Alembic.")
 
     if context.is_offline_mode():
         context.configure(
@@ -23,7 +23,7 @@ def run_migrations() -> None:
             context.run_migrations()
         return
 
-    engine = build_engine(settings)
+    engine = build_engine(settings, migration=True)
     try:
         with engine.connect() as connection:
             context.configure(connection=connection, target_metadata=Base.metadata)

@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr | None = None
+    migration_database_url: SecretStr | None = None
+    database_schema: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]{0,62}$")
+    database_pool_size: int = Field(default=5, ge=1, le=50)
+    database_max_overflow: int = Field(default=10, ge=0, le=50)
+    database_prepare_statements: bool = True
     cors_origins: list[str] = []
     docs_enabled: bool = False
     public_catalog_enabled: bool = False
@@ -27,7 +32,7 @@ class Settings(BaseSettings):
     auth_secure_cookie: bool = True
     performance_sample_percent: int = Field(default=0, ge=0, le=100)
 
-    @field_validator("database_url")
+    @field_validator("database_url", "migration_database_url")
     @classmethod
     def validate_database_url(cls, value: SecretStr | None) -> SecretStr | None:
         if value is None:
@@ -44,6 +49,9 @@ class Settings(BaseSettings):
             "sslmode"
         ) != "verify-full":
             raise ValueError("Conexões remotas exigem sslmode=verify-full.")
+        host = url.host.lower().rstrip(".")
+        if host.endswith((".pooler.supabase.com", ".supabase.co")) and url.port == 6543:
+            raise ValueError("Use conexão direta ou Supavisor em modo sessão na porta 5432.")
         return value
 
     @field_validator("auth_origin")
