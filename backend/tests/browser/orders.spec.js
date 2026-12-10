@@ -236,14 +236,14 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
     const row = page.locator('#order-rows li').filter({ hasText: name });
     await row.getByRole('button', { name: /^Ver pedido/ }).click();
     const detail = page.locator('#order-detail');
-    const confirmation = detail.locator('.test-order-controls');
-    await confirmation.getByText('Classificar como teste', { exact: true }).first().click();
+    await detail.getByRole('button', { name: 'Classificar como teste' }).click();
+    const confirmation = page.locator('#order-confirm');
     await confirmation.getByLabel('Justificativa').fill('Simulação validada em QA');
     await confirmation.getByRole('checkbox').check();
     await confirmation.getByRole('button', { name: 'Classificar como teste' }).click();
     await expect(detail).toContainText('Classificado como teste');
     await expect(detail.getByRole('button', { name: 'Gerar convite para avaliação' })).toHaveCount(0);
-    await confirmation.getByText('Arquivar pedido de teste', { exact: true }).first().click();
+    await detail.getByRole('button', { name: 'Arquivar pedido de teste' }).click();
     await confirmation.getByLabel('Justificativa').fill('Fim da simulação');
     await confirmation.getByRole('checkbox').check();
     await confirmation.getByRole('button', { name: 'Arquivar pedido de teste' }).click();

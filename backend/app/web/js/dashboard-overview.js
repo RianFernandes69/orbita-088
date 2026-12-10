@@ -1,3 +1,4 @@
+import { moduleLoading, moduleState } from './module-states.js';
 import { api } from './api.js';
 import { renderReports, shortDate } from './dashboard-reports.js';
 import { FULFILLMENT, PAYMENT, STATUS } from './dashboard-orders.js';
@@ -100,7 +101,6 @@ export function setupOverview({ onExpired, isOwner }) {
     const status = byId('overview-status');
     const operations = byId('overview-operational');
     const reports = byId('report-charts');
-    const reportMetrics = byId('report-metrics');
     let request = 0;
     let custom;
 
@@ -131,20 +131,6 @@ export function setupOverview({ onExpired, isOwner }) {
             renderOperations(data, unavailable);
         }
         if (!reports.hidden) {
-            const [revenue, completed, average] = financial;
-            renderCards(
-                reportMetrics,
-                [
-                    revenue,
-                    completed,
-                    ['Pagamentos conciliados', 'wallet', '—', 'Conciliação indisponível'],
-                    average,
-                    registered,
-                    cancelled,
-                    pending
-                ].filter(Boolean),
-                unavailable
-            );
             renderReports(reports, isOwner() ? data : null, STATUS, PAYMENT, FULFILLMENT);
         }
     }
@@ -158,8 +144,8 @@ export function setupOverview({ onExpired, isOwner }) {
         });
         status.textContent = 'Carregando indicadores…';
         operations.setAttribute('aria-busy', 'true');
-        reports.replaceChildren();
-        if (operations.hidden || !byId('metrics').childElementCount) render(null);
+        reports.replaceChildren(...(reports.hidden ? [] : [moduleLoading('Carregando relatório…')]));
+        if (!operations.hidden && !byId('metrics').childElementCount) render(null);
         try {
             const data = await api.get('/admin/orders/metrics?' + query);
             if (id !== request) return;
@@ -175,7 +161,14 @@ export function setupOverview({ onExpired, isOwner }) {
             render(null, true);
             status.textContent = 'Falha ao carregar indicadores.';
             if (error.status === 401) onExpired();
-            else showFeedback(message(error));
+            else if (!reports.hidden) {
+                reports.replaceChildren(
+                    moduleState('Relatório indisponível', message(error), {
+                        label: 'Tentar novamente',
+                        run: () => void load()
+                    })
+                );
+            } else showFeedback(message(error));
         } finally {
             if (id === request) operations.removeAttribute('aria-busy');
         }

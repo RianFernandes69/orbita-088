@@ -158,7 +158,6 @@ function renderRoute({ focus = true } = {}) {
     const metricsVisible = route === 'visao-geral' || route === 'relatorios';
     byId('overview').hidden = !metricsVisible;
     byId('report-charts').hidden = route !== 'relatorios';
-    byId('report-metrics').hidden = route !== 'relatorios';
     byId('overview-operational').hidden = route !== 'visao-geral';
     byId('orders').hidden = route !== 'pedidos';
     byId('reviews').hidden = route !== 'avaliacoes';

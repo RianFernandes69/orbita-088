@@ -1,3 +1,4 @@
+import { moduleLoading, moduleState } from './module-states.js';
 import { imageUrl, setThumbnail, thumbnail } from './catalog-library.js';
 import { openDialog, requestDialogClose } from './modal.js';
 import { setupMerchandising } from './dashboard-merchandising.js';
@@ -64,27 +65,119 @@ function fillCategories(control, placeholder) {
     control.value = categories.some(({ id }) => id === current) ? current : '';
 }
 
-function categoryRow(category) {
+function categoryHeading(category, total, availability) {
+    const summary = element('summary');
+    const symbol = categoryIcons.find(([pattern]) => pattern.test(category.name))?.[1] ?? 'package';
+    const identity = element('span', undefined, 'category-identity');
+    const marker = element('span', undefined, 'category-icon');
+    marker.append(icon(symbol));
+    identity.append(marker, element('strong', category.name));
+    const metadata = element('span', undefined, 'category-meta');
+    metadata.append(element('span', total), availability);
+    const chevron = element('span', undefined, 'category-chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    summary.append(identity, metadata, chevron);
+    return summary;
+}
+
+function categoryRow(category, onError) {
     const row = element('li');
-    const information = element('div');
-    information.append(
-        element('strong', category.name),
-        element(
-            'small',
-            `${category.active ? 'Ativa' : 'Inativa'} · ${category.product_count} produto(s) · Ordem ${category.position}`
-        )
+    const details = element('details', undefined, 'catalog-category category-directory');
+    const availability = element('span', category.active ? 'Ativa' : 'Inativa', 'category-availability');
+    const summary = categoryHeading(
+        category,
+        category.product_count + (category.product_count === 1 ? ' item' : ' itens'),
+        availability
     );
     const actions = element('div', undefined, 'catalog-actions');
+    const body = element('div', undefined, 'category-directory-body');
+    const items = element('div');
+    const viewProducts = button('Ver produtos', () => {
+        byId('tab-products').click();
+        filters.reset();
+        filters.elements.category_id.value = category.id;
+        filters.requestSubmit();
+    });
     actions.append(
         button('Editar', () => openEditor('categories', category)),
-        button('Ver produtos', () => {
-            byId('tab-products').click();
-            filters.reset();
-            filters.elements.category_id.value = category.id;
-            filters.requestSubmit();
-        })
+        viewProducts
     );
-    row.append(information, actions);
+    body.append(items, actions);
+    details.append(summary, body);
+    row.append(details);
+    let loaded = false;
+    let busy = false;
+
+    async function loadPreview() {
+        if (busy || loaded) return;
+        if (!category.product_count) {
+            items.replaceChildren(moduleState('Categoria sem produtos'));
+            loaded = true;
+            return;
+        }
+        busy = true;
+        items.replaceChildren(moduleLoading('Carregando produtos…'));
+        try {
+            const query = new URLSearchParams({ category_id: category.id, limit: '8' });
+            const [page, available] = await Promise.all([
+                api.get(ENDPOINT + '/products?' + query),
+                category.active
+                    ? api.get(
+                          ENDPOINT +
+                              '/products?' +
+                              new URLSearchParams({
+                                  category_id: category.id,
+                                  availability: 'available',
+                                  limit: '1'
+                              })
+                      )
+                    : null
+            ]);
+            const list = element('ul', undefined, 'category-preview-list');
+            for (const product of page.items) {
+                const entry = element('li');
+                entry.append(
+                    element('strong', product.name),
+                    element('span', currency.format(product.price_cents / 100))
+                );
+                const active = product.effective_active;
+                const status = element('small', active ? 'Disponível' : 'Indisponível');
+                status.dataset.active = String(active);
+                entry.append(status);
+                list.append(entry);
+            }
+            items.replaceChildren(list);
+            if (page.matched > page.items.length) {
+                items.append(
+                    element(
+                        'p',
+                        page.items.length + ' de ' + page.matched + ' itens. Abra Produtos para ver a lista completa.',
+                        'muted'
+                    )
+                );
+            }
+            if (available) {
+                availability.textContent = available.matched + ' disponíveis';
+                availability.dataset.active = String(available.matched > 0);
+            }
+            loaded = true;
+        } catch (error) {
+            items.replaceChildren();
+            if (error.status === 401) onError(error);
+            else
+                items.append(
+                    moduleState('Produtos indisponíveis', message(error), {
+                        label: 'Tentar novamente',
+                        run: () => void loadPreview()
+                    })
+                );
+        } finally {
+            busy = false;
+        }
+    }
+    details.addEventListener('toggle', () => {
+        if (details.open) void loadPreview();
+    });
     return row;
 }
 
@@ -200,7 +293,9 @@ export function setupCatalog(onExpired) {
             if (id !== requestNumber) return;
             categories = updated;
             fillCategories(filters.elements.category_id, 'Todas');
-            byId('catalog-category-list').replaceChildren(...categories.map(categoryRow));
+            byId('catalog-category-list').replaceChildren(
+                ...categories.map((category) => categoryRow(category, showError))
+            );
             create.disabled = categories.length === 0;
             byId('catalog-total').textContent = data.total;
             byId('catalog-available').textContent = data.available;
@@ -225,25 +320,18 @@ export function setupCatalog(onExpired) {
                         if (section.open) collapsed.delete(category.id);
                         else collapsed.add(category.id);
                     });
-                    const summary = element('summary');
-                    const symbol = categoryIcons.find(([pattern]) => pattern.test(category.name))?.[1] ?? 'package';
-                    const identity = element('span', undefined, 'category-identity');
-                    const marker = element('span', undefined, 'category-icon');
-                    marker.append(icon(symbol));
-                    identity.append(marker, element('strong', category.name));
-                    const metadata = element('span', undefined, 'category-meta');
                     const active = category.active ? items.filter((item) => item.active).length : 0;
                     const availability = element(
                         'span',
-                        category.active ? active + ' disponíveis' : 'Categoria inativa',
+                        category.active ? active + ' disponíveis nesta lista' : 'Categoria inativa',
                         'category-availability'
                     );
                     availability.dataset.active = String(active > 0);
-                    metadata.append(
-                        element('span', items.length + (items.length === 1 ? ' item' : ' itens')),
+                    const summary = categoryHeading(
+                        category,
+                        items.length + (items.length === 1 ? ' item' : ' itens'),
                         availability
                     );
-                    summary.append(identity, metadata, element('span', undefined, 'category-chevron'));
                     const list = element('ul', undefined, 'catalog-rows');
                     list.replaceChildren(...items.map((item) => productRow(item, updateAvailability)));
                     section.append(summary, list);
