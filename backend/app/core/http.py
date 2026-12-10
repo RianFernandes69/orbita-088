@@ -9,11 +9,15 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.observability import error_location, log_event
+from app.core.observability import error_location, log_event, postgres_sqlstate
 from app.db.session import DatabaseUnavailable
 from app.schemas.errors import ErrorResponse
 
 # RESPOSTAS HTTP
+
+
+class RecentAuthenticationRequired(Exception):
+    pass
 
 
 def error_response(
@@ -95,6 +99,7 @@ class ErrorMiddleware:
                 "unexpected_error",
                 request_id=request_id,
                 error_type=type(exc).__name__,
+                sqlstate=postgres_sqlstate(exc),
                 location=error_location(exc),
             )
             if response_started:
@@ -120,6 +125,15 @@ def register_exception_handlers(app: FastAPI) -> None:
             headers=exc.headers,
         )
 
+    @app.exception_handler(RecentAuthenticationRequired)
+    async def recent_authentication(request: Request, _: RecentAuthenticationRequired):
+        return error_response(
+            request.state.request_id,
+            403,
+            "recent_auth_required",
+            "Entre novamente para confirmar esta operação.",
+        )
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(
         request: Request, exc: RequestValidationError
@@ -141,6 +155,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             "database_unavailable",
             request_id=request.state.request_id,
             error_type=type(cause).__name__ if cause else type(exc).__name__,
+            sqlstate=postgres_sqlstate(cause or exc),
             location=error_location(cause or exc),
         )
         return error_response(

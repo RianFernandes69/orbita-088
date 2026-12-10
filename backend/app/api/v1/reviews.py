@@ -124,7 +124,8 @@ def submit(payload: Submission, _: PublicEnabled, db: Database, request: Request
     order = db.get(Order, order_id, with_for_update=True)
     invitation = db.get(ReviewInvitation, order_id)
     if (
-        order.is_test
+        order is None
+        or order.is_test
         or order.status != "completed"
         or invitation is None
         or invitation.digest != key

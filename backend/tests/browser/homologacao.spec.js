@@ -1,15 +1,49 @@
+import { randomUUID } from 'node:crypto';
 import { abrirCarrinho, abrirSite, expect, selecionarRetirada, test } from '../../../tests/navegador.js';
 
 const executar = process.env.MC_TEST_PUBLIC_CATALOG === '1';
-test.skip(!executar, 'A instância local precisa de um catálogo de homologação publicado.');
+const owner = process.env.MC_TEST_OWNER;
+const password = process.env.MC_TEST_PASSWORD;
+test.skip(!executar || !owner || !password, 'Ative o catálogo público e configure uma conta OWNER descartável.');
 
-test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede', async ({ page, pedidos }) => {
+test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede', async ({
+    page,
+    pedidos,
+    request,
+    baseURL
+}) => {
+    const headers = { Origin: baseURL, 'X-Mission-Control': '1' };
+    const admin = '/api/v1/admin/catalog';
+    const post = async (path, data, status) => {
+        const response = await request.post(path, { headers, data });
+        expect(response.status(), path).toBe(status);
+        return response.json();
+    };
+    await post('/api/v1/auth/login', { email: owner, password }, 200);
+    const suffix = randomUUID().slice(0, 8);
+    const categoryName = 'Hambúrgueres de teste ' + suffix;
+    const productName = 'Sanduíche de homologação ' + suffix;
+    const category = await post(admin + '/categories', { name: categoryName }, 201);
+    await post(
+        admin + '/products',
+        {
+            name: productName,
+            category_id: category.id,
+            price_cents: 2000,
+            groups: [{ name: 'Tamanho', kind: 'addon', options: [{ name: 'Grande', surcharge_cents: 0 }] }]
+        },
+        201
+    );
+    const preview = await request.get(admin + '/publication/preview');
+    expect(preview.status()).toBe(200);
+    await post(admin + '/publication', { digest: (await preview.json()).digest }, 201);
+
     await page.setViewportSize({ width: 390, height: 844 });
     await abrirSite(page, '2026-12-02T22:30:00Z', '/homologacao/');
-    await page.getByRole('button', { name: 'Hambúrgueres de teste', exact: true }).click();
-    const item = page.locator('#grid .card').filter({ hasText: 'Sanduíche de homologação' });
+    await page.getByRole('button', { name: categoryName, exact: true }).click();
+    const item = page.locator('#grid .card').filter({ hasText: productName });
     await item.getByRole('button', { name: /Adicionar/ }).click();
-    const configuracao = page.getByRole('dialog', { name: 'Sanduíche de homologação' });
+    const configuracao = page.getByRole('dialog', { name: productName });
     await configuracao.getByRole('checkbox', { name: /Grande/ }).check();
     await configuracao.getByRole('button', { name: 'Adicionar ao carrinho' }).click();
     await expect(page.locator('#badge')).toHaveText('1');

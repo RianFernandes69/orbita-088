@@ -2,13 +2,14 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.access import PERMISSIONS
 from app.models.access import User
 from app.models.orders import Order, OrderEvent
+from app.models.reviews import ReviewInvitation
 from app.schemas.orders import OrderInput, StatusInput, TestOrderInput
 from app.services.access import audit
 from app.services.order_pricing import price_order, signature
@@ -135,7 +136,7 @@ def create_order(
             raise HTTPException(409)
         return saved, False
 
-    if saved := db.scalar(lookup):
+    if saved := db.scalar(lookup.with_for_update()):
         return replay(saved)
 
     # Também serializa inserções de promoções ainda ausentes da consulta.
@@ -170,7 +171,7 @@ def create_order(
         .returning(Order)
     )
     if record is None:
-        return replay(db.scalar(lookup))
+        return replay(db.scalar(lookup.with_for_update()))
     db.add(
         OrderEvent(
             order_id=record.id,
@@ -214,14 +215,39 @@ def transition(db: Session, actor: User, key: UUID, payload: StatusInput) -> Ord
 
 def manage_test_order(
     db: Session, actor: User, key: UUID, payload: TestOrderInput, *, remove: bool
-) -> Order:
-    order = find_order(db, key, lock=True)
+) -> tuple[Order, bool]:
+    order = db.get(Order, key, with_for_update=True)
+    if order is None or (order.deleted_at is not None and not remove):
+        raise HTTPException(404)
+
+    action = "test_deleted" if remove else "test_classified"
+    if order.revision == payload.revision + 1 and order.is_test and (
+        (order.deleted_at is not None) == remove
+    ):
+        event = db.scalar(select(OrderEvent).where(
+            OrderEvent.order_id == key,
+            OrderEvent.revision == order.revision,
+            OrderEvent.action == action,
+            OrderEvent.actor_id == actor.id,
+            OrderEvent.reason == payload.reason,
+        ))
+        if event is not None:
+            return order, False
+    if order.deleted_at is not None:
+        raise HTTPException(404)
     if order.revision != payload.revision or order.is_test != remove:
         raise HTTPException(409)
+
     order.is_test = True
     order.revision += 1
+    changed_at = datetime.now(UTC)
     if remove:
-        order.deleted_at = datetime.now(UTC)
+        order.deleted_at = changed_at
+    db.execute(
+        update(ReviewInvitation)
+        .where(ReviewInvitation.order_id == key)
+        .values(expires_at=func.least(ReviewInvitation.expires_at, changed_at))
+    )
     db.add(OrderEvent(
         order_id=order.id,
         actor_id=actor.id,
@@ -229,6 +255,6 @@ def manage_test_order(
         status=order.status,
         revision=order.revision,
         reason=payload.reason,
-        action="test_deleted" if remove else "test_classified",
+        action=action,
     ))
-    return order
+    return order, True

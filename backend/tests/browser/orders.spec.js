@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
@@ -169,34 +170,42 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
     await expect(page.getByRole('heading', { name: 'Visão geral', exact: true })).toBeVisible();
 
     const name = 'QA relatório ' + randomUUID().slice(0, 8);
-    await page.evaluate(async (name) => {
-        const write = async (path, body, method = 'POST') => {
-            const response = await fetch('/api/v1/admin' + path, {
-                method,
-                headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
-                body: JSON.stringify(body)
+    const csvProductName = '=' + name;
+    await page.evaluate(
+        async ({ name, csvProductName }) => {
+            const write = async (path, body, method = 'POST') => {
+                const response = await fetch('/api/v1/admin' + path, {
+                    method,
+                    headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
+                    body: JSON.stringify(body)
+                });
+                if (!response.ok) throw Error('Falha no preparo do pedido de QA.');
+                return await response.json();
+            };
+            const category = await write('/catalog/categories', { name });
+            const product = await write('/catalog/products', {
+                name: csvProductName,
+                category_id: category.id,
+                price_cents: 5400
             });
-            if (!response.ok) throw Error('Falha no preparo do pedido de QA.');
-            return await response.json();
-        };
-        const category = await write('/catalog/categories', { name });
-        const product = await write('/catalog/products', { name, category_id: category.id, price_cents: 5400 });
-        const draft = {
-            fulfillment: 'pickup',
-            lines: [{ kind: 'product', catalog_id: product.id, revision: product.revision, quantity: 1 }]
-        };
-        const quote = await write('/orders/quote', draft);
-        const order = await write('/orders', {
-            ...draft,
-            quote_token: quote.quote_token,
-            idempotency_key: crypto.randomUUID(),
-            customer: name,
-            payment: 'pix'
-        });
-        for (const [index, status] of ['confirmed', 'preparing', 'ready', 'completed'].entries()) {
-            await write('/orders/' + order.id + '/status', { status, revision: index + 1 }, 'PATCH');
-        }
-    }, name);
+            const draft = {
+                fulfillment: 'pickup',
+                lines: [{ kind: 'product', catalog_id: product.id, revision: product.revision, quantity: 1 }]
+            };
+            const quote = await write('/orders/quote', draft);
+            const order = await write('/orders', {
+                ...draft,
+                quote_token: quote.quote_token,
+                idempotency_key: crypto.randomUUID(),
+                customer: name,
+                payment: 'pix'
+            });
+            for (const [index, status] of ['confirmed', 'preparing', 'ready', 'completed'].entries()) {
+                await write('/orders/' + order.id + '/status', { status, revision: index + 1 }, 'PATCH');
+            }
+        },
+        { name, csvProductName }
+    );
 
     await page.getByRole('link', { name: 'Relatórios' }).click();
     const charts = page.locator('#report-charts');
@@ -207,7 +216,11 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
     await expect(donut).toHaveAttribute('aria-pressed', 'true');
     const downloadEvent = page.waitForEvent('download');
     await charts.getByRole('button', { name: 'Exportar CSV' }).click();
-    expect((await downloadEvent).suggestedFilename()).toMatch(/^orbita-relatorio-.*\.csv$/);
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toMatch(/^orbita-relatorio-.*\.csv$/);
+    const csv = await readFile(await download.path(), 'utf8');
+    expect(csv).toContain(`"ranking_quantidade";"'${csvProductName}";"1";"5400";""`);
+    expect(csv).toContain(`"ranking_receita";"'${csvProductName}";"1";"5400";""`);
 
     await page.setViewportSize({ width: 320, height: 750 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -239,5 +252,5 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
     await page.getByRole('link', { name: 'Relatórios' }).click();
     await page.getByRole('combobox', { name: 'Período' }).selectOption('today');
     await expect(charts.getByRole('heading', { name: 'Evolução do faturamento operacional' })).toBeVisible();
-    await expect(charts.getByText(name, { exact: true })).toHaveCount(0);
+    await expect(charts.getByText(csvProductName, { exact: true })).toHaveCount(0);
 });
