@@ -1,7 +1,7 @@
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.schemas.access import Input
 from app.schemas.catalog import Cents, Label, Revision
@@ -73,6 +73,7 @@ class QuoteInput(Input):
 
 
 class OrderInput(QuoteInput):
+    is_test: Annotated[bool, Field(strict=True)] = False
     idempotency_key: UUID
     quote_token: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
     external_reference: (
@@ -120,3 +121,18 @@ class StatusInput(Input):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = (
         ""
     )
+
+
+class TestOrderInput(Input):
+    revision: Revision
+    confirmed: Literal[True]
+    reason: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400, pattern=r"^[^\x00]*$")
+    ]
+
+    @field_validator("confirmed", mode="before")
+    @classmethod
+    def validate_confirmation(cls, value):
+        if value is not True:
+            raise ValueError("Confirme a operação explicitamente.")
+        return value

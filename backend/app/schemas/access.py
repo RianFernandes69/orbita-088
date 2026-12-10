@@ -76,6 +76,9 @@ class AuditView(BaseModel):
     resource_id: UUID | None
     catalog_resource_id: UUID | None
     review_order_id: UUID | None
+    order_id: UUID | None
+    actor_name: str | None = None
+    resource_name: str | None = None
     action: str
     success: bool
     request_id: str | None

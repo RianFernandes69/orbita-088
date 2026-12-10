@@ -55,6 +55,7 @@ class AuditEvent(Base):
     resource_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"))
     catalog_resource_id: Mapped[UUID | None]
     review_order_id: Mapped[UUID | None]
+    order_id: Mapped[UUID | None]
     action: Mapped[str] = mapped_column(String(48))
     success: Mapped[bool]
     request_id: Mapped[str | None] = mapped_column(String(32))

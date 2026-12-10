@@ -88,7 +88,7 @@ async def test_verified_review_workflow(access, api_client, monkeypatch):
                 ADMIN, params={"q": order["code"], "status": "pending", "rating": 2}
             )
         ).json()
-        assert listed["average"] == 2 and listed["total"] == 1
+        assert listed["average"] == 2 and listed["total"] == listed["pending"] == 1
         assert (
             listed["distribution"]["2"] == 1 and listed["evolution"][0]["average"] == 2
         )
@@ -135,6 +135,22 @@ async def test_verified_review_workflow(access, api_client, monkeypatch):
         assert (await owner.get(ADMIN, params={"status": "hidden"})).json()[
             "total"
         ] == 1
+        republished = await owner.patch(
+            key, headers=ORIGIN,
+            json={**moderation, "revision": hidden.json()["revision"]},
+        )
+        assert republished.status_code == 200
+        classification = await owner.patch(
+            ORDERS + "/" + order["id"] + "/test",
+            headers=ORIGIN,
+            json={"revision": order["revision"], "confirmed": True, "reason": "Avaliação de QA"},
+        )
+        assert classification.status_code == 200
+        assert (await visitor.get(PUBLIC)).json()["items"] == []
+        assert (await owner.get(ADMIN)).json()["total"] == 0
+        assert (
+            await owner.patch(key, headers=ORIGIN, json={**moderation, "revision": republished.json()["revision"]})
+        ).status_code == 404
         for _ in range(6):
             throttled = await visitor.post(PUBLIC, headers=ORIGIN, json=payload)
         assert throttled.status_code == 429

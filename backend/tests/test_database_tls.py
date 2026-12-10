@@ -21,3 +21,23 @@ def test_database_requires_verified_tls_for_remote_connections(uri):
 ])
 def test_database_accepts_isolated_loopback_and_verified_remote_configuration(uri):
     assert Settings(_env_file=None, database_url=uri).database_url is not None
+
+
+def test_automatic_tls_uses_certifi_and_preserves_explicit_ca(monkeypatch):
+    import certifi
+    from app.db import session
+
+    monkeypatch.setattr(session, "create_engine", lambda url, **options: (url, options))
+    for ca in ("", "&sslrootcert=%2Fetc%2Fproject-ca.pem"):
+        settings = Settings(
+            _env_file=None,
+            database_url="postgresql+psycopg://database.example.test/db?sslmode=verify-full" + ca,
+        )
+        url, options = session.build_engine(settings)
+        assert url.query["sslmode"] == "verify-full"
+        assert options["connect_args"]["gssencmode"] == "disable"
+        if ca:
+            assert url.query["sslrootcert"] == "/etc/project-ca.pem"
+            assert "sslrootcert" not in options["connect_args"]
+        else:
+            assert options["connect_args"]["sslrootcert"] == certifi.where()

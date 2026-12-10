@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.access import PERMISSIONS
 from app.models.access import User
 from app.models.orders import Order, OrderEvent
-from app.schemas.orders import OrderInput, StatusInput
+from app.schemas.orders import OrderInput, StatusInput, TestOrderInput
+from app.services.access import audit
 from app.services.order_pricing import price_order, signature
 
 TRANSITIONS = {
@@ -28,6 +29,7 @@ SUMMARY = (
     "total_cents",
     "created_at",
     "revision",
+    "is_test",
 )
 
 
@@ -39,7 +41,7 @@ def next_status(order: Order) -> tuple[str, ...]:
 
 def find_order(db: Session, key: UUID, *, lock: bool = False) -> Order:
     order = db.get(Order, key, with_for_update=lock)
-    if not order:
+    if not order or order.deleted_at is not None:
         raise HTTPException(404)
     return order
 
@@ -95,10 +97,11 @@ def details(db: Session, order: Order, actor: User) -> dict:
         "next_statuses": next_status(order),
         "history": [
             {
+                "action": event.action,
                 "previous": event.previous,
                 "status": event.status,
                 "revision": event.revision,
-                "reason": event.reason if privileged or operational else "",
+                "reason": event.reason if privileged or (operational and event.action is None) else "",
                 "created_at": event.created_at,
                 "actor": name,
             }
@@ -107,16 +110,25 @@ def details(db: Session, order: Order, actor: User) -> dict:
     }
 
 
-def create_order(db: Session, actor: User, payload: OrderInput) -> tuple[Order, bool]:
+def create_order(
+    db: Session, actor: User, payload: OrderInput, request_id: str | None = None
+) -> tuple[Order, bool]:
     request = payload.model_dump(
         mode="json", exclude={"idempotency_key", "quote_token"}
     )
+    if payload.is_test and "orders:test" not in PERMISSIONS.get(actor.role, ()):
+        audit(db, "access_denied", request_id, actor=actor.id, success=False)
+        db.commit()
+        raise HTTPException(403)
+    if not payload.is_test:
+        request.pop("is_test")  # Mantém a assinatura de pedidos anteriores à V9.8.8.
     fingerprint = signature(request)
     lookup = select(Order).where(Order.idempotency_key == payload.idempotency_key)
 
     def replay(saved: Order | None) -> tuple[Order, bool]:
         if (
             not saved
+            or saved.deleted_at is not None
             or saved.created_by != actor.id
             or saved.fingerprint != fingerprint
         ):
@@ -148,6 +160,7 @@ def create_order(db: Session, actor: User, payload: OrderInput) -> tuple[Order, 
             idempotency_key=payload.idempotency_key,
             created_by=actor.id,
             fingerprint=fingerprint,
+            is_test=payload.is_test,
             status="pending",
             revision=1,
             **fields,
@@ -165,8 +178,11 @@ def create_order(db: Session, actor: User, payload: OrderInput) -> tuple[Order, 
             status="pending",
             revision=1,
             reason="",
+            action="test_created" if payload.is_test else None,
         )
     )
+    if record.is_test:
+        audit(db, "order_test_created", request_id, actor=actor.id, order=record.id)
     db.commit()
     return record, True
 
@@ -193,4 +209,26 @@ def transition(db: Session, actor: User, key: UUID, payload: StatusInput) -> Ord
         )
     )
     db.commit()
+    return order
+
+
+def manage_test_order(
+    db: Session, actor: User, key: UUID, payload: TestOrderInput, *, remove: bool
+) -> Order:
+    order = find_order(db, key, lock=True)
+    if order.revision != payload.revision or order.is_test != remove:
+        raise HTTPException(409)
+    order.is_test = True
+    order.revision += 1
+    if remove:
+        order.deleted_at = datetime.now(UTC)
+    db.add(OrderEvent(
+        order_id=order.id,
+        actor_id=actor.id,
+        previous=order.status,
+        status=order.status,
+        revision=order.revision,
+        reason=payload.reason,
+        action="test_deleted" if remove else "test_classified",
+    ))
     return order

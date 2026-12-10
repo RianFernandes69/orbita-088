@@ -522,3 +522,93 @@ async def test_employee_sees_only_identity_needed_for_preparation_and_dispatch(
         assert done["note"] == done["items"][0]["note"] == ""
         assert done["history"][-1]["reason"] == ""
         assert done["total_cents"] == owner_view["total_cents"]
+
+
+async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client):
+    from sqlalchemy import text
+    from app.schemas.merchandising import FORTALEZA
+
+    app, engine = access
+    app.state.settings = app.state.settings.model_copy(update={"public_catalog_enabled": True})
+    owner = create_account(engine, "OWNER")
+    employee = create_account(engine, "EMPLOYEE")
+    async with api_client(app) as client, api_client(app) as staff:
+        await sign_in(client, owner)
+        await sign_in(staff, employee)
+        group = await category(client)
+        item, _ = await catalog_product(client, group["id"], price=5400)
+        draft = {"fulfillment": "pickup", "lines": [line(item)]}
+        quote = await preview(client, draft)
+        test_payload = order_payload(draft, quote, is_test=True)
+        assert (await staff.post(ORDERS, headers=ORIGIN, json=test_payload)).status_code == 403
+        explicit = await client.post(ORDERS, headers=ORIGIN, json=test_payload)
+        assert explicit.status_code == 201
+        marked = explicit.json()
+        assert marked["is_test"] and marked["history"][0]["action"] == "test_created"
+        legacy_payload = order_payload(draft, quote)
+        real = (await client.post(ORDERS, headers=ORIGIN, json=legacy_payload)).json()
+        path = ORDERS + "/" + real["id"]
+        for revision, status in enumerate(("confirmed", "preparing", "ready", "completed"), 1):
+            finished = await client.patch(path + "/status", headers=ORIGIN, json={"revision": revision, "status": status})
+            assert finished.status_code == 200
+        invitation_path = "/api/v1/admin/reviews/invitations/" + real["id"]
+        invitation = await client.post(invitation_path, headers=ORIGIN)
+        assert invitation.status_code == 201
+        token = invitation.json()["token"]
+        with engine.begin() as db:
+            february_registration = datetime(2026, 2, 1, 2, 59, 59, tzinfo=UTC)
+            february_completion = datetime(2026, 2, 1, 3, tzinfo=UTC)
+            assert february_registration.astimezone(FORTALEZA).day == 31
+            db.execute(
+                text("UPDATE admin_orders SET created_at=:created, completed_at=:completed WHERE id=:id"),
+                {"created": february_registration, "completed": february_completion, "id": real["id"]},
+            )
+        url = ORDERS + "/metrics?period=custom&start=2026-02-01&end=2026-02-01"
+        report = (await client.get(url)).json()
+        assert report["total"] == 0
+        assert report["previous"]["total"] == 1
+        assert report["completed"] == 1
+        assert report["reconciled_cents"] is None
+        assert report["revenue_cents"] == report["average_cents"] == 5400
+        assert report["daily"] == [{"date": "2026-02-01", "orders": 0, "completed": 1, "revenue_cents": 5400}]
+        assert report["top_products"][0]["revenue_cents"] == 5400
+        payload = {"revision": 5, "confirmed": True, "reason": "Simulação validada"}
+        assert (await client.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 409
+        assert (await staff.patch(path + "/test", headers=ORIGIN, json=payload)).status_code == 403
+        assert (await client.patch(path + "/test", headers=ORIGIN, json={**payload, "confirmed": False})).status_code == 422
+        assert (await client.patch(path + "/test", headers=ORIGIN, json={**payload, "reason": " "})).status_code == 422
+        change = await client.patch(path + "/test", headers=ORIGIN, json=payload)
+        assert change.status_code == 200
+        assert change.json()["history"][-1]["reason"] == payload["reason"]
+        assert (await client.post(invitation_path, headers=ORIGIN)).status_code == 409
+        denied_review = await client.post(
+            "/api/v1/reviews", headers=ORIGIN, json={"token": token, "rating": 5, "name": "QA"},
+        )
+        assert denied_review.status_code == 422
+        report = (await client.get(url)).json()
+        assert report["completed"] == report["revenue_cents"] == report["previous"]["total"] == 0
+        assert report["top_products"] == []
+        payload["revision"] = 6
+        assert (await staff.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 403
+        assert (await client.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 204
+        assert (await client.get(path)).status_code == 404
+        assert (await client.post(ORDERS, headers=ORIGIN, json=legacy_payload)).status_code == 409
+        result = (await client.get(ORDERS + "?q=" + real["code"])).json()
+        assert result["total"] == 0
+        audit = await client.get("/api/v1/admin/audit", params={"q": real["code"], "action": "order_test_deleted", "success": True})
+        assert audit.status_code == 200
+        assert len(audit.json()) == 1
+        assert audit.json()[0]["order_id"] == real["id"]
+        assert audit.json()[0]["resource_name"] == real["code"]
+        new = (await client.post(ORDERS, headers=ORIGIN, json=order_payload(draft, quote))).json()
+        assert new["code"] > real["code"] > marked["code"]
+        with engine.connect() as db:
+            actions = db.execute(
+                text("SELECT action FROM admin_order_events WHERE order_id=:id ORDER BY revision"),
+                {"id": real["id"]},
+            ).scalars().all()
+            assert actions == [None] * 5 + ["test_classified", "test_deleted"]
+            assert db.execute(
+                text("SELECT count(*) FROM order_review_invitations WHERE order_id=:id"),
+                {"id": real["id"]},
+            ).scalar_one() == 1

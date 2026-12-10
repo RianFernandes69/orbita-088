@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
+    false,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -50,6 +52,7 @@ class Order(Base):
             "revision > 0 AND (status = 'completed') = (completed_at IS NOT NULL)",
             name="ck_order_revision",
         ),
+        CheckConstraint("deleted_at IS NULL OR is_test", name="ck_order_test_deletion"),
         Index("ix_admin_orders_created", "created_at", "id"),
         Index("ix_admin_orders_status_completed", "status", "completed_at"),
     )
@@ -78,6 +81,8 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    is_test: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     privacy_redacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -101,6 +106,7 @@ class OrderEvent(Base):
     actor_id: Mapped[UUID] = mapped_column(
         ForeignKey("admin_users.id", ondelete="RESTRICT")
     )
+    action: Mapped[str | None] = mapped_column(String(24))
     previous: Mapped[str | None] = mapped_column(String(24))
     status: Mapped[str] = mapped_column(String(24))
     revision: Mapped[int]
