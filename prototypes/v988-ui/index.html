@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="color-scheme" content="dark light" />
+        <title>Relatórios | Mission Control</title>
+        <link rel="stylesheet" href="./interface.css" />
+        <script type="module" src="./interface.js"></script>
+    </head>
+    <body>
+        <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+        <div class="layout">
+            <div class="rail-host">
+                <aside class="rail" id="menu" aria-label="Menu administrativo">
+                    <a class="brand" href="#relatorios">
+                        <img src="../../backend/app/web/images/mission-control.svg" alt="" width="42" height="42" />
+                        <span class="rail-label"><strong>ÓRBITA 088</strong><small>MISSION CONTROL</small></span>
+                    </a>
+                    <nav class="nav" aria-label="Seções administrativas"></nav>
+                    <button class="profile" type="button" data-profile>
+                        <span class="avatar" aria-hidden="true">CO</span>
+                        <span class="rail-label"><strong>Comando Órbita</strong><small>Proprietário</small></span>
+                    </button>
+                </aside>
+            </div>
+            <div class="workspace">
+                <header class="topbar">
+                    <button
+                        class="icon-button"
+                        id="toggle"
+                        type="button"
+                        aria-controls="menu"
+                        aria-expanded="true"
+                    ></button>
+                    <nav class="crumb" aria-label="Localização">
+                        <span>Mission Control</span><span aria-hidden="true">/</span
+                        ><strong aria-current="page" id="crumb"></strong>
+                    </nav>
+                    <span class="demo"><span aria-hidden="true"></span>Demonstração</span>
+                    <button class="icon-button" id="theme" type="button"></button>
+                    <button
+                        class="icon-button compact-profile"
+                        type="button"
+                        data-profile
+                        aria-label="Perfil de Comando Órbita (CO)"
+                    >
+                        <span class="avatar" aria-hidden="true">CO</span>
+                    </button>
+                </header>
+                <main id="conteudo" tabindex="-1">
+                    <header class="page-heading">
+                        <div>
+                            <h1 tabindex="-1" id="title"></h1>
+                            <p id="description"></p>
+                        </div>
+                        <button id="filter-open" class="button primary" type="button"></button>
+                    </header>
+                    <p id="selection" class="selection" role="status"></p>
+                    <div id="content"></div>
+                </main>
+            </div>
+        </div>
+        <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+            <div class="drawer-top">
+                <strong id="drawer-title">Navegação</strong
+                ><button autofocus class="icon-button" type="button" data-close aria-label="Fechar menu">×</button>
+            </div>
+        </dialog>
+        <dialog class="modal" id="filters" aria-labelledby="filter-title">
+            <form id="filter-form">
+                <div class="modal-heading">
+                    <h2 id="filter-title">Filtros</h2>
+                    <button autofocus class="icon-button" type="button" data-close aria-label="Fechar filtros">
+                        ×
+                    </button>
+                </div>
+                <div id="filter-fields"></div>
+                <div class="modal-actions">
+                    <button class="button" type="button" data-close>Cancelar</button
+                    ><button class="button primary" type="submit">Aplicar filtros</button>
+                </div>
+            </form>
+        </dialog>
+        <dialog class="modal" id="profile" aria-labelledby="profile-title">
+            <div class="modal-heading">
+                <h2 id="profile-title">Perfil</h2>
+                <button autofocus class="icon-button" type="button" data-close aria-label="Fechar perfil">×</button>
+            </div>
+            <div class="profile-details">
+                <span class="avatar" aria-hidden="true">CO</span>
+                <div>
+                    <strong>Comando Órbita</strong>
+                    <p>Proprietário · Conta de demonstração</p>
+                </div>
+            </div>
+        </dialog>
+    </body>
+</html>
