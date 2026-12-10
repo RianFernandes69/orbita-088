@@ -37,7 +37,9 @@ class OrderRoute(PrivateRoute):
 
 router = APIRouter(prefix="/admin/orders", tags=["Pedidos"], route_class=OrderRoute)
 Operator = Annotated[User, Depends(require("orders:operate"))]
-TestOwner = Annotated[User, Depends(require("orders:test"))]
+TestOwner = Annotated[
+    User, Depends(require("orders:test", max_auth_age=timedelta(minutes=15)))
+]
 Search = Annotated[str, Query(max_length=120)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
@@ -254,6 +256,8 @@ def metrics(
         }[period]
         end = start if period == "yesterday" else today
     finance = "orders:finance" in PERMISSIONS.get(actor.role, ())
+    # A autorização já terminou. Devolve a conexão antes de abrir o snapshot.
+    db.rollback()
     # As séries, os totais e os rankings compartilham o mesmo estado do banco.
     with db.get_bind().connect().execution_options(isolation_level="REPEATABLE READ") as connection:
         return period_metrics(connection, start, end, finance)
@@ -348,13 +352,15 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
             text("""
                 WITH totals AS (
                     SELECT item->>'kind' AS kind, item->>'catalog_id' AS catalog_id,
-                        item->>'name' AS name, sum((item->>'quantity')::integer) AS quantity,
+                        (array_agg(item->>'name' ORDER BY completed_at DESC, number DESC,
+                            line.position DESC))[1] AS name,
+                        sum((item->>'quantity')::integer) AS quantity,
                         sum((item->>'line_cents')::bigint) AS revenue_cents
                     FROM admin_orders
-                    CROSS JOIN LATERAL jsonb_array_elements(items) AS line(item)
+                    CROSS JOIN LATERAL jsonb_array_elements(items) WITH ORDINALITY AS line(item, position)
                     WHERE NOT is_test AND status = 'completed'
                         AND completed_at >= :since AND completed_at < :until
-                    GROUP BY 1, 2, 3
+                    GROUP BY 1, 2
                 ), ranked AS (
                     SELECT *, row_number() OVER (ORDER BY quantity DESC, name, catalog_id, kind) AS by_quantity,
                         row_number() OVER (ORDER BY revenue_cents DESC, name, catalog_id, kind) AS by_revenue
@@ -414,14 +420,18 @@ def change_status(order_id: UUID, payload: StatusInput, actor: Operator, db: Dat
 
 @router.patch("/{order_id}/test")
 def classify_test(order_id: UUID, payload: TestOrderInput, actor: TestOwner, db: Database, request: Request):
-    order = manage_test_order(db, actor, order_id, payload, remove=False)
-    audit(db, "order_test_classified", request.state.request_id, actor=actor.id, order=order.id)
-    db.commit()
-    return details(db, order, actor)
+    order, changed = manage_test_order(db, actor, order_id, payload, remove=False)
+    if changed:
+        audit(db, "order_test_classified", request.state.request_id, actor=actor.id, order=order.id)
+    result = details(db, order, actor)
+    if changed:
+        db.commit()
+    return result
 
 
 @router.post("/{order_id}/test/delete", status_code=204)
 def delete_test(order_id: UUID, payload: TestOrderInput, actor: TestOwner, db: Database, request: Request):
-    order = manage_test_order(db, actor, order_id, payload, remove=True)
-    audit(db, "order_test_deleted", request.state.request_id, actor=actor.id, order=order.id)
-    db.commit()
+    order, changed = manage_test_order(db, actor, order_id, payload, remove=True)
+    if changed:
+        audit(db, "order_test_deleted", request.state.request_id, actor=actor.id, order=order.id)
+        db.commit()

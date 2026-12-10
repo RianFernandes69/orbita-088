@@ -116,6 +116,20 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one() == "0012_test_orders"
+        with scoped.begin() as connection:
+            connection.execute(
+                text("UPDATE admin_orders SET is_test = true WHERE id = :id"),
+                {"id": older},
+            )
+        with pytest.raises(SystemExit, match="RuntimeError"):
+            command.downgrade(config, "0011_privacy_redaction")
+        with scoped.connect() as connection:
+            assert connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one() == "0012_test_orders"
+            assert connection.execute(
+                text("SELECT is_test FROM admin_orders WHERE id = :id"), {"id": older}
+            ).scalar_one() is True
     finally:
         scoped.dispose()
         with base.begin() as connection:

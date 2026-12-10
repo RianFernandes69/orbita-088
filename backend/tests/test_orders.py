@@ -577,8 +577,15 @@ async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client)
         assert (await staff.patch(path + "/test", headers=ORIGIN, json=payload)).status_code == 403
         assert (await client.patch(path + "/test", headers=ORIGIN, json={**payload, "confirmed": False})).status_code == 422
         assert (await client.patch(path + "/test", headers=ORIGIN, json={**payload, "reason": " "})).status_code == 422
-        change = await client.patch(path + "/test", headers=ORIGIN, json=payload)
-        assert change.status_code == 200
+        attempts = await asyncio.gather(*(
+            client.patch(path + "/test", headers=ORIGIN, json=payload) for _ in range(2)
+        ))
+        assert [attempt.status_code for attempt in attempts] == [200, 200]
+        change = attempts[0]
+        assert attempts[1].json() == change.json()
+        assert (await client.patch(
+            path + "/test", headers=ORIGIN, json={**payload, "reason": "Motivo diferente"}
+        )).status_code == 409
         assert change.json()["history"][-1]["reason"] == payload["reason"]
         assert (await client.post(invitation_path, headers=ORIGIN)).status_code == 409
         denied_review = await client.post(
@@ -590,7 +597,10 @@ async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client)
         assert report["top_products"] == []
         payload["revision"] = 6
         assert (await staff.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 403
-        assert (await client.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 204
+        attempts = await asyncio.gather(*(
+            client.post(path + "/test/delete", headers=ORIGIN, json=payload) for _ in range(2)
+        ))
+        assert [attempt.status_code for attempt in attempts] == [204, 204]
         assert (await client.get(path)).status_code == 404
         assert (await client.post(ORDERS, headers=ORIGIN, json=legacy_payload)).status_code == 409
         result = (await client.get(ORDERS + "?q=" + real["code"])).json()
@@ -609,6 +619,6 @@ async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client)
             ).scalars().all()
             assert actions == [None] * 5 + ["test_classified", "test_deleted"]
             assert db.execute(
-                text("SELECT count(*) FROM order_review_invitations WHERE order_id=:id"),
+                text("SELECT count(*) FROM order_review_invitations WHERE order_id=:id AND expires_at <= now()"),
                 {"id": real["id"]},
             ).scalar_one() == 1
