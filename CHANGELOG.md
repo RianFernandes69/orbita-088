@@ -2,6 +2,8 @@
 
 ## V9.8.8 · Relatórios e operação do Mission Control
 
+- A Visão geral reúne filtros próximos ao título, resumo de movimento e indicadores compactos. A sidebar ganha controle próprio no desktop e superfícies compartilhadas nos dois temas.
+
 - Relatórios interativos, CSV e comparação em America/Fortaleza, com registro e conclusão apresentados separadamente.
 - Pedidos de teste gerenciados pelo OWNER com justificativa, exclusão lógica e histórico preservado. A revisão `0012_test_orders` mantém registros anteriores comerciais.
 - Navegação recolhível e móvel, análise de avaliações, timeline de auditoria e categorias com disponibilidade.

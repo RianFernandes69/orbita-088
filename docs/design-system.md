@@ -36,3 +36,10 @@ O módulo Pedidos da V9.5 reutiliza os modais, seletores, máscara BRL, controle
 Na V9.5.1, o X permanece no cabeçalho dos modais durante a rolagem. X, botões de fechar e Esc solicitam confirmação quando há alterações pendentes. Gravações concluídas dispensam confirmação.
 
 Na V9.8.8, a barra lateral recolhida mostra rótulos em tooltips. O drawer móvel usa foco modal. Relatórios oferecem leitura por teclado no seletor de datas dos gráficos, valores disponíveis nas barras e comparação tabular. As animações de navegação, painéis e acordeões respeitam a preferência de movimento reduzido.
+
+## Estrutura compartilhada da V9.8.8
+
+- `dashboard.css` concentra os tokens de superfície, texto, borda e foco dos dois temas em `.dashboard`. Os componentes dos módulos herdam esses tokens.
+- `dashboard.html` e `dashboard.js` usam `#toggle-nav` na sidebar desktop e `#open-nav` na topbar mobile. Ambos declaram o painel controlado via `aria-controls`. O drawer mantém o foco modal.
+- `setupOverview({ onExpired, isOwner })` em `dashboard-overview.js` retorna a função de carregar indicadores e controla a barra de período compartilhada. O contrato `GET /api/v1/admin/orders/metrics` permanece o mesmo. Na Visão geral, os registros diários são reunidos em até sete faixas no período escolhido.
+- `dashboard-orders.js` exporta os rótulos `STATUS`, `PAYMENT` e `FULFILLMENT`. `setupOrders` fica responsável pelo carregamento de Pedidos. O contêiner `#report-metrics` mantém os indicadores de Relatórios, e `#report-charts` continua usando a função `renderReports` com os mesmos argumentos.

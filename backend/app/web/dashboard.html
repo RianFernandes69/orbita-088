@@ -33,6 +33,16 @@
                             <div class="sidebar-label"><small>Órbita 088</small><strong>Mission Control</strong></div>
                         </div>
                         <button
+                            class="button icon-button rail-toggle"
+                            id="toggle-nav"
+                            type="button"
+                            aria-label="Recolher menu"
+                            aria-controls="sidebar"
+                            aria-expanded="true"
+                        >
+                            <span data-icon-placeholder="sidebar" aria-hidden="true"></span>
+                        </button>
+                        <button
                             class="button mobile-close modal-x"
                             id="close-nav"
                             type="button"
@@ -63,24 +73,15 @@
                     <div class="header-group">
                         <button
                             class="button icon-button"
-                            id="toggle-nav"
+                            id="open-nav"
                             type="button"
-                            aria-label="Recolher menu"
-                            aria-controls="sidebar"
-                            aria-expanded="true"
+                            aria-label="Expandir menu"
+                            aria-controls="mobile-nav"
+                            aria-expanded="false"
                         >
                             <span data-icon-placeholder="menu" aria-hidden="true"></span>
                         </button>
-                        <img
-                            class="header-brand"
-                            src="/mission-control/assets/images/mission-control.svg"
-                            width="28"
-                            height="28"
-                            alt=""
-                        />
-                        <p class="breadcrumb">
-                            <span>Mission Control</span><b aria-hidden="true">/</b><strong id="breadcrumb"></strong>
-                        </p>
+                        <p class="breadcrumb"><strong id="breadcrumb"></strong></p>
                     </div>
                     <div class="header-group">
                         <span class="availability" role="status" id="availability">Verificando sistema</span>
@@ -110,49 +111,58 @@
                     </div>
                     <p class="feedback" id="feedback" role="status" hidden></p>
                     <section id="overview" aria-labelledby="title" hidden>
+                        <div class="period-bar">
+                            <div class="period-picker">
+                                <label for="period">Período</label>
+                                <span class="select-field"
+                                    ><select id="period">
+                                        <option value="today">Hoje</option>
+                                        <option value="yesterday">Ontem</option>
+                                        <option value="week">Últimos 7 dias</option>
+                                        <option value="month30">Últimos 30 dias</option>
+                                        <option value="month">Mês atual</option>
+                                        <option value="custom">Período personalizado</option>
+                                    </select></span
+                                >
+                            </div>
+                            <p id="period-status" class="muted" role="status"></p>
+                            <form id="period-dates" class="form-row" hidden>
+                                <label>De <input type="date" name="start" required /></label>
+                                <label>Até <input type="date" name="end" required /></label>
+                                <button class="button" type="submit">Aplicar</button>
+                            </form>
+                        </div>
                         <p class="muted" id="overview-status" role="status"></p>
-                        <div class="metrics" id="metrics"></div>
-                        <div class="overview-grid">
-                            <article class="panel sales-panel">
-                                <div class="panel-heading">
-                                    <h2>Período de análise</h2>
-                                    <div class="period-picker">
-                                        <label for="period">Período</label>
-                                        <span class="select-field"
-                                            ><select id="period">
-                                                <option value="today">Hoje</option>
-                                                <option value="yesterday">Ontem</option>
-                                                <option value="week">Últimos 7 dias</option>
-                                                <option value="month30">Últimos 30 dias</option>
-                                                <option value="month">Mês atual</option>
-                                                <option value="custom">Período personalizado</option>
-                                            </select></span
-                                        >
+                        <div id="overview-operational">
+                            <div class="metrics operational-metrics" id="metrics"></div>
+                            <p id="reconciliation-note" class="muted" data-owner hidden>
+                                Pagamentos conciliados <span>Conciliação indisponível</span>
+                            </p>
+                            <div class="operational-grid">
+                                <article class="panel operational-trend">
+                                    <h2>Movimento no período</h2>
+                                    <p class="muted">Pedidos por data de registro</p>
+                                    <div id="overview-trend"></div>
+                                </article>
+                                <article class="panel operational-status">
+                                    <h2>Pedidos por status</h2>
+                                    <dl class="order-status" id="overview-order-status"></dl>
+                                </article>
+                                <article class="panel operational-recent">
+                                    <div class="panel-heading">
+                                        <h2>Pedidos recentes</h2>
+                                        <a href="#pedidos">Abrir lista</a>
                                     </div>
-                                </div>
-                                <form id="period-dates" class="form-row" hidden>
-                                    <label>De <input type="date" name="start" required /></label>
-                                    <label>Até <input type="date" name="end" required /></label>
-                                    <button class="button" type="submit">Aplicar</button>
-                                </form>
-                                <p id="period-status" class="muted" role="status"></p>
-                            </article>
-                            <article class="panel">
-                                <h2>Pedidos por status</h2>
-                                <dl class="order-status" id="overview-order-status"></dl>
-                            </article>
-                        </div>
-                        <div id="report-charts" class="analytics-grid" hidden></div>
-                        <div class="summary-grid" id="overview-summary">
-                            <article class="panel">
-                                <h2>Pedidos recentes</h2>
-                                <ul class="data-list" id="overview-recent"></ul>
-                            </article>
-                            <article class="panel" data-owner>
-                                <h2>Produtos mais vendidos</h2>
+                                    <ul class="data-list" id="overview-recent"></ul>
+                                </article>
+                            </div>
+                            <details class="panel overview-ranking" data-owner>
+                                <summary>Produtos mais vendidos</summary>
                                 <ul class="data-list" id="overview-top-products"></ul>
-                            </article>
+                            </details>
                         </div>
+                        <div id="report-metrics" class="metrics" hidden></div>
+                        <div id="report-charts" class="analytics-grid" hidden></div>
                     </section>
                     <section id="reviews" class="panel form-stack" aria-labelledby="title" hidden>
                         <form id="review-filters" class="catalog-filters">

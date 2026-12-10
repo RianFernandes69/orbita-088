@@ -34,6 +34,7 @@ const ICONS = Object.freeze({
     circleX: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9l6 6m0-6-6 6',
     layers: 'M12 3l9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5',
     logout: 'M10 17l5-5-5-5m5 5H3m11-8h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5',
+    sidebar: 'M3 5h18v14H3zM9 5v14m7-10-3 3 3 3',
     menu: 'M4 6h16M4 12h16M4 18h16',
     plus: 'M5 12h14m-7-7v14',
     minus: 'M5 12h14',

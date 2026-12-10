@@ -1,4 +1,3 @@
-import { renderReports, shortDate } from './dashboard-reports.js';
 import { openDialog, resetDialogBaseline } from './modal.js';
 import { api } from './api.js';
 import { action } from './catalog-library.js';
@@ -6,7 +5,7 @@ import { byId, dateTime, element, icon, message, showFeedback } from './dashboar
 import { formatMoney } from './money-field.js';
 import { ORDERS, orderAmounts, setupOrderEditor } from './order-editor.js';
 
-const STATUS = {
+export const STATUS = {
     pending: 'Pendente',
     confirmed: 'Confirmado',
     preparing: 'Em preparo',
@@ -15,9 +14,8 @@ const STATUS = {
     completed: 'Concluído',
     cancelled: 'Cancelado'
 };
-const STATUS_ICON = { pending: 'clock', preparing: 'preparing', completed: 'circleCheck', cancelled: 'circleX' };
-const PAYMENT = { cash: 'Dinheiro', pix: 'Pix', credit: 'Crédito', debit: 'Débito' };
-const FULFILLMENT = { pickup: 'Retirada', delivery: 'Entrega' };
+export const PAYMENT = { cash: 'Dinheiro', pix: 'Pix', credit: 'Crédito', debit: 'Débito' };
+export const FULFILLMENT = { pickup: 'Retirada', delivery: 'Entrega' };
 const PAGE = 15;
 
 function recordDescription(record) {
@@ -62,16 +60,10 @@ export function setupOrders({ onExpired, isOwner }) {
     const detailClose = byId('order-detail-close');
     const previous = byId('order-prev');
     const next = byId('order-next');
-    const period = byId('period');
-    const periodDates = byId('period-dates');
-    const periodStatus = byId('period-status');
-    const overviewStatus = byId('overview-status');
     let offset = 0;
     let listRequest = 0;
     let detailRequest = 0;
-    let metricsRequest = 0;
     let currentOrder;
-    let custom;
     let saving = false;
 
     function showError(error, target) {
@@ -351,110 +343,5 @@ export function setupOrders({ onExpired, isOwner }) {
         }
     });
 
-    function renderMetrics(data, unavailable) {
-        const metrics = [
-            ...(isOwner()
-                ? [
-                      [
-                          'Faturamento operacional',
-                          'wallet',
-                          data ? formatMoney(data.revenue_cents) : '—',
-                          'Por data de conclusão'
-                      ],
-                      ['Pedidos concluídos', 'circleCheck', data?.completed ?? '—', 'Concluídos no período'],
-                      ['Pagamentos conciliados', 'wallet', '—', 'Conciliação indisponível'],
-                      [
-                          'Ticket médio',
-                          'receipt',
-                          data?.completed ? formatMoney(data.average_cents) : '—',
-                          'Por pedido concluído'
-                      ]
-                  ]
-                : []),
-            ['Total de pedidos', 'bag', data?.total ?? '—', 'Registrados no período'],
-            ['Pedidos cancelados', 'circleX', data?.counts.cancelled ?? '—', 'Registrados no período'],
-            ['Pedidos pendentes', 'clock', data?.counts.pending ?? '—', 'Aguardando confirmação']
-        ];
-        byId('metrics').replaceChildren(
-            ...metrics.map(([label, symbol, value, detail]) => {
-                const card = element('article', undefined, 'panel metric');
-                card.append(
-                    icon(symbol),
-                    element('h2', label),
-                    element('strong', String(value)),
-                    element('small', unavailable ? 'Indisponível' : detail)
-                );
-                return card;
-            })
-        );
-        byId('overview-order-status').replaceChildren(
-            ...Object.entries(STATUS).map(([key, label]) => {
-                const row = element('div');
-                const title = element('dt');
-                if (STATUS_ICON[key]) title.append(icon(STATUS_ICON[key]));
-                title.append(label);
-                row.append(title, element('dd', String(data?.counts[key] ?? '—')));
-                return row;
-            })
-        );
-        byId('overview-recent').replaceChildren(
-            ...(data?.recent.length
-                ? data.recent.map((order) => element('li', recordDescription(order)))
-                : [element('li', unavailable ? 'Pedidos indisponíveis.' : 'Nenhum pedido no período.')])
-        );
-        byId('overview-top-products').replaceChildren(
-            ...(data?.top_products?.length
-                ? data.top_products.map(({ name, quantity }) =>
-                      element('li', `${name} · ${quantity} ${quantity === 1 ? 'unidade' : 'unidades'}`)
-                  )
-                : [element('li', unavailable ? 'Ranking indisponível.' : 'Nenhum item vendido no período.')])
-        );
-        periodStatus.textContent = data?.period
-            ? shortDate(data.period.start) + ' a ' + shortDate(data.period.end) + ' · America/Fortaleza'
-            : '';
-        const reports = byId('report-charts');
-        if (!reports.hidden) renderReports(reports, isOwner() ? data : null, STATUS, PAYMENT, FULFILLMENT);
-    }
-
-    async function loadOverview() {
-        const id = ++metricsRequest;
-        const selected = period.value;
-        const query = new URLSearchParams({
-            period: selected === 'custom' && !custom ? 'today' : selected,
-            ...(selected === 'custom' && custom ? custom : {})
-        });
-        overviewStatus.textContent = 'Carregando indicadores…';
-        byId('report-charts').replaceChildren();
-        try {
-            const data = await api.get(ORDERS + '/metrics?' + query);
-            if (id !== metricsRequest) return;
-            renderMetrics(data, false);
-            overviewStatus.textContent =
-                selected === 'custom' && !custom ? 'Indicadores de hoje. Selecione as datas para filtrar.' : '';
-        } catch (error) {
-            if (id !== metricsRequest) return;
-            renderMetrics(null, true);
-            overviewStatus.textContent = 'Falha ao carregar indicadores.';
-            showError(error);
-        }
-    }
-
-    period.addEventListener('change', () => {
-        periodDates.hidden = period.value !== 'custom';
-        if (period.value !== 'custom') custom = null;
-        void loadOverview();
-    });
-    periodDates.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const { start, end } = Object.fromEntries(new FormData(periodDates));
-        if (end < start) {
-            periodStatus.textContent = 'A data final deve ser igual ou posterior à inicial.';
-            periodDates.elements.end.focus();
-            return;
-        }
-        custom = { start, end };
-        void loadOverview();
-    });
-
-    return { load, loadOverview };
+    return { load };
 }
