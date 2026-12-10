@@ -45,3 +45,5 @@ Na V9.8.8, a barra lateral recolhida mostra rótulos em tooltips. O drawer móve
 - `dashboard-orders.js` exporta os rótulos `STATUS`, `PAYMENT` e `FULFILLMENT`. `setupOrders` fica responsável pelo carregamento de Pedidos. O contêiner `#report-charts` usa `renderReports` para indicadores e gráficos especializados, com carregamento e recuperação gerenciados por `setupOverview`. Os módulos usam `modules-v988.css` e os tokens da estrutura compartilhada.
 
 A folha `polish-v988.css` reúne o refinamento final sobre os tokens compartilhados. O ranking da Visão geral mostra até três itens por unidades e transfere o foco ao ranking completo em Relatórios. O novo pedido mantém total e ações visíveis no rodapé do diálogo. O histórico prioriza código ORB, cliente, modalidade, status e preço.
+
+No release candidate, os painéis pendentes da Visão geral e Equipe reutilizam a animação discreta de carregamento. A variante de um dia preserva leitura, eixos e destaque com altura compacta. O editor distingue os dados do cliente com a superfície elevada da paleta.

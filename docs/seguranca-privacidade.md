@@ -31,3 +31,5 @@ PostgreSQL remoto exige `sslmode=verify-full` e uma CA confiável pelo cliente. 
 Para homologação, siga a sequência de [backup, restauração e validação](catalogo-publicado.md#recuperação-e-critérios-de-aceite). Mantenha a manutenção de privacidade manual até aprovação da política de retenção.
 
 No arquivamento lógico de testes, códigos ORB e vínculos de auditoria permanecem disponíveis para retenção e minimização. Evite informações pessoais em justificativas. A classificação e o arquivamento validam no servidor o login recente e são auditados.
+
+O release candidate preserva os contratos de autorização, TLS e auditoria. O procedimento de [homologação](integracao-v988.md#homologação-autorizada) exige verificar destino, restauração, TLS e compatibilidade do esquema antes de qualquer promoção.

@@ -61,6 +61,7 @@ function series(
     }
 
     const plot = element('div', undefined, 'report-plot');
+    plot.classList.toggle('report-single-point', rows.length === 1);
     const axis = element('div', undefined, 'report-axis');
     axis.setAttribute('aria-hidden', 'true');
     const graph = element('canvas', undefined, 'analytics-line');

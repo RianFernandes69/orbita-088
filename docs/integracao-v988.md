@@ -11,10 +11,13 @@ A branch de desenvolvimento reúne a estrutura de `1b53e6c`, o backend auditado 
 
 ## Homologação autorizada
 
-1. Confirme a origem, o projeto Vercel alvo e a URL do banco de homologação. Faça backup, confira a revisão atual e valide o restore em PostgreSQL descartável.
-2. Em um banco descartável, execute `python -m alembic upgrade head`, `python -m alembic check` e a suíte integrada. Valide também o upgrade de `0011_privacy_redaction` para `0012_test_orders` com registros legados.
-3. Em uma janela autorizada, aplique `0012_test_orders` antes de promover a aplicação. Verifique a revisão Alembic e espere HTTP 200 em `/api/v1/health/ready`. Valide login, Produtos, Equipe, Auditoria, Relatórios e a operação de teste com conta OWNER.
-4. Para reverter a aplicação, preserve o esquema e as referências quando compatíveis. O downgrade estrutural é bloqueado na presença de pedidos de teste. Valide retrocesso em ambiente isolado antes de qualquer mudança em homologação.
+1. Confirme o SHA aprovado, a origem HTTPS, os projetos e o branch Neon de homologação. Use a conexão direta com credenciais protegidas e registre a revisão Alembic. Gere um backup atualizado do Neon de homologação com `pg_dump --format=custom --no-password`, usando as variáveis libpq e um arquivo de senha protegido. Guarde o arquivo com acesso restrito e registre data, ambiente e checksum.
+2. Confira o arquivo com `pg_restore --list` e **restaure** uma cópia num banco descartável, usando `pg_restore --exit-on-error`. Compare a revisão, contagens das tabelas principais e vínculos de pedidos e auditoria. Em seguida, valide a migração e os smoke tests nessa cópia.
+3. Confira as configurações remotas dos dois projetos Vercel. Confirme os diretórios raiz, branches de destino, filtros de QA e separação das variáveis do cardápio e do painel. Verifique TLS no Neon de homologação com `sslmode=verify-full`, nome de host correto e CA verificada (Certifi por padrão na aplicação). Exija HTTPS, cookie Secure e origem exata no painel.
+4. Em janela autorizada, suspenda gravações, reconfirme destino e backup, e verifique `python -m alembic current`. Para a base publicada em `0011_privacy_redaction`, execute `python -m alembic upgrade 0012_test_orders`. Confirme a revisão e execute `python -m alembic check` antes da promoção do SHA aprovado. A `0012_test_orders` é a única revisão adicional sobre a base publicada.
+5. Depois da promoção autorizada, exija HTTP 200 em `/api/v1/health/ready`. Valide login OWNER e restrições de funcionário, Produtos, Equipe, Auditoria, Relatórios, arquivamento em pedido de teste autorizado e o cardápio público separado. Correlacione respostas inesperadas pelo `X-Request-ID` e reabra gravações após o aceite.
+6. No rollback, suspenda gravações e volte para o artefato anterior se ele for compatível com o esquema. Preserve a revisão e os vínculos. O downgrade estrutural é bloqueado na presença de pedidos de teste. Se for preciso restaurar, valide o backup em um banco separado e reconcilie as gravações posteriores antes de trocar a conexão.
+7. Após homologação e promoção, sincronize os clones locais com `git fetch --prune origin`. Confira `git status` e a referência aprovada. Atualize branches rastreadas com `git pull --ff-only` e trate divergências locais antes de prosseguir.
 
 ## Filtros da Vercel
 

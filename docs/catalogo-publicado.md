@@ -12,7 +12,9 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 ## Migração e promoção do staging
 
-Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.7, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
+Consulte o [procedimento da release candidate](integracao-v988.md#homologação-autorizada) para validar a restauração antes da migração.
+
+Após aprovação do CI e autorização da operação, na raiz do checkout da V9.8.8, confirme que o ambiente do Alembic e as variáveis libpq (`PGHOST`, `PGDATABASE`, `PGUSER` e `PGSSLMODE=verify-full`) apontam para o **mesmo** banco Neon de staging. Use a conexão direta e um mecanismo local de credenciais que evite colar segredos em comandos, como o arquivo de senha protegido do PostgreSQL para `pg_dump`. Use ferramentas PostgreSQL de versão compatível com o servidor.
 
 ```powershell
 Set-Location backend

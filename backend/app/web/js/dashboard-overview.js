@@ -184,6 +184,7 @@ export function setupOverview({ onExpired, isOwner }) {
             ...(selected === 'custom' && custom ? custom : {})
         });
         status.textContent = 'Carregando indicadores…';
+        status.classList.toggle('rc-loading', !operations.hidden);
         operations.setAttribute('aria-busy', 'true');
         reports.replaceChildren(...(reports.hidden ? [] : [moduleLoading('Carregando relatório…')]));
         if (!operations.hidden && !byId('metrics').childElementCount) render(null);
@@ -211,7 +212,10 @@ export function setupOverview({ onExpired, isOwner }) {
                 );
             } else showFeedback(message(error));
         } finally {
-            if (id === request) operations.removeAttribute('aria-busy');
+            if (id === request) {
+                operations.removeAttribute('aria-busy');
+                status.classList.remove('rc-loading');
+            }
         }
     }
 

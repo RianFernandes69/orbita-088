@@ -180,6 +180,7 @@ async function loadPage(page, render, onExpired, offset = page.offset, filters) 
     previous.disabled = next.disabled = true;
     list.setAttribute('aria-busy', 'true');
     status.textContent = 'Carregando…';
+    status.classList.toggle('rc-loading', page === users);
     try {
         const query = new URLSearchParams(filters);
         query.set('limit', PAGE_SIZE + 1);
@@ -199,6 +200,7 @@ async function loadPage(page, render, onExpired, offset = page.offset, filters) 
         return null;
     } finally {
         list.removeAttribute('aria-busy');
+        status.classList.remove('rc-loading');
         page.busy = false;
     }
 }

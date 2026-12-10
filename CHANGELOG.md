@@ -2,6 +2,8 @@
 
 ## V9.8.8 · Relatórios e operação do Mission Control
 
+- O release candidate compacta gráficos de um dia, melhora a separação no editor e completa os estados de carregamento da Visão geral e Equipe.
+
 - O workflow Mission Control valida o refinamento em Chromium, com API local e banco PostgreSQL descartável.
 
 - A inspeção final refina o ranking da Visão geral, a lista e o editor de pedidos, os componentes expansíveis e os estados vazios dos módulos.
