@@ -11,6 +11,7 @@
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/modules-v988.css" />
+        <link rel="stylesheet" href="/mission-control/assets/css/polish-v988.css" />
         <script type="module" src="/mission-control/assets/js/dashboard.js"></script>
     </head>
     <body class="dashboard">
@@ -140,27 +141,41 @@
                                 Pagamentos conciliados <span>Conciliação indisponível</span>
                             </p>
                             <div class="operational-grid">
-                                <article class="panel operational-trend">
-                                    <h2>Movimento no período</h2>
-                                    <p class="muted">Pedidos por data de registro</p>
-                                    <div id="overview-trend"></div>
-                                </article>
-                                <article class="panel operational-status">
-                                    <h2>Pedidos por status</h2>
-                                    <dl class="order-status" id="overview-order-status"></dl>
-                                </article>
-                                <article class="panel operational-recent">
-                                    <div class="panel-heading">
-                                        <h2>Pedidos recentes</h2>
-                                        <a href="#pedidos">Abrir lista</a>
-                                    </div>
-                                    <ul class="data-list" id="overview-recent"></ul>
-                                </article>
+                                <div class="operational-column">
+                                    <article class="panel operational-trend">
+                                        <h2>Movimento no período</h2>
+                                        <p class="muted">Pedidos por data de registro</p>
+                                        <div id="overview-trend"></div>
+                                    </article>
+                                    <article class="panel operational-recent">
+                                        <div class="panel-heading">
+                                            <h2>Pedidos recentes</h2>
+                                            <a href="#pedidos">Abrir lista</a>
+                                        </div>
+                                        <ul class="data-list" id="overview-recent"></ul>
+                                    </article>
+                                </div>
+                                <div class="operational-column">
+                                    <article class="panel operational-status">
+                                        <h2>Pedidos por status</h2>
+                                        <dl class="order-status" id="overview-order-status"></dl>
+                                    </article>
+                                    <article class="panel overview-ranking" data-owner>
+                                        <header class="ranking-heading">
+                                            <span data-icon-placeholder="trophy" aria-hidden="true"></span>
+                                            <div>
+                                                <h2>Produtos mais vendidos</h2>
+                                                <p class="muted">Líderes em unidades nos pedidos concluídos.</p>
+                                            </div>
+                                        </header>
+                                        <ol id="overview-top-products" class="overview-ranked"></ol>
+                                        <p id="overview-ranking-empty" class="overview-empty" hidden></p>
+                                        <a id="overview-ranking-link" class="ranking-link" href="#relatorios"
+                                            >Ver ranking completo em Relatórios</a
+                                        >
+                                    </article>
+                                </div>
                             </div>
-                            <details class="panel overview-ranking" data-owner>
-                                <summary>Produtos mais vendidos</summary>
-                                <ul class="data-list" id="overview-top-products"></ul>
-                            </details>
                         </div>
                         <div id="report-charts" class="analytics-grid" hidden></div>
                     </section>
@@ -603,11 +618,16 @@
                                             >WhatsApp
                                             <input name="whatsapp" type="tel" pattern="55[1-9][0-9]{9,10}" required
                                         /></label>
-                                        <div class="catalog-fields-row">
-                                            <label>Abertura <input name="opens_at" type="time" required /></label>
-                                            <label>Fechamento <input name="closes_at" type="time" required /></label>
-                                        </div>
-                                        <p class="muted">Horário local de Fortaleza (America/Fortaleza).</p>
+                                        <fieldset class="settings-hours">
+                                            <legend>Horários de atendimento</legend>
+                                            <div class="catalog-fields-row">
+                                                <label>Abertura <input name="opens_at" type="time" required /></label>
+                                                <label
+                                                    >Fechamento <input name="closes_at" type="time" required
+                                                /></label>
+                                            </div>
+                                            <p class="muted">Horário local de Fortaleza (America/Fortaleza).</p>
+                                        </fieldset>
                                         <button class="button primary" type="submit">Salvar dados</button>
                                     </fieldset>
                                     <p id="establishment-status" role="status"></p>
@@ -634,11 +654,11 @@
                             ×
                         </button>
                     </div>
-                    <div class="order-editor-body form-stack">
+                    <div class="order-editor-body form-stack polish-order-editor">
                         <label id="order-test-field" class="order-test-check" hidden>
                             <input type="checkbox" name="is_test" value="true" /> Pedido de teste
                         </label>
-                        <fieldset class="catalog-editor-fields form-stack">
+                        <fieldset class="catalog-editor-fields form-stack order-customer-fields">
                             <legend>Cliente e atendimento</legend>
                             <div class="catalog-fields-row">
                                 <label
@@ -684,13 +704,13 @@
                                 >Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea>
                             </label>
                         </fieldset>
-                        <fieldset class="catalog-editor-fields form-stack">
+                        <fieldset class="catalog-editor-fields form-stack order-items-fields">
                             <legend>Itens</legend>
                             <div id="order-item-picker" class="form-stack"></div>
 
                             <div id="order-lines" class="form-stack"></div>
                         </fieldset>
-                        <div class="catalog-fields-row">
+                        <div class="catalog-fields-row order-adjustments">
                             <label id="order-delivery-field" hidden
                                 >Taxa de entrega
                                 <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money

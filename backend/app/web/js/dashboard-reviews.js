@@ -110,7 +110,7 @@ export function setupReviews(onExpired) {
         }
         statistics.replaceChildren(cards);
         if (!total) {
-            statistics.replaceChildren(
+            statistics.append(
                 moduleState(
                     filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',
                     filtered

@@ -185,6 +185,12 @@ function productRow(product, updateAvailability) {
     const row = element('li', undefined, 'catalog-row');
     const item = element('div', undefined, 'catalog-item');
     if (product.image) item.append(thumbnail(imageUrl(product.image)));
+    else {
+        const fallback = element('span', undefined, 'catalog-thumbnail-empty');
+        fallback.setAttribute('aria-hidden', 'true');
+        fallback.append(icon('package'));
+        item.append(fallback);
+    }
     const information = element('div');
     information.append(element('strong', product.name));
     const category = categories.find(({ id }) => id === product.category_id);

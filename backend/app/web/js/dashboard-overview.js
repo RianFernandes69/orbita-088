@@ -1,7 +1,7 @@
 import { moduleLoading, moduleState } from './module-states.js';
 import { api } from './api.js';
 import { renderReports, shortDate } from './dashboard-reports.js';
-import { FULFILLMENT, PAYMENT, STATUS } from './dashboard-orders.js';
+import { FULFILLMENT, orderStatusBadge, PAYMENT, STATUS } from './dashboard-orders.js';
 import { byId, dateTime, element, icon, message, showFeedback } from './dashboard-ui.js';
 import { formatMoney } from './money-field.js';
 
@@ -22,6 +22,21 @@ function renderTrend(data) {
         container.replaceChildren(
             element('p', data ? 'Nenhum pedido registrado neste período.' : '—', 'overview-empty')
         );
+        return;
+    }
+    const daysWithOrders = data.daily.filter(({ orders }) => orders > 0);
+    if (daysWithOrders.length === 1) {
+        const [day] = daysWithOrders;
+        const single = element('div', undefined, 'overview-single-day');
+        const date = element('time', dayLabel(day.date));
+        date.dateTime = day.date;
+        single.append(
+            icon('bars'),
+            element('strong', count.format(day.orders)),
+            element('span', day.orders === 1 ? 'pedido registrado' : 'pedidos registrados'),
+            date
+        );
+        container.replaceChildren(single);
         return;
     }
     const size = Math.ceil(data.daily.length / 7);
@@ -45,12 +60,14 @@ function renderTrend(data) {
 function renderOperations(data, unavailable) {
     renderTrend(data);
     byId('overview-order-status').replaceChildren(
-        ...Object.entries(STATUS).map(([key, label]) => {
+        ...Object.keys(STATUS).map((key) => {
             const row = element('div');
             const value = data?.counts[key];
             const number = element('dd', value == null ? '—' : count.format(value));
             row.dataset.status = key;
-            row.append(element('dt', label), number);
+            const title = element('dt');
+            title.append(orderStatusBadge(key));
+            row.append(title, number);
             return row;
         })
     );
@@ -62,18 +79,31 @@ function renderOperations(data, unavailable) {
                   const created = element('time', dateTime.format(new Date(order.created_at)));
                   created.dateTime = order.created_at;
                   identity.append(element('strong', order.code), created);
-                  row.append(identity, element('span', STATUS[order.status], 'overview-status-chip'));
+                  row.append(identity, orderStatusBadge(order.status));
                   row.dataset.status = order.status;
                   return row;
               })
             : [element('li', unavailable ? 'Pedidos indisponíveis.' : data ? 'Nenhum pedido no período.' : '—')])
     );
-    byId('overview-top-products').replaceChildren(
-        ...(data?.top_products?.length
-            ? data.top_products.map(({ name, quantity }) =>
-                  element('li', name + ' · ' + count.format(quantity) + (quantity === 1 ? ' unidade' : ' unidades'))
-              )
-            : [element('li', unavailable ? 'Ranking indisponível.' : 'Nenhum item vendido no período.')])
+    const ranked = data?.top_products?.slice(0, 3) ?? [];
+    const list = byId('overview-top-products');
+    const empty = byId('overview-ranking-empty');
+    empty.hidden = ranked.length > 0;
+    empty.textContent = unavailable ? 'Ranking indisponível.' : 'As primeiras vendas concluídas aparecerão aqui.';
+    list.replaceChildren(
+        ...ranked.map(({ name, quantity, revenue_cents }, index) => {
+            const item = element('li');
+            const position = element('span', String(index + 1), 'ranking-position');
+            position.setAttribute('aria-hidden', 'true');
+            const title = element('strong', name, 'ranking-product');
+            const units = element('span', count.format(quantity) + ' un.', 'ranking-units');
+            const bar = meter(quantity, ranked[0].quantity, name);
+            bar.setAttribute('aria-hidden', 'true');
+            item.append(position, title, units, bar);
+            if (Number.isInteger(revenue_cents))
+                item.append(element('small', formatMoney(revenue_cents), 'ranking-revenue'));
+            return item;
+        })
     );
 }
 
@@ -103,6 +133,11 @@ export function setupOverview({ onExpired, isOwner }) {
     const reports = byId('report-charts');
     let request = 0;
     let custom;
+    let showRanking = false;
+
+    byId('overview-ranking-link').addEventListener('click', (event) => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) showRanking = true;
+    });
 
     function render(data, unavailable = false) {
         const registered = ['Total de pedidos', 'bag', data?.total ?? '—', 'Registrados no período'];
@@ -132,11 +167,17 @@ export function setupOverview({ onExpired, isOwner }) {
         }
         if (!reports.hidden) {
             renderReports(reports, isOwner() ? data : null, STATUS, PAYMENT, FULFILLMENT);
+            const ranking = byId('report-product-ranking');
+            if (showRanking && ranking) {
+                showRanking = false;
+                ranking.querySelector('h2').focus();
+            }
         }
     }
 
     async function load() {
         const id = ++request;
+        if (reports.hidden) showRanking = false;
         const selected = period.value;
         const query = new URLSearchParams({
             period: selected === 'custom' && !custom ? 'today' : selected,

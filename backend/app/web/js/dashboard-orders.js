@@ -23,13 +23,11 @@ export const PAYMENT = { cash: 'Dinheiro', pix: 'Pix', credit: 'Crédito', debit
 export const FULFILLMENT = { pickup: 'Retirada', delivery: 'Entrega' };
 const PAGE = 15;
 
-function recordDescription(record) {
-    return [
-        record.code,
-        ...(record.is_test ? ['Teste'] : []),
-        STATUS[record.status],
-        dateTime.format(new Date(record.created_at))
-    ].join(' · ');
+export function orderStatusBadge(status) {
+    const badge = element('span', undefined, 'order-list-badge');
+    badge.dataset.status = status;
+    badge.append(icon(detailIcons[status] || 'clock'), STATUS[status] || 'Status indisponível');
+    return badge;
 }
 
 function lineDetails(item) {
@@ -108,17 +106,21 @@ export function setupOrders({ onExpired, isOwner }) {
             next.disabled = offset + PAGE >= result.total;
             pagination.hidden = result.total <= PAGE;
             for (const order of result.items) {
-                const row = element('li');
-                const label = element('div');
-                label.append(
-                    element('strong', order.customer),
-                    element('small', recordDescription(order)),
-                    element('small', FULFILLMENT[order.fulfillment] + ' · ' + formatMoney(order.total_cents))
-                );
-                row.append(
-                    label,
-                    action('Ver pedido ' + order.code, () => void openDetail(order.id))
-                );
+                const row = element('li', undefined, 'order-history-row');
+                const identity = element('div', undefined, 'order-list-identity');
+                const heading = element('div', undefined, 'order-list-key');
+                heading.append(element('strong', order.code));
+                if (order.is_test) heading.append(element('span', 'Teste', 'order-test-tag'));
+                const timestamp = element('time', dateTime.format(new Date(order.created_at)));
+                timestamp.dateTime = order.created_at;
+                identity.append(heading, element('span', order.customer), timestamp);
+                const state = element('div', undefined, 'order-list-context');
+                state.append(orderStatusBadge(order.status), element('small', FULFILLMENT[order.fulfillment]));
+                const amount = element('strong', formatMoney(order.total_cents), 'order-list-amount');
+                const view = action('Ver pedido ' + order.code, () => void openDetail(order.id));
+                view.setAttribute('aria-label', view.textContent);
+                view.textContent = 'Ver pedido';
+                row.append(identity, state, amount, view);
                 rows.append(row);
             }
         } catch (error) {

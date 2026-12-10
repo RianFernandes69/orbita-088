@@ -1,0 +1,574 @@
+/* Ajustes locais aos módulos e formulários do painel. */
+
+#overview-operational .operational-grid {
+    align-items: start;
+}
+
+#overview-operational .operational-column {
+    display: grid;
+    align-content: start;
+    gap: var(--space-sm);
+    min-inline-size: 0;
+}
+
+@container (min-width: 540px) {
+    #overview-operational .operational-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.ranking-heading,
+#orders .order-list-key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ranking-heading > svg {
+    box-sizing: content-box;
+    flex: none;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--selected-surface);
+    color: var(--brand-ink);
+}
+
+.ranking-heading :is(h2, p) {
+    margin: 0;
+}
+
+.ranking-heading p,
+.ranking-link,
+.overview-ranked small {
+    font-size: var(--font-xs);
+}
+
+.overview-ranked {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    margin: 10px 0;
+}
+
+.overview-ranked:empty {
+    display: none;
+}
+
+.overview-ranked li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: 4px 8px;
+    padding: 7px 0;
+    border-block-end: 1px solid var(--color-border);
+    font-size: var(--font-sm);
+    overflow-wrap: anywhere;
+}
+
+.ranking-position {
+    display: grid;
+    place-items: center;
+    block-size: 25px;
+    border-radius: var(--radius-sm);
+    background: var(--selected-surface);
+    color: var(--brand-ink);
+    font-weight: 700;
+}
+
+.overview-ranked .ranking-units {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+}
+
+.overview-ranked meter {
+    grid-column: 2;
+    inline-size: 100%;
+    block-size: 8px;
+    appearance: none;
+}
+
+.overview-ranked meter::-webkit-meter-bar {
+    border: 0;
+    background: var(--color-surface-active);
+}
+
+.overview-ranked meter::-webkit-meter-optimum-value {
+    background: var(--brand-ink);
+}
+
+.overview-ranked meter::-moz-meter-bar {
+    background: var(--brand-ink);
+}
+
+.overview-ranked .ranking-revenue {
+    grid-column: 3;
+    text-align: end;
+    color: var(--color-text-secondary);
+}
+
+.ranking-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 40px;
+    color: var(--brand-ink);
+    text-underline-offset: 4px;
+    text-decoration: underline;
+}
+
+#overview-ranking-empty {
+    padding: 9px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+}
+
+.overview-single-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-block-start: 10px;
+    padding: 9px 11px;
+    background: var(--selected-surface);
+    border-radius: var(--radius-sm);
+}
+
+.overview-single-day :is(svg, strong) {
+    color: var(--brand-ink);
+}
+
+.overview-single-day time {
+    margin-inline-start: auto;
+    color: var(--color-text-secondary);
+}
+
+.order-list-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 5px;
+    max-inline-size: 100%;
+    padding: 3px 7px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+    font-size: var(--font-xs);
+    overflow-wrap: anywhere;
+}
+
+.order-list-badge svg {
+    flex: none;
+    inline-size: 15px;
+    block-size: 15px;
+}
+
+.order-list-badge:is([data-status='pending'], [data-status='preparing']) {
+    color: var(--brand-ink);
+}
+
+.order-list-badge:is([data-status='completed'], [data-status='ready']) {
+    color: var(--color-success);
+}
+
+.order-list-badge[data-status='cancelled'] {
+    color: var(--color-error);
+}
+
+.operational-status dt::before {
+    content: none;
+}
+
+.operational-status .order-list-badge {
+    border: 0;
+    padding: 2px 0;
+    background: transparent;
+}
+
+.operational-status dd {
+    min-inline-size: 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+#overview-recent .order-list-badge {
+    justify-self: end;
+    text-align: start;
+}
+
+#overview-recent strong,
+#orders .order-list-key strong {
+    color: var(--brand-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+#orders #order-filters {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+}
+
+#order-rows {
+    display: grid;
+    gap: 8px;
+}
+
+#order-rows > .order-history-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) max-content auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+#order-rows > .order-history-row:hover {
+    border-color: var(--color-border-hover);
+    background: var(--color-surface-hover);
+}
+
+.order-list-identity,
+.order-list-context {
+    min-inline-size: 0;
+    display: grid;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.order-list-identity time,
+.order-list-context small {
+    color: var(--color-text-secondary);
+    font-size: var(--font-xs);
+}
+
+.order-list-amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#order-rows > .order-history-row > button {
+    justify-self: end;
+}
+
+@media (max-width: 720px) {
+    #orders #order-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #orders #order-filters > :is(label:first-child, button) {
+        grid-column: 1 / -1;
+    }
+
+    #order-rows > .order-history-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .order-list-context {
+        justify-items: end;
+        text-align: end;
+    }
+
+    .order-list-context .order-list-badge {
+        justify-self: end;
+        text-align: start;
+    }
+}
+
+/* O rodapé permanece visível enquanto o corpo do editor rola. */
+
+#order-form .polish-order-editor {
+    align-content: start;
+    scrollbar-gutter: stable;
+}
+
+#order-form :is(.order-customer-fields, .order-items-fields, .order-line) {
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.dashboard #order-form label.order-test-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+    padding: 4px 2px;
+}
+
+#order-form .order-line {
+    background: var(--color-surface);
+}
+
+#order-form .order-options {
+    background: var(--color-background);
+}
+
+#order-form .order-choice {
+    min-block-size: 42px;
+}
+
+#order-form .order-line .integer-control > button {
+    min-inline-size: 36px;
+}
+
+#order-form > .modal-actions {
+    background: var(--color-surface);
+    padding: 9px clamp(10px, 2vw, 20px);
+}
+
+@media (min-width: 850px) {
+    #order-form .polish-order-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+        align-items: start;
+    }
+
+    #order-form .order-test-check,
+    #order-form #order-editor-error {
+        grid-column: 1 / -1;
+    }
+
+    #order-form .order-items-fields {
+        grid-column: 2;
+        grid-row: span 3;
+    }
+
+    #order-form .order-customer-fields,
+    #order-form .order-adjustments,
+    #order-form #order-quote-output {
+        grid-column: 1;
+    }
+}
+
+@media (max-width: 480px) {
+    #order-form > .modal-actions > button {
+        flex: 1;
+        min-inline-size: 0;
+    }
+
+    #order-form .order-live-total {
+        flex-basis: 100%;
+    }
+}
+
+/* Disclosures nativos com a mesma indicação visual, sem trocar sua semântica. */
+
+.dashboard :is(main, dialog) details:not(.catalog-category) > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.dashboard :is(main, dialog) details:not(.catalog-category) > summary::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard :is(main, dialog) details:not(.catalog-category) > summary::after {
+    content: '';
+    display: inline-block;
+    vertical-align: 0.2em;
+    inline-size: 7px;
+    block-size: 7px;
+    margin-inline-start: 10px;
+    border-inline-end: 1.5px solid var(--brand-ink);
+    border-block-end: 1.5px solid var(--brand-ink);
+    rotate: 45deg;
+}
+
+.dashboard :is(main, dialog) details[open]:not(.catalog-category) > summary::after {
+    rotate: 225deg;
+}
+
+#catalog .catalog-category > summary:hover {
+    background: var(--color-surface-elevated);
+}
+
+#catalog .catalog-item {
+    gap: 10px;
+}
+
+#catalog .catalog-item :is(.catalog-thumb, .catalog-thumbnail-empty) {
+    inline-size: 54px;
+    block-size: 48px;
+    flex: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+#catalog .catalog-thumbnail-empty {
+    display: grid;
+    place-items: center;
+    background: var(--color-surface-elevated);
+    color: var(--color-text-secondary);
+}
+
+#catalog .catalog-row > strong {
+    font-variant-numeric: tabular-nums;
+}
+
+#catalog .catalog-row .catalog-state {
+    justify-self: start;
+}
+
+/* Mantém os mesmos gráficos e controles com escalas e espaçamento mais estáveis. */
+
+#report-charts {
+    align-items: start;
+}
+
+#report-charts .analytics-line {
+    block-size: clamp(124px, 14vw, 178px);
+}
+
+#report-charts .report-axis-labels {
+    margin-block-start: 2px;
+}
+
+#report-charts .report-hover {
+    box-shadow: var(--shadow-card);
+    z-index: 1;
+}
+
+#report-charts .report-chart-control input {
+    inline-size: min(100%, 22rem);
+}
+
+/* Equipe, avaliações e preferências. */
+
+#user-list > .team-person {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 0.8fr) auto;
+    gap: 9px;
+    align-items: center;
+    padding-block: 10px;
+}
+
+.team-avatar {
+    display: grid;
+    place-items: center;
+    min-block-size: 36px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    color: var(--brand-ink);
+    background: var(--selected-surface);
+    font-size: var(--font-xs);
+    font-weight: 700;
+}
+
+.team-identity {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.team-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.team-badges > span {
+    padding: 2px 5px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-xs);
+}
+
+.team-account-state[data-active='true'] {
+    color: var(--color-success);
+}
+
+.team-account-state[data-active='false'] {
+    color: var(--color-text-secondary);
+}
+
+#user-list .row-actions {
+    display: flex;
+    gap: 6px;
+}
+
+@media (max-width: 570px) {
+    #user-list > .team-person {
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+
+    .team-person :is(.team-badges, .row-actions) {
+        grid-column: 2;
+    }
+}
+
+#review-indicators .module-state {
+    border-style: dashed;
+}
+
+#settings .settings-card :is(h2, legend) {
+    color: var(--color-text);
+    font-weight: 650;
+}
+
+#settings .settings-hours {
+    min-inline-size: 0;
+    padding: 8px 10px;
+    margin: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-hover);
+}
+
+#settings .settings-hours legend {
+    padding-inline: 4px;
+    font-size: var(--font-sm);
+}
+
+#settings .settings-hours p {
+    margin: 6px 0 0;
+    font-size: var(--font-xs);
+}
+
+.dashboard :is(.order-editor-body, .order-detail-body, dialog.modal) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-hover) var(--color-surface);
+}
+
+.dashboard #main > #feedback:not([hidden]) {
+    box-shadow: var(--shadow-card);
+    border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dashboard :is(main, dialog) details > summary::after,
+    #order-rows > .order-history-row {
+        transition:
+            rotate 160ms ease,
+            background-color 160ms ease,
+            border-color 160ms ease;
+    }
+
+    .dashboard dialog.modal[open] {
+        animation: polish-dialog-enter 150ms ease-out both;
+    }
+
+    @keyframes polish-dialog-enter {
+        from {
+            opacity: 0;
+            transform: translateY(5px);
+        }
+    }
+}
+
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    @media (prefers-reduced-motion: no-preference) {
+        .dashboard :is(main, dialog) details:not(.catalog-category, .catalog-row details) {
+            interpolate-size: allow-keywords;
+        }
+
+        .dashboard :is(main, dialog) details:not(.catalog-category, .catalog-row details)::details-content {
+            block-size: 0;
+            overflow: clip;
+            transition:
+                block-size 160ms ease,
+                content-visibility 160ms allow-discrete;
+        }
+
+        .dashboard :is(main, dialog) details[open]:not(.catalog-category, .catalog-row details)::details-content {
+            block-size: auto;
+        }
+    }
+}

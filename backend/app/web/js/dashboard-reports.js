@@ -46,7 +46,14 @@ export function shortDate(day) {
 const chartPainters = new WeakMap();
 const axisNumber = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 
-function series(title, rows, key, format, hasData, { columns = false, label = shortDate, caption } = {}) {
+function series(
+    title,
+    rows,
+    key,
+    format,
+    hasData,
+    { columns = false, label = shortDate, caption, highlightPeak = false } = {}
+) {
     const article = panel(title, caption);
     if (!hasData || !rows.length) {
         article.append(empty());
@@ -89,7 +96,9 @@ function series(title, rows, key, format, hasData, { columns = false, label = sh
     const cell = 816 / rows.length;
     const x = (index) => 12 + cell * (index + 0.5);
     const y = (value) => 211 - (202 * value) / ceiling;
-    let selected = rows.length - 1;
+    let selected = highlightPeak
+        ? rows.reduce((best, row, index) => (row[key] > rows[best][key] ? index : best), 0)
+        : rows.length - 1;
     function draw() {
         const style = getComputedStyle(article);
         const accent = style.getPropertyValue('--brand-ink').trim();
@@ -426,9 +435,16 @@ export function renderReports(container, data, status, payment, fulfillment) {
     const hourChart = series('Horários de maior movimento', peak, 'orders', String, data.total, {
         columns: true,
         label: (hour) => hour,
+        highlightPeak: true,
         caption: 'Pedidos por hora local de registro'
     });
     hourChart.classList.add('report-wide');
+    const ranking = barsPanel(
+        'Produtos e combos mais vendidos',
+        data.top_products.map(({ name, quantity }) => [name, quantity])
+    );
+    ranking.id = 'report-product-ranking';
+    ranking.querySelector('h2').tabIndex = -1;
     container.append(
         toolbar,
         indicatorStrip(data),
@@ -438,10 +454,7 @@ export function renderReports(container, data, status, payment, fulfillment) {
         comparison(data),
         hourChart,
         paymentChart(groups.pagamento_registrado),
-        barsPanel(
-            'Produtos e combos mais vendidos',
-            data.top_products.map(({ name, quantity }) => [name, quantity])
-        ),
+        ranking,
         barsPanel(
             'Itens com maior receita',
             rankedRevenue,

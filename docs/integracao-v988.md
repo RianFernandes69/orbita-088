@@ -7,6 +7,7 @@ A branch de desenvolvimento reúne a estrutura de `1b53e6c`, o backend auditado 
 - **Produtos e Equipe** são verificados pelas rotas reais e pelos testes de navegador. A falha relatada na antiga prévia continua sem causa confirmada. Para investigar recorrência, registre requisição, status e `X-Request-ID`; procure o mesmo identificador no log protegido e verifique o console para falhas de renderização após HTTP 200.
 - **Auditoria** reproduz HTTP 500 e SQLSTATE `42703` em `0011`, pois a consulta depende de `admin_audit.order_id`. O readiness retorna 503 nesse esquema e a API volta a responder 200 após o upgrade. Os logs protegem SQL bruto, valores, credenciais e parâmetros da conexão.
 - Os [relatórios de backend](qa-v988-backend-final.md) e [interface](qa-v988-interface-final.md) registram as evidências das branches de origem. A suíte especializada de UI usa dados simulados como complemento da validação isolada da aplicação real.
+- O [polimento da inspeção visual](qa-v988-final-polish.md) registra as correções de interface e a validação com PostgreSQL descartável.
 
 ## Homologação autorizada
 

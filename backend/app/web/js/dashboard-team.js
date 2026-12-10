@@ -60,19 +60,31 @@ function rowButton(label, handler) {
 }
 
 function userRow(user) {
-    const row = element('li');
-    const info = element('div');
-    info.append(
-        element('strong', user.name),
-        element('small', user.email),
-        element('small', `${auth.getRoleLabel(user)} · ${user.active ? 'Ativa' : 'Inativa'}`)
-    );
+    const row = element('li', undefined, 'team-person');
+    const initials = user.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => Array.from(part)[0])
+        .join('')
+        .toLocaleUpperCase('pt-BR');
+    const avatar = element('span', initials, 'team-avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    const info = element('div', undefined, 'team-identity');
+    info.append(element('strong', user.name), element('small', user.email));
+    const role = element('span', auth.getRoleLabel(user), 'team-role');
+    const status = element('span', user.active ? 'Ativa' : 'Inativa', 'team-account-state');
+    status.dataset.active = String(user.active);
+    const badges = element('div', undefined, 'team-badges');
+    badges.append(role, status);
     const controls = element('div', undefined, 'row-actions');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', 'Ações de ' + user.name);
     controls.append(
         rowButton('Editar', () => openUserDialog('edit', user)),
         rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user))
     );
-    row.append(info, controls);
+    row.append(avatar, info, badges, controls);
     return row;
 }
 

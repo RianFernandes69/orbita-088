@@ -12,6 +12,7 @@ export function element(tag, text, className) {
 // ÍCONES LINEARES DO PAINEL
 
 const ICONS = Object.freeze({
+    trophy: 'M7 4h10v7a5 5 0 0 1-10 0V4zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v4m-4 0h8',
     burger: 'M4 9a8 6 0 0 1 16 0H4zm0 4h16M4 17h16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM9 6h.1m5-1h.1',
     drink: 'M5 9h14l-2 12H7L5 9zm-1 0h16m-8 0 2-5 4-2',
     fries: 'M5 10h14l-2 11H7L5 10zm2 0V4h3v6m1 0V2h3v8m1 0V5h3v5',
