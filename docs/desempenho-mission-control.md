@@ -19,6 +19,8 @@ Comparação com `3dcfe9c817a5093c110f8e6bd69ab4b30b770831`. O diagnóstico come
 
 Sem ganho demonstrado no tempo de login aquecido. A mediana varia com o custo de Argon2 e a amostra é pequena. O p95 de métricas piorou nessa rodada e exige nova medição na homologação. A redução de comandos e as melhorias do cenário de catálogo foram observadas também na primeira rodada.
 
+O [ensaio avançado](desempenho-avancado-mission-control.md) usa blocos alternados e amostras maiores para reavaliar as regressões aparentes e medir o patch complementar.
+
 ## Inicialização, conexões e consultas
 
 - **Processo novo.** Nove processos por versão, alternados, mediram import da aplicação até primeira resposta de readiness. Mediana de 839,93 → 676,76 ms. O import do módulo de acesso caiu de 165,56 → 24,80 ms com um hash fictício Argon2 pré-calculado. Usuários desconhecidos ainda executam a mesma verificação em tempo de requisição, com os parâmetros verificados por teste. O engine é criado no lifespan, e a primeira operação abre a conexão. O teste local não inclui provisionamento Vercel, rede remota nem eventual retomada de compute Neon.

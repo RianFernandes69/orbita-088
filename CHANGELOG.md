@@ -2,6 +2,9 @@
 
 ## V9.8.9 · Desempenho do Mission Control
 
+- Atualiza os contadores de limitação em lote e compartilha a conexão do snapshot com a autorização do relatório.
+- Acrescenta amostragem interna de autenticação, PostgreSQL, serialização e inicialização. Documenta ensaios com volumes e RTT simulados e o procedimento de homologação remota.
+
 - Enxuga a inicialização e reduz consultas de login, logout e leituras administrativas.
 - Agrupa as distribuições de pedidos no PostgreSQL, carrega componentes de combos em lote e reutiliza contagens do catálogo. Mantém os contratos de API, o snapshot financeiro e a revisão `0012_test_orders`.
 - Documenta medições locais e pontos de verificação em homologação. Os deployments Git da branch de performance ficam desativados nos dois projetos.

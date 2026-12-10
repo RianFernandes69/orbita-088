@@ -8,6 +8,8 @@ Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e Postgr
 
 A V9.8.9 usa uma consulta de sessão para leituras administrativas, carrega componentes dos combos em lote e agrega as dimensões de pedidos registrados em uma única consulta. Os relatórios continuam no mesmo snapshot. A revisão de banco exigida segue em `0012_test_orders`. [Método de medição, planos e pendências](../docs/desempenho-mission-control.md)
 
+O limitador de login e avaliações consolida dois contadores por tentativa. Os relatórios usam uma única conexão para autorização e snapshot. Configure `MISSION_CONTROL_PERFORMANCE_SAMPLE_PERCENT` em homologação autorizada para medir fases internas. O padrão é 0. [Benchmark, campos e runbook de TTFB](../docs/desempenho-avancado-mission-control.md)
+
 ## Ambiente local
 
 Use Python 3.13 e Docker com o plugin Compose. Entre em `backend/` a partir da raiz do repositório e mantenha essa pasta como diretório de trabalho nos passos seguintes.
