@@ -10,14 +10,23 @@ param(
 $ErrorActionPreference = 'Stop'
 $backend = Split-Path $PSScriptRoot -Parent
 if (!$Python) { $Python = Join-Path $backend '.venv/Scripts/python.exe' }
+$interpreter = Get-Command -Name $Python -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+if (!$interpreter) { throw 'Python ausente. Prepare backend/.venv ou informe -Python com o caminho do executavel.' }
+$Python = $interpreter.Source
 
 function Read-Secret([string] $Prompt) {
     $secret = Read-Host $Prompt -AsSecureString
-    try { return [Net.NetworkCredential]::new('', $secret).Password }
+    try {
+        $value = [Net.NetworkCredential]::new('', $secret).Password
+        if ([string]::IsNullOrWhiteSpace($value)) { throw 'A URL e obrigatoria.' }
+        return $value
+    }
     finally { $secret.Dispose() }
 }
 
 function Invoke-Stage([string] $Action) {
+    $PSNativeCommandUseErrorActionPreference = $false
     & $Python -m tools.supabase_staging $Action --project-ref $ProjectRef
     if ($LASTEXITCODE -ne 0) { throw "Etapa interrompida ($Action)." }
 }

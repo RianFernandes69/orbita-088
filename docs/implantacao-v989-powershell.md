@@ -24,6 +24,10 @@ O diagnóstico confirma TLS do cliente, cadeia e hostname por `verify-full`, rev
 
 4. Quando houver autorização para homologação remota, teste readiness, login/logout, revogação, CSRF, OWNER/EMPLOYEE, pedidos, catálogo, auditoria, métricas, arquivamento e o cardápio separado. Mantenha a credencial de owner fora da Vercel.
 
+### Pré-requisitos no Windows
+
+Use um terminal interativo com Windows PowerShell 5.1 ou PowerShell 7. Prepare `backend/.venv` com as dependências do backend antes de iniciar. Se o ambiente estiver em outro caminho, use `-Python` com o executável, entre aspas quando houver espaços. O wrapper resolve o executável antes de mudar de diretório, recusa entradas vazias e limpa as URLs no encerramento. Abra um terminal novo se houver URLs herdadas. Se a execução do script for bloqueada pela política corporativa, use o procedimento aprovado pela organização.
+
 ## 2. Ensaio e corte autorizado
 
 1. Fora do checkout, prepare uma pasta protegida por ACL e criptografia. Confira o ambiente, o freeze de gravações, a revisão `0012_test_orders` da origem e a capacidade do destino. Ensaie a restauração, inclusive falhas, numa base separada. Antes do corte real autorizado, gere um backup atualizado e mantenha a origem protegida.
@@ -74,3 +78,13 @@ Antes da janela, registre as aplicações e jobs por role e confirme os DSNs run
 - Backup restaurável, contagens e hashes iguais, invariantes financeiras e próximo ORB conferidos, rollback ensaiado.
 - Módulos avaliados em 320–1920 px nos dois temas, inclusive alternância de tema em categorias abertas e filtros com respostas atrasadas. Sem erros de API 5xx ou bloqueios de operação nos cenários de aceite.
 - P95 aquecido dentro do orçamento acordado, com referência inicial de 1 s para leituras comuns e 2 s para login e relatórios em São Paulo. Registre a carga, conexões usadas e erros. Ajuste os limites antes do corte se houver saturação.
+
+## Checklist da Vercel e homologação
+
+- [ ] Registre as referências do projeto de banco, do projeto administrativo Vercel e do SHA autorizado. Confirme que o projeto do cardápio permanece separado e que o PR do cardápio tem base `main`.
+- [ ] Confira o diretório raiz e o comando de build do projeto administrativo. O empacotamento inclui `backend/app/homologacao_assets`. Confirme os filtros de branch nos dois projetos antes de promover manualmente.
+- [ ] Confirme Functions em São Paulo e o domínio HTTPS isolado. Defina `MISSION_CONTROL_AUTH_ORIGIN` com a origem exata, incluindo protocolo e porta se houver. Mantenha `MISSION_CONTROL_AUTH_SECURE_COOKIE=true`, os limites existentes e a proteção adicional da Vercel.
+- [ ] Configure somente a URL **runtime** no ambiente administrativo isolado. Confira host, porta 5432, modo sessão, CA, `sslmode=verify-full`, `MISSION_CONTROL_DATABASE_SCHEMA=mission_control` e o orçamento de conexões do plano. Reserve a URL de migração para a estação aprovada.
+- [ ] Registre o resultado do diagnóstico, a revisão `0012_test_orders`, a identidade da role runtime e os grants esperados. No painel do Supabase, confira a Data API desligada e o schema privado fora de Realtime.
+- [ ] Use o checklist de aceite com dados fictícios. Verifique readiness, login e logout, OWNER e EMPLOYEE, pedidos, catálogo, auditoria, relatórios, avaliações e fechamento do cardápio. Compare também os temas e o foco por teclado.
+- [ ] Registre P50/P95 e o número de conexões sob carga representativa, com a versão da aplicação, a região e o número de amostras. Se o cenário falhar, mantenha a promoção suspensa e preserve os artefatos para recuperação.

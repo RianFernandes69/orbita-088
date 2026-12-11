@@ -41,3 +41,9 @@ O aceite remoto ainda requer Supabase São Paulo isolado, TLS com verificação 
 Cinco rodadas locais com PostgreSQL 16 descartável, 5.000 pedidos sintéticos, 30 amostras sequenciais por rota e 30 ms de RTT adicional entre aplicação e banco. O P95 dos relatórios foi 423,22, 478,86, 381,63, 357,30 e 352,56 ms. A mediana dos P95 foi 381,63 ms. Em Pedidos, a mediana foi 240,17 ms. As consultas observadas por requisição ficaram em sete e três, respectivamente.
 
 Uma rodada adicional com telemetria registrou a mediana de 251,83 ms nas operações SQL dos relatórios e 0,49 ms na montagem da resposta. A diferença inicial de 347 para 360 ms cabe na variação observada. As rodadas demonstram sensibilidade da cauda, mas não isolam mudança de código nem estabelecem uma regressão causal. O contrato, a consulta e os controles de consistência foram preservados. Faça uma medição pareada em infraestrutura isolada antes de estabelecer um orçamento de P95 para São Paulo.
+
+### Isolamento do custo de rede
+
+No mesmo PostgreSQL descartável, com 5.000 pedidos e 25 amostras sequenciais por configuração, o P95 de Relatórios passou de 11,56 ms em loopback a 343,38 ms com 30 ms adicionais de RTT. O total observado permaneceu em sete comandos SQL por requisição. A mediana da fase SQL passou de 6,75 a 252,07 ms e a montagem da resposta ficou abaixo de 0,5 ms em ambos os ensaios. As fases se sobrepõem. O tempo de retenção de conexão e a autenticação incluem trabalho já contado em outras fases.
+
+O resultado aponta para o custo das idas ao banco no cenário simulado. A próxima medição útil é a do mesmo recorte entre uma Function de homologação em São Paulo e o pooler em modo sessão, anotando conexões e carga. Nenhum ajuste de pooling, segurança ou apresentação foi aplicado neste ensaio.

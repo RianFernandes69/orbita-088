@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.9 · Pré-validação de homologação
+
+- Verifica o wrapper em Windows PowerShell 5.1 e PowerShell 7 com entradas de teste, ordem das etapas e limpeza após falha.
+- Documenta as verificações de homologação e Vercel e mantém o deploy automático da branch bloqueado.
+
 ## V9.8.9 · Homologação Supabase
 
 - Automatiza provisionamento, grants mínimos e diagnóstico de TLS, revisão, isolamento e latência para o destino conferido.

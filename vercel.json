@@ -5,6 +5,7 @@
             "feature/mission-control-v9.8.9-performance": false,
             "feature/mission-control-v9.8.9-supabase": false,
             "feature/mission-control-v9.8.9-integration": false,
+            "feature/mission-control-v9.8.9-homologacao": false,
             "qa/**": false
         }
     },
