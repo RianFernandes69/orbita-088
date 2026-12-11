@@ -6,6 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
+from app.core.database_ca import decode_database_ca
+
 # CONFIGURAÇÕES
 
 
@@ -21,6 +23,7 @@ class Settings(BaseSettings):
 
     database_url: SecretStr | None = None
     migration_database_url: SecretStr | None = None
+    database_ca_pem_base64: SecretStr | None = None
     database_schema: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]{0,62}$")
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_max_overflow: int = Field(default=10, ge=0, le=50)
@@ -53,6 +56,24 @@ class Settings(BaseSettings):
         if host.endswith((".pooler.supabase.com", ".supabase.co")) and url.port == 6543:
             raise ValueError("Use conexão direta ou Supavisor em modo sessão na porta 5432.")
         return value
+
+    @field_validator("database_ca_pem_base64")
+    @classmethod
+    def validate_database_ca(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            decode_database_ca(value.get_secret_value())
+        return value
+
+    @model_validator(mode="after")
+    def require_verified_tls_for_ca(self):
+        if self.database_ca_pem_base64 is None:
+            return self
+        if self.database_url is None:
+            raise ValueError("A CA do runtime exige MISSION_CONTROL_DATABASE_URL.")
+        url = make_url(self.database_url.get_secret_value())
+        if url.query.get("sslmode") != "verify-full" or "sslrootcert" in url.query:
+            raise ValueError("A CA do runtime exige sslmode=verify-full e URL sem sslrootcert.")
+        return self
 
     @field_validator("auth_origin")
     @classmethod

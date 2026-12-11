@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
+from app.core.database_ca import database_ca_file, decode_database_ca
 
 
 class DatabaseUnavailable(Exception):
@@ -19,8 +20,8 @@ class DatabaseUnavailable(Exception):
 
 
 def build_engine(settings: Settings, *, migration: bool = False) -> Engine | None:
-    source = settings.migration_database_url if migration else None
-    source = source or settings.database_url
+    migration_source = settings.migration_database_url if migration else None
+    source = migration_source or settings.database_url
     if source is None:
         return None
 
@@ -32,9 +33,15 @@ def build_engine(settings: Settings, *, migration: bool = False) -> Engine | Non
     else:
         connect_args["gssencmode"] = "disable"
 
-        if url.query.get("sslmode") == "verify-full":
-            if "sslrootcert" not in url.query:
-                connect_args["sslrootcert"] = certifi.where()
+    ca = settings.database_ca_pem_base64 if migration_source is None else None
+    if ca is not None:
+        if url.query.get("sslmode") != "verify-full" or "sslrootcert" in url.query:
+            raise ValueError("A CA do runtime exige sslmode=verify-full e URL sem sslrootcert.")
+        connect_args["gssencmode"] = "disable"
+        connect_args["sslrootcert"] = database_ca_file(decode_database_ca(ca.get_secret_value()))
+    elif url.host not in {"localhost", "127.0.0.1", "::1"}:
+        if url.query.get("sslmode") == "verify-full" and "sslrootcert" not in url.query:
+            connect_args["sslrootcert"] = certifi.where()
 
     if not settings.database_prepare_statements:
         connect_args["prepare_threshold"] = None

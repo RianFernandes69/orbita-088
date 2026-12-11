@@ -238,3 +238,5 @@ Para preparar o Supabase isolado, use o [script PowerShell](../docs/implantacao-
 A [lista de homologação e Vercel](../docs/implantacao-v989-powershell.md#checklist-da-vercel-e-homologação) reúne as verificações que antecedem a promoção e os pré-requisitos do wrapper no Windows.
 
 A transferência usa Psycopg direto com TLS verificado e timeout separado do runtime. Veja [retomada do backup, verificação offline e identificação do destino](../docs/implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).
+
+Para uma CA específica do pooler Linux, configure `MISSION_CONTROL_DATABASE_CA_PEM_BASE64` com o PEM oficial em Base64. A URL runtime deve usar `sslmode=verify-full` e deixar `sslrootcert` ausente. A aplicação valida os certificados e materializa o PEM em diretório temporário privado. Sem essa variável, o padrão para conexões remotas é Certifi, com suporte a `sslrootcert` explícito. Uma URL de migração separada mantém sua própria CA. [Preview exclusivo e comandos PowerShell](../docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)

@@ -133,7 +133,7 @@ Antes da janela, registre as aplicações e jobs por role e confirme os DSNs run
 - [ ] Configure somente a URL **runtime** no ambiente administrativo isolado. Confira host, porta 5432, modo sessão, CA, `sslmode=verify-full`, `MISSION_CONTROL_DATABASE_SCHEMA=mission_control` e o orçamento de conexões do plano. Reserve a URL de migração para a estação aprovada.
 - [ ] Registre o resultado do diagnóstico, a revisão `0012_test_orders`, a identidade da role runtime e os grants esperados. No painel do Supabase, confira a Data API desligada e o schema privado fora de Realtime.
 - [ ] Use o checklist de aceite com dados fictícios. Verifique readiness, login e logout, OWNER e EMPLOYEE, pedidos, catálogo, auditoria, relatórios, avaliações e fechamento do cardápio. Compare também os temas e o foco por teclado.
-- [ ] Em `gru1`, teste a cadeia do pooler com a CA disponível no Linux, usando Certifi se a cadeia for aceita. Se o PEM específico for obrigatório, entregue a CA aprovada ao ambiente Linux por um mecanismo controlado e valide o caminho real do arquivo antes da promoção. Um caminho local do Windows não se aplica.
+- [ ] Em `gru1`, teste a cadeia do pooler com a CA disponível no Linux, usando Certifi se a cadeia for aceita. Se o PEM específico for obrigatório, use a [variável de CA do Preview](#preview-exclusivo-com-ca-do-supabase). Um caminho local do Windows não se aplica.
 - [ ] Use inicialmente `MISSION_CONTROL_DATABASE_POOL_SIZE=1` e `MISSION_CONTROL_DATABASE_MAX_OVERFLOW=1`. Mantenha CORS vazio para a aplicação de mesma origem ou restrinja as origens explicitamente aprovadas. Confira limites por instância e instâncias concorrentes.
 - [ ] No destino aprovado, execute `curl.exe -fsS "$origin/api/v1/health/live"` e `curl.exe -fsS "$origin/api/v1/health/ready"` depois de definir `$origin` com o domínio HTTPS. Durante o aceite, confira cookies Secure, origem de login, status HTTP, erros 5xx e IDs de correlação em logs sanitizados.
 - [ ] Registre P50/P95 e o número de conexões sob carga representativa, com a versão da aplicação, a região e o número de amostras. Se o cenário falhar, mantenha a promoção suspensa e preserve os artefatos para recuperação.
@@ -155,3 +155,69 @@ $backup = $retorno
 ```
 
 Repita o bloco **Preparar e restaurar somente após autorização** com a URL de owner do novo Neon, identidade direta `HOST:5432/BANCO`, limite aprovado para esse destino e marcador novo. Depois de conciliar os valores, revogar sessões e testar readiness e login com a credencial nova, redirecione apenas o ambiente autorizado e reabra gravações.
+
+## Preview exclusivo com CA do Supabase
+
+Use o checkout limpo da branch `feature/mission-control-v9.8.9-homologacao` no SHA aprovado. No painel, confira o projeto **administrativo** e o escopo da equipe, Root Directory `backend`, inclusão dos arquivos externos ao Root Directory e Deployment Protection ativa. A configuração versionada seleciona Functions em São Paulo (`gru1`) e inclui `app/homologacao_assets/**`. O build `node ../tools/preparar-homologacao.mjs` copia o cardápio existente para esse diretório. O Git automático permanece bloqueado.
+
+Associe ao Preview da branch um domínio HTTPS estável aprovado e use sua origem exata, sem barra final. Configure exclusivamente as seguintes variáveis em **Preview → branch de homologação**.
+
+| Variável                                 | Valor                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `MISSION_CONTROL_DATABASE_URL`           | URL SQLAlchemy da role runtime do Session Pooler, porta 5432, com `sslmode=verify-full`. |
+| `MISSION_CONTROL_DATABASE_CA_PEM_BASE64` | Base64 dos bytes do PEM oficial para o endpoint, sem aspas.                              |
+| `MISSION_CONTROL_DATABASE_SCHEMA`        | `mission_control`                                                                        |
+| `MISSION_CONTROL_DATABASE_POOL_SIZE`     | `1`                                                                                      |
+| `MISSION_CONTROL_DATABASE_MAX_OVERFLOW`  | `1`                                                                                      |
+| `MISSION_CONTROL_AUTH_ORIGIN`            | Origem HTTPS estável associada à branch.                                                 |
+| `MISSION_CONTROL_AUTH_SECURE_COOKIE`     | `true`                                                                                   |
+| `MISSION_CONTROL_CORS_ORIGINS`           | `[]` para mesma origem.                                                                  |
+| `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED` | `true` para testar o cardápio empacotado em `/homologacao/`.                             |
+
+A URL exige usuário `mission_control_runtime.<REF>`, senha percent-encoded e hostname DNS exato fornecido no painel. Com a variável Base64, deixe `sslrootcert` fora da URL. A aplicação valida os certificados de CA e grava o PEM no diretório temporário privado do processo. Na Vercel esse diretório fica em `/tmp`. Sem a variável, a aplicação preserva Certifi e o suporte anterior a `sslrootcert` explícito. A URL do owner permanece na estação de migração.
+
+### Configurar e implantar manualmente após aprovação
+
+Os comandos exigem Vercel CLI 64.6.0 ou posterior, autenticação e autorização para o projeto administrativo. Execute na **raiz** do checkout, em terminal dedicado com transcrição desativada. Confira o projeto vinculado antes de criar variáveis. Se já existir um valor para a mesma branch, atualize-o no painel de Preview ou use `vercel env update` com os mesmos filtros.
+
+```powershell
+$branch = 'feature/mission-control-v9.8.9-homologacao'
+if ((git branch --show-current) -ne $branch -or (git status --porcelain)) {
+    throw 'Confira a branch e o estado limpo do checkout.'
+}
+git rev-parse HEAD
+$scope = Read-Host 'Escopo Vercel autorizado'
+$project = Read-Host 'Nome do projeto administrativo confirmado'
+$origin = Read-Host 'Origem HTTPS estavel associada a branch'
+$caPath = Read-Host 'Caminho do PEM oficial do Supabase'
+vercel link --scope $scope --project $project
+if ($LASTEXITCODE -ne 0) { throw 'Vinculo nao concluido.' }
+
+function Add-PreviewVariable([string] $Name, [string] $Value, [string] $Type = 'config') {
+    $Value | vercel env add $Name --environment preview --git-branch $branch --type $Type --yes --scope $scope
+    if ($LASTEXITCODE -ne 0) { throw "Confira a variavel $Name no Preview." }
+}
+
+$secret = Read-Host 'URL runtime com sslmode=verify-full e sem sslrootcert' -AsSecureString
+try {
+    Add-PreviewVariable 'MISSION_CONTROL_DATABASE_URL' ([Net.NetworkCredential]::new('', $secret).Password) 'secret'
+} finally { $secret.Dispose() }
+Add-PreviewVariable 'MISSION_CONTROL_DATABASE_CA_PEM_BASE64' ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $caPath).Path)))
+Add-PreviewVariable 'MISSION_CONTROL_DATABASE_SCHEMA' 'mission_control'
+Add-PreviewVariable 'MISSION_CONTROL_DATABASE_POOL_SIZE' '1'
+Add-PreviewVariable 'MISSION_CONTROL_DATABASE_MAX_OVERFLOW' '1'
+Add-PreviewVariable 'MISSION_CONTROL_AUTH_ORIGIN' $origin
+Add-PreviewVariable 'MISSION_CONTROL_AUTH_SECURE_COOKIE' 'true'
+Add-PreviewVariable 'MISSION_CONTROL_CORS_ORIGINS' '[]'
+Add-PreviewVariable 'MISSION_CONTROL_PUBLIC_CATALOG_ENABLED' 'true'
+vercel env list --environment preview --git-branch $branch --scope $scope
+```
+
+Confira no painel o ambiente, a branch, a origem e o SHA. Carregue os fontes para o build remoto em Linux, preservando os metadados da branch. A associação por metadados seleciona as variáveis e o domínio do Preview. [Referência da CLI Vercel](https://vercel.com/docs/cli/deploy#associate-a-cli-deployment-with-a-git-branch)
+
+```powershell
+vercel deploy --environment=preview --scope $scope --meta githubDeployment=1 --meta "githubCommitRef=$branch"
+if ($LASTEXITCODE -ne 0) { throw 'Deployment de Preview falhou.' }
+```
+
+Abra o domínio aprovado em uma sessão autorizada pela proteção da Vercel. Confira ambiente **Preview**, SHA, região `gru1`, liveness e readiness HTTP 200. Use `/mission-control/login` para confirmar cookie Secure, origem correta e sessão nova. Valide a resposta de `/homologacao/` e registre P50/P95 de conexão fria e aquecida. A promoção para Production é uma decisão separada. O operador informou 15 tabelas restauradas, integridade conferida, oito sessões revogadas e 12.154.547 bytes no banco. O aceite do Preview permanece pendente.

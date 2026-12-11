@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.9 · CA do Preview Supabase
+
+- Aceita a CA do runtime em Base64, valida certificados PEM e usa um arquivo temporário privado. Preserva Certifi, TLS verify-full e a CA da URL de migração separada.
+- Fixa a região administrativa em São Paulo e documenta o Preview manual restrito à branch.
+
 ## V9.8.9 · Retomada da transferência
 
 - Separa a conexão da transferência do runtime, mantém TLS verify-full e aceita channel binding e timeout configurável.

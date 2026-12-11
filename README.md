@@ -197,3 +197,5 @@ A [integração da V9.8.9](docs/integracao-v989.md) e o [roteiro Windows](docs/i
 A homologação no Supabase São Paulo usa o [roteiro PowerShell](docs/implantacao-v989-powershell.md) e o diagnóstico de TLS, revisão e privilégios. O cardápio é revisado em uma branch independente.
 
 Para a homologação da V9.8.9, consulte [o roteiro de retomada da transferência](docs/implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).
+
+O Preview administrativo da homologação pode usar a CA oficial do pooler em Base64, com TLS `verify-full`. [Configuração isolada e deployment manual](docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)

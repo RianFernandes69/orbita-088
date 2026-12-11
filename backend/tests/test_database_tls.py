@@ -73,3 +73,70 @@ def test_supavisor_transaction_url_is_rejected():
             _env_file=None,
             database_url="postgresql+psycopg://role@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=verify-full",
         )
+
+
+@pytest.fixture
+def direct_ca(monkeypatch):
+    import base64
+    from pathlib import Path
+
+    import certifi
+
+    bundle = Path(certifi.where()).read_bytes()
+    start = bundle.index(b"-----BEGIN CERTIFICATE-----")
+    end = bundle.index(b"-----END CERTIFICATE-----", start) + len(b"-----END CERTIFICATE-----")
+    pem = bundle[start:end] + b"\n"
+    encoded = base64.b64encode(pem).decode("ascii")
+    monkeypatch.setenv("MISSION_CONTROL_DATABASE_CA_PEM_BASE64", encoded + "\r\n")
+    return pem
+
+
+def test_runtime_uses_private_custom_ca_and_migrations_keep_separate_trust(monkeypatch, direct_ca):
+    from pathlib import Path
+    import os
+
+    import certifi
+    from app.db import session
+
+    monkeypatch.setattr(session, "create_engine", lambda url, **options: (url, options))
+    settings = Settings(
+        _env_file=None,
+        database_url="postgresql+psycopg://owner@db.example.test/db?sslmode=verify-full",
+        migration_database_url="postgresql+psycopg://other@migration.example.test/db?sslmode=verify-full",
+    )
+    url, options = session.build_engine(settings)
+    path = Path(options["connect_args"]["sslrootcert"])
+    assert path.read_bytes() == direct_ca
+    assert options["connect_args"]["gssencmode"] == "disable"
+    assert url.host == "db.example.test" and url.query["sslmode"] == "verify-full"
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600
+        assert path.parent.stat().st_mode & 0o777 == 0o700
+    assert session.build_engine(settings)[1]["connect_args"]["sslrootcert"] == str(path)
+    assert session.build_engine(settings, migration=True)[1]["connect_args"]["sslrootcert"] == certifi.where()
+
+
+@pytest.mark.parametrize("query", ["", "?sslmode=verify-full&sslrootcert=another.pem"])
+def test_custom_ca_rejects_ambiguous_or_unverified_tls(direct_ca, query):
+    with pytest.raises(ValidationError, match="exige sslmode=verify-full"):
+        Settings(_env_file=None, database_url="postgresql+psycopg://127.0.0.1/db" + query)
+
+
+@pytest.mark.parametrize("payload", [
+    b"-----BEGIN CERTIFICATE-----\nZm9v\n-----END CERTIFICATE-----",
+    b"-----BEGIN PRIVATE KEY-----\nZm9v\n-----END PRIVATE KEY-----",
+    b"a" * (33 * 1024),
+])
+def test_custom_ca_rejects_invalid_content_without_echoing_it(payload):
+    import base64
+
+    value = base64.b64encode(payload).decode("ascii")
+    with pytest.raises(ValidationError) as error:
+        Settings(_env_file=None, database_ca_pem_base64=value)
+    assert "certificados PEM de CA" in str(error.value)
+    assert value not in str(error.value)
+
+
+def test_custom_ca_rejects_malformed_base64():
+    with pytest.raises(ValidationError, match="PEM de CA"):
+        Settings(_env_file=None, database_ca_pem_base64="!!!")
