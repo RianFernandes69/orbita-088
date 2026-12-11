@@ -1,6 +1,6 @@
 # Arquitetura da Órbita 088
 
-O repositório reúne o [cardápio V8.12.12](../README.md) e a [Mission Control V9.8.8](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo, avaliações e pedidos manuais. A origem isolada da homologação serve o cardápio empacotado com catálogo e avaliações do banco de staging. O checkout recota o carrinho antes de preparar, copiar ou abrir o WhatsApp. [Operação e recuperação](catalogo-publicado.md#migração-e-promoção-do-staging)
+O repositório reúne o [cardápio V8.12.13](../README.md) e a [Mission Control V9.8.8](../backend/README.md). O cardápio funciona no navegador. A API administrativa oferece autenticação, auditoria, equipe, catálogo, avaliações e pedidos manuais. A origem isolada da homologação serve o cardápio empacotado com catálogo e avaliações do banco de staging. O checkout recota o carrinho antes de preparar, copiar ou abrir o WhatsApp. [Operação e recuperação](catalogo-publicado.md#migração-e-promoção-do-staging)
 
 ## Site público
 
@@ -77,3 +77,5 @@ O readiness da V9.8.8 verifica as colunas exigidas pelo painel sem ler registros
 A implantação Supabase mantém a API e o banco PostgreSQL como fronteira. O schema dedicado é configurado por sessão, as conexões de runtime e Alembic podem ser separadas e as otimizações de pool e medição permanecem disponíveis. [Arquitetura de conexão](migracao-supabase.md#2-conexões-e-vercel)
 
 A integração V9.8.9 parte da base Supabase sobre as otimizações de performance. Os contratos de frontend/backend e o schema privado permanecem documentados no [registro de integração](integracao-v989.md).
+
+Em Descubra sua órbita, a recomendação usa as variantes e os preços do catálogo. O modal entrega os identificadores do hambúrguer e da bebida ao carrinho em uma única operação. O checkout mantém a recotação e a validação do horário.
