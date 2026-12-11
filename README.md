@@ -11,7 +11,9 @@ O **Mission Control V9.8.7** inclui relatórios por período e cadastro administ
 
 A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
 
-**Status da V8.12.12** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
+A V8.12.13 reorganiza a recomendação de **Descubra sua órbita**. O combo exige uma bebida do cardápio e detalha seus valores antes da confirmação. O carrinho pode ser montado com a loja fechada. A finalização segue o horário de atendimento.
+
+**Status da V8.12.13** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## O que está implementado
 
@@ -37,7 +39,7 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Cardápio V8.12.12"]
+    cliente["Cliente"] --> site["Cardápio V8.12.13"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
     admin["Painel administrativo V9.8.7"] --> api["API Mission Control V9.8.7"]

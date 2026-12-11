@@ -5,6 +5,7 @@
             "feature/mission-control-v9.8.9-performance": false,
             "feature/mission-control-v9.8.9-supabase": false,
             "feature/mission-control-v9.8.9-integration": false,
+            "feature/cardapio-v8.12.13-orbita": false,
             "qa/**": false
         }
     },

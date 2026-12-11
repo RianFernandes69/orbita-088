@@ -41,3 +41,40 @@ test('pausa a órbita ao sair da tela em 390 px e retoma ao voltar', async ({ pa
     await expect(page.locator('.orbit-fx')).toBeInViewport();
     await expect.poll(() => feixe.getAttribute('d')).not.toBe(parado);
 });
+
+test('mantém o Fluxo V13 quando o relógio do quadro recua', async ({ page }) => {
+    const erros = [];
+    page.on('pageerror', (erro) => erros.push(erro.message));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+        const agendar = window.requestAnimationFrame.bind(window);
+        const quadros = new Map();
+        let id = 0;
+        window.requestAnimationFrame = (callback) => {
+            quadros.set(++id, callback);
+            return id;
+        };
+        window.cancelAnimationFrame = (chave) => quadros.delete(chave);
+        window.avancarOrbita = (tempo) =>
+            new Promise((resolve) =>
+                agendar(() => {
+                    for (const [chave, callback] of [...quadros]) {
+                        quadros.delete(chave);
+                        callback(tempo);
+                    }
+                    resolve();
+                })
+            );
+    });
+    await page.goto('/');
+    const filamento = page.locator('.orbit-filamento').first();
+    await expect(filamento).toBeAttached();
+    await page.evaluate(() => window.avancarOrbita(5000));
+    const antes = await filamento.getAttribute('d');
+    expect(antes).toMatch(/^M.+Z$/);
+    await page.evaluate(() => window.avancarOrbita(1));
+    await expect(filamento).toHaveAttribute('d', antes);
+    await page.evaluate(() => window.avancarOrbita(17));
+    await expect(filamento).not.toHaveAttribute('d', antes);
+    expect(erros).toEqual([]);
+});

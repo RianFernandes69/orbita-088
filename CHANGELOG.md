@@ -71,6 +71,13 @@
 
 - O projeto administrativo fixa Python 3.13 e empacota o cardápio de homologação junto da função FastAPI. A configuração do ambiente controla a ativação do catálogo.
 
+## V8.12.13 · Descubra sua órbita
+
+- Reorganiza a recomendação com imagem proporcional, seleção acessível de refrigerante e discriminação do subtotal e total.
+- Preserva a bebida ao voltar ao mesmo combo e bloqueia confirmações repetidas durante a gravação no carrinho.
+- Valida o modal em 320, 390, 1366 e 2560 px, incluindo o checkout com a loja fechada.
+- Mantém a fase do Fluxo V13 quando o relógio de animação recua, preservando o desenho do efeito.
+
 ## V8.12.12 · Privacidade no WhatsApp
 
 - O checkout prepara uma mensagem para copiar e abre somente a conversa, com alternativa de cópia manual.
