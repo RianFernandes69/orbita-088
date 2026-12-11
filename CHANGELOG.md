@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.9 · Validação da integração
+
+- Aplica a paleta ao elemento raiz do painel e verifica texto e superfície do catálogo após alternâncias consecutivas de tema.
+- Compartilha a leitura de categorias entre carregamentos concorrentes do catálogo e renova a leitura após mudanças de disponibilidade.
+
 ## V9.8.9 · Desempenho do Mission Control
 
 - A branch de integração bloqueia deployments automáticos e acrescenta ensaios de destino não vazio, falha tardia, atomicidade e recuperação, com roteiro PowerShell para homologação.

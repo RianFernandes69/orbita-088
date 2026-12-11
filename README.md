@@ -192,4 +192,4 @@ O [refinamento final da V9.8.8](docs/qa-v988-final-polish.md) documenta o rankin
 
 A preparação PostgreSQL da V9.8.9 segue o [guia de migração para Supabase São Paulo](docs/migracao-supabase.md).
 
-A [integração da V9.8.9](docs/integracao-v989.md) e o [roteiro Windows](docs/implantacao-v989-powershell.md) registram a preparação para homologação.
+A [integração da V9.8.9](docs/integracao-v989.md) e o [roteiro Windows](docs/implantacao-v989-powershell.md) registram a preparação para homologação, incluindo a verificação de contraste e sincronização do catálogo.

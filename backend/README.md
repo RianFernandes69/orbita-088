@@ -230,3 +230,5 @@ O workflow **Mission Control** executa `polish.spec.js` após recriar o esquema 
 A V9.8.9 aceita um schema dedicado, limites de pool e uma URL exclusiva do Alembic. A configuração legada continua disponível. Veja [variáveis, permissões e backup/restore](../docs/migracao-supabase.md).
 
 Veja os [ensaios da integração](../docs/integracao-v989.md) e o [roteiro Windows](../docs/implantacao-v989-powershell.md) para migrações, grants, backup e rollback.
+
+O [registro da integração V9.8.9](../docs/integracao-v989.md#validação-de-tema-e-sincronização) descreve a sincronização do catálogo e a verificação dos temas. A API e a revisão `0012_test_orders` seguem como base de homologação.

@@ -22,7 +22,7 @@
     --header-height: 64px;
 }
 
-.dashboard:has(.console[data-theme='light']) {
+.dashboard[data-theme='light'] {
     color-scheme: light;
     --color-background: #f4f3ef;
     --color-surface: #fdfcf9;

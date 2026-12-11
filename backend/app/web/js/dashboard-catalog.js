@@ -281,6 +281,25 @@ export function setupCatalog(onExpired) {
         showFeedback(text + ref, { target });
     }
 
+    let categoryRequest;
+
+    function loadCategories(refresh) {
+        if (refresh) {
+            // A post-mutation refresh must supersede an earlier snapshot.
+            const request = api
+                .get(ENDPOINT + '/categories')
+                .then((result) => {
+                    if (categoryRequest === request) categories = result;
+                    return result;
+                })
+                .finally(() => {
+                    if (categoryRequest === request) categoryRequest = undefined;
+                });
+            categoryRequest = request;
+        }
+        return categoryRequest ?? categories;
+    }
+
     async function load({ refreshCategories = false } = {}) {
         const id = ++requestNumber;
         status.textContent = 'Carregando catálogo…';
@@ -294,7 +313,7 @@ export function setupCatalog(onExpired) {
             params.set('limit', String(PAGE));
             const [data, updated] = await Promise.all([
                 api.get(ENDPOINT + '/products?' + params),
-                refreshCategories ? api.get(ENDPOINT + '/categories') : categories
+                loadCategories(refreshCategories)
             ]);
             if (id !== requestNumber) return;
             categories = updated;
@@ -383,7 +402,7 @@ export function setupCatalog(onExpired) {
                 active: !product.active,
                 revision: product.revision
             });
-            const loaded = await load();
+            const loaded = await load({ refreshCategories: true });
             if (loaded && !catalog.hidden) showFeedback('Disponibilidade atualizada.', { success: true });
         } catch (error) {
             showError(error);

@@ -73,5 +73,5 @@ Trate a credencial anteriormente exposta como comprometida. Identifique consumid
 - Entregas de auditoria e layout integradas e verificadas. Workflows verdes e revisão final do proprietário.
 - Resposta 200 no readiness, TLS `verify-full`, sessão segura e grants mínimos sem exposição pela Data API ou Realtime.
 - Backup restaurável, contagens e hashes iguais, invariantes financeiras e próximo ORB conferidos, rollback ensaiado.
-- Módulos avaliados em 320–1920 px nos dois temas. Sem erros de API 5xx ou bloqueios de operação nos cenários de aceite.
+- Módulos avaliados em 320–1920 px nos dois temas, inclusive alternância de tema em categorias abertas e filtros com respostas atrasadas. Sem erros de API 5xx ou bloqueios de operação nos cenários de aceite.
 - P95 aquecido dentro do orçamento acordado, com referência inicial de 1 s para leituras comuns e 2 s para login e relatórios em São Paulo. Registre a carga, conexões usadas e erros. Ajuste os limites antes do corte se houver saturação.

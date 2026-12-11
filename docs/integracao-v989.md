@@ -27,3 +27,11 @@ A primeira leitura de readiness mediu 54,34 ms em loopback e 567,21 ms com RTT a
 No navegador, após autenticar, a abertura emitiu três GETs da API, para perfil, métricas e readiness. Com atraso sintético de 100 ms por GET na navegação, Relatórios, Pedidos, Avaliações e Configurações emitiram um GET cada. Produtos emitiu duas consultas de dados e três imagens. Equipe e a abertura da aba de Auditoria emitiram uma consulta cada. A amostra descreve a interface herdada.
 
 Os critérios de aprovação e os procedimentos de backup, restauração, retorno com novas gravações e rotação de credenciais estão no [roteiro PowerShell](implantacao-v989-powershell.md).
+
+## Validação de tema e sincronização
+
+A investigação no Chromium observou a mudança do atributo de tema antes da atualização de todas as cores calculadas. A paleta agora usa o atributo no próprio elemento do painel e o cabeçalho da categoria define cor e fundo no mesmo escopo. O teste alterna ambos os temas duas vezes com a categoria aberta e valida as cores calculadas e o axe.
+
+Filtros enviados durante o primeiro carregamento do catálogo compartilham a consulta de categorias em andamento. Alterações de produtos, categorias e disponibilidade iniciam uma leitura nova. As respostas de filtros substituídos continuam descartadas pelo identificador da consulta.
+
+O aceite remoto ainda requer Supabase São Paulo isolado, TLS com verificação de hostname, conferência de roles e a repetição das medições em infraestrutura real. A revisão de segurança inclui o desenho de [MFA e recuperação](autenticacao.md#mfa-e-recuperação) para homologação futura.

@@ -49,3 +49,5 @@ A folha `polish-v988.css` reúne o refinamento final sobre os tokens compartilha
 No release candidate, os painéis pendentes da Visão geral e Equipe reutilizam a animação discreta de carregamento. A variante de um dia preserva leitura, eixos e destaque com altura compacta. O editor distingue os dados do cliente com a superfície elevada da paleta.
 
 Na integração V9.8.9, a interface parte do refinamento aprovado. Uma comparação com a versão publicada serve de referência ao aceite visual, que depende da entrega especializada de layout.
+
+O painel aplica o tema em `body.dashboard[data-theme]`. Texto e superfície dos cabeçalhos do catálogo usam os tokens desse tema. O teste com API real alterna claro e escuro com categorias abertas.

@@ -631,6 +631,7 @@
 
 #catalog .catalog-category > summary {
     min-block-size: 54px;
+    color: var(--color-text);
     background: var(--color-surface-hover);
     border-radius: inherit;
 }

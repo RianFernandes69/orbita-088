@@ -218,7 +218,7 @@ const themeKey = 'orbita-mission-control-theme';
 
 function applyTheme(theme) {
     byId('theme').replaceChildren(icon(theme === 'light' ? 'moon' : 'sun'));
-    shell.dataset.theme = theme;
+    document.body.dataset.theme = theme;
     byId('theme').setAttribute('aria-label', theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro');
 }
 
@@ -235,7 +235,7 @@ function preferredTheme() {
 applyTheme(preferredTheme());
 lightPreference.addEventListener('change', () => applyTheme(preferredTheme()));
 byId('theme').addEventListener('click', () => {
-    const theme = shell.dataset.theme === 'light' ? 'dark' : 'light';
+    const theme = document.body.dataset.theme === 'light' ? 'dark' : 'light';
     applyTheme(theme);
     try {
         localStorage.setItem(themeKey, theme);
