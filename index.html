@@ -34,9 +34,9 @@
             crossorigin
         />
         <link rel="modulepreload" href="js/produtos.js" />
-        <link rel="stylesheet" href="css/base.css?v=8.12.12" />
-        <link rel="stylesheet" href="css/checkout.css?v=8.12.12" />
-        <link rel="stylesheet" href="css/style.css?v=8.12.12" />
+        <link rel="stylesheet" href="css/base.css?v=8.12.13" />
+        <link rel="stylesheet" href="css/checkout.css?v=8.12.13" />
+        <link rel="stylesheet" href="css/style.css?v=8.12.13" />
     </head>
 
     <body itemscope itemtype="https://schema.org/Restaurant">
@@ -1344,23 +1344,40 @@
                     <div class="missao-produto-texto">
                         <h3 id="missao-nome"></h3>
                         <p id="missao-descricao"></p>
-                        <strong id="missao-preco-hamburguer"></strong>
                     </div>
                 </article>
                 <div class="missao-resumo">
+                    <fieldset id="missao-combo" class="missao-combo" aria-describedby="missao-bebida-ajuda" hidden>
+                        <legend>Refrigerante <small>Obrigatório no combo</small></legend>
+                        <details id="missao-bebidas">
+                            <summary><span id="missao-bebida-rotulo">Escolher marca e volume</span></summary>
+                            <div id="missao-opcoes-bebida" class="missao-opcoes-bebida"></div>
+                        </details>
+                        <p id="missao-bebida-ajuda">Escolha uma bebida para confirmar.</p>
+                    </fieldset>
+                    <div id="missao-financeiro" role="status" aria-atomic="true">
+                        <dl class="missao-financeiro">
+                            <div>
+                                <dt>Hambúrguer</dt>
+                                <dd id="missao-preco-hamburguer"></dd>
+                            </div>
+                            <div id="missao-linha-bebida" hidden>
+                                <dt>Refrigerante</dt>
+                                <dd id="missao-preco-bebida"></dd>
+                            </div>
+                            <div class="missao-total">
+                                <dt id="missao-total-rotulo">Total</dt>
+                                <dd id="missao-preco"></dd>
+                            </div>
+                        </dl>
+                    </div>
                     <p class="missao-aviso" id="missao-fechada" hidden>
                         <svg class="ic" aria-hidden="true"><use href="#i-clock" /></svg>
                         <span
-                            ><strong>Loja fechada.</strong> Monte o carrinho e finalize no horário de atendimento.</span
+                            ><strong>Loja fechada.</strong> Você pode montar o carrinho agora e finalizar quando
+                            abrir.</span
                         >
                     </p>
-                    <label class="missao-combo" id="missao-combo" hidden>
-                        <span class="missao-combo-rotulo">
-                            Refrigerante <strong id="missao-preco-bebida" aria-hidden="true"></strong>
-                        </span>
-                        <select id="missao-variante" aria-describedby="missao-preco-bebida"></select>
-                    </label>
-                    <p class="missao-total" role="status">Total <strong id="missao-preco"></strong></p>
                     <button type="button" class="btn" id="missao-adicionar">Confirmar e adicionar ao carrinho</button>
                     <button type="button" class="btn btn-ghost missao-secundario" id="missao-reiniciar">
                         Explorar outra missão
@@ -1378,8 +1395,8 @@
 
         <!-- 11. JAVASCRIPT -->
 
-        <script type="module" src="js/script.js?v=8.12.12"></script>
+        <script type="module" src="js/script.js?v=8.12.13"></script>
     </body>
 </html>
 
-<!-- ÓRBITA 088 — V8.12.12 | Desenvolvido por RF.dev -->
+<!-- ÓRBITA 088 — V8.12.13 | Desenvolvido por RF.dev -->

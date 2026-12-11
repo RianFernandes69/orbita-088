@@ -172,7 +172,7 @@ function animarOrbita(svg, desenhar) {
 
     function atualizar(agora) {
         const delta = agora - (ultimo ?? agora);
-        if (delta < LIMITE_SUSPENSAO_MS) tempo += delta;
+        if (delta >= 0 && delta < LIMITE_SUSPENSAO_MS) tempo += delta;
         ultimo = agora;
         desenhar(tempo);
         frame = requestAnimationFrame(atualizar);

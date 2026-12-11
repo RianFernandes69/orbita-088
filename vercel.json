@@ -1,4 +1,9 @@
 {
+    "git": {
+        "deploymentEnabled": {
+            "feature/cardapio-v8.12.13-independente": false
+        }
+    },
     "headers": [
         {
             "source": "/(.*)",
