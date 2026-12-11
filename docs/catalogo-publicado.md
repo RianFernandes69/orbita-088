@@ -97,3 +97,5 @@ Cada etapa depende da validação da anterior. Os módulos devem reutilizar perm
 Durante a integração da V9.8.8, os dois arquivos `vercel.json` desabilitam deployments Git especificamente para `feature/mission-control-v9.8.8`. Antes de uma homologação autorizada, valide `0012_test_orders` em um banco dedicado. A branch `deploy/mission-control-staging` segue o fluxo de promoção existente.
 
 A mudança de banco para a V9.8.9 segue um procedimento separado. Confira região das Functions, conexão runtime, TLS, filtros de deployment e rollback no [guia Supabase](migracao-supabase.md).
+
+O [roteiro Windows da V9.8.9](implantacao-v989-powershell.md) documenta o aceite da homologação e a promoção autorizada do painel com separação do cardápio.

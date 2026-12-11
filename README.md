@@ -191,3 +191,7 @@ A [integração do Mission Control V9.8.8](docs/integracao-v988.md) reúne os co
 O [refinamento final da V9.8.8](docs/qa-v988-final-polish.md) documenta o ranking, o histórico de pedidos, o editor e as telas administrativas. O [fechamento técnico](docs/integracao-v988.md#desempenho-do-login) registra as medições do login em um celular emulado.
 
 A preparação PostgreSQL da V9.8.9 segue o [guia de migração para Supabase São Paulo](docs/migracao-supabase.md).
+
+A [integração da V9.8.9](docs/integracao-v989.md) e o [roteiro Windows](docs/implantacao-v989-powershell.md) registram a preparação para homologação, incluindo a verificação de contraste e sincronização do catálogo.
+
+A homologação no Supabase São Paulo usa o [roteiro PowerShell](docs/implantacao-v989-powershell.md) e o diagnóstico de TLS, revisão e privilégios. O cardápio é revisado em uma branch independente.

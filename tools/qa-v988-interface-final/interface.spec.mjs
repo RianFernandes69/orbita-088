@@ -67,7 +67,7 @@ for (const width of widths) {
         });
         for (const theme of ['dark', 'light']) {
             const order = await openOrder(page);
-            await expect(page.locator('#console')).toHaveAttribute('data-theme', theme);
+            await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', theme);
             await geometry(
                 page,
                 '#order-detail, .order-identity, .order-context > div, .order-detail-panel, .order-price-row > *'

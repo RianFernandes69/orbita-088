@@ -158,7 +158,7 @@ test.describe('dashboard com API e banco reais', () => {
         await expect(page.locator('#period-status')).toContainText('04/12/2026');
         await page.getByRole('button', { name: 'Ativar tema claro' }).click();
         await page.reload();
-        await expect(page.locator('#console')).toHaveAttribute('data-theme', 'light');
+        await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', 'light');
         expect(await violations()).toEqual([]);
         await page.getByRole('button', { name: 'Recolher menu' }).click();
         await expect(page.locator('#console')).toHaveAttribute('data-collapsed', '');
@@ -321,6 +321,7 @@ test.describe('dashboard com API e banco reais', () => {
     });
 
     test('catálogo permite filtrar, cadastrar, editar e desativar produtos', async ({ page }) => {
+        test.setTimeout(60_000);
         await login(page, owner);
         const stem = `Teste de catálogo ${randomUUID().slice(0, 8)}`;
         const nav = page.getByRole('navigation', { name: 'Seções administrativas' });
@@ -441,15 +442,74 @@ test.describe('dashboard com API e banco reais', () => {
             await page.setViewportSize({ width, height: 900 });
             await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         }
-        await page.getByRole('button', { name: 'Ativar tema claro' }).click();
-        const violations = await page.evaluate(async (source) => {
-            new Function(source)();
-            return (await window.axe.run()).violations.map(({ id, nodes }) => ({
-                id,
-                targets: nodes.map(({ target, failureSummary }) => ({ target, failureSummary }))
-            }));
-        }, axe.source);
-        expect(violations).toEqual([]);
+        const lateName = stem + ' nova';
+        const newCategory = await page.request.post('/api/v1/admin/catalog/categories', {
+            headers: { Origin: process.env.MC_TEST_ORIGIN, 'X-Mission-Control': '1' },
+            data: { name: lateName, active: true, position: 0, groups: [] }
+        });
+        expect(newCategory.ok()).toBe(true);
+        await nav.getByRole('link', { name: 'Pedidos' }).click();
+        let releaseCategories;
+        const delayed = new Promise((resolve) => (releaseCategories = resolve));
+        await page.route(
+            '**/api/v1/admin/catalog/categories',
+            async (route) => {
+                await delayed;
+                await route.continue();
+            },
+            { times: 1 }
+        );
+        try {
+            const categoriesRequested = page.waitForRequest('**/api/v1/admin/catalog/categories');
+            await nav.getByRole('link', { name: 'Produtos' }).click();
+            await categoriesRequested;
+            const productName = stem + ' produto';
+            const filtered = page.waitForResponse((response) => {
+                const url = new URL(response.url());
+                return (
+                    url.pathname.endsWith('/catalog/products') &&
+                    url.searchParams.get('q') === productName &&
+                    response.ok()
+                );
+            });
+            await filters.getByRole('searchbox', { name: 'Pesquisar' }).fill(productName);
+            await filters.getByRole('button', { name: 'Filtrar' }).click();
+            await filtered;
+        } finally {
+            releaseCategories();
+        }
+        await expect(page.locator('#catalog-category-list')).toContainText(lateName);
+        const summary = page.locator('#catalog-rows details[open] > summary').first();
+        await page.mouse.move(0, 0);
+        const contrasts = [
+            { next: 'claro', ink: 'rgb(38, 36, 31)', muted: 'rgb(89, 85, 75)', surface: 'rgb(238, 236, 230)' },
+            { next: 'escuro', ink: 'rgb(243, 241, 235)', muted: 'rgb(181, 178, 170)', surface: 'rgb(38, 38, 38)' }
+        ];
+        for (const { next, ink, muted, surface } of [...contrasts, ...contrasts]) {
+            const themeToggle = page.getByRole('button', { name: 'Ativar tema ' + next });
+            await themeToggle.click();
+            const theme = next === 'claro' ? 'light' : 'dark';
+            await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', theme);
+            await expect
+                .poll(
+                    () =>
+                        summary.evaluate((row) => ({
+                            ink: getComputedStyle(row.querySelector('.category-identity strong')).color,
+                            muted: getComputedStyle(row.querySelector('.category-meta')).color,
+                            surface: getComputedStyle(row).backgroundColor
+                        })),
+                    { timeout: 1000 }
+                )
+                .toEqual({ ink, muted, surface });
+            const violations = await page.evaluate(async (source) => {
+                new Function(source)();
+                return (await window.axe.run()).violations.map(({ id, nodes }) => ({
+                    id,
+                    targets: nodes.map(({ target, failureSummary }) => ({ target, failureSummary }))
+                }));
+            }, axe.source);
+            expect(violations).toEqual([]);
+        }
     });
 
     test('sessão removida durante o uso redireciona ao encontrar resposta 401', async ({ page, context }) => {

@@ -87,6 +87,7 @@ jobs:
                   export MISSION_CONTROL_AUTH_ORIGIN="$MC_TEST_ORIGIN"
                   export MISSION_CONTROL_AUTH_SECURE_COOKIE=false
                   export MC_TEST_OWNER=polish-ci@example.test
+                  export MC_TEST_EMPLOYEE=employee-ci@example.test
                   export MC_TEST_PASSWORD="$(openssl rand -hex 24)"
                   printf '::add-mask::%s\n' "$MC_TEST_PASSWORD"
                   python - <<'PYTHON'
@@ -95,8 +96,10 @@ jobs:
                   from sqlalchemy.orm import Session
 
                   from app.bootstrap import create_initial_owner
+                  from app.core.access import hash_password
                   from app.core.config import Settings
                   from app.db.session import build_engine
+                  from app.models.access import User
                   from app.schemas.access import UserCreate
 
                   with Session(build_engine(Settings())) as session:
@@ -105,6 +108,14 @@ jobs:
                           email=environ["MC_TEST_OWNER"],
                           password=environ["MC_TEST_PASSWORD"],
                       ))
+                      session.add(User(
+                          name="Funcionário de QA",
+                          email=environ["MC_TEST_EMPLOYEE"],
+                          password_hash=hash_password(environ["MC_TEST_PASSWORD"]),
+                          role="EMPLOYEE",
+                          active=True,
+                      ))
+                      session.commit()
                   PYTHON
                   python -m uvicorn app.main:app --host 127.0.0.1 --port 8018 --no-access-log &
                   api_pid=$!
@@ -112,5 +123,6 @@ jobs:
                   curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
                   cd ..
                   npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
+                  npx playwright test --config mission-control.playwright.config.js dashboard.spec.js -g "catálogo permite"
             - if: always()
               run: docker compose down

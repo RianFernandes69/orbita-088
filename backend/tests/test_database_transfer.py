@@ -1,3 +1,4 @@
+import json
 import os
 from uuid import uuid4
 
@@ -109,6 +110,29 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
                 text(f"UPDATE {source}.establishment_settings SET revision = 2")
             )
 
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.catalog_categories (id, name, position, active, groups, revision)
+                VALUES (:id, 'Categoria QA', 0, true, '[]', 1)
+            """),
+                {"id": image},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.catalog_products
+                    (id, category_id, name, description, price_cents, position, active, groups, revision)
+                VALUES (:id, :id, 'Produto QA', '', 5400, 0, true, '[]', 1)
+            """),
+                {"id": image},
+            )
+            conn.execute(
+                text(f"""
+                INSERT INTO {source}.order_review_invitations (order_id, digest, expires_at)
+                VALUES (:order, 'convite-ficticio', now() + interval '1 day')
+            """),
+                {"order": order},
+            )
+
         path = tmp_path / "artifact"
         backup(path, source)
         assert len(TABLES) + 1 == 16
@@ -120,6 +144,25 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
             transfer(path, identity, 500_000_000, restore=True)
         monkeypatch.setenv("ORB_TRANSFER_TARGET_MARKER", marker)
 
+        with target_engine.begin() as conn:
+            conn.execute(
+                text(f"""
+                INSERT INTO {target}.admin_users (id, name, email, password_hash, role, active)
+                VALUES (:id, 'Sentinela', 'sentinela@example.test', 'fixture', 'OWNER', true)
+            """),
+                {"id": owner},
+            )
+        with pytest.raises(TransferError, match="possui registros"):
+            transfer(path, identity, 500_000_000, restore=True)
+        with target_engine.begin() as conn:
+            assert (
+                conn.scalar(text(f"SELECT name FROM {target}.admin_users"))
+                == "Sentinela"
+            )
+            conn.execute(
+                text(f"DELETE FROM {target}.admin_users WHERE id=:id"), {"id": owner}
+            )
+
         image_file = path / "catalog_images.csv"
         original = image_file.read_bytes()
         image_file.write_bytes(original.replace(b"Amostra", b"Alterada"))
@@ -128,6 +171,30 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
         image_file.write_bytes(original)
         with pytest.raises(TransferError, match="limite"):
             transfer(path, identity, 1, restore=True)
+
+        # A falha aqui ocorre depois de todos os COPYs e do ALTER SEQUENCE.
+        manifest_path = path / "manifest.json"
+        original_manifest = manifest_path.read_text(encoding="utf-8")
+        invalid = json.loads(original_manifest)
+        invalid["finance"][0][-1] += 1
+        manifest_path.write_text(json.dumps(invalid), encoding="utf-8")
+        with pytest.raises(TransferError, match="financeira"):
+            transfer(path, identity, 500_000_000, restore=True)
+        with target_engine.connect() as conn:
+            assert conn.scalar(text(f"SELECT count(*) FROM {target}.admin_users")) == 0
+            assert conn.scalar(text(f"SELECT count(*) FROM {target}.admin_orders")) == 0
+            assert (
+                conn.scalar(
+                    text(f"SELECT revision FROM {target}.establishment_settings")
+                )
+                == 1
+            )
+            assert conn.execute(
+                text(
+                    f"SELECT last_value, is_called FROM {target}.admin_orders_number_seq"
+                )
+            ).one() == (1, False)
+        manifest_path.write_text(original_manifest, encoding="utf-8")
 
         transfer(path, identity, 500_000_000, restore=True)
         transfer(path, identity, 500_000_000, restore=False)
@@ -161,6 +228,16 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
                 == order
             )
             assert conn.scalar(text(f"SELECT rating FROM {target}.order_reviews")) == 4
+            assert (
+                conn.scalar(
+                    text(f"SELECT digest FROM {target}.order_review_invitations")
+                )
+                == "convite-ficticio"
+            )
+            assert (
+                conn.scalar(text(f"SELECT price_cents FROM {target}.catalog_products"))
+                == 5400
+            )
             assert (
                 conn.scalar(text(f"SELECT order_id FROM {target}.admin_audit")) == order
             )
