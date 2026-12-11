@@ -220,4 +220,6 @@ vercel deploy --environment=preview --scope $scope --meta githubDeployment=1 --m
 if ($LASTEXITCODE -ne 0) { throw 'Deployment de Preview falhou.' }
 ```
 
+Se a Vercel cancelar a execução por causa do **Ignored Build Step**, abra o deployment **Preview** cancelado no painel. Valide projeto, branch e SHA do próprio deployment, selecione **Redeploy** e desmarque **Use project's Ignore Build Step** apenas nessa reexecução. Os filtros Git do projeto continuam ativos. [Referência do redeploy](https://vercel.com/docs/project-configuration/project-settings#ignore-build-step-on-redeploy)
+
 Abra o domínio aprovado em uma sessão autorizada pela proteção da Vercel. Confira ambiente **Preview**, SHA, região `gru1`, liveness e readiness HTTP 200. Use `/mission-control/login` para confirmar cookie Secure, origem correta e sessão nova. Valide a resposta de `/homologacao/` e registre P50/P95 de conexão fria e aquecida. A promoção para Production é uma decisão separada. O operador informou 15 tabelas restauradas, integridade conferida, oito sessões revogadas e 12.154.547 bytes no banco. O aceite do Preview permanece pendente.
