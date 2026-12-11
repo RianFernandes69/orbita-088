@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$python = (Get-Command python -CommandType Application).Source
+$python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
 $checkout = Split-Path $PSScriptRoot -Parent
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('Orbita QA ' + [guid]::NewGuid())
 $tools = Join-Path $temp 'tools'

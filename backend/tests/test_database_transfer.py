@@ -25,6 +25,7 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
             pytest.fail("O ensaio exige PostgreSQL descartável local.")
     target_url = make_url(destination)
     # Nomes exclusivos permitem executar junto dos demais testes.
+    rollback = "transfer_" + uuid4().hex
     source = "transfer_" + uuid4().hex
     target = "transfer_" + uuid4().hex
     marker = uuid4().hex
@@ -245,7 +246,32 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
                 conn.scalar(text(f"SELECT nextval('{target}.admin_orders_number_seq')"))
                 == 25
             )
+        # Simula uma escrita no destino ativo antes de retornar para um schema novo.
+        with target_engine.begin() as conn:
+            conn.execute(text(f"UPDATE {target}.catalog_products SET price_cents = 5500"))
+        with base.begin() as conn:
+            conn.execute(CreateSchema(rollback))
+            conn.execute(text(f"COMMENT ON SCHEMA {rollback} IS 'orbita-transfer:{marker}'"))
+        monkeypatch.setenv("MISSION_CONTROL_MIGRATION_DATABASE_URL", url)
+        monkeypatch.setenv("MISSION_CONTROL_DATABASE_SCHEMA", rollback)
+        command.upgrade(config, "head")
+        command.check(config)
+        monkeypatch.setattr("tools.transfer_database.TARGET_SCHEMA", rollback)
+        monkeypatch.setenv("ORB_TRANSFER_SOURCE_URL", destination)
+        monkeypatch.setenv("ORB_TRANSFER_TARGET_URL", url)
+        return_path = tmp_path / "rollback"
+        backup(return_path, target)
+        initial = make_url(url)
+        origin = f"{initial.host}:{initial.port or 5432}/{initial.database}"
+        transfer(return_path, origin, 500_000_000, restore=True)
+        transfer(return_path, origin, 500_000_000, restore=False)
+        with base.begin() as conn:
+            assert conn.scalar(text(f"SELECT price_cents FROM {rollback}.catalog_products")) == 5500
+            assert conn.scalar(text(f"SELECT total_cents FROM {rollback}.admin_orders")) == 2500
+            assert conn.scalar(text(f"SELECT nextval('{rollback}.admin_orders_number_seq')")) == 26
     finally:
+        with base.begin() as conn:
+            conn.execute(DropSchema(rollback, cascade=True, if_exists=True))
         with target_engine.begin() as conn:
             conn.execute(DropSchema(target, cascade=True))
         with base.begin() as conn:

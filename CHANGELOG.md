@@ -3,6 +3,7 @@
 ## V9.8.9 · Pré-validação de homologação
 
 - Verifica o wrapper em Windows PowerShell 5.1 e PowerShell 7 com entradas de teste, ordem das etapas e limpeza após falha.
+- Ensaios de transferência verificam também o rollback com uma escrita nova, totais e sequência ORB.
 - Documenta as verificações de homologação e Vercel e mantém o deploy automático da branch bloqueado.
 
 ## V9.8.9 · Homologação Supabase
