@@ -142,7 +142,6 @@ Antes da janela, registre as aplicações e jobs por role e confirme os DSNs run
 
 A cópia preserva usuários e sessões para comparação de integridade no ambiente restrito. Depois de verificar o backup restaurado e antes de liberar o destino, use a janela autorizada para revogar todas as sessões administrativas copiadas no destino e exigir login novo. Registre o aceite após essa alteração intencional. Não compare novamente o digest das sessões com o manifesto anterior à revogação. Restringir o ambiente enquanto as sessões copiadas existem evita reutilização durante a homologação. Em rollback com novas gravações, repita backup e verificação em um destino novo antes de revogar as sessões e reabrir o fluxo.
 
-
 Com novas gravações no Supabase e autorização de retorno, suspenda gravações nos dois lados. Prepare um destino Neon novo com o mesmo schema privado, a mesma revisão e os grants aprovados. Preserve as duas bases originais. No mesmo terminal protegido, com `Invoke-Transfer`, `Read-TransferSecret` e `$privado` já definidos:
 
 ```powershell
