@@ -7,78 +7,10 @@ A aplicação continua usando PostgreSQL, FastAPI, SQLAlchemy, Psycopg e Alembic
 1. No Supabase, crie um projeto de homologação na região **South America (São Paulo)**. Selecione o plano gratuito, confirme a cota exibida e registre a versão do PostgreSQL. Revise os limites de armazenamento, conexões, egress e retenção do plano antes de avançar.
 2. Desative a **Data API** nas configurações do projeto e remova `mission_control` da lista de schemas expostos e do search path da Data API, se aplicável. Desabilite a exposição automática de novas tabelas no projeto. A interface do Supabase pode agrupar esses controles em **Integrations → Data API**.
 3. Garanta que `mission_control` fique fora da publicação `supabase_realtime` e de qualquer publicação para todas as tabelas. Não adicione o schema em Realtime. Verifique `pg_publication_tables` após o Alembic. Preserve os schemas gerenciados `auth`, `storage`, `realtime` e extensões do projeto.
-4. Crie duas roles SQL exclusivas, `mission_control_owner` para migrations e transferência e `mission_control_runtime` para a API. Use `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, senhas fortes por canal protegido (`\\password` no psql) e nenhuma relação de membership entre runtime e owner. Com a role administrativa do projeto devidamente autorizada, crie `CREATE SCHEMA mission_control AUTHORIZATION mission_control_owner`. Reserve o owner e a URL de migração para uma estação aprovada.
-5. Confirme que o banco escolhido está vazio para a aplicação. Conecte como owner com configuração da seção seguinte, execute `python -m alembic upgrade 0012_test_orders` em `backend/` e `python -m alembic check`. Esse processo cria índices, constraints e o trigger de imutabilidade, além da linha inicial de estabelecimento.
+4. Use o [roteiro PowerShell](implantacao-v989-powershell.md) para criar as duas roles exclusivas, provisionar o schema privado e validar o baseline. As senhas de roles novas são recebidas em terminal interativo e convertidas para verificadores SCRAM antes da chamada SQL. Uma segunda execução preserva as credenciais existentes.
+5. Mantenha a URL do owner na estação aprovada. Emita a URL runtime como segredo separado. Um destino já provisionado pode ser verificado em modo somente leitura. Confirme a Data API e a configuração de Realtime também no painel do Supabase. O PostgreSQL sozinho não comprova que a Data API está desligada.
 
-### Privilégios no schema dedicado
-
-Execute como owner no destino confirmado, após o Alembic. Conceda apenas `CONNECT` no banco à role runtime quando necessário. Mantenha as roles da API sem privilégios herdados no schema. O exemplo abaixo cobre os fluxos regulares do Mission Control. A manutenção LGPD manual e a execução do Alembic usam a role administrativa aprovada, conforme o runbook existente.
-
-```sql
-BEGIN;
-REVOKE ALL ON SCHEMA mission_control FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON ALL TABLES IN SCHEMA mission_control FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA mission_control FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mission_control FROM PUBLIC, anon, authenticated, service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE mission_control_owner
-    REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE mission_control_owner IN SCHEMA mission_control
-    REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE mission_control_owner IN SCHEMA mission_control
-    REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;
-GRANT USAGE ON SCHEMA mission_control TO mission_control_runtime;
-GRANT SELECT ON
-    mission_control.admin_users, mission_control.admin_sessions,
-    mission_control.admin_audit, mission_control.admin_login_limits,
-    mission_control.catalog_categories, mission_control.catalog_products,
-    mission_control.catalog_images, mission_control.catalog_offers,
-    mission_control.catalog_offer_targets, mission_control.catalog_menu_releases,
-    mission_control.admin_orders, mission_control.admin_order_events,
-    mission_control.order_review_invitations, mission_control.order_reviews,
-    mission_control.establishment_settings
-TO mission_control_runtime;
-GRANT INSERT ON
-    mission_control.admin_users, mission_control.admin_sessions,
-    mission_control.admin_audit, mission_control.admin_login_limits,
-    mission_control.catalog_categories, mission_control.catalog_products,
-    mission_control.catalog_images, mission_control.catalog_offers,
-    mission_control.catalog_offer_targets, mission_control.catalog_menu_releases,
-    mission_control.admin_orders, mission_control.admin_order_events,
-    mission_control.order_review_invitations, mission_control.order_reviews
-TO mission_control_runtime;
-GRANT UPDATE ON
-    mission_control.admin_users, mission_control.admin_login_limits,
-    mission_control.catalog_categories, mission_control.catalog_products,
-    mission_control.catalog_offers, mission_control.catalog_menu_releases,
-    mission_control.admin_orders, mission_control.order_review_invitations,
-    mission_control.order_reviews, mission_control.establishment_settings
-TO mission_control_runtime;
-GRANT DELETE ON
-    mission_control.admin_sessions, mission_control.admin_login_limits,
-    mission_control.catalog_images, mission_control.catalog_offer_targets,
-    mission_control.order_review_invitations
-TO mission_control_runtime;
-GRANT USAGE ON SEQUENCE mission_control.admin_orders_number_seq TO mission_control_runtime;
-COMMIT;
-```
-
-Verifique `has_schema_privilege` e `has_table_privilege` para `anon`, `authenticated` e `service_role` e inspecione os ACLs para `PUBLIC`. Todas as tabelas administrativas devem estar inacessíveis por essas roles. Verifique também que a role de runtime carece de `CREATE`, `TRUNCATE`, acesso de escrita à auditoria existente e acesso à role do owner. Uma concessão herdada deve ser corrigida na origem antes da promoção.
-
-```sql
-SELECT rolname, has_schema_privilege(rolname, 'mission_control', 'USAGE')
-FROM pg_roles WHERE rolname IN ('anon', 'authenticated', 'service_role', 'mission_control_runtime');
-
-SELECT r.rolname, t.tablename
-FROM pg_roles r CROSS JOIN pg_tables t
-WHERE r.rolname IN ('anon', 'authenticated', 'service_role')
-  AND t.schemaname = 'mission_control'
-  AND has_table_privilege(r.oid, format('%I.%I', t.schemaname, t.tablename),
-                         'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');
-
-SELECT pubname, schemaname, tablename FROM pg_publication_tables WHERE schemaname = 'mission_control';
-```
-
-A primeira consulta deve retornar falso para as três roles externas e verdadeiro para runtime. As duas seguintes devem retornar zero linhas. Confira `PUBLIC` com `\dn+ mission_control`, `\dp mission_control.*` e `\ddp`. Refaça os testes para novas tabelas após qualquer migration. A proteção combina grants e schema privado. A interface web fala exclusivamente com a API própria.
+A política versionada em [`tools/supabase_staging.py`](../backend/tools/supabase_staging.py) verifica o proprietário, a revisão, o inventário de objetos, o search path, as roles, o acesso efetivo de `anon`, `authenticated`, `service_role` e `PUBLIC`, publicações, privilégios em tabelas, funções, colunas e sequências. Runtime tem somente os grants de operação e a sequência ORB. Mudanças de inventário exigem atualizar e revisar a política. Grants gerenciados de outros schemas permanecem sob responsabilidade do projeto.
 
 ## 2. Conexões e Vercel
 

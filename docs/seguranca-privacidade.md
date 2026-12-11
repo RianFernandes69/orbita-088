@@ -37,3 +37,5 @@ O release candidate preserva os contratos de autorização, TLS e auditoria. O p
 No Supabase, use um schema dedicado fora da Data API e do Realtime, revogue grants às roles públicas e preserve o acesso exclusivo da API própria. O backup lógico inclui dados pessoais, hashes e digests de sessão. Aplique criptografia, controle de acesso, descarte e retenção definidos para o ambiente. [Privilégios e transferência](migracao-supabase.md)
 
 O [roteiro Windows](implantacao-v989-powershell.md#3-rotação-da-credencial-neon) documenta a troca segura da credencial do Neon e os critérios para rever a proteção adicional de acesso.
+
+Na homologação Supabase, a [política executável](../backend/tools/supabase_staging.py) verifica grants efetivos, isolamento de roles, objetos publicados e transporte TLS. A [rotação da credencial Neon](implantacao-v989-powershell.md#3-rotação-da-credencial-neon) requer uma janela aprovada. Registre somente o resultado das verificações e o identificador da janela.

@@ -4,35 +4,25 @@ O roteiro é para execução futura pelo proprietário, com aprovação separada
 
 ## 1. Preparar homologação
 
-1. Crie um projeto Supabase **Free** separado, na região **South America (São Paulo)**. Confira versão, cota, conexões e política de backups do plano.
-2. Desative a Data API e a exposição automática de novas tabelas. Remova o schema privado das publicações Realtime e revise a exposição antes de importar dados. Crie as roles owner e runtime e o schema `mission_control`. Use a seção de grants e consultas de verificação do [guia Supabase](migracao-supabase.md#privilégios-no-schema-dedicado).
-3. No painel Connect, copie a URL **Session pooler** na porta 5432 para runtime. Use a conexão direta para Alembic quando a estação alcançar IPv6, ou o pooler em sessão quando necessário. Ajuste os modelos ao prefixo `postgresql+psycopg://`. Use `sslmode=verify-full` e uma CA válida para o hostname. Configure `sslrootcert` se necessário. Verifique o TLS de uma sessão do mesmo cliente com `pg_stat_ssl` e a validação do hostname.
-4. Em PowerShell sem transcrição ou diagnóstico de variáveis, entre em `backend`. Capture os DSNs em prompt oculto. Confira o resultado de cada comando antes de prosseguir.
+1. Abra o projeto **orbita-088-staging** no Supabase. Confira plano Free, região São Paulo, referência do projeto, Data API desligada e o schema fora de Realtime. Copie os endpoints do painel Connect. Use **Session pooler**, porta 5432, ou conexão direta com IPv6 para o owner. A confirmação é pela referência do projeto, pois o nome exibido no painel não aparece no protocolo PostgreSQL.
+2. No PowerShell, na raiz do checkout, com o ambiente Python de `backend/.venv` preparado, execute uma vez para criar roles e schema, aplicar a revisão, configurar os grants e diagnosticar:
 
 ```powershell
-Set-Location backend
-function Get-SecretText([string] $Prompt) {
-    $secret = Read-Host $Prompt -AsSecureString
-    [Net.NetworkCredential]::new('', $secret).Password
-}
-$py = '.\.venv\Scripts\python.exe'
-$env:MISSION_CONTROL_DATABASE_SCHEMA = 'mission_control'
-try {
-    $env:MISSION_CONTROL_MIGRATION_DATABASE_URL = Get-SecretText 'URL do owner de homologação'
-    & $py -m alembic upgrade 0012_test_orders
-    if ($LASTEXITCODE -ne 0) { throw 'Upgrade interrompido' }
-    & $py -m alembic check
-    if ($LASTEXITCODE -ne 0) { throw 'O esquema diverge das migrations' }
-    & $py -m alembic current
-    if ($LASTEXITCODE -ne 0) { throw 'Falha ao consultar a revisão' }
-} finally {
-    Remove-Item Env:MISSION_CONTROL_MIGRATION_DATABASE_URL -ErrorAction SilentlyContinue
-    Remove-Item Env:MISSION_CONTROL_DATABASE_SCHEMA -ErrorAction SilentlyContinue
-}
+$ref = Read-Host 'Referência de orbita-088-staging, conferida no painel'
+.\backend\tools\homologar-supabase.ps1 -ProjectRef $ref -Preparar -Provisionar
 ```
 
-5. Aplique os grants do guia e repita as verificações de acesso, inclusive herança de `PUBLIC`, para `anon`, `authenticated` e `service_role`. Confirme role runtime sem posse de objetos e sem DDL. Mantenha credencial de owner fora da Vercel.
-6. Configure um deployment remoto isolado e protegido, com dados fictícios, origem HTTPS exata, cookie Secure e região de execução São Paulo. Valide readiness, login/logout, revogação, CSRF, OWNER/EMPLOYEE, catálogo, imagens, ciclo de pedidos, auditoria, métricas e arquivamento de pedido de teste. Meça P50/P95 a partir da região real. Teste concorrência e confirme que o cardápio público continua separado.
+O script pede a URL do admin e, para as roles novas, senhas exclusivas aleatórias de pelo menos 24 caracteres. Guarde as senhas no gerenciador. Em seguida, informe as URLs do owner e do runtime com `postgresql+psycopg://` e `sslmode=verify-full`. No Session Pooler os usuários têm sufixo `.<ref>`. Acrescente `sslrootcert` para indicar o PEM indicado pelo provedor quando necessário. Nenhuma URL é exibida. Execute em terminal interativo com transcrição desativada. As operações de escrita pedem que a referência seja digitada novamente.
+
+3. Para retomar após provisionamento, use `-Preparar` sem `-Provisionar`. Para repetir somente o diagnóstico em um destino preparado, execute:
+
+```powershell
+.\backend\tools\homologar-supabase.ps1 -ProjectRef $ref
+```
+
+O diagnóstico confirma TLS do cliente, cadeia e hostname por `verify-full`, revisão e grants. A saída mostra tempo de conexão e P50/P95 de 20 leituras simples. Esses números medem a estação, o pooler e o banco. A latência real da aplicação exige uma homologação isolada, da Vercel em São Paulo até o Supabase.
+
+4. Quando houver autorização para homologação remota, teste readiness, login/logout, revogação, CSRF, OWNER/EMPLOYEE, pedidos, catálogo, auditoria, métricas, arquivamento e o cardápio separado. Mantenha a credencial de owner fora da Vercel.
 
 ## 2. Ensaio e corte autorizado
 
@@ -40,6 +30,13 @@ try {
 2. No destino vazio, confirme hostname, porta e banco e coloque o marcador aleatório de uso único no comentário do schema. O [procedimento de backup e restore](migracao-supabase.md#3-backup-restauração-e-verificação) descreve o comando SQL, a revisão e os limites. O comando abaixo exige o artefato novo, a confirmação do destino e a autorização explícita de escrita em restore.
 
 ```powershell
+Set-Location backend
+$py = '.\.venv\Scripts\python.exe'
+function Get-SecretText([string] $Prompt) {
+    $secret = Read-Host $Prompt -AsSecureString
+    try { [Net.NetworkCredential]::new('', $secret).Password }
+    finally { $secret.Dispose() }
+}
 $backup = Read-Host 'Caminho privado novo, fora do checkout'
 $targetId = Read-Host 'Identidade do destino confirmada no painel (host:porta/banco)'
 $limit = [long](Read-Host 'Limite em bytes com margem abaixo da cota do projeto')
@@ -67,6 +64,8 @@ try {
 ## 3. Rotação da credencial Neon
 
 Trate a credencial anteriormente exposta como comprometida. Identifique consumidores e escopos sem recuperar ou colar a senha antiga. Em janela aprovada, crie uma role substituta de menor privilégio e gere seu segredo pelo provedor. Atualize primeiro os consumidores isolados e valide os fluxos e o rollback autorizados. Após trocar os consumidores autorizados, revogue a credencial antiga e encerre de modo controlado as sessões antigas, verificando dependências. Revise logs de acesso, publicação de segredos e alertas. Use a credencial substituta também como referência de rollback ao Neon. A rotação em produção requer aprovação.
+
+Antes da janela, registre as aplicações e jobs por role e confirme os DSNs runtime, Alembic e backup no gerenciador. Durante a troca, teste a nova credencial com TLS e privilégios mínimos, atualize cada consumidor aprovado e valide readiness e a função esperada. Preserve o login anterior somente pelo intervalo de confirmação da troca. Ao encerrar a janela, retire `LOGIN` da role exposta ou substitua sua credencial se a role for indispensável ao provedor. Encerre somente as sessões identificadas da credencial antiga e confira as conexões restantes. Preserve a nova credencial como caminho para o rollback. Revise registros de acesso pela janela da exposição, sem reproduzir a senha em comandos, tickets ou logs.
 
 ## Critérios para aprovação
 

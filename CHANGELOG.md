@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## V9.8.9 · Homologação Supabase
+
+- Automatiza provisionamento, grants mínimos e diagnóstico de TLS, revisão, isolamento e latência para o destino conferido.
+- Encurta o roteiro PowerShell e mantém a rotação do Neon como procedimento sujeito à autorização.
+
 ## V9.8.9 · Validação da integração
 
 - Aplica a paleta ao elemento raiz do painel e verifica texto e superfície do catálogo após alternâncias consecutivas de tema.

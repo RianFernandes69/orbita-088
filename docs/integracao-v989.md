@@ -35,3 +35,9 @@ A investigação no Chromium observou a mudança do atributo de tema antes da at
 Filtros enviados durante o primeiro carregamento do catálogo compartilham a consulta de categorias em andamento. Alterações de produtos, categorias e disponibilidade iniciam uma leitura nova. As respostas de filtros substituídos continuam descartadas pelo identificador da consulta.
 
 O aceite remoto ainda requer Supabase São Paulo isolado, TLS com verificação de hostname, conferência de roles e a repetição das medições em infraestrutura real. A revisão de segurança inclui o desenho de [MFA e recuperação](autenticacao.md#mfa-e-recuperação) para homologação futura.
+
+## Repetição de latência dos relatórios
+
+Cinco rodadas locais com PostgreSQL 16 descartável, 5.000 pedidos sintéticos, 30 amostras sequenciais por rota e 30 ms de RTT adicional entre aplicação e banco. O P95 dos relatórios foi 423,22, 478,86, 381,63, 357,30 e 352,56 ms. A mediana dos P95 foi 381,63 ms. Em Pedidos, a mediana foi 240,17 ms. As consultas observadas por requisição ficaram em sete e três, respectivamente.
+
+Uma rodada adicional com telemetria registrou a mediana de 251,83 ms nas operações SQL dos relatórios e 0,49 ms na montagem da resposta. A diferença inicial de 347 para 360 ms cabe na variação observada. As rodadas demonstram sensibilidade da cauda, mas não isolam mudança de código nem estabelecem uma regressão causal. O contrato, a consulta e os controles de consistência foram preservados. Faça uma medição pareada em infraestrutura isolada antes de estabelecer um orçamento de P95 para São Paulo.
