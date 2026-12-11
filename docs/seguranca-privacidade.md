@@ -39,3 +39,9 @@ No Supabase, use um schema dedicado fora da Data API e do Realtime, revogue gran
 O [roteiro Windows](implantacao-v989-powershell.md#3-rotação-da-credencial-neon) documenta a troca segura da credencial do Neon e os critérios para rever a proteção adicional de acesso.
 
 Na homologação Supabase, a [política executável](../backend/tools/supabase_staging.py) verifica grants efetivos, isolamento de roles, objetos publicados e transporte TLS. A [rotação da credencial Neon](implantacao-v989-powershell.md#3-rotação-da-credencial-neon) requer uma janela aprovada. Registre somente o resultado das verificações e o identificador da janela.
+
+### Pendências para o corte
+
+- **Alta — credencial Neon previamente exposta.** A rotação coordenada aguarda a janela autorizada e a validação dos consumidores. Preserve a nova credencial como caminho de recuperação. [Procedimento](implantacao-v989-powershell.md#3-rotação-da-credencial-neon)
+- **Média — MFA administrativo.** WebAuthn e recuperação continuam definidos na arquitetura, com implementação pendente. Mantenha a proteção de acesso adicional e os limites de login durante a homologação. [MFA e recuperação](autenticacao.md#mfa-e-recuperação)
+- **Média — retenção de cópias e sessões.** Registre o prazo de retenção dos backups criptografados e revogue as sessões copiadas após a verificação e antes da liberação. Separe os dados da homologação do ambiente comercial. [Lista de homologação](implantacao-v989-powershell.md#checklist-da-vercel-e-homologação)

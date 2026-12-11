@@ -195,3 +195,5 @@ A preparação PostgreSQL da V9.8.9 segue o [guia de migração para Supabase S�
 A [integração da V9.8.9](docs/integracao-v989.md) e o [roteiro Windows](docs/implantacao-v989-powershell.md) registram a preparação para homologação, incluindo a verificação de contraste e sincronização do catálogo.
 
 A homologação no Supabase São Paulo usa o [roteiro PowerShell](docs/implantacao-v989-powershell.md) e o diagnóstico de TLS, revisão e privilégios. O cardápio é revisado em uma branch independente.
+
+Para a homologação da V9.8.9, consulte [o roteiro de retomada da transferência](docs/implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).

@@ -36,18 +36,21 @@ Quando autorizado, confirme a região de execução das Functions em São Paulo 
 Execute em estação confiável a partir de `backend/`. Reserve espaço para backup e uma segunda cópia criptografada. O backup contém dados pessoais, hashes de senha, digests de sessão e imagens. Trate o diretório e o manifesto como confidenciais, aplique retenção e exclua cópias temporárias pelo procedimento LGPD. A ferramenta exige um diretório novo fora do checkout e cria um diretório privado e arquivos restritos em POSIX. Em outros sistemas aplique ACLs equivalentes. Use armazenamento criptografado e autentique o manifesto por um canal confiável. Os hashes internos detectam corrupção do conteúdo.
 
 1. Ensaie em banco isolado. Mantenha a escrita suspensa durante o backup de corte até aceitar o destino. Confira `alembic current`, `alembic check` e o inventário da origem. Configure `ORB_TRANSFER_SOURCE_URL` com credencial de leitura. A ferramenta abre snapshot `REPEATABLE READ READ ONLY` e lê 15 tabelas de dados, a revisão das 16 tabelas e o estado da sequência ORB. Ela exporta apenas tabelas conhecidas, em CSV PostgreSQL por COPY. Revise mudanças manuais no schema da origem antes da execução.
-2. Prepare o destino vazio com Alembic. Use a URL do owner em `ORB_TRANSFER_TARGET_URL`. Em uma sessão SQL no destino já conferido, gere um token aleatório de 32 caracteres hexadecimais ou mais e aplique `COMMENT ON SCHEMA mission_control IS 'orbita-transfer:TOKEN'`. Exporte o mesmo valor em `ORB_TRANSFER_TARGET_MARKER`. Esse marcador, a identidade `host:porta/banco`, e `--apply` são exigidos para escrita. A ferramenta aceita somente o schema de destino dedicado e recusa tabelas preenchidas. O marcador é consumido quando a transação conclui.
+2. Prepare o destino vazio com Alembic. Use a URL do owner em `ORB_TRANSFER_TARGET_URL`. Em uma sessão SQL no destino já conferido, gere um token aleatório de 32 caracteres hexadecimais ou mais e aplique `COMMENT ON SCHEMA mission_control IS 'orbita-transfer:TOKEN'`. Exporte o mesmo valor em `ORB_TRANSFER_TARGET_MARKER`. Esse marcador, a identidade `host:porta/banco@ref` no pooler ou `host:porta/banco` na conexão direta, e `--apply` são exigidos para escrita. A ferramenta aceita somente o schema de destino dedicado e recusa tabelas preenchidas. O marcador é consumido quando a transação conclui.
 3. Defina `--max-bytes` abaixo da cota efetiva que constar no painel, com margem para crescimento. A ferramenta compara uma estimativa conservadora antes da escrita, confere `pg_database_size` após carregar os dados e informa também o tamanho das relações da aplicação. Valide a métrica de disco do painel, incluindo espaço para WAL, crescimento, backups e outros schemas.
 
 ```sh
 python -m tools.transfer_database backup /caminho-privado/backup-orbita
+python -m tools.transfer_database inspect /caminho-privado/backup-orbita
 python -m tools.transfer_database restore /caminho-privado/backup-orbita \
-  --target-id 'HOST_EXATO:5432/postgres' --max-bytes LIMITE_EM_BYTES --apply
+  --target-id 'HOST_EXATO:5432/postgres@REF' --max-bytes LIMITE_EM_BYTES --apply
 python -m tools.transfer_database verify /caminho-privado/backup-orbita \
-  --target-id 'HOST_EXATO:5432/postgres' --max-bytes LIMITE_EM_BYTES
+  --target-id 'HOST_EXATO:5432/postgres@REF' --max-bytes LIMITE_EM_BYTES
 ```
 
 O restore usa uma única transação e bloqueios nas tabelas da aplicação. A substituição da linha padrão de estabelecimento faz parte da transação. São verificados metadados de colunas, chaves, constraints, índices, trigger ORB, SHA-256 canônico e contagem por tabela, valores financeiros por status e teste e geração do próximo ORB. A sequência é reiniciada transacionalmente no próximo número que a origem emitiria. O número já emitido permanece intacto. Alembic mantém a tabela `alembic_version` em `0012_test_orders`. A ferramenta não executa DDL vindo do backup e não tenta trazer objetos gerenciados ou extensões. Mantenha a versão exata do código e seu histórico Alembic junto do backup. A comparação de estrutura é estrita. Divergências param a restauração para revisão.
+
+A conexão de transferência usa Psycopg direto e timeout padrão de 15 segundos, configurável entre 2 e 60 por `connect_timeout` na URL ou `ORB_TRANSFER_CONNECT_TIMEOUT`. Em Neon, use `channel_binding=require` se aceito pelo endpoint direto. Fora de loopback, `sslmode=verify-full` é obrigatório. O pooler compartilhado exige a referência do projeto no identificador. Veja [comandos para retomada e diagnóstico](implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).
 
 ## 4. Aceite e rollback
 

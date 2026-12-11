@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Date, Integer, String, cast, extract, func, or_, select, text, tuple_
+from sqlalchemy import Date, Integer, String, case, cast, extract, func, or_, select, text, tuple_
 from sqlalchemy.engine import Connection
 
 from app.api.access_dependencies import Database, require
@@ -332,22 +332,22 @@ def period_metrics(db: Connection, start: date, end: date, finance: bool) -> dic
     if finance:
         completion = (commercial, Order.status == "completed")
         completed_day = cast(func.timezone(FORTALEZA.key, Order.completed_at), Date)
-        revenue_days = {
-            day: (count, int(revenue))
-            for day, count, revenue in db.execute(
-                select(completed_day, func.count(), func.sum(Order.total_cents))
-                .where(*completion, Order.completed_at >= since, Order.completed_at < until)
-                .group_by(completed_day)
-            )
-        }
+        bucket = case((Order.completed_at >= since, completed_day))
+        revenue_days = {}
+        last_completed = last_revenue = 0
+        for day, count, revenue in db.execute(
+            select(bucket, func.count(), func.sum(Order.total_cents))
+            .where(*completion, Order.completed_at >= previous_since, Order.completed_at < until)
+            .group_by(bucket)
+        ):
+            if day is None:
+                last_completed, last_revenue = count, int(revenue)
+            else:
+                revenue_days[day] = (count, int(revenue))
         for row in daily:
             row["completed"], row["revenue_cents"] = revenue_days.get(row["date"], (0, 0))
         completed = sum(row["completed"] for row in daily)
         revenue = sum(row["revenue_cents"] for row in daily)
-        last_completed, last_revenue = db.execute(
-            select(func.count(), func.coalesce(func.sum(Order.total_cents), 0))
-            .where(*completion, Order.completed_at >= previous_since, Order.completed_at < since)
-        ).one()
         result["previous"].update(
             completed=last_completed, revenue_cents=int(last_revenue),
             average_cents=(2 * int(last_revenue) + last_completed) // (2 * last_completed) if last_completed else 0,

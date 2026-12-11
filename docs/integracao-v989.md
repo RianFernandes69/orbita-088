@@ -47,3 +47,9 @@ Uma rodada adicional com telemetria registrou a mediana de 251,83 ms nas operaç
 No mesmo PostgreSQL descartável, com 5.000 pedidos e 25 amostras sequenciais por configuração, o P95 de Relatórios passou de 11,56 ms em loopback a 343,38 ms com 30 ms adicionais de RTT. O total observado permaneceu em sete comandos SQL por requisição. A mediana da fase SQL passou de 6,75 a 252,07 ms e a montagem da resposta ficou abaixo de 0,5 ms em ambos os ensaios. As fases se sobrepõem. O tempo de retenção de conexão e a autenticação incluem trabalho já contado em outras fases.
 
 O resultado aponta para o custo das idas ao banco no cenário simulado. A próxima medição útil é a do mesmo recorte entre uma Function de homologação em São Paulo e o pooler em modo sessão, anotando conexões e carga. Nenhum ajuste de pooling, segurança ou apresentação foi aplicado neste ensaio.
+
+### Ensaio pareado da agregação financeira
+
+O mesmo banco descartável com 5.000 pedidos recebeu 25 amostras sequenciais por configuração. A agregação de valores por dia e a janela anterior passaram a compartilhar a leitura das conclusões. Relatórios caiu de sete para seis comandos SQL por requisição. O P95 observado foi de 18,66 para 11,63 ms em loopback e de 355,60 para 303,31 ms com 30 ms adicionais de RTT. O teste cobre o corte em meia-noite de Fortaleza e a receita na janela anterior. Estes números caracterizam o ensaio local.
+
+Conforme o diagnóstico informado pelo operador, o Supabase de São Paulo usa Session Pooler e TLS verify-full, com revisão 0012 aplicada e grants aprovados. A sonda de 20 amostras registrou P50 de 57,48 ms, P95 de 59,26 ms e conexão inicial de 607,66 ms. A medição veio da estação do operador. Transferência, Functions em gru1 e as medições da aplicação remota aguardam aceite separado.

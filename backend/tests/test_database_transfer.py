@@ -11,7 +11,7 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
 from app.db.session import build_engine
-from tools.transfer_database import TABLES, TransferError, backup, transfer
+from tools.transfer_database import TABLES, TransferError, backup, inspect_backup, prepare_target, transfer
 
 
 @pytest.mark.postgres
@@ -42,7 +42,6 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
         conn.execute(CreateSchema(source))
     with target_engine.begin() as conn:
         conn.execute(CreateSchema(target))
-        conn.execute(text(f"COMMENT ON SCHEMA {target} IS 'orbita-transfer:{marker}'"))
     try:
         for schema, dsn in ((source, url), (target, destination)):
             monkeypatch.setenv("MISSION_CONTROL_MIGRATION_DATABASE_URL", dsn)
@@ -136,6 +135,9 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
 
         path = tmp_path / "artifact"
         backup(path, source)
+        inspect_backup(path)
+        prepare_target(identity)
+        prepare_target(identity)
         assert len(TABLES) + 1 == 16
         assert not (path / "managed_fixture.csv").exists()
         with pytest.raises(TransferError, match="identidade"):

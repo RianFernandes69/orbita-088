@@ -30,39 +30,85 @@ Use um terminal interativo com Windows PowerShell 5.1 ou PowerShell 7. Prepare `
 
 ## 2. Ensaio e corte autorizado
 
-1. Fora do checkout, prepare uma pasta protegida por ACL e criptografia. Confira o ambiente, o freeze de gravações, a revisão `0012_test_orders` da origem e a capacidade do destino. Ensaie a restauração, inclusive falhas, numa base separada. Antes do corte real autorizado, gere um backup atualizado e mantenha a origem protegida.
-2. No destino vazio, confirme hostname, porta e banco e coloque o marcador aleatório de uso único no comentário do schema. O [procedimento de backup e restore](migracao-supabase.md#3-backup-restauração-e-verificação) descreve o comando SQL, a revisão e os limites. O comando abaixo exige o artefato novo, a confirmação do destino e a autorização explícita de escrita em restore.
+### Atualizar o checkout e retomar o backup
+
+Na raiz do checkout, salve alterações locais antes de executar. O avanço direto preserva o histórico. A atualização local não interfere na sessão do navegador nem nas roles já criadas.
 
 ```powershell
+if (git status --porcelain) { throw 'Checkout com alterações locais. Preserve-as antes de continuar.' }
+$branch = 'feature/mission-control-v9.8.9-homologacao'
+git fetch origin "refs/heads/${branch}:refs/remotes/origin/${branch}"
+if ($LASTEXITCODE -ne 0) { throw 'Fetch falhou' }
+git show-ref --verify --quiet "refs/heads/$branch"
+if ($LASTEXITCODE -eq 0) { git switch $branch } else { git switch --track "origin/$branch" }
+if ($LASTEXITCODE -ne 0) { throw 'Troca de branch falhou' }
+git merge --ff-only "origin/$branch"
+if ($LASTEXITCODE -ne 0) { throw 'Atualização exige revisão do histórico' }
+git rev-parse HEAD
 Set-Location backend
 $py = '.\.venv\Scripts\python.exe'
-function Get-SecretText([string] $Prompt) {
+& $py -m pip install --require-hashes -r requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar dependências' }
+& $py -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Dependências incompatíveis' }
+```
+
+Execute em terminal interativo dedicado, com transcrição desativada e sem variáveis `PG*` herdadas. Confira a ACL e a criptografia do diretório privado existente sob `LOCALAPPDATA`. Escolha um nome novo a cada tentativa. Use o endpoint direto do Neon validado na estação, com usuário e senha percent-encoded na URL. Defina `sslmode=verify-full&channel_binding=require&gssencmode=disable&connect_timeout=15` na query. Sem `sslrootcert`, a transferência usa Certifi. Com PEM específico, use caminho percent-encoded e confira a cadeia e o nome DNS.
+
+```powershell
+function Read-TransferSecret([string] $Prompt) {
     $secret = Read-Host $Prompt -AsSecureString
-    try { [Net.NetworkCredential]::new('', $secret).Password }
-    finally { $secret.Dispose() }
+    try {
+        $value = [Net.NetworkCredential]::new('', $secret).Password
+        if ([string]::IsNullOrWhiteSpace($value)) { throw 'Valor obrigatório' }
+        return $value
+    } finally { $secret.Dispose() }
 }
-$backup = Read-Host 'Caminho privado novo, fora do checkout'
-$targetId = Read-Host 'Identidade do destino confirmada no painel (host:porta/banco)'
-$limit = [long](Read-Host 'Limite em bytes com margem abaixo da cota do projeto')
+function Invoke-Transfer {
+    & $py -m tools.transfer_database @args
+    if ($LASTEXITCODE -ne 0) { throw 'Transferência interrompida. Consulte a categoria acima.' }
+}
+$privado = Read-Host 'Diretório privado existente sob LOCALAPPDATA'
+if (!(Test-Path -LiteralPath $privado -PathType Container)) { throw 'Diretório privado ausente' }
+$backup = Join-Path $privado ('orbita-' + [guid]::NewGuid().ToString('N'))
 try {
-    $env:ORB_TRANSFER_SOURCE_URL = Get-SecretText 'URL de leitura da origem aprovada'
-    & $py -m tools.transfer_database backup $backup
-    if ($LASTEXITCODE -ne 0) { throw 'Backup interrompido' }
-    Remove-Item Env:ORB_TRANSFER_SOURCE_URL
-    $env:ORB_TRANSFER_TARGET_URL = Get-SecretText 'URL do owner do destino confirmado'
-    $env:ORB_TRANSFER_TARGET_MARKER = Get-SecretText 'Marcador do schema de destino'
-    & $py -m tools.transfer_database restore $backup --target-id $targetId --max-bytes $limit --apply
-    if ($LASTEXITCODE -ne 0) { throw 'Restore interrompido' }
-    & $py -m tools.transfer_database verify $backup --target-id $targetId --max-bytes $limit
-    if ($LASTEXITCODE -ne 0) { throw 'Verificação interrompida' }
+    $env:ORB_TRANSFER_SOURCE_URL = Read-TransferSecret 'URL de leitura do Neon'
+    Invoke-Transfer backup $backup --schema public
+} finally { Remove-Item Env:ORB_TRANSFER_SOURCE_URL -ErrorAction SilentlyContinue }
+Invoke-Transfer inspect $backup
+```
+
+O diagnóstico distingue timeout, DNS, autenticação, TLS/channel binding, conectividade e SQL. Revise o DNS e o caminho da CA pelo painel do provedor e pela estação sem registrar a URL. Se uma falha interromper a cópia após a criação do diretório, preserve o diretório parcial para análise controlada e retome com outro caminho. `inspect` confere formato, revisão, tamanho e SHA-256 sem abrir conexão. Contagens, vínculos, totais e próximo ORB são confirmados na restauração.
+
+### Preparar e restaurar somente após autorização
+
+Confirme o projeto no painel, a revisão `0012_test_orders`, o schema vazio, o limite e a suspensão de gravações para o corte. Para uso pelo pooler, a identidade é `HOST:5432/postgres@REF`, com a mesma referência do sufixo do usuário na URL. Use 350.000.000 bytes para o ensaio autorizado no projeto informado, sujeito à cota atual.
+
+```powershell
+$targetId = Read-Host 'Identidade HOST:5432/postgres@REF do projeto confirmado'
+$limit = 350000000
+$bytes = New-Object byte[] 24
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $rng.GetBytes($bytes)
+    if (!$marker) { $marker = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant() }
+    $env:ORB_TRANSFER_TARGET_MARKER = $marker
+    $env:ORB_TRANSFER_TARGET_URL = Read-TransferSecret 'URL verify-full do owner do Supabase confirmado'
+    Invoke-Transfer prepare-target --target-id $targetId --apply
+    Invoke-Transfer restore $backup --target-id $targetId --max-bytes $limit --apply
+    Invoke-Transfer verify $backup --target-id $targetId --max-bytes $limit
+    Clear-Variable marker
 } finally {
-    Remove-Item Env:ORB_TRANSFER_SOURCE_URL,Env:ORB_TRANSFER_TARGET_URL,Env:ORB_TRANSFER_TARGET_MARKER -ErrorAction SilentlyContinue
+    $rng.Dispose()
+    Remove-Item Env:ORB_TRANSFER_TARGET_URL,Env:ORB_TRANSFER_TARGET_MARKER -ErrorAction SilentlyContinue
 }
 ```
 
+Se a restauração falhar e o marcador permanecer, mantenha a variável local `$marker` no terminal protegido para repetir o procedimento ou peça ao administrador a remoção do comentário no destino conferido e vazio durante a janela aprovada. A ferramenta preserva comentários existentes de terceiros e consome a autorização somente após sucesso. Preserve a origem até a aprovação do corte.
+
 3. Compare o inventário, a revisão, os totais, hashes, vínculos e próximo ORB. Confira a cota também no painel do Supabase. Somente após aceite, atualize na Vercel do alvo aprovado a URL runtime, schema, limites do pool, origens e opções já exigidas. Revise os filtros dos dois projetos antes da promoção manual do SHA autorizado.
 4. Valide readiness 200, sessão, operações administrativas, auditoria, financeiro e separação do cardápio antes de reabrir gravações. Registre o artefato anterior, a revisão, o instante de corte e o resultado das verificações.
-5. Em rollback com destino sem gravações novas, volte ao artefato e conexão anteriores conforme autorização. Havendo novas gravações no Supabase, congele os dois lados, exporte com `backup $backup --schema mission_control` e restaure em um destino Neon novo aprovado, preparado com o schema privado `mission_control` na revisão `0012_test_orders`. Mantenha esse mesmo schema nas variáveis do artefato compatível validado para o retorno. Compare totais, vínculos, sequência e gravações posteriores ao corte. Redirecione só após reconciliação e validação. Preserve os bancos originais.
+5. Em rollback com destino sem gravações novas, volte ao artefato e conexão anteriores conforme autorização. Havendo novas gravações no Supabase, congele os dois lados, exporte com `backup $retorno --schema mission_control` usando um caminho novo e restaure em um destino Neon novo aprovado, preparado com o schema privado `mission_control` na revisão `0012_test_orders`. Mantenha esse mesmo schema nas variáveis do artefato compatível validado para o retorno. Compare totais, vínculos, sequência e gravações posteriores ao corte. Redirecione só após reconciliação e validação. Preserve os bancos originais.
 6. Após aceite, sincronize clones com `git fetch --prune origin`, confira `git status` e o SHA aprovado, e use `git pull --ff-only` na branch correspondente.
 
 ## 3. Rotação da credencial Neon
@@ -87,4 +133,26 @@ Antes da janela, registre as aplicações e jobs por role e confirme os DSNs run
 - [ ] Configure somente a URL **runtime** no ambiente administrativo isolado. Confira host, porta 5432, modo sessão, CA, `sslmode=verify-full`, `MISSION_CONTROL_DATABASE_SCHEMA=mission_control` e o orçamento de conexões do plano. Reserve a URL de migração para a estação aprovada.
 - [ ] Registre o resultado do diagnóstico, a revisão `0012_test_orders`, a identidade da role runtime e os grants esperados. No painel do Supabase, confira a Data API desligada e o schema privado fora de Realtime.
 - [ ] Use o checklist de aceite com dados fictícios. Verifique readiness, login e logout, OWNER e EMPLOYEE, pedidos, catálogo, auditoria, relatórios, avaliações e fechamento do cardápio. Compare também os temas e o foco por teclado.
+- [ ] Em `gru1`, teste a cadeia do pooler com a CA disponível no Linux, usando Certifi se a cadeia for aceita. Se o PEM específico for obrigatório, entregue a CA aprovada ao ambiente Linux por um mecanismo controlado e valide o caminho real do arquivo antes da promoção. Um caminho local do Windows não se aplica.
+- [ ] Use inicialmente `MISSION_CONTROL_DATABASE_POOL_SIZE=1` e `MISSION_CONTROL_DATABASE_MAX_OVERFLOW=1`. Mantenha CORS vazio para a aplicação de mesma origem ou restrinja as origens explicitamente aprovadas. Confira limites por instância e instâncias concorrentes.
+- [ ] No destino aprovado, execute `curl.exe -fsS "$origin/api/v1/health/live"` e `curl.exe -fsS "$origin/api/v1/health/ready"` depois de definir `$origin` com o domínio HTTPS. Durante o aceite, confira cookies Secure, origem de login, status HTTP, erros 5xx e IDs de correlação em logs sanitizados.
 - [ ] Registre P50/P95 e o número de conexões sob carga representativa, com a versão da aplicação, a região e o número de amostras. Se o cenário falhar, mantenha a promoção suspensa e preserve os artefatos para recuperação.
+
+### Sessões e retorno
+
+A cópia preserva usuários e sessões para comparação de integridade no ambiente restrito. Depois de verificar o backup restaurado e antes de liberar o destino, use a janela autorizada para revogar todas as sessões administrativas copiadas no destino e exigir login novo. Registre o aceite após essa alteração intencional. Não compare novamente o digest das sessões com o manifesto anterior à revogação. Restringir o ambiente enquanto as sessões copiadas existem evita reutilização durante a homologação. Em rollback com novas gravações, repita backup e verificação em um destino novo antes de revogar as sessões e reabrir o fluxo.
+
+
+Com novas gravações no Supabase e autorização de retorno, suspenda gravações nos dois lados. Prepare um destino Neon novo com o mesmo schema privado, a mesma revisão e os grants aprovados. Preserve as duas bases originais. No mesmo terminal protegido, com `Invoke-Transfer`, `Read-TransferSecret` e `$privado` já definidos:
+
+```powershell
+$retorno = Join-Path $privado ('retorno-orbita-' + [guid]::NewGuid().ToString('N'))
+try {
+    $env:ORB_TRANSFER_SOURCE_URL = Read-TransferSecret 'URL de leitura do Supabase confirmado'
+    Invoke-Transfer backup $retorno --schema mission_control
+} finally { Remove-Item Env:ORB_TRANSFER_SOURCE_URL -ErrorAction SilentlyContinue }
+Invoke-Transfer inspect $retorno
+$backup = $retorno
+```
+
+Repita o bloco **Preparar e restaurar somente após autorização** com a URL de owner do novo Neon, identidade direta `HOST:5432/BANCO`, limite aprovado para esse destino e marcador novo. Depois de conciliar os valores, revogar sessões e testar readiness e login com a credencial nova, redirecione apenas o ambiente autorizado e reabra gravações.

@@ -236,3 +236,5 @@ O [registro da integração V9.8.9](../docs/integracao-v989.md#validação-de-te
 Para preparar o Supabase isolado, use o [script PowerShell](../docs/implantacao-v989-powershell.md). O modo padrão executa diagnóstico de leitura. `-Preparar` e `-Provisionar` exigem confirmação da referência do projeto antes de escrita. A revisão continua em `0012_test_orders`.
 
 A [lista de homologação e Vercel](../docs/implantacao-v989-powershell.md#checklist-da-vercel-e-homologação) reúne as verificações que antecedem a promoção e os pré-requisitos do wrapper no Windows.
+
+A transferência usa Psycopg direto com TLS verificado e timeout separado do runtime. Veja [retomada do backup, verificação offline e identificação do destino](../docs/implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).

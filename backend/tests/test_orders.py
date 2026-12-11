@@ -572,6 +572,12 @@ async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client)
         assert report["revenue_cents"] == report["average_cents"] == 5400
         assert report["daily"] == [{"date": "2026-02-01", "orders": 0, "completed": 1, "revenue_cents": 5400}]
         assert report["top_products"][0]["revenue_cents"] == 5400
+        following = (await client.get(
+            ORDERS + "/metrics?period=custom&start=2026-02-02&end=2026-02-02"
+        )).json()
+        assert following["revenue_cents"] == 0
+        assert following["previous"]["completed"] == 1
+        assert following["previous"]["revenue_cents"] == following["previous"]["average_cents"] == 5400
         payload = {"revision": 5, "confirmed": True, "reason": "Simulação validada"}
         assert (await client.post(path + "/test/delete", headers=ORIGIN, json=payload)).status_code == 409
         assert (await staff.patch(path + "/test", headers=ORIGIN, json=payload)).status_code == 403

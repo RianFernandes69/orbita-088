@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.8.9 · Retomada da transferência
+
+- Separa a conexão da transferência do runtime, mantém TLS verify-full e aceita channel binding e timeout configurável.
+- Identifica o projeto em hosts compartilhados, prepara o marcador com autorização explícita e valida os artefatos offline.
+- Consolida a agregação de valores das duas janelas dos relatórios em uma consulta.
+
 ## V9.8.9 · Pré-validação de homologação
 
 - Verifica o wrapper em Windows PowerShell 5.1 e PowerShell 7 com entradas de teste, ordem das etapas e limpeza após falha.

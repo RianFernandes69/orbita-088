@@ -9,11 +9,10 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
+import certifi
+import psycopg
 from psycopg import sql
 from sqlalchemy.engine import make_url
-
-from app.core.config import Settings
-from app.db.session import build_engine
 
 REVISION = "0012_test_orders"
 TARGET_SCHEMA = "mission_control"
@@ -45,35 +44,95 @@ def table_name(schema, table):
     return sql.Identifier(schema, table)
 
 
+def connection_options(value):
+    try:
+        url = make_url(value)
+        port = url.port or 5432
+    except Exception:
+        raise TransferError("Configuração inválida: confira a URL e a codificação dos campos.") from None
+    query = dict(url.query)
+    if (
+        url.drivername not in {"postgresql+psycopg", "postgresql"}
+        or not re.fullmatch(r"[a-zA-Z0-9.:-]+", url.host or "")
+        or not (url.username and url.database and url.password)
+        or not 1 <= port <= 65535
+        or set(query) - {"sslmode", "sslrootcert", "connect_timeout", "channel_binding", "gssencmode"}
+        or any(not isinstance(option, str) for option in query.values())
+    ):
+        raise TransferError("Configuração inválida: a URL exige host, banco, usuário, senha e opções permitidas.")
+    if any(name.upper().startswith("PG") and value for name, value in os.environ.items()):
+        raise TransferError("Configuração herdada: use um terminal sem variáveis PG* do libpq.")
+    host = url.host.lower()
+    local = host in {"127.0.0.1", "::1", "localhost"}
+    tls = query.get("sslmode", "prefer")
+    binding = query.get("channel_binding", "prefer")
+    timeout = query.get("connect_timeout", os.environ.get("ORB_TRANSFER_CONNECT_TIMEOUT", "15"))
+    if tls not in ({"disable", "prefer", "verify-full"} if local else {"verify-full"}):
+        raise TransferError("Configuração TLS inválida: use sslmode=verify-full fora do loopback.")
+    if binding not in {"prefer", "require"} or query.get("gssencmode", "disable") != "disable":
+        raise TransferError("Configuração inválida de channel binding ou GSS.")
+    if not re.fullmatch(r"[0-9]{1,2}", timeout) or not 2 <= int(timeout) <= 60:
+        raise TransferError("O timeout da transferência deve ficar entre 2 e 60 segundos.")
+    identity = f"{'[' + host + ']' if ':' in host else host}:{port}/{url.database}"
+    if host.endswith(".pooler.supabase.com"):
+        project = url.username.rsplit(".", 1)
+        if port != 5432 or len(project) != 2 or not re.fullmatch(r"[a-z]{20}", project[1]):
+            raise TransferError("Supavisor exige modo sessão na porta 5432 e usuário com sufixo .<ref>.")
+        identity += f"@{project[1]}"
+    params = {
+        "host": host, "port": port, "dbname": url.database, "user": url.username,
+        "password": url.password, "sslmode": tls, "channel_binding": binding,
+        "gssencmode": "disable", "connect_timeout": int(timeout),
+    }
+    if tls == "verify-full":
+        params["sslrootcert"] = query.get("sslrootcert") or certifi.where()
+    if local:
+        params["hostaddr"] = "127.0.0.1" if host == "localhost" else host
+    return params, identity
+
+
+def database_error(exc):
+    state = exc.sqlstate
+    detail = str(exc).lower()
+    if (state and state.startswith("28")) or any(
+        term in detail for term in ("password authentication failed", "no password supplied", "tenant or user not found")
+    ):
+        category = "autenticação"
+    elif isinstance(exc, psycopg.errors.ConnectionTimeout) or "timeout expired" in detail or "timed out" in detail:
+        category = "timeout"
+    elif any(term in detail for term in ("could not translate host", "name or service not known", "no such host is known", "getaddrinfo")):
+        category = "DNS"
+    elif any(term in detail for term in ("certificate", "ssl", "tls", "channel binding")):
+        category = "TLS ou channel binding"
+    elif state:
+        category = "SQL"
+    else:
+        category = "conectividade"
+    suffix = f" (SQLSTATE {state})" if state and re.fullmatch(r"[0-9A-Z]{5}", state) else ""
+    return TransferError(f"Transferência interrompida: {category}{suffix}.")
+
+
 @contextmanager
-def connection(variable, schema, *, target_id=None):
+def connection(variable, schema, *, target_id=None, read_only=False):
     value = os.environ.get(variable)
     if not value:
         raise TransferError(f"Defina {variable}.")
-    settings = Settings(
-        _env_file=None,
-        database_url=value,
-        migration_database_url=value,
-        database_schema=schema,
-        performance_sample_percent=0,
-    )
-    url = make_url(value)
-    if set(url.query) - {"sslmode", "sslrootcert"}:
-        raise TransferError("Use apenas sslmode e sslrootcert na URL de transferência.")
-    if target_id is not None:
-        identity = f"{url.host}:{url.port or 5432}/{url.database}"
-        if identity != target_id:
-            raise TransferError(
-                "A identidade confirmada do destino não corresponde à URL."
-            )
-    engine = build_engine(settings, migration=True)
+    params, identity = connection_options(value)
+    if target_id is not None and identity != target_id:
+        raise TransferError("A identidade confirmada do destino não corresponde à URL.")
     try:
-        with engine.connect() as conn:
-            driver = conn.connection.driver_connection
-            with driver.transaction():
-                yield driver
-    finally:
-        engine.dispose()
+        with psycopg.connect(**params, autocommit=True) as db:
+            if params["sslmode"] == "verify-full" and not db.pgconn.ssl_in_use:
+                raise TransferError("A conexão não negociou TLS.")
+            with db.transaction():
+                if read_only:
+                    db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                db.execute(sql.SQL("SET LOCAL search_path TO {}, pg_temp").format(sql.Identifier(schema)))
+                if target_id is not None and db.execute("SELECT current_database()").fetchone() != (params["dbname"],):
+                    raise TransferError("O servidor retornou banco diferente do destino confirmado.")
+                yield db
+    except psycopg.Error as exc:
+        raise database_error(exc) from None
 
 
 def configure(db):
@@ -268,31 +327,38 @@ def storage_size(db, schema):
 def backup(directory, schema):
     if directory.resolve().is_relative_to(Path(__file__).resolve().parents[2]):
         raise TransferError("Guarde o backup fora do checkout.")
-    # Um diretório incompleto sem manifesto nunca é elegível para restore.
-    directory.mkdir(mode=0o700)
-    with connection("ORB_TRANSFER_SOURCE_URL", schema) as db:
-        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+    if directory.exists() or directory.is_symlink():
+        raise TransferError("Use um novo caminho. O destino do backup já existe.")
+    with connection("ORB_TRANSFER_SOURCE_URL", schema, read_only=True) as db:
         configure(db)
         assert_revision(db, schema)
-        data = {}
-        for table in TABLES:
-            with (directory / f"{table}.csv").open("xb") as stream:
-                data[table] = snapshot_table(db, schema, table, stream)
         _, next_orb, bounds = order_sequence(db, schema)
         maximum, totals = order_invariants(db, schema)
         if not maximum < next_orb <= bounds[1]:
             raise TransferError("O próximo número ORB não pode ser reutilizado.")
+        structure = schema_contract(db, schema)
+        size = storage_size(db, schema)
+        for table in TABLES:
+            table_columns(db, schema, table)
+        # Só abra arquivos depois de validar conexão, revisão e inventário.
+        directory.mkdir(mode=0o700)
+        data = {}
+        for table in TABLES:
+            with (directory / f"{table}.csv").open("xb") as stream:
+                data[table] = snapshot_table(db, schema, table, stream)
         manifest = {
             "format": 1,
             "revision": REVISION,
             "tables": data,
             "next_orb": next_orb,
             "finance": totals,
-            "schema_sha256": schema_contract(db, schema),
-            "source_relation_bytes": int(storage_size(db, schema)),
+            "schema_sha256": structure,
+            "source_relation_bytes": size,
         }
-    with (directory / "manifest.json").open("x", encoding="utf-8") as stream:
+    pending = directory / "manifest.tmp"
+    with pending.open("x", encoding="utf-8") as stream:
         json.dump(manifest, stream, indent=2)
+    pending.rename(directory / "manifest.json")
     print(f"Backup concluído: {len(TABLES)} tabelas de dados e revisão {REVISION}.")
 
 
@@ -307,17 +373,25 @@ def manifest_from(directory):
     return manifest
 
 
-def confirm_target(db):
+def required_marker():
     marker = os.environ.get("ORB_TRANSFER_TARGET_MARKER", "")
     if not re.fullmatch(r"[0-9a-f]{32,64}", marker):
         raise TransferError("Defina um marcador aleatório para o esquema descartável.")
+    return f"orbita-transfer:{marker}"
+
+
+def target_comment(db):
     row = db.execute(
         """
         SELECT obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = %s
     """,
         (TARGET_SCHEMA,),
     ).fetchone()
-    if row != (f"orbita-transfer:{marker}",):
+    return row[0] if row else None
+
+
+def confirm_target(db):
+    if target_comment(db) != required_marker():
         raise TransferError(
             "O esquema de destino não tem o marcador de autorização esperado."
         )
@@ -389,22 +463,47 @@ def verify(db, manifest, max_bytes):
     return size, database_size
 
 
+def lock_target(db):
+    locked = sql.SQL(", ").join(
+        table_name(TARGET_SCHEMA, table) for table in (*TABLES, "alembic_version")
+    )
+    db.execute(sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE NOWAIT").format(locked))
+
+
+def prepare_target(target_id):
+    marker = required_marker()
+    with connection("ORB_TRANSFER_TARGET_URL", TARGET_SCHEMA, target_id=target_id) as db:
+        lock_target(db)
+        assert_revision(db, TARGET_SCHEMA)
+        assert_empty(db)
+        comment = target_comment(db)
+        if comment not in (None, marker):
+            raise TransferError("O esquema já contém outro comentário ou marcador.")
+        db.execute(sql.SQL("COMMENT ON SCHEMA {} IS {}").format(
+            sql.Identifier(TARGET_SCHEMA), sql.Literal(marker)
+        ))
+    print("Marcador aplicado no destino conferido.")
+
+
+def inspect_backup(directory):
+    manifest = manifest_from(directory)
+    for table in TABLES:
+        meta = manifest["tables"][table]
+        with (directory / f"{table}.csv").open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            size = stream.tell()
+        if digest != meta["sha256"] or size != meta["bytes"]:
+            raise TransferError(f"Arquivo corrompido ou modificado: {table}.")
+
+
 def transfer(directory, target_id, max_bytes, *, restore):
     manifest = manifest_from(directory)
     with connection(
-        "ORB_TRANSFER_TARGET_URL", TARGET_SCHEMA, target_id=target_id
+        "ORB_TRANSFER_TARGET_URL", TARGET_SCHEMA, target_id=target_id, read_only=not restore
     ) as db:
         if restore:
-            locked = sql.SQL(", ").join(
-                table_name(TARGET_SCHEMA, table)
-                for table in (*TABLES, "alembic_version")
-            )
-            db.execute(
-                sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE NOWAIT").format(locked)
-            )
+            lock_target(db)
             confirm_target(db)
-        else:
-            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         configure(db)
         assert_revision(db, TARGET_SCHEMA)
         if schema_contract(db, TARGET_SCHEMA) != manifest["schema_sha256"]:
@@ -455,11 +554,16 @@ def main():
     export = commands.add_parser("backup")
     export.add_argument("directory", type=Path)
     export.add_argument("--schema", choices=("public", TARGET_SCHEMA), default="public")
+    inspect = commands.add_parser("inspect")
+    inspect.add_argument("directory", type=Path)
+    prepare = commands.add_parser("prepare-target")
+    prepare.add_argument("--target-id", required=True)
+    prepare.add_argument("--apply", action="store_true", required=True)
     for name in ("restore", "verify"):
         command = commands.add_parser(name)
         command.add_argument("directory", type=Path)
         command.add_argument(
-            "--target-id", required=True, help="host:porta/banco, sem credenciais"
+            "--target-id", required=True, help="host:porta/banco; acrescente @ref para Supavisor"
         )
         command.add_argument("--max-bytes", type=int, required=True)
         if name == "restore":
@@ -469,6 +573,11 @@ def main():
     try:
         if args.command == "backup":
             backup(args.directory, args.schema)
+        elif args.command == "inspect":
+            inspect_backup(args.directory)
+            print(f"Backup validado offline: {len(TABLES)} arquivos e revisão {REVISION}.")
+        elif args.command == "prepare-target":
+            prepare_target(args.target_id)
         else:
             if args.max_bytes <= 0:
                 raise TransferError("O limite em bytes precisa ser positivo.")
