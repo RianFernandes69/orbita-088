@@ -1,4 +1,5 @@
 import { element, icon } from './dashboard-ui.js';
+import { moduleState } from './module-states.js';
 import { formatMoney } from './money-field.js';
 
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
@@ -187,6 +188,7 @@ function series(
 
 function statusChart(stats, labels) {
     const article = panel('Distribuição por status', 'Status atual dos pedidos registrados no período');
+    article.classList.add('report-status-card');
     if (!stats.total) {
         article.append(empty());
         return article;
@@ -415,6 +417,15 @@ export function renderReports(container, data, status, payment, fulfillment) {
     button.type = 'button';
     button.addEventListener('click', () => exportCSV(data, groups));
     toolbar.append(summary, button);
+    const comparisonPanel = comparison(data);
+    comparisonPanel.classList.add('report-comparison-card');
+    container.append(toolbar, indicatorStrip(data));
+    if (!data.total && !data.completed) {
+        const state = moduleState('Nenhum dado para este período.');
+        state.classList.add('report-period-empty');
+        container.append(state, comparisonPanel);
+        return;
+    }
     const rankedRevenue = data.top_product_revenue.map(({ name, revenue_cents }) => [name, revenue_cents]);
     const peak = groups.hora_registro.map(([date, orders]) => ({ date, orders }));
     const revenue = series(
@@ -431,38 +442,43 @@ export function renderReports(container, data, status, payment, fulfillment) {
         columns: true,
         caption: 'Pedidos por dia de registro'
     });
-    revenue.classList.add('report-wide');
-    orders.classList.add('report-wide');
     const hourChart = series('Horários de maior movimento', peak, 'orders', String, data.total, {
         columns: true,
         label: (hour) => hour,
         highlightPeak: true,
         caption: 'Pedidos por hora local de registro'
     });
-    hourChart.classList.add('report-wide');
+    hourChart.classList.add('report-hour-card');
     const ranking = barsPanel(
         'Produtos e combos mais vendidos',
         data.top_products.map(({ name, quantity }) => [name, quantity])
     );
     ranking.id = 'report-product-ranking';
     ranking.querySelector('h2').tabIndex = -1;
+    const paymentPanel = paymentChart(groups.pagamento_registrado);
+    const fulfillmentPanel = barsPanel(
+        'Modalidade de atendimento',
+        groups.atendimento,
+        String,
+        'Pedidos por modalidade de registro'
+    );
+    paymentPanel.classList.add('report-distribution-card');
+    fulfillmentPanel.classList.add('report-distribution-card');
     container.append(
-        toolbar,
-        indicatorStrip(data),
         revenue,
-        statusChart(data, status),
         orders,
-        comparison(data),
+        statusChart(data, status),
+        paymentPanel,
+        fulfillmentPanel,
+        comparisonPanel,
         hourChart,
-        paymentChart(groups.pagamento_registrado),
         ranking,
         barsPanel(
             'Itens com maior receita',
             rankedRevenue,
             formatMoney,
             'Após promoções, antes do desconto geral e da entrega.'
-        ),
-        barsPanel('Modalidade de atendimento', groups.atendimento, String, 'Pedidos por modalidade de registro')
+        )
     );
     const repaint = () => {
         for (const chart of [revenue, orders, hourChart]) chartPainters.get(chart)?.();

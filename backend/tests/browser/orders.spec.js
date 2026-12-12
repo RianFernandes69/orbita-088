@@ -251,6 +251,6 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
     await expect(row).toHaveCount(0);
     await page.getByRole('link', { name: 'Relatórios', exact: true }).click();
     await page.getByRole('combobox', { name: 'Período' }).selectOption('today');
-    await expect(charts.getByRole('heading', { name: 'Evolução do faturamento operacional' })).toBeVisible();
+    await expect(charts.getByRole('heading', { name: 'Comparação entre períodos' })).toBeVisible();
     await expect(charts.getByText(csvProductName, { exact: true })).toHaveCount(0);
 });

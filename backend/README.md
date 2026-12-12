@@ -1,4 +1,4 @@
-# Mission Control V9.8.9
+# Mission Control V9.8.10
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -240,3 +240,5 @@ A [lista de homologação e Vercel](../docs/implantacao-v989-powershell.md#check
 A transferência usa Psycopg direto com TLS verificado e timeout separado do runtime. Veja [retomada do backup, verificação offline e identificação do destino](../docs/implantacao-v989-powershell.md#atualizar-o-checkout-e-retomar-o-backup).
 
 Para uma CA específica do pooler Linux, configure `MISSION_CONTROL_DATABASE_CA_PEM_BASE64` com o PEM oficial em Base64. A URL runtime deve usar `sslmode=verify-full` e deixar `sslrootcert` ausente. A aplicação valida os certificados e materializa o PEM em diretório temporário privado. Sem essa variável, o padrão para conexões remotas é Certifi, com suporte a `sslrootcert` explícito. Uma URL de migração separada mantém sua própria CA. [Preview exclusivo e comandos PowerShell](../docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)
+
+A V9.8.10 refina a disposição dos módulos administrativos e o estado vazio de Relatórios. [Comparações visuais](../docs/visual-polish-v9810.md)

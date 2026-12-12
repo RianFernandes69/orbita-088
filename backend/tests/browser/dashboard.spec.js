@@ -101,7 +101,8 @@ test.describe('dashboard com API e banco reais', () => {
             await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
             if (name === 'Relatórios') {
                 await expect(page.getByRole('combobox', { name: 'Período' })).toBeVisible();
-                await expect(page.getByRole('heading', { name: 'Produtos e combos mais vendidos' })).toBeVisible();
+                await expect(page.getByRole('heading', { name: 'Comparação entre períodos' })).toBeVisible();
+                await expect(page.getByRole('button', { name: 'Exportar CSV' })).toBeVisible();
             }
             if (name === 'Configurações') {
                 await expect(page.getByRole('heading', { name: 'Dados do estabelecimento' })).toBeVisible();

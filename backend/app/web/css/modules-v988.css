@@ -4,9 +4,9 @@
 .module-state {
     display: grid;
     justify-items: start;
-    gap: 8px;
+    gap: var(--space-xs);
     grid-column: 1 / -1;
-    padding: clamp(12px, 2vw, 20px);
+    padding: var(--module-padding);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface);
@@ -282,9 +282,9 @@
     --report-segment-4: var(--color-border-hover);
     --report-segment-5: var(--color-success);
     --report-segment-6: var(--color-error);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(10px, 1.3vw, 17px);
-    margin-block: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--module-gap);
+    margin-block: var(--module-gap);
 }
 
 #report-charts .analytics-toolbar {
@@ -295,8 +295,8 @@
 }
 
 #report-charts .analytics-panel {
-    padding: clamp(10px, 1.5vw, 18px);
-    gap: 8px;
+    padding: var(--module-padding);
+    gap: var(--space-sm);
     border-radius: var(--radius-md);
     box-shadow: none;
 }
@@ -309,8 +309,43 @@
     font-size: var(--font-sm);
 }
 
-#report-charts .report-wide {
-    grid-column: span 2;
+@container (min-width: 620px) {
+    #report-charts {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    #report-charts .analytics-panel {
+        grid-column: span 6;
+    }
+
+    #report-charts .report-hour-card,
+    #report-charts:has(.report-period-empty) .report-comparison-card {
+        grid-column: 1 / -1;
+    }
+
+    #report-charts .report-status-card:has(.report-ring) {
+        grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .report-status-card > :is(h2, p, details) {
+        grid-column: 1 / -1;
+    }
+
+    .report-status-card .report-status-list {
+        align-self: center;
+        min-inline-size: 0;
+    }
+}
+
+@container (min-width: 1020px) {
+    #report-charts :is(.report-status-card, .report-distribution-card, .report-comparison-card) {
+        grid-column: span 4;
+    }
+
+    #report-charts .report-hour-card {
+        grid-column: span 8;
+    }
 }
 
 .report-indicators {
@@ -325,7 +360,7 @@
 
 .report-indicators > div {
     min-inline-size: 0;
-    padding: clamp(9px, 1.4vw, 16px);
+    padding: var(--module-padding);
     overflow-wrap: anywhere;
 }
 
@@ -695,17 +730,7 @@
     }
 }
 
-@media (max-width: 1150px) {
-    #report-charts {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    #report-charts .report-wide {
-        grid-column: auto;
-    }
-}
-
 @media (max-width: 620px) {
-    #report-charts,
     #reviews .review-breakdown {
         grid-template-columns: minmax(0, 1fr);
     }

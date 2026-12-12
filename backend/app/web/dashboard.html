@@ -141,40 +141,36 @@
                                 Pagamentos conciliados <span>Conciliação indisponível</span>
                             </p>
                             <div class="operational-grid">
-                                <div class="operational-column">
-                                    <article class="panel operational-trend">
-                                        <h2>Movimento no período</h2>
-                                        <p class="muted">Pedidos por data de registro</p>
-                                        <div id="overview-trend"></div>
-                                    </article>
-                                    <article class="panel operational-recent">
-                                        <div class="panel-heading">
-                                            <h2>Pedidos recentes</h2>
-                                            <a href="#pedidos">Abrir lista</a>
+                                <article class="panel operational-trend">
+                                    <h2>Movimento no período</h2>
+                                    <p class="muted">Pedidos por data de registro</p>
+                                    <div id="overview-trend"></div>
+                                </article>
+                                <article class="panel operational-status">
+                                    <h2>Pedidos por status</h2>
+                                    <dl class="order-status" id="overview-order-status"></dl>
+                                </article>
+                                <article class="panel operational-recent">
+                                    <div class="panel-heading">
+                                        <h2>Pedidos recentes</h2>
+                                        <a href="#pedidos">Abrir lista</a>
+                                    </div>
+                                    <ul class="data-list" id="overview-recent"></ul>
+                                </article>
+                                <article class="panel overview-ranking" data-owner>
+                                    <header class="ranking-heading">
+                                        <span data-icon-placeholder="trophy" aria-hidden="true"></span>
+                                        <div>
+                                            <h2>Produtos mais vendidos</h2>
+                                            <p class="muted">Líderes em unidades nos pedidos concluídos.</p>
                                         </div>
-                                        <ul class="data-list" id="overview-recent"></ul>
-                                    </article>
-                                </div>
-                                <div class="operational-column">
-                                    <article class="panel operational-status">
-                                        <h2>Pedidos por status</h2>
-                                        <dl class="order-status" id="overview-order-status"></dl>
-                                    </article>
-                                    <article class="panel overview-ranking" data-owner>
-                                        <header class="ranking-heading">
-                                            <span data-icon-placeholder="trophy" aria-hidden="true"></span>
-                                            <div>
-                                                <h2>Produtos mais vendidos</h2>
-                                                <p class="muted">Líderes em unidades nos pedidos concluídos.</p>
-                                            </div>
-                                        </header>
-                                        <ol id="overview-top-products" class="overview-ranked"></ol>
-                                        <p id="overview-ranking-empty" class="overview-empty" hidden></p>
-                                        <a id="overview-ranking-link" class="ranking-link" href="#relatorios"
-                                            >Ver ranking completo em Relatórios</a
-                                        >
-                                    </article>
-                                </div>
+                                    </header>
+                                    <ol id="overview-top-products" class="overview-ranked"></ol>
+                                    <p id="overview-ranking-empty" class="overview-empty" hidden></p>
+                                    <a id="overview-ranking-link" class="ranking-link" href="#relatorios"
+                                        >Ver ranking completo em Relatórios</a
+                                    >
+                                </article>
                             </div>
                         </div>
                         <div id="report-charts" class="analytics-grid" hidden></div>

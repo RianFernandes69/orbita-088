@@ -6,7 +6,7 @@ import { demoResponse, metrics, session } from './fixtures.mjs';
 
 const dashboard = '/mission-control/dashboard';
 const captures = fileURLToPath(new URL('../../docs/qa-v988-final-capturas/', import.meta.url));
-const widths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const widths = [320, 375, 390, 430, 768, 1024, 1366, 1440, 1920, 2560];
 
 async function openOrder(page) {
     await page.goto(dashboard + '#pedidos');
@@ -58,7 +58,7 @@ async function geometry(page, scope) {
 }
 
 for (const width of widths) {
-    test(width + ' px · cinco módulos em claro e escuro', async ({ page }) => {
+    test(width + ' px · sete módulos em claro e escuro', async ({ page }) => {
         await page.setViewportSize({ width, height: 850 });
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
@@ -87,6 +87,12 @@ for (const width of widths) {
             await geometry(page, '#audit-filters :is(input, select, button), .audit-event > div');
             await openCategories(page);
             await geometry(page, '#catalog-category-list :is(summary, li, button), .category-meta');
+            await page.goto(dashboard + '#visao-geral');
+            await expect(page.locator('#metrics .metric').first()).toBeVisible();
+            await geometry(page, '#metrics > *, .operational-grid > *, #overview-order-status > div');
+            await page.goto(dashboard + '#configuracoes');
+            await expect(page.locator('#settings')).toBeVisible();
+            await geometry(page, '#settings :is(article, fieldset, input, button)');
             if (theme === 'dark') await page.getByRole('button', { name: 'Ativar tema claro' }).click();
         }
         expect(errors).toEqual([]);
@@ -194,7 +200,8 @@ test('relatórios · teclado, CSV, dia único e nenhum pedido', async ({ page })
     await page.locator('#period-dates [name="start"]').fill('2025-01-01');
     await page.locator('#period-dates [name="end"]').fill('2025-01-01');
     await page.locator('#period-dates').getByRole('button', { name: 'Aplicar' }).click();
-    await expect(report.getByText('Nenhum dado para este período.').first()).toBeVisible();
+    await expect(report.getByText('Nenhum dado para este período.')).toHaveCount(1);
+    await expect(report.getByRole('heading', { name: 'Comparação entre períodos' })).toBeVisible();
     await expect(report.locator('canvas')).toHaveCount(0);
 
     const noSales = metrics('week');

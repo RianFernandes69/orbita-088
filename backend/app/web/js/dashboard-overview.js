@@ -83,7 +83,13 @@ function renderOperations(data, unavailable) {
                   row.dataset.status = order.status;
                   return row;
               })
-            : [element('li', unavailable ? 'Pedidos indisponíveis.' : data ? 'Nenhum pedido no período.' : '—')])
+            : [
+                  element(
+                      'li',
+                      unavailable ? 'Pedidos indisponíveis.' : data ? 'Nenhum pedido no período.' : '—',
+                      'overview-empty muted'
+                  )
+              ])
     );
     const ranked = data?.top_products?.slice(0, 3) ?? [];
     const list = byId('overview-top-products');
@@ -184,7 +190,7 @@ export function setupOverview({ onExpired, isOwner }) {
             period: selected === 'custom' && !custom ? 'today' : selected,
             ...(selected === 'custom' && custom ? custom : {})
         });
-        status.textContent = 'Carregando indicadores…';
+        status.textContent = operations.hidden ? '' : 'Carregando indicadores…';
         status.classList.toggle('rc-loading', !operations.hidden);
         operations.setAttribute('aria-busy', 'true');
         reports.replaceChildren(...(reports.hidden ? [] : [moduleLoading('Carregando relatório…')]));
@@ -204,7 +210,7 @@ export function setupOverview({ onExpired, isOwner }) {
             if (id !== request) return;
             if (!invalidDates) periodStatus.textContent = '';
             render(null, true);
-            status.textContent = 'Falha ao carregar indicadores.';
+            status.textContent = operations.hidden && error.status !== 401 ? '' : 'Falha ao carregar indicadores.';
             if (error.status === 401) onExpired();
             else if (!reports.hidden) {
                 reports.replaceChildren(

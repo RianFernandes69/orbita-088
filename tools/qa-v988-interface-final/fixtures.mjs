@@ -248,7 +248,30 @@ export function demoResponse(state, method, url, body) {
             case '/admin/reviews':
                 return [200, reviews(query, state.moderation)];
             case '/admin/users':
-                return [200, []];
+                return [
+                    200,
+                    [
+                        {
+                            id: 'demo-owner',
+                            name: 'Operação Demo',
+                            email: 'demo@example.invalid',
+                            role: 'OWNER',
+                            active: true
+                        }
+                    ]
+                ];
+            case '/admin/establishment':
+                return [
+                    200,
+                    {
+                        revision: 1,
+                        name: 'Órbita 088 · Demonstração',
+                        city: 'Tianguá',
+                        whatsapp: '',
+                        opens_at: '18:00',
+                        closes_at: '02:00'
+                    }
+                ];
             case '/admin/audit':
                 return [200, query.get('q') ? [] : audits];
             case '/admin/catalog/categories':
@@ -262,7 +285,9 @@ export function demoResponse(state, method, url, body) {
                 return [
                     200,
                     {
-                        items: matches.slice(0, Number(query.get('limit') || 20)),
+                        items: matches
+                            .slice(0, Number(query.get('limit') || 20))
+                            .map((product) => ({ ...product, groups: [] })),
                         matched: matches.length,
                         total: products.length,
                         available: products.filter((product) => product.active).length

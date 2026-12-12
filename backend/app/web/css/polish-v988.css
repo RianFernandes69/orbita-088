@@ -1,22 +1,5 @@
 /* Ajustes locais aos módulos e formulários do painel. */
 
-#overview-operational .operational-grid {
-    align-items: start;
-}
-
-#overview-operational .operational-column {
-    display: grid;
-    align-content: start;
-    gap: var(--space-sm);
-    min-inline-size: 0;
-}
-
-@container (min-width: 540px) {
-    #overview-operational .operational-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 .ranking-heading,
 #orders .order-list-key {
     display: flex;
@@ -411,11 +394,11 @@
 /* Mantém os mesmos gráficos e controles com escalas e espaçamento mais estáveis. */
 
 #report-charts {
-    align-items: start;
+    align-items: stretch;
 }
 
 #report-charts .analytics-line {
-    block-size: clamp(124px, 14vw, 178px);
+    block-size: clamp(112px, 12vw, 178px);
 }
 
 #report-charts .report-axis-labels {

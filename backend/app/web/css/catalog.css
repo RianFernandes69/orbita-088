@@ -40,7 +40,8 @@
 .catalog-filters {
     grid-template-columns: minmax(150px, 1.5fr) repeat(3, minmax(115px, 1fr)) auto;
     align-items: end;
-    margin-bottom: var(--space-md);
+    gap: var(--module-gap);
+    margin-bottom: var(--module-gap);
 }
 
 .catalog-filters label {

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.8.10 · Refinamento visual administrativo
+
+- Alinha indicadores, gráficos e filtros, com layouts adaptados à largura útil do painel.
+- Consolida o estado vazio dos relatórios e preserva comparação entre períodos e exportação CSV.
+- Registra comparações nos temas claro e escuro e cobertura de geometria de 320 a 2560 px.
+
 ## V9.8.9 · CA do Preview Supabase
 
 - Aceita a CA do runtime em Base64, valida certificados PEM e usa um arquivo temporário privado. Preserva Certifi, TLS verify-full e a CA da URL de migração separada.
