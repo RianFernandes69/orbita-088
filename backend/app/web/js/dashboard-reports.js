@@ -423,6 +423,7 @@ export function renderReports(container, data, status, payment, fulfillment) {
     if (!data.total && !data.completed) {
         const state = moduleState('Nenhum dado para este período.');
         state.classList.add('report-period-empty');
+        state.tabIndex = -1;
         container.append(state, comparisonPanel);
         return;
     }

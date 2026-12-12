@@ -174,10 +174,12 @@ export function setupOverview({ onExpired, isOwner }) {
         }
         if (!reports.hidden) {
             renderReports(reports, isOwner() ? data : null, STATUS, PAYMENT, FULFILLMENT);
-            const ranking = byId('report-product-ranking');
-            if (showRanking && ranking) {
-                showRanking = false;
-                ranking.querySelector('h2').focus();
+            if (showRanking) {
+                const target = reports.querySelector('#report-product-ranking h2, .report-period-empty');
+                if (target) {
+                    showRanking = false;
+                    target.focus();
+                }
             }
         }
     }

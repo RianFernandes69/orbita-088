@@ -203,6 +203,9 @@ test('relatórios · teclado, CSV, dia único e nenhum pedido', async ({ page })
     await expect(report.getByText('Nenhum dado para este período.')).toHaveCount(1);
     await expect(report.getByRole('heading', { name: 'Comparação entre períodos' })).toBeVisible();
     await expect(report.locator('canvas')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Visão geral', exact: true }).click();
+    await page.getByRole('link', { name: 'Ver ranking completo em Relatórios' }).click();
+    await expect(report.locator('.report-period-empty')).toBeFocused();
 
     const noSales = metrics('week');
     noSales.counts.pending += noSales.completed;
