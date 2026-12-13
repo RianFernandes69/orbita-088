@@ -27,7 +27,7 @@ A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largu
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
-O checkout prepara e copia a mensagem. A conversa abre com apenas o número de atendimento na URL. Em homologação, preparar, copiar e abrir a conversa exigem uma cotação atual do catálogo publicado. [Operação da homologação](docs/catalogo-publicado.md#migração-e-promoção-do-staging)
+O checkout prepara o pedido e abre o WhatsApp com a mensagem preenchida após ação explícita. Pedidos extensos e falhas de abertura têm opção de cópia integral. A mensagem inclui um código `WEB-…` para o atendimento. Em homologação, preparar, copiar e abrir a conversa exigem cotação atual. [Validação e privacidade do WhatsApp](docs/checkout-whatsapp.md)
 
 O cardápio V8.12.13 continua independente na raiz. Em `/homologacao/`, a recomendação usa o catálogo publicado, incluindo preços, opções e combos disponíveis. As avaliações públicas também usam a API da mesma origem. O atendimento registra o pedido manualmente no Mission Control. [Contrato da integração](docs/catalogo-publicado.md)
 

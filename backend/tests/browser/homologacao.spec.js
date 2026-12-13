@@ -116,9 +116,9 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await page.locator('#copiar-pedido').click();
     await expect(page.locator('#texto-pedido')).toHaveValue(/Grande/);
-    await page.locator('#whatsapp-sem-texto').click();
+    await page.locator('#whatsapp-preenchido').click();
     await expect.poll(() => pedidos.length).toBe(1);
-    expect(pedidos[0].search).toBe('');
+    expect(pedidos[0].searchParams.get('text')).toBe(await page.locator('#texto-pedido').inputValue());
 
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', async (route) => {
@@ -126,7 +126,7 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
         payload.lines[0].expected_unit_cents -= 100;
         await route.continue({ postData: JSON.stringify(payload) });
     });
-    await page.locator('#whatsapp-sem-texto').click();
+    await page.locator('#whatsapp-preenchido').click();
     await expect(page.getByText('Preços, opções ou disponibilidade mudaram.', { exact: false })).toBeVisible();
     expect(pedidos).toHaveLength(1);
 

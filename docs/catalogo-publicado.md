@@ -8,7 +8,7 @@ O painel oferece prévia, publicação, histórico e reversão. Em homologação
 
 A recomendação do V8.12.13 procura Eclipse, Decola Bacon e Missão Crocante na versão publicada. Um combo só aparece como opção quando contém o produto recomendado como componente fixo. O configurador usa as opções publicadas e mostra a cotação das seleções válidas. Sem catálogo válido, a recomendação fica indisponível. Com cache, ainda é possível consultar os itens, mas a cotação atual é necessária para encaminhar o pedido.
 
-O WhatsApp abre com o número de atendimento na URL e a mensagem é copiada separadamente. O atendimento registra o pedido manualmente no Mission Control. A vitrine exibe avaliações públicas e o envio de avaliação continua vinculado ao convite de pedido. A raiz mantém o catálogo independente.
+O WhatsApp abre com a mensagem preparada e o código WEB do carrinho. Pedidos extensos mantêm o texto completo por cópia. O atendimento registra o pedido manualmente no Mission Control. A vitrine exibe avaliações públicas e o envio de avaliação continua vinculado ao convite de pedido. A raiz mantém o catálogo independente.
 
 ## Cotação do carrinho
 

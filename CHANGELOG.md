@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V8.12.13 · Preenchimento do pedido no WhatsApp
+
+- O checkout preenche a mensagem com o pedido e um código WEB estável enquanto a preparação estiver vigente.
+- Mantém a cópia integral como alternativa para pedidos extensos, falha de abertura ou cliente sem preenchimento.
+- Atualiza o aviso de compartilhamento e mantém a cotação obrigatória em homologação.
+
 ## V9.8.11 · Refinamento visual e desempenho administrativo
 
 - Refina o cartão de login e centraliza a versão exibida com a da API.

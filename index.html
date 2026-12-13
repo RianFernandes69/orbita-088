@@ -877,7 +877,8 @@
                     </button>
 
                     <p class="confirmacao-atendimento" id="aviso-privacidade-pedido" hidden>
-                        Prepare e copie o pedido. Cole a mensagem na conversa para solicitar a confirmação.
+                        Ao abrir o WhatsApp, os dados do pedido serão enviados ao serviço no link da conversa. Informe
+                        somente o necessário. Se preferir, copie o pedido e abra o aplicativo por conta própria.
                         <a class="link-privacidade" href="privacidade.html">Aviso de privacidade</a>
                     </p>
                     <button
@@ -899,7 +900,14 @@
                     <div class="apoio-checkout" id="pedido-preparado" hidden>
                         <p id="estado-pedido" role="status" tabindex="-1"></p>
                         <button type="button" class="btn-out" id="copiar-pedido">Copiar pedido</button>
-                        <button type="button" class="btn-out" id="whatsapp-sem-texto">Abrir WhatsApp</button>
+                        <button
+                            type="button"
+                            class="btn-out"
+                            id="whatsapp-preenchido"
+                            aria-describedby="aviso-privacidade-pedido"
+                        >
+                            Abrir WhatsApp com pedido
+                        </button>
                         <p class="taxa-aviso" id="estado-copia" role="status"></p>
                         <label class="observacao-item" id="copia-manual" hidden>
                             Texto do pedido para copiar
@@ -1445,7 +1453,7 @@
             </form>
         </dialog>
         <script type="module" src="js/interface/avaliacoes.js"></script>
-        <script type="module" src="js/script.js?v=8.12.13"></script>
+        <script type="module" src="js/script.js?v=8.12.13-wa"></script>
     </body>
 </html>
 

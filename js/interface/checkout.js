@@ -15,7 +15,7 @@ import {
     lojaAberta,
     taxaEntrega
 } from '../regras.js';
-import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido.js';
+import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido.js?v=8.12.13-wa';
 import { formatarMoeda } from '../monetario.js';
 import { normalizarCampo, possuiChave } from '../util.js';
 import { registrarFalha } from '../diagnostico.js';
@@ -550,9 +550,24 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     }
 
     let mensagemPreparada = '';
+    let referenciaPreparada = '';
+    const limiteUrlWhatsApp = 8192;
+
+    function mensagemParaCompartilhar(mensagem) {
+        return 'Código do pedido: ' + referenciaPreparada + '\n\n' + mensagem;
+    }
+
+    function exibirCopiaManual(mensagem) {
+        const campo = $('#texto-pedido');
+        campo.value = mensagem;
+        definirOculto('#copia-manual', false);
+        campo.focus();
+        campo.select();
+    }
 
     function limparPedidoPreparado() {
         mensagemPreparada = '';
+        referenciaPreparada = '';
         $('#texto-pedido').value = '';
         definirTexto('#estado-copia', '');
         $('#estado-copia')?.removeAttribute('data-resultado');
@@ -560,9 +575,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         definirOculto('#pedido-preparado', true);
     }
 
-    function abrirWhatsApp(janela) {
+    function abrirWhatsApp(destino, janela) {
         try {
-            const destino = criarUrlWhatsApp();
             if (!destino) return false;
 
             janela ??= window.open('about:blank', '_blank');
@@ -647,27 +661,45 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             validarAntes(() => {
                 const mensagem = pedidoAtual();
                 if (!mensagem) return;
-                limparPedidoPreparado();
-                mensagemPreparada = mensagem;
+                if (mensagem !== mensagemPreparada) {
+                    limparPedidoPreparado();
+                    referenciaPreparada =
+                        'WEB-' +
+                        Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) =>
+                            byte.toString(16).padStart(2, '0')
+                        ).join('');
+                    mensagemPreparada = mensagem;
+                }
                 definirOculto('#pedido-preparado', false);
                 definirTexto(
                     '#estado-pedido',
-                    'Pedido preparado. Copie, abra o WhatsApp e cole a mensagem na conversa.'
+                    'Pedido preparado. Abra o WhatsApp, revise a mensagem e envie na conversa.'
                 );
                 $('#estado-pedido').focus();
             })
         );
-        $('#whatsapp-sem-texto')?.addEventListener(
+        $('#whatsapp-preenchido')?.addEventListener(
             'click',
             validarAntes(
                 (janela) => {
-                    if (!pedidoPreparadoAtual()) return;
+                    const base = pedidoPreparadoAtual();
+                    if (!base) {
+                        janela?.close?.();
+                        return;
+                    }
+                    const mensagem = mensagemParaCompartilhar(base);
+                    const url = criarUrlWhatsApp(mensagem);
+                    const extensa = url && url.length > limiteUrlWhatsApp;
+                    const abriu = abrirWhatsApp(extensa ? criarUrlWhatsApp() : url, janela);
                     definirTexto(
                         '#estado-pedido',
-                        abrirWhatsApp(janela)
-                            ? 'A abertura da conversa sem texto foi solicitada. Cole o pedido no WhatsApp para enviar.'
-                            : 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+                        !abriu
+                            ? 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
+                            : extensa
+                              ? 'Pedido extenso. Copie a mensagem completa e cole na conversa aberta.'
+                              : 'Revise a mensagem no WhatsApp antes de enviar. Se o texto não aparecer, use Copiar pedido.'
                     );
+                    if (!abriu || extensa) exibirCopiaManual(mensagem);
                 },
                 { popup: true, preparado: true }
             )
@@ -677,29 +709,27 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             'click',
             validarAntes(
                 async () => {
-                    const mensagem = pedidoPreparadoAtual();
-                    if (!mensagem) return;
+                    const base = pedidoPreparadoAtual();
+                    if (!base) return;
+                    const referencia = referenciaPreparada;
+                    const mensagem = mensagemParaCompartilhar(base);
 
                     try {
                         await navigator.clipboard.writeText(mensagem);
-                        if (mensagem !== mensagemPreparada) return;
+                        if (base !== mensagemPreparada || referencia !== referenciaPreparada) return;
                         $('#estado-copia').dataset.resultado = 'sucesso';
                         definirTexto('#estado-copia', 'Pedido copiado.');
                         definirOculto('#copia-manual', true);
                         $('#texto-pedido').value = '';
                     } catch {
                         registrarFalha('copia-pedido');
-                        if (mensagem !== mensagemPreparada) return;
+                        if (base !== mensagemPreparada || referencia !== referenciaPreparada) return;
                         $('#estado-copia').dataset.resultado = 'aviso';
                         definirTexto(
                             '#estado-copia',
                             'Não foi possível copiar automaticamente. Selecione e copie o texto abaixo.'
                         );
-                        const campo = $('#texto-pedido');
-                        campo.value = mensagem;
-                        definirOculto('#copia-manual', false);
-                        campo.focus();
-                        campo.select();
+                        exibirCopiaManual(mensagem);
                     }
                 },
                 { preparado: true }

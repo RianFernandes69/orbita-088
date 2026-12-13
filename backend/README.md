@@ -246,3 +246,5 @@ Para uma CA específica do pooler Linux, configure `MISSION_CONTROL_DATABASE_CA_
 A V9.8.10 refina a disposição dos módulos administrativos e o estado vazio de Relatórios. [Comparações visuais](../docs/visual-polish-v9810.md)
 
 A integração com o cardápio V8.12.13 opera em `/homologacao/`, na mesma origem da API. A recomendação usa a versão publicada, a cotação revalida o carrinho e o atendimento registra manualmente os pedidos recebidos pelo WhatsApp. [Catálogo, cotação e avaliações](../docs/catalogo-publicado.md)
+
+O checkout preenche o WhatsApp após a cotação. Use o código `WEB-…` recebido na conversa como referência comercial no registro manual. O pedido criado no Mission Control recebe seu próprio código ORB. [Checklist do WhatsApp](../docs/checkout-whatsapp.md)

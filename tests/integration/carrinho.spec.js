@@ -131,16 +131,40 @@ test('prepara pedido e oferece cópia manual se a área de transferência falhar
         })
     );
     await abrirSite(page);
-    await adicionar(page);
+    await adicionar(page, 2);
     await abrirCarrinho(page);
+    await page.locator('[data-personalizar-unidades]').click();
+    await page.locator('[data-alternar-adicionais]').first().click();
+    await page.locator('[data-item-adicional]').first().check();
+    const observacao = 'Pão & queijo + limão 🍔 #1\nSem pimenta? 50%';
+    await page.locator('[data-obs-item]').first().fill(observacao);
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
     await page.locator('#finalizar').click();
     expect(pedidos).toHaveLength(0);
     await page.locator('#copiar-pedido').click();
     await expect(page.locator('#texto-pedido')).toHaveValue(/Cliente Teste/);
-    await page.locator('#whatsapp-sem-texto').click();
-    await expect.poll(() => pedidos[0]?.href).toBe('https://wa.me/5588996344919');
+    await page.locator('#whatsapp-preenchido').click();
+    const mensagem = await page.locator('#texto-pedido').inputValue();
+    expect(mensagem).toContain(observacao);
+    expect(mensagem).toContain('Quantidade: 2x');
+    expect(mensagem).toMatch(/\+ .+: R\$.* por unidade/);
+    expect(mensagem).toContain('TOTAL DO PEDIDO');
+    expect(mensagem).toMatch(/^Código do pedido: WEB-[a-f0-9]{24}/);
+    await expect.poll(() => pedidos.length).toBe(1);
+    expect(pedidos[0].origin + pedidos[0].pathname).toBe('https://wa.me/5588996344919');
+    expect([...pedidos[0].searchParams]).toEqual([['text', mensagem]]);
+    await page.locator('#finalizar').click();
+    await page.locator('#whatsapp-preenchido').click();
+    await expect.poll(() => pedidos.length).toBe(2);
+    expect(pedidos[1].searchParams.get('text')).toBe(mensagem);
+    await page.evaluate(() => {
+        window.open = () => null;
+    });
+    await page.locator('#whatsapp-preenchido').click();
+    await expect(page.locator('#estado-pedido')).toContainText('Não foi possível abrir');
+    await expect(page.locator('#texto-pedido')).toHaveValue(mensagem);
+    expect(pedidos).toHaveLength(2);
 });
 
 test('seleção de variante atualiza o preço e persiste após recarregar', async ({ page }) => {
@@ -165,4 +189,30 @@ test('seleção de variante atualiza o preço e persiste após recarregar', asyn
     await page.reload();
     await expect(page.locator('#badge')).toHaveText('1');
     await expect(page.locator('[data-opcao-carrinho]')).toHaveValue(String(candidato.primeira.id));
+});
+
+test('preserva mensagem extensa para cópia sem truncar nem anexar dados à URL longa', async ({ page, pedidos }) => {
+    await abrirSite(page);
+    await adicionar(page, 4);
+    await abrirCarrinho(page);
+    await page.locator('[data-personalizar-unidades]').click();
+    const observacoes = page.locator('[data-obs-item]');
+    for (let i = 0; i < 4; i++) {
+        await page.locator('[data-alternar-adicionais]').nth(i).click();
+        await observacoes.nth(i).fill(`Unidade ${i + 1}: ` + '🍔&'.repeat(145));
+    }
+    await selecionarRetirada(page);
+    await page.getByText('Pix', { exact: true }).click();
+    await page.locator('#finalizar').click();
+    await page.locator('#whatsapp-preenchido').click();
+    await expect.poll(() => pedidos.length).toBe(1);
+    expect(pedidos[0].search).toBe('');
+    await expect(page.locator('#estado-pedido')).toContainText('Pedido extenso');
+    const campo = page.locator('#texto-pedido');
+    await expect(campo).toBeVisible();
+    const mensagem = await campo.inputValue();
+    expect(mensagem).toContain('Quantidade: 4x');
+    expect(mensagem.match(/Observação: Unidade /g)).toHaveLength(4);
+    expect(mensagem).toContain('Unidade 4: ' + '🍔&'.repeat(145));
+    expect(mensagem).toContain('Obrigado por escolher a Órbita 088!');
 });

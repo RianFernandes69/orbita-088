@@ -11,6 +11,7 @@
             "feature/mission-control-v9.8.11-refinement": false,
             "feature/mission-control-v9.8.11-consolidacao": false,
             "fix/mission-control-catalogo-preview-protegido": false,
+            "fix/mission-control-whatsapp-mensagem": false,
             "qa/**": false
         }
     },

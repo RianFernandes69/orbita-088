@@ -113,8 +113,8 @@ test('confirma o combo com a bebida selecionada e mantém o fluxo do WhatsApp', 
     await page.locator('#finalizar').click();
     await expect(page.locator('#pedido-preparado')).toBeVisible();
     expect(pedidos).toHaveLength(0);
-    await page.locator('#whatsapp-sem-texto').click();
-    await expect.poll(() => pedidos[0]?.search).toBe('');
+    await page.locator('#whatsapp-preenchido').click();
+    await expect.poll(() => pedidos[0]?.searchParams.get('text')).toContain('Código do pedido: WEB-');
 });
 
 test('adiciona somente o hambúrguer e mantém o checkout bloqueado com a loja fechada', async ({ page }) => {

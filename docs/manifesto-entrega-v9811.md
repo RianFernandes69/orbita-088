@@ -22,3 +22,7 @@ Branch de revisão `feature/mission-control-v9.8.11-consolidacao`, baseada no co
 - Workflow **Mission Control** com Python Linux/Windows, PostgreSQL 17/18, Alembic, navegação real, login, movimento reduzido, requisições concorrentes, catálogo, checkout, registro manual, taxas, avaliações e relatórios.
 - O cenário real de homologação usa o mesmo produto publicado no cardápio e na cotação administrativa. Confere adicional, taxa paga, entrega gratuita, referência obrigatória, reenvio idempotente e duplicidade.
 - O ensaio local de desempenho está documentado no PR #19. A consolidação inclui sua regressão de requisições redundantes no Playwright. Os tempos da Vercel e do Supabase dependem de homologação autorizada. [Benchmark e comparações visuais](refinamento-v9811.md)
+
+## Próxima homologação
+
+Inclui a correção WA-01 do preenchimento no WhatsApp. A promoção depende da revisão do aviso de compartilhamento e do aceite manual em Android, iOS, WhatsApp Desktop e WhatsApp Web, usando exclusivamente pedidos fictícios e sem enviar a mensagem. [Aditivo da auditoria](auditoria-checkout-whatsapp.md) · [Matriz de validação](checkout-whatsapp.md)
