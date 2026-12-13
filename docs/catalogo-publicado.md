@@ -6,6 +6,10 @@ A API de leitura está desativada por padrão. `MISSION_CONTROL_PUBLIC_CATALOG_E
 
 O painel oferece prévia, publicação, histórico e reversão. Em homologação, `/homologacao/` usa o frontend do cardápio e a API na mesma origem. O navegador guarda o último catálogo válido em uma chave própria, com aviso de indisponibilidade. Carrinho e cache de homologação têm chaves distintas do cardápio comercial.
 
+A recomendação do V8.12.13 procura Eclipse, Decola Bacon e Missão Crocante na versão publicada. Um combo só aparece como opção quando contém o produto recomendado como componente fixo. O configurador usa as opções publicadas e mostra a cotação das seleções válidas. Sem catálogo válido, a recomendação fica indisponível. Com cache, ainda é possível consultar os itens, mas a cotação atual é necessária para encaminhar o pedido.
+
+O WhatsApp abre com o número de atendimento na URL e a mensagem é copiada separadamente. O atendimento registra o pedido manualmente no Mission Control. A vitrine exibe avaliações públicas e o envio de avaliação continua vinculado ao convite de pedido. A raiz mantém o catálogo independente.
+
 ## Cotação do carrinho
 
 `POST /api/v1/catalog/quote` recebe a versão do catálogo, os itens, quantidades, seleções e o preço unitário esperado em centavos. Usa as regras de opções e combos dos pedidos e recalcula promoções vigentes a partir do catálogo publicado. Versões e preços desatualizados recebem 409. A resposta de mudança de preço inclui os novos valores. O endpoint exige a origem configurada da homologação e o cabeçalho `X-Mission-Control: 1`. Não usa sessão e não recebe dados do cliente. Todas as ações de preparar, copiar ou abrir o pedido no WhatsApp em homologação exigem nova cotação. Se preço, versão ou disponibilidade mudarem, atualize o cardápio e adicione novamente os itens afetados. Falha de rede bloqueia a mensagem, mesmo quando o catálogo em cache ainda está disponível.

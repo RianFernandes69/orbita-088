@@ -382,6 +382,24 @@ export function criarCarrinhoUI({
         });
     }
 
+    async function adicionarPublicado(produto) {
+        const release = catalogoPublicado?.snapshot?.release_id;
+        if (!produto?.publicado || !release) return false;
+        return configurarPublicado(produto, release, async (publicado) => {
+            let adicionado = false;
+            await alterarCarrinho(() => {
+                const result = adicionarUnidade({
+                    produtoId: produto.id,
+                    opcaoId: produto.id,
+                    grupo: '',
+                    publicado
+                });
+                adicionado = result !== false;
+            });
+            return adicionado;
+        });
+    }
+
     function encerrarRemocao() {
         if (!carrinho.size) limparDadosPedido();
         atualizarComFeedback();
@@ -567,15 +585,13 @@ export function criarCarrinhoUI({
             if (botao.classList.contains('adicionar-carrinho')) {
                 const id = botao.dataset.id;
                 const p = porBase(id);
-                const publicar = (publicado) =>
-                    alterarCarrinho(() => {
-                        const result = adicionarUnidade({ produtoId: p.id, opcaoId: p.id, grupo: '', publicado });
-                        if (result === false) return false;
-                        feedbackAdd(botao);
-                        pulsar($('.finalizacao-mobile-conteudo'));
-                    });
                 if (p?.publicado) {
-                    configurarPublicado(p, catalogoPublicado.snapshot.release_id, publicar);
+                    void adicionarPublicado(p).then((adicionado) => {
+                        if (adicionado) {
+                            feedbackAdd(botao);
+                            pulsar($('.finalizacao-mobile-conteudo'));
+                        }
+                    });
                     return;
                 }
                 adicionarProdutos([{ produtoId: Number(id) }], () => {
@@ -735,5 +751,5 @@ export function criarCarrinhoUI({
         return recusarAlteracao('O carrinho mudou em outra aba. Revise a alteração e tente novamente.');
     }
 
-    return { adicionarProdutos, atualizarCarrinho, iniciarEventosCarrinho };
+    return { adicionarProdutos, adicionarPublicado, atualizarCarrinho, iniciarEventosCarrinho };
 }

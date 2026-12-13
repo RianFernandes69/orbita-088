@@ -242,3 +242,5 @@ A transferência usa Psycopg direto com TLS verificado e timeout separado do run
 Para uma CA específica do pooler Linux, configure `MISSION_CONTROL_DATABASE_CA_PEM_BASE64` com o PEM oficial em Base64. A URL runtime deve usar `sslmode=verify-full` e deixar `sslrootcert` ausente. A aplicação valida os certificados e materializa o PEM em diretório temporário privado. Sem essa variável, o padrão para conexões remotas é Certifi, com suporte a `sslrootcert` explícito. Uma URL de migração separada mantém sua própria CA. [Preview exclusivo e comandos PowerShell](../docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)
 
 A V9.8.10 refina a disposição dos módulos administrativos e o estado vazio de Relatórios. [Comparações visuais](../docs/visual-polish-v9810.md)
+
+A integração com o cardápio V8.12.13 opera em `/homologacao/`, na mesma origem da API. A recomendação usa a versão publicada, a cotação revalida o carrinho e o atendimento registra manualmente os pedidos recebidos pelo WhatsApp. [Catálogo, cotação e avaliações](../docs/catalogo-publicado.md)

@@ -94,6 +94,8 @@ jobs:
                   export MC_TEST_ORIGIN=http://127.0.0.1:8018
                   export MISSION_CONTROL_AUTH_ORIGIN="$MC_TEST_ORIGIN"
                   export MISSION_CONTROL_AUTH_SECURE_COOKIE=false
+                  export MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true
+                  export MC_TEST_PUBLIC_CATALOG=1
                   export MC_TEST_OWNER=polish-ci@example.test
                   export MC_TEST_EMPLOYEE=employee-ci@example.test
                   export MC_TEST_PASSWORD="$(openssl rand -hex 24)"
@@ -132,5 +134,7 @@ jobs:
                   cd ..
                   npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
                   npx playwright test --config mission-control.playwright.config.js dashboard.spec.js -g "catálogo permite"
+                  npx playwright test --config mission-control.playwright.config.js homologacao.spec.js
+                  npx playwright test --config mission-control.playwright.config.js orders.spec.js -g "registra um pedido manual"
             - if: always()
               run: docker compose down

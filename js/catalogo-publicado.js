@@ -6,6 +6,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const emHomologacao = typeof location !== 'undefined' && location.pathname.startsWith('/homologacao/');
 
 const cents = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 99_999_999;
+const image = /^(categorias|produtos|v811|biblioteca)\/[a-zA-Z0-9_-]+\.(webp|png|jpg|jpeg)$/;
 const record = (value) => value && typeof value.name === 'string' && uuid.test(value.id);
 
 function validGroups(groups) {
@@ -41,7 +42,8 @@ function valido(snapshot) {
         record(value) &&
         cents(value.price_cents) &&
         typeof value.description === 'string' &&
-        (value.image === null || typeof value.image === 'string');
+        (value.image === null ||
+            (typeof value.image === 'string' && value.image.length <= 220 && image.test(value.image)));
     return (
         snapshot.products.every(
             (value) =>
@@ -70,7 +72,11 @@ function valido(snapshot) {
 export async function carregarPublicado() {
     if (!emHomologacao) return null;
     try {
-        const response = await fetch(ENDPOINT, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+        const response = await fetch(ENDPOINT, {
+            credentials: 'omit',
+            cache: 'no-cache',
+            signal: AbortSignal.timeout(8000)
+        });
         if (!response.ok) throw new Error();
         const snapshot = await response.json();
         if (!valido(snapshot)) throw new Error();
@@ -141,12 +147,15 @@ export async function cotarPublicado(snapshot, carrinho) {
     const quote = await response.json();
     if (
         quote.release_id !== snapshot.release_id ||
-        quote.items?.length !== lines.length ||
+        !Array.isArray(quote.items) ||
+        quote.items.length !== lines.length ||
+        quote.subtotal_cents !== lines.reduce((sum, line) => sum + line.expected_unit_cents * line.quantity, 0) ||
         !quote.items.every(
             (item, index) =>
-                item.catalog_id === lines[index].catalog_id &&
+                item?.catalog_id === lines[index].catalog_id &&
                 item.unit_cents === lines[index].expected_unit_cents &&
-                item.quantity === lines[index].quantity
+                item.quantity === lines[index].quantity &&
+                item.line_cents === item.unit_cents * item.quantity
         )
     ) {
         throw new Error('A cotação não corresponde ao carrinho. Atualize o cardápio e tente novamente.');
@@ -281,16 +290,49 @@ export function configurarPublicado(product, release, submit) {
         };
     }
     if (!combo && Object.values(item.groups).every((group) => !group.length)) return submit(config());
-    form.addEventListener('submit', (event) => {
-        event.preventDefault();
+
+    const total = document.createElement('p');
+    total.setAttribute('role', 'status');
+    options.after(total);
+    function updateTotal() {
         try {
-            submit(config());
-            dialog.close();
-        } catch (error) {
-            feedback.textContent = error.message;
+            total.textContent = 'Valor por unidade: ' + formatarMoeda(config().line.expected_unit_cents / 100);
+        } catch {
+            total.textContent = 'Escolha as opções obrigatórias para conferir o valor.';
         }
+    }
+    form.addEventListener('change', updateTotal);
+    updateTotal();
+    return new Promise((resolve) => {
+        dialog.addEventListener('cancel', (event) => {
+            if (add.disabled) event.preventDefault();
+        });
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (add.disabled) return;
+            add.disabled = close.disabled = true;
+            try {
+                if (!(await submit(config()))) {
+                    feedback.textContent = 'Não foi possível adicionar. Confira a quantidade no carrinho.';
+                    return;
+                }
+                dialog.close();
+                resolve(true);
+            } catch (error) {
+                feedback.textContent = error.message;
+            } finally {
+                add.disabled = close.disabled = false;
+            }
+        });
+        dialog.addEventListener(
+            'close',
+            () => {
+                dialog.remove();
+                resolve(false);
+            },
+            { once: true }
+        );
+        document.body.append(dialog);
+        dialog.showModal();
     });
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
-    document.body.append(dialog);
-    dialog.showModal();
 }

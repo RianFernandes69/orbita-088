@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { abrirCarrinho, abrirSite, expect, selecionarRetirada, test } from '../../../tests/navegador.js';
+import { abrirSite, expect, selecionarRetirada, test } from '../../../tests/navegador.js';
 
 const executar = process.env.MC_TEST_PUBLIC_CATALOG === '1';
 const owner = process.env.MC_TEST_OWNER;
@@ -22,15 +22,31 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await post('/api/v1/auth/login', { email: owner, password }, 200);
     const suffix = randomUUID().slice(0, 8);
     const categoryName = 'Hambúrgueres de teste ' + suffix;
-    const productName = 'Sanduíche de homologação ' + suffix;
+    const productName = 'Eclipse';
     const category = await post(admin + '/categories', { name: categoryName }, 201);
-    await post(
+    const burger = await post(
         admin + '/products',
         {
             name: productName,
             category_id: category.id,
             price_cents: 2000,
-            groups: [{ name: 'Tamanho', kind: 'addon', options: [{ name: 'Grande', surcharge_cents: 0 }] }]
+            groups: [{ name: 'Tamanho', kind: 'addon', options: [{ name: 'Grande', surcharge_cents: 350 }] }]
+        },
+        201
+    );
+    const drink = await post(
+        admin + '/products',
+        { name: 'Bebida ' + suffix, category_id: category.id, price_cents: 500 },
+        201
+    );
+    const comboName = 'Combo Eclipse ' + suffix;
+    await post(
+        admin + '/offers/combos',
+        {
+            name: comboName,
+            price_cents: 2200,
+            fixed: [{ product_id: burger.id }],
+            groups: [{ name: 'Bebida', options: [{ product_id: drink.id }] }]
         },
         201
     );
@@ -40,20 +56,48 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
 
     await page.setViewportSize({ width: 390, height: 844 });
     await abrirSite(page, '2026-12-02T22:30:00Z', '/homologacao/');
-    await page.getByRole('button', { name: categoryName, exact: true }).click();
-    const item = page.locator('#grid .card').filter({ hasText: productName });
-    await item.getByRole('button', { name: /Adicionar/ }).click();
-    const configuracao = page.getByRole('dialog', { name: productName });
+    async function abrirRecomendacao(formato, nome) {
+        await page.getByRole('button', { name: 'Iniciar a missão' }).click();
+        await page.getByRole('button', { name: 'Começar' }).click();
+        await page.getByRole('button', { name: 'O clássico que nunca falha.' }).click();
+        await page.getByRole('button', { name: formato }).click();
+        await expect(page.locator('#missao-nome')).toHaveText(nome);
+        await page.getByRole('button', { name: 'Revisar opções e adicionar' }).click();
+        return page.getByRole('dialog', { name: nome });
+    }
+
+    const combo = await abrirRecomendacao(/Experiência completa/, comboName);
+    await expect(combo.getByRole('combobox', { name: 'Bebida' })).toHaveValue('0');
+    await expect(combo.getByRole('status')).toContainText(/22,00/);
+    await combo.getByRole('checkbox', { name: /Grande/ }).check();
+    await expect(combo.getByRole('status')).toContainText(/25,50/);
+    await combo.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.locator('#badge')).toHaveText('0');
+    await expect(page.getByRole('dialog', { name: 'Sua recomendação' })).toBeVisible();
+    await page.getByRole('button', { name: 'Revisar opções e adicionar' }).click();
+    await combo.getByRole('checkbox', { name: /Grande/ }).check();
+    await combo.getByRole('button', { name: 'Adicionar ao carrinho' }).click();
+    await expect(page.getByRole('dialog', { name: 'Seu Carrinho' })).toBeVisible();
+    await page.locator('#fechar-carrinho').click();
+    await expect(page.getByRole('dialog', { name: 'Seu Carrinho' })).toBeHidden();
+
+    const configuracao = await abrirRecomendacao('Só o hambúrguer.', productName);
     await configuracao.getByRole('checkbox', { name: /Grande/ }).check();
+    await expect(configuracao.getByRole('status')).toContainText(/23,50/);
     await configuracao.getByRole('button', { name: 'Adicionar ao carrinho' }).click();
-    await expect(page.locator('#badge')).toHaveText('1');
-    await abrirCarrinho(page);
+    await expect(page.locator('#badge')).toHaveText('2');
+    await expect(page.getByRole('dialog', { name: 'Seu Carrinho' })).toBeVisible();
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
     await page.route('**/api/v1/catalog/quote', async (route) => {
         const payload = route.request().postDataJSON();
-        expect(payload.lines[0].expected_unit_cents).toBe(2000);
-        expect(payload.lines[0].selections[0].options).toEqual(['Grande']);
+        expect(payload.lines).toHaveLength(2);
+        const combo = payload.lines.find(({ kind }) => kind === 'combo');
+        expect(combo.expected_unit_cents).toBe(2550);
+        expect(combo.components[0].selections[0].options).toEqual(['Grande']);
+        const product = payload.lines.find(({ kind }) => kind === 'product');
+        expect(product.expected_unit_cents).toBe(2350);
+        expect(product.selections[0].options).toEqual(['Grande']);
         await route.continue();
     });
     await page.locator('#finalizar').click();
@@ -94,5 +138,13 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await page.route('**/api/v1/catalog', (route) => route.abort());
     await page.reload();
     await expect(page.getByText('Exibindo o último cardápio disponível.', { exact: false })).toBeVisible();
-    await expect(page.locator('#badge')).toHaveText('1');
+    await expect(page.locator('#badge')).toHaveText('2');
+});
+
+test('sem API nem cache mantém a página e bloqueia a recomendação', async ({ page }) => {
+    await page.route('**/api/v1/catalog', (route) => route.abort());
+    await page.goto('/homologacao/');
+    await expect(page.locator('#erro-cardapio')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Iniciar a missão' })).toBeDisabled();
+    await expect(page.locator('#grid .card')).toHaveCount(0);
 });

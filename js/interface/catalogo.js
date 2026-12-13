@@ -134,7 +134,7 @@ export function aplicarFiltro() {
         if (chip.getAttribute('aria-pressed') !== pressionado) chip.setAttribute('aria-pressed', pressionado);
     }
 
-    definirOculto('#nada', quantidade > 0);
+    definirOculto('#nada', quantidade > 0 || !catalogo.length);
 }
 
 export function rolarParaCardapio() {

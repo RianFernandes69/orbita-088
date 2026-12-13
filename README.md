@@ -29,6 +29,8 @@ Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulso
 
 O checkout prepara e copia a mensagem. A conversa abre com apenas o número de atendimento na URL. Em homologação, preparar, copiar e abrir a conversa exigem uma cotação atual do catálogo publicado. [Operação da homologação](docs/catalogo-publicado.md#migração-e-promoção-do-staging)
 
+O cardápio V8.12.13 continua independente na raiz. Em `/homologacao/`, a recomendação usa o catálogo publicado, incluindo preços, opções e combos disponíveis. As avaliações públicas também usam a API da mesma origem. O atendimento registra o pedido manualmente no Mission Control. [Contrato da integração](docs/catalogo-publicado.md)
+
 ## Arquitetura e tecnologias
 
 O site usa HTML, CSS, SVG e módulos JavaScript nativos. IndexedDB mantém a revisão do carrinho, e o espelho em `localStorage` sincroniza as abas. A interface usa imagens WebP responsivas e a fonte Montserrat local. [Arquitetura do site](docs/arquitetura.md) · [Licença da fonte](fonts/v811/OFL.txt)
