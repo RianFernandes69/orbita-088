@@ -4,6 +4,7 @@
 
 - Refina o cartão de login e centraliza a versão exibida com a da API.
 - Ajusta os gráficos, rankings e scrollbars do painel nos dois temas.
+- Aplica trilho temático ao seletor dos gráficos e mantém o conteúdo dos cards dentro da largura disponível.
 - Reutiliza consultas em andamento entre Visão geral e Relatórios e cancela consultas de períodos substituídos.
 
 [Comparações e medições](docs/refinamento-v9811.md)

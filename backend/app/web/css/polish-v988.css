@@ -397,7 +397,13 @@
     align-items: stretch;
 }
 
+#report-charts :is(.report-plot, .report-graphic, .report-chart-control) {
+    min-inline-size: 0;
+}
+
 #report-charts .analytics-line {
+    display: block;
+    max-inline-size: 100%;
     block-size: clamp(112px, 12vw, 178px);
 }
 
@@ -410,8 +416,49 @@
     z-index: 1;
 }
 
+/* O seletor de pontos usa um trilho temático em vez da aparência nativa. */
 #report-charts .report-chart-control input {
     inline-size: min(100%, 22rem);
+    min-inline-size: 0;
+}
+
+@media (forced-colors: none) {
+    #report-charts .report-chart-control input {
+        --report-control-track: color-mix(in srgb, var(--color-border-hover) 65%, var(--color-surface-active));
+        appearance: none;
+        border: 0;
+        background: transparent;
+    }
+
+    #report-charts .report-chart-control input::-webkit-slider-runnable-track {
+        block-size: 5px;
+        border-radius: var(--radius-full);
+        background: var(--report-control-track);
+    }
+
+    #report-charts .report-chart-control input::-moz-range-track {
+        block-size: 5px;
+        border-radius: var(--radius-full);
+        background: var(--report-control-track);
+    }
+
+    #report-charts .report-chart-control input::-webkit-slider-thumb {
+        appearance: none;
+        inline-size: 14px;
+        block-size: 14px;
+        margin-block-start: -4.5px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--brand-ink);
+    }
+
+    #report-charts .report-chart-control input::-moz-range-thumb {
+        inline-size: 14px;
+        block-size: 14px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--brand-ink);
+    }
 }
 
 /* Equipe, avaliações e preferências. */

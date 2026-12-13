@@ -81,6 +81,14 @@ for (const width of widths) {
                 page,
                 '#report-charts > *, #report-charts canvas, #report-charts td, .report-indicators > div'
             );
+            const chartOverflow = await page
+                .locator('#report-charts :is(.analytics-panel, .report-plot, .report-graphic, .report-chart-control)')
+                .evaluateAll((containers) =>
+                    containers
+                        .filter((container) => container.scrollWidth > container.clientWidth + 1)
+                        .map((container) => container.className)
+                );
+            expect(chartOverflow).toEqual([]);
             await openReview(page);
             await geometry(page, '#reviews :is(form, article, select, textarea), .review-scorecard');
             await openAudit(page);
@@ -179,6 +187,7 @@ test('relatórios · teclado, CSV, dia único e nenhum pedido', async ({ page })
         .locator('article')
         .filter({ has: page.getByRole('heading', { name: 'Evolução do faturamento operacional' }) });
     const point = chart.getByRole('slider');
+    await expect(point).toHaveCSS('appearance', 'none');
     await point.focus();
     await page.keyboard.press('Home');
     await expect(point).toHaveAttribute('aria-valuetext', /02\/12\/2026/);
