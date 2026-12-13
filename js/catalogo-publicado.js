@@ -1,3 +1,4 @@
+import { registrarFalha } from './diagnostico.js';
 import { formatarMoeda } from './monetario.js';
 
 const ENDPOINT = '/api/v1/catalog';
@@ -69,32 +70,48 @@ function valido(snapshot) {
     );
 }
 
+async function consultarPublicado(path, options) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        // O cookie da proteção do Preview só acompanha requisições à mesma origem.
+        const response = await fetch(path, {
+            ...options,
+            credentials: 'same-origin',
+            redirect: 'error',
+            signal: controller.signal
+        });
+        const data = response.ok ? await response.json().catch(() => null) : null;
+        return { status: response.status, ok: response.ok, data };
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
 export async function carregarPublicado() {
     if (!emHomologacao) return null;
     try {
-        const response = await fetch(ENDPOINT, {
-            credentials: 'omit',
-            cache: 'no-cache',
-            signal: AbortSignal.timeout(8000)
-        });
-        if (!response.ok) throw new Error();
-        const snapshot = await response.json();
-        if (!valido(snapshot)) throw new Error();
-        try {
-            localStorage.setItem(CACHE, JSON.stringify(snapshot));
-        } catch {
-            /* Cache opcional. */
+        const { ok, status, data: snapshot } = await consultarPublicado(ENDPOINT, { cache: 'no-cache' });
+        if (!ok) registrarFalha('catalogo-http-' + status);
+        else if (!valido(snapshot)) registrarFalha('catalogo-resposta-invalida');
+        else {
+            try {
+                localStorage.setItem(CACHE, JSON.stringify(snapshot));
+            } catch {
+                /* Cache opcional. */
+            }
+            return { snapshot, offline: false };
         }
-        return { snapshot, offline: false };
     } catch {
-        try {
-            const snapshot = JSON.parse(localStorage.getItem(CACHE));
-            if (valido(snapshot)) return { snapshot, offline: true };
-        } catch {
-            /* Cache inválido ou indisponível. */
-        }
-        return { snapshot: null, offline: true };
+        registrarFalha('catalogo-rede-ou-timeout');
     }
+    try {
+        const snapshot = JSON.parse(localStorage.getItem(CACHE));
+        if (valido(snapshot)) return { snapshot, offline: true };
+    } catch {
+        /* Cache inválido ou indisponível. */
+    }
+    return { snapshot: null, offline: true };
 }
 
 export function codificarCatalogo(snapshot) {
@@ -127,11 +144,9 @@ export async function cotarPublicado(snapshot, carrinho) {
     });
     let response;
     try {
-        response = await fetch(ENDPOINT + '/quote', {
+        response = await consultarPublicado(ENDPOINT + '/quote', {
             method: 'POST',
-            credentials: 'omit',
             cache: 'no-store',
-            signal: AbortSignal.timeout(8000),
             headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
             body: JSON.stringify({ release_id: snapshot.release_id, lines })
         });
@@ -144,9 +159,9 @@ export async function cotarPublicado(snapshot, carrinho) {
         );
     }
     if (!response.ok) throw new Error('Não foi possível validar o carrinho. Tente novamente.');
-    const quote = await response.json();
+    const quote = response.data;
     if (
-        quote.release_id !== snapshot.release_id ||
+        quote?.release_id !== snapshot.release_id ||
         !Array.isArray(quote.items) ||
         quote.items.length !== lines.length ||
         quote.subtotal_cents !== lines.reduce((sum, line) => sum + line.expected_unit_cents * line.quantity, 0) ||

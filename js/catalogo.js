@@ -4,8 +4,8 @@ import { normalizarBusca } from './util.js';
 
 /* CARREGAMENTO DO CATÁLOGO */
 
-// A falha de carregamento mantém o aviso do catálogo disponível no ponto de entrada.
-const produtos = await import('./produtos.js').catch(() => ({}));
+// O menu independente só é carregado na raiz.
+const produtos = emHomologacao ? {} : await import('./produtos.js').catch(() => ({}));
 const ADICIONAIS_AVULSOS = produtos.ADICIONAIS_AVULSOS ?? [];
 const ADICIONAIS_POR_CATEGORIA = produtos.ADICIONAIS_POR_CATEGORIA ?? {};
 export const IMAGENS_OTIMIZADAS = produtos.IMAGENS_OTIMIZADAS ?? {};

@@ -16,6 +16,8 @@
 - Mantém avaliações públicas, checkout pelo WhatsApp e registro manual no Mission Control.
 - Exercita a cotação e os bloqueios de indisponibilidade com FastAPI e PostgreSQL na CI.
 
+- Corrige leitura e cotação do catálogo em Preview protegido e em navegadores sem `AbortSignal.timeout`.
+
 ## V9.8.11 · Pedidos administrativos
 
 - Exige referência compartilhada por venda e confirmação explícita de entrega gratuita. Mantém idempotência, valores históricos e perfis.

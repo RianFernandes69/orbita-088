@@ -10,6 +10,7 @@
             "feature/mission-control-v9.8.10-integracao-cardapio": false,
             "feature/mission-control-v9.8.11-refinement": false,
             "feature/mission-control-v9.8.11-consolidacao": false,
+            "fix/mission-control-catalogo-preview-protegido": false,
             "qa/**": false
         }
     },

@@ -14,6 +14,17 @@ O WhatsApp abre com o número de atendimento na URL e a mensagem é copiada sepa
 
 `POST /api/v1/catalog/quote` recebe a versão do catálogo, os itens, quantidades, seleções e o preço unitário esperado em centavos. Usa as regras de opções e combos dos pedidos e recalcula promoções vigentes a partir do catálogo publicado. Versões e preços desatualizados recebem 409. A resposta de mudança de preço inclui os novos valores. O endpoint exige a origem configurada da homologação e o cabeçalho `X-Mission-Control: 1`. Não usa sessão e não recebe dados do cliente. Todas as ações de preparar, copiar ou abrir o pedido no WhatsApp em homologação exigem nova cotação. Se preço, versão ou disponibilidade mudarem, atualize o cardápio e adicione novamente os itens afetados. Falha de rede bloqueia a mensagem, mesmo quando o catálogo em cache ainda está disponível.
 
+## Diagnóstico no Preview protegido
+
+Confirme que o build executou `tools/preparar-homologacao.mjs` e incluiu `app/homologacao_assets/**` na função em `gru1`. O módulo do cardápio carregado em `/homologacao/` deve emitir `GET /api/v1/catalog`. A leitura e a cotação levam cookies somente à mesma origem para passar pela proteção externa do Preview. A API de catálogo continua independente da sessão administrativa e mantém o controle de origem na cotação.
+
+- Sem requisição na aba Network, confira o JS carregado, a URL da página e erros antes de `fetch`. Versões anteriores chamavam `AbortSignal.timeout` antes do envio, o que falha em navegadores sem esse método.
+- Se o GET retornar 401, 403 ou redirecionamento de autenticação, verifique o acesso autorizado ao mesmo Preview. O cliente não segue redirecionamentos da API.
+- Um 404 na API da aplicação pede a confirmação de `MISSION_CONTROL_PUBLIC_CATALOG_ENABLED=true`. Com 503, confira `/api/v1/health/ready` e a existência de uma publicação ativa pelo OWNER.
+- Com 200 e catálogo ausente, confira se o corpo é JSON com `release_id` e os itens publicados. Os diagnósticos registram o status ou a falha de resposta sem registrar conteúdo nem credenciais. Só o último snapshot publicado válido pode ser usado durante indisponibilidade, com aviso explícito.
+
+A CSP permite a API na mesma origem. Mensagens de bloqueio de `vercel.live` e `vercel.com` são independentes da leitura local do catálogo e podem ser mantidas sob a política existente.
+
 ## Migração e promoção do staging
 
 Consulte o [procedimento da release candidate](integracao-v988.md#homologação-autorizada) para validar a restauração antes da migração.

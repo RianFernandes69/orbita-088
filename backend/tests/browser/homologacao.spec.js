@@ -9,6 +9,7 @@ test.skip(!executar || !owner || !password, 'Ative o catálogo público e config
 test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede', async ({
     page,
     pedidos,
+    context,
     request,
     baseURL
 }) => {
@@ -54,6 +55,14 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     expect(preview.status()).toBe(200);
     await post(admin + '/publication', { digest: (await preview.json()).digest }, 201);
 
+    await context.addCookies([{ name: 'preview_access', value: 'qa', url: baseURL }]);
+    await page.addInitScript(() => Object.defineProperty(AbortSignal, 'timeout', { value: undefined }));
+    await page.route('**/api/v1/catalog', async (route) => {
+        expect((await route.request().allHeaders()).cookie).toContain('preview_access=qa');
+        await route.continue();
+    });
+    await page.route('**/homologacao/js/produtos.js', (route) => route.abort());
+
     await page.setViewportSize({ width: 390, height: 844 });
     await abrirSite(page, '2026-12-02T22:30:00Z', '/homologacao/');
     async function abrirRecomendacao(formato, nome) {
@@ -90,6 +99,7 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await selecionarRetirada(page);
     await page.getByText('Pix', { exact: true }).click();
     await page.route('**/api/v1/catalog/quote', async (route) => {
+        expect((await route.request().allHeaders()).cookie).toContain('preview_access=qa');
         const payload = route.request().postDataJSON();
         expect(payload.lines).toHaveLength(2);
         const combo = payload.lines.find(({ kind }) => kind === 'combo');
@@ -184,3 +194,23 @@ test('sem API nem cache mantém a página e bloqueia a recomendação', async ({
     await expect(page.getByRole('button', { name: 'Iniciar a missão' })).toBeDisabled();
     await expect(page.locator('#grid .card')).toHaveCount(0);
 });
+
+for (const timeoutNativo of [true, false]) {
+    test(`envia a leitura protegida com timeout nativo = ${timeoutNativo}`, async ({ page, context, baseURL }) => {
+        await context.addCookies([{ name: 'preview_access', value: 'qa', url: baseURL }]);
+        if (!timeoutNativo)
+            await page.addInitScript(() => Object.defineProperty(AbortSignal, 'timeout', { value: undefined }));
+        await page.route('**/api/v1/catalog', async (route) => {
+            const cookie = (await route.request().allHeaders()).cookie || '';
+            const status = cookie.includes('preview_access=qa') ? 503 : 401;
+            await route.fulfill({ status, contentType: 'application/json', body: '{}' });
+        });
+        const response = page.waitForResponse((res) => new URL(res.url()).pathname === '/api/v1/catalog', {
+            timeout: 5000
+        });
+        await page.goto('/homologacao/');
+        expect((await response).status()).toBe(503);
+        await expect(page.locator('#erro-cardapio')).toBeVisible();
+        await expect(page.locator('#grid .card')).toHaveCount(0);
+    });
+}
