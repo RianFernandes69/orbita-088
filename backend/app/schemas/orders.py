@@ -62,6 +62,7 @@ class OrderLine(CatalogLine):
 class QuoteInput(Input):
     fulfillment: Literal["pickup", "delivery"]
     delivery_cents: Cents = 0
+    free_delivery_confirmed: Annotated[bool, Field(strict=True)] = False
     discount_cents: Cents = 0
     lines: Annotated[list[OrderLine], Field(min_length=1, max_length=30)]
 

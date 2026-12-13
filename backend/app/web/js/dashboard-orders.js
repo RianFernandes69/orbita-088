@@ -177,7 +177,7 @@ export function setupOrders({ onExpired, isOwner }) {
             ['Pagamento', PAYMENT[order.payment]],
             ['Telefone', order.phone],
             ['Endereço', order.address],
-            ['Referência WhatsApp', order.external_reference]
+            ['Referência do pedido', order.external_reference]
         ]) {
             if (!value) continue;
             const field = element('div');

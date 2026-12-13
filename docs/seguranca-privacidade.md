@@ -45,3 +45,13 @@ Na homologação Supabase, a [política executável](../backend/tools/supabase_s
 - **Alta — credencial Neon previamente exposta.** A rotação coordenada aguarda a janela autorizada e a validação dos consumidores. Preserve a nova credencial como caminho de recuperação. [Procedimento](implantacao-v989-powershell.md#3-rotação-da-credencial-neon)
 - **Média — MFA administrativo.** WebAuthn e recuperação continuam definidos na arquitetura, com implementação pendente. Mantenha a proteção de acesso adicional e os limites de login durante a homologação. [MFA e recuperação](autenticacao.md#mfa-e-recuperação)
 - **Média — retenção de cópias e sessões.** Registre o prazo de retenção dos backups criptografados e revogue as sessões copiadas após a verificação e antes da liberação. Separe os dados da homologação do ambiente comercial. [Lista de homologação](implantacao-v989-powershell.md#checklist-da-vercel-e-homologação)
+
+## Pendências para operação comercial
+
+Registre responsável, data e evidência de cada aceite em local restrito. Nenhum aceite é presumido.
+
+- **LGPD.** Confirmar controlador e canal de atendimento, inventariar finalidades, bases legais, operadores, compartilhamento pelo WhatsApp e transferências internacionais. Validar aviso, contratos, atendimento ao titular e resposta a incidentes. Usar dados fictícios na homologação.
+- **Retenção.** Aprovar prazos por finalidade para pedidos, referências, avaliações, sessões, logs e cópias. Respeitar obrigações legais e preservações. Conferir a simulação da minimização e registrar execução e descarte. A remoção da referência libera o código na base. Evitar reprocessamento de lotes históricos.
+- **Recuperação.** Definir perda e indisponibilidade toleráveis (RPO e RTO), periodicidade e responsável. Manter cópia externa criptografada dos dados e arquivos necessários. Testar restauração isolada, reconciliar totais e sequência ORB, invalidar sessões e reaplicar minimizações. Registrar tempos e divergências.
+- **Credenciais.** Separar ambientes, contas de execução e migração. Inventariar responsáveis e privilégios, definir rotação periódica e emergencial, substituir em cofre, validar a nova credencial e revogar a anterior. Auditar acessos sem copiar valores para logs, tickets ou Git.
+- **Hospedagem.** Conferir [termos da Vercel](https://vercel.com/legal/terms) antes do uso comercial. Hobby tem restrição de uso comercial. Validar plano, região, orçamento, alertas, limites, pausa, SLA e [backups do Supabase](https://supabase.com/docs/guides/platform/backups). Verificar isolamento, grants, TLS e plano de retorno em homologação antes de promover.

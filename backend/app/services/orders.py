@@ -123,6 +123,9 @@ def create_order(
         raise HTTPException(403)
     if not payload.is_test:
         request.pop("is_test")  # Mantém a assinatura de pedidos anteriores à V9.8.8.
+    # Preserva a assinatura de reenvios anteriores à confirmação de gratuidade.
+    if not payload.free_delivery_confirmed:
+        request.pop("free_delivery_confirmed")
     fingerprint = signature(request)
     lookup = select(Order).where(Order.idempotency_key == payload.idempotency_key)
 
@@ -138,6 +141,10 @@ def create_order(
 
     if saved := db.scalar(lookup.with_for_update()):
         return replay(saved)
+
+    # A referência única no PostgreSQL arbitra inclusive inserções concorrentes.
+    if not payload.external_reference or not any(c.isalnum() for c in payload.external_reference):
+        raise HTTPException(422, detail="order_reference_required")
 
     # Também serializa inserções de promoções ainda ausentes da consulta.
     db.execute(text("LOCK TABLE catalog_offers, catalog_offer_targets IN SHARE MODE"))

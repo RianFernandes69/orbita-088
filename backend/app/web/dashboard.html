@@ -690,12 +690,20 @@
                                 >Endereço da entrega <input name="address" maxlength="400"
                             /></label>
                             <label
-                                >Referência do WhatsApp
+                                >Referência única do pedido
                                 <input
                                     name="external_reference"
                                     maxlength="120"
-                                    placeholder="Opcional · referência única da conversa ou mensagem"
-                            /></label>
+                                    required
+                                    pattern=".*[\p{L}\p{N}].*"
+                                    aria-describedby="order-reference-help"
+                                    placeholder="Código compartilhado da venda"
+                                />
+                                <small id="order-reference-help">
+                                    Use o mesmo código da mensagem ou comanda em todas as tentativas.
+                                    Para outra venda, use outro código. Evite dados pessoais.
+                                </small>
+                            </label>
                             <label
                                 >Observações do pedido <textarea name="note" rows="2" maxlength="600"></textarea>
                             </label>
@@ -711,6 +719,10 @@
                                 >Taxa de entrega
                                 <input name="delivery_cents" inputmode="numeric" autocomplete="off" data-money
                             /></label>
+                            <label id="order-free-field" hidden>
+                                <input type="checkbox" name="free_delivery_confirmed" />
+                                Confirmo a entrega gratuita
+                            </label>
                             <label id="order-discount-field" hidden
                                 >Desconto manual
                                 <input

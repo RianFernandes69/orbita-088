@@ -34,6 +34,7 @@ def order_payload(draft, quote, **overrides):
         **draft,
         "quote_token": quote["quote_token"],
         "idempotency_key": str(uuid4()),
+        "external_reference": str(uuid4()),
         "customer": "Cliente de teste",
         "payment": "pix",
         **overrides,
@@ -142,7 +143,7 @@ async def test_order_snapshots_promotions_and_concurrent_registration(
                 json={
                     **body,
                     "idempotency_key": str(uuid4()),
-                    "external_reference": None,
+                    "external_reference": "outra-venda",
                 },
             )
         ).status_code == 409
@@ -487,6 +488,7 @@ async def test_employee_sees_only_identity_needed_for_preparation_and_dispatch(
         product, _ = await catalog_product(client, group["id"])
         draft = {
             "fulfillment": "delivery",
+            "free_delivery_confirmed": True,
             "lines": [line(product, note="Embalar separadamente")],
         }
         created = await client.post(
@@ -628,3 +630,90 @@ async def test_owner_test_order_lifecycle_and_report_cutoffs(access, api_client)
                 text("SELECT count(*) FROM order_review_invitations WHERE order_id=:id AND expires_at <= now()"),
                 {"id": real["id"]},
             ).scalar_one() == 1
+
+
+async def test_commercial_identity_across_operators(access, api_client):
+    app, engine = access
+    async with api_client(app) as owner, api_client(app) as staff:
+        await sign_in(owner, create_account(engine, "OWNER"))
+        await sign_in(staff, create_account(engine, "EMPLOYEE"))
+        product, _ = await catalog_product(owner, (await category(owner))["id"])
+        draft = {"fulfillment": "pickup", "lines": [line(product)]}
+        quote = await preview(owner, draft)
+        body = order_payload(draft, quote, external_reference="  Venda-007  ")
+        for ref in (None, "", "   ", "---"):
+            invalid = await owner.post(ORDERS, headers=ORIGIN, json={**body, "external_reference": ref})
+            assert invalid.status_code == 422
+
+        other = order_payload(draft, quote, external_reference="venda-007")
+        results = await asyncio.gather(
+            owner.post(ORDERS, headers=ORIGIN, json=body),
+            staff.post(ORDERS, headers=ORIGIN, json=other),
+        )
+        assert sorted(r.status_code for r in results) == [201, 409]
+        winner = next(i for i, r in enumerate(results) if r.status_code == 201)
+        clients = (owner, staff)
+        payload = (body, other)[winner]
+        replay = await clients[winner].post(ORDERS, headers=ORIGIN, json=payload)
+        assert replay.status_code == 200
+        assert replay.json()["id"] == results[winner].json()["id"]
+        assert (await clients[1 - winner].post(ORDERS, headers=ORIGIN, json=payload)).status_code == 409
+        distinct = await staff.post(ORDERS, headers=ORIGIN, json={**other, "external_reference": "venda-008",
+                                                                "idempotency_key": str(uuid4())})
+        assert distinct.status_code == 201
+        assert distinct.json()["id"] != replay.json()["id"]
+
+
+async def test_free_delivery_requires_explicit_confirmation(access, api_client):
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        product, _ = await catalog_product(client, (await category(client))["id"])
+        draft = {"fulfillment": "delivery", "lines": [line(product)]}
+        free = {**draft, "free_delivery_confirmed": True}
+        quote = await preview(client, free)
+        assert quote["total_cents"] == quote["subtotal_cents"] == 2000
+        for invalid in (draft, {**draft, "delivery_cents": 0}, {**free, "delivery_cents": 1},
+                        {**free, "fulfillment": "pickup"}, {**free, "free_delivery_confirmed": "true"}):
+            result = await client.post(ORDERS + "/quote", headers=ORIGIN, json=invalid)
+            assert result.status_code == 422
+        body = order_payload(draft, quote, address="Rua de teste")
+        assert (await client.post(ORDERS, headers=ORIGIN, json=body)).status_code == 422
+        body["free_delivery_confirmed"] = True
+        assert (await client.post(ORDERS, headers=ORIGIN, json=body)).status_code == 201
+        assert (await client.post(ORDERS, headers=ORIGIN, json=body)).status_code == 200
+
+
+async def test_replay_before_reference_and_fee_confirmation(access, api_client):
+    from sqlalchemy import update
+
+    from app.models.orders import Order
+    from app.schemas.orders import OrderInput
+    from app.services.order_pricing import signature
+
+    app, engine = access
+    async with api_client(app) as client:
+        await sign_in(client, create_account(engine, "OWNER"))
+        product, _ = await catalog_product(client, (await category(client))["id"])
+        draft = {"fulfillment": "delivery", "lines": [line(product)], "free_delivery_confirmed": True}
+        body = order_payload(draft, await preview(client, draft), address="Rua de teste")
+        created = await client.post(ORDERS, headers=ORIGIN, json=body)
+        assert created.status_code == 201
+
+        # Reconstitui a assinatura e os campos de um registro da versão anterior.
+        del body["free_delivery_confirmed"], body["external_reference"]
+        legacy = OrderInput(**body)
+        original = legacy.model_dump(
+            mode="json", exclude={"idempotency_key", "quote_token", "is_test", "free_delivery_confirmed"}
+        )
+        with engine.begin() as db:
+            db.execute(
+                update(Order).where(Order.idempotency_key == legacy.idempotency_key)
+                .values(external_reference=None, fingerprint=signature(original))
+            )
+        replay = await client.post(ORDERS, headers=ORIGIN, json=body)
+        assert replay.status_code == 200
+        assert replay.json()["id"] == created.json()["id"]
+        assert replay.json()["total_cents"] == created.json()["total_cents"]
+        body["idempotency_key"] = str(uuid4())
+        assert (await client.post(ORDERS, headers=ORIGIN, json=body)).status_code == 422

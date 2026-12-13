@@ -6,6 +6,10 @@
 - Usa produtos e combos publicados na recomendação de homologação e cota as opções selecionadas antes do checkout.
 - Mantém avaliações públicas, checkout pelo WhatsApp e registro manual no Mission Control.
 - Exercita a cotação e os bloqueios de indisponibilidade com FastAPI e PostgreSQL na CI.
+## Em revisão · Pedidos administrativos
+
+- Exige referência compartilhada por venda e confirmação explícita de entrega gratuita. Mantém idempotência, valores históricos e perfis.
+- Consulte [operação de pedidos](docs/pedidos.md) e [pendências comerciais](docs/seguranca-privacidade.md#pendências-para-operação-comercial).
 
 ## V9.8.10 · Refinamento visual administrativo
 
