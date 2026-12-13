@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## V9.8.11 · Refinamento visual e desempenho administrativo
+
+- Refina o cartão de login e centraliza a versão exibida com a da API.
+- Ajusta os gráficos, rankings e scrollbars do painel nos dois temas.
+- Reutiliza consultas em andamento entre Visão geral e Relatórios e cancela consultas de períodos substituídos.
+
+[Comparações e medições](docs/refinamento-v9811.md)
+
 ## V9.8.10 · Refinamento visual administrativo
 
 - Alinha indicadores, gráficos e filtros, com layouts adaptados à largura útil do painel.

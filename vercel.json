@@ -7,6 +7,7 @@
             "feature/mission-control-v9.8.9-integration": false,
             "feature/mission-control-v9.8.9-homologacao": false,
             "feature/mission-control-v9.8.10-visual-polish": false,
+            "feature/mission-control-v9.8.11-refinement": false,
             "qa/**": false
         }
     },

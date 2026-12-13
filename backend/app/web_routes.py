@@ -3,8 +3,10 @@
 from pathlib import Path
 
 from fastapi import APIRouter
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+
+from app.version import VERSION
 
 # ==================== CONFIGURAÇÕES ====================
 
@@ -51,14 +53,11 @@ async def mission_control_redirect() -> RedirectResponse:
 
 
 @router.get("/login")
-async def login_page() -> FileResponse:
+def login_page() -> HTMLResponse:
     """Disponibiliza a página de autenticação."""
 
-    return FileResponse(
-        WEB_DIRECTORY / "login.html",
-        media_type="text/html",
-        headers=PAGE_HEADERS,
-    )
+    template = (WEB_DIRECTORY / "login.html").read_text(encoding="utf-8")
+    return HTMLResponse(template.replace("{{VERSION}}", VERSION), headers=PAGE_HEADERS)
 
 
 @router.get("/dashboard")

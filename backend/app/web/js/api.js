@@ -71,7 +71,7 @@ async function parseResponse(response) {
 
 /* ==================== REQUISIÇÕES HTTP ==================== */
 
-export async function apiRequest(endpoint, { method = 'GET', body = undefined } = {}) {
+export async function apiRequest(endpoint, { method = 'GET', body = undefined, signal } = {}) {
     if (
         typeof endpoint !== 'string' ||
         !endpoint.startsWith('/') ||
@@ -97,7 +97,10 @@ export async function apiRequest(endpoint, { method = 'GET', body = undefined } 
 
     const controller = new AbortController();
 
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    const cancel = () => controller.abort();
+    const timeout = setTimeout(cancel, REQUEST_TIMEOUT);
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort', cancel, { once: true });
 
     const headers = {
         Accept: 'application/json',
@@ -195,15 +198,17 @@ export async function apiRequest(endpoint, { method = 'GET', body = undefined } 
         });
     } finally {
         clearTimeout(timeout);
+        signal?.removeEventListener('abort', cancel);
     }
 }
 
 /* ==================== MÉTODOS HTTP ==================== */
 
 export const api = Object.freeze({
-    get(endpoint) {
+    get(endpoint, { signal } = {}) {
         return apiRequest(endpoint, {
-            method: 'GET'
+            method: 'GET',
+            signal
         });
     },
 

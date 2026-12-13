@@ -20,6 +20,7 @@ from app.core.http import (
 from app.core.observability import log_event
 from app.db.session import build_engine
 from app.homologacao import mount_homologacao
+from app.version import VERSION
 from app.web_routes import mount_web_assets
 from app.web_routes import router as web_router
 
@@ -57,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Órbita 088 — Mission Control",
-        version="9.8.10",
+        version=VERSION,
         lifespan=lifespan,
         docs_url="/docs" if config.docs_enabled else None,
         redoc_url=None,

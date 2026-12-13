@@ -200,4 +200,6 @@ Para a homologação da V9.8.9, consulte [o roteiro de retomada da transferênci
 
 O Preview administrativo da homologação pode usar a CA oficial do pooler em Base64, com TLS `verify-full`. [Configuração isolada e deployment manual](docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)
 
+O [refinamento V9.8.11](docs/refinamento-v9811.md) reúne comparações do login e dos relatórios, além das medições locais.
+
 O [refinamento visual administrativo V9.8.10](docs/visual-polish-v9810.md) registra as comparações de Visão geral e Relatórios.

@@ -1,6 +1,6 @@
 import { moduleLoading, moduleState } from './module-states.js';
 import { api } from './api.js';
-import { renderReports, shortDate } from './dashboard-reports.js';
+import { renderReports, shortDate, stopReportPainting } from './dashboard-reports.js';
 import { FULFILLMENT, orderStatusBadge, PAYMENT, STATUS } from './dashboard-orders.js';
 import { byId, dateTime, element, icon, message, showFeedback } from './dashboard-ui.js';
 import { formatMoney } from './money-field.js';
@@ -138,6 +138,7 @@ export function setupOverview({ onExpired, isOwner }) {
     const operations = byId('overview-operational');
     const reports = byId('report-charts');
     let request = 0;
+    let pending;
     let custom;
     let invalidDates = false;
     let showRanking = false;
@@ -195,10 +196,17 @@ export function setupOverview({ onExpired, isOwner }) {
         status.textContent = operations.hidden ? '' : 'Carregando indicadores…';
         status.classList.toggle('rc-loading', !operations.hidden);
         operations.setAttribute('aria-busy', 'true');
+        stopReportPainting(reports);
         reports.replaceChildren(...(reports.hidden ? [] : [moduleLoading('Carregando relatório…')]));
         if (!operations.hidden && !byId('metrics').childElementCount) render(null);
         try {
-            const data = await api.get('/admin/orders/metrics?' + query);
+            const endpoint = '/admin/orders/metrics?' + query;
+            if (pending?.endpoint !== endpoint) {
+                pending?.controller.abort();
+                const controller = new AbortController();
+                pending = { endpoint, controller, result: api.get(endpoint, { signal: controller.signal }) };
+            }
+            const data = await pending.result;
             if (id !== request) return;
             if (!invalidDates) {
                 periodStatus.textContent = data?.period
@@ -224,6 +232,7 @@ export function setupOverview({ onExpired, isOwner }) {
             } else showFeedback(message(error));
         } finally {
             if (id === request) {
+                pending = undefined;
                 operations.removeAttribute('aria-busy');
                 status.classList.remove('rc-loading');
             }
