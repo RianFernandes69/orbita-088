@@ -209,11 +209,20 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         else showFeedback(error instanceof ApiError ? message(error) : error.message, { target: errorBox });
     }
 
+    function updateDeliveryConfirmation() {
+        const needsConfirmation = !f.delivery_cents.disabled && f.delivery_cents.value === formatMoney(0);
+        const confirmation = f.free_delivery_confirmed;
+        confirmation.checked = false;
+        confirmation.required = needsConfirmation;
+        confirmation.disabled = byId('order-free-field').hidden = !needsConfirmation;
+    }
+
     function updateFulfillment() {
         const delivery = f.fulfillment.value === 'delivery';
         byId('order-address').hidden = byId('order-delivery-field').hidden = !delivery;
         f.address.required = delivery;
         f.address.disabled = f.delivery_cents.disabled = !delivery;
+        updateDeliveryConfirmation();
     }
 
     function orderInput() {
@@ -222,6 +231,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         return {
             fulfillment: f.fulfillment.value,
             lines: items,
+            free_delivery_confirmed: f.free_delivery_confirmed.checked,
             delivery_cents: f.delivery_cents.disabled ? 0 : readMoney(f.delivery_cents),
             discount_cents: f.discount_cents.disabled ? 0 : readMoney(f.discount_cents)
         };
@@ -238,7 +248,7 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         if (locked || (register && !quoteToken)) return;
         if (automatic) {
             if (
-                [...lines.querySelectorAll('input, select'), f.delivery_cents, f.discount_cents].some(
+                [...lines.querySelectorAll('input, select'), f.delivery_cents, f.free_delivery_confirmed, f.discount_cents].some(
                     (control) => !control.validity.valid
                 )
             )
@@ -289,7 +299,11 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         } catch (error) {
             if (current === generation && dialog.open) {
                 if (error.status === 409) invalidate();
-                errorFeedback(error);
+                if (register && error.status === 409) {
+                    showFeedback('Confira se o pedido já foi registrado e revise a cotação antes de tentar novamente.', {
+                        target: errorBox
+                    });
+                } else errorFeedback(error);
             }
         } finally {
             if (current === generation) setBusy(false);
@@ -314,7 +328,9 @@ export function setupOrderEditor({ isOwner, onExpired, onCreated }) {
         changed();
     });
     lines.addEventListener('input', changed);
+    f.delivery_cents.addEventListener('input', updateDeliveryConfirmation);
     f.delivery_cents.addEventListener('input', changed);
+    f.free_delivery_confirmed.addEventListener('change', changed);
     f.discount_cents.addEventListener('input', changed);
     dialog.addEventListener('cancel', (event) => {
         if (registering && locked) event.preventDefault();

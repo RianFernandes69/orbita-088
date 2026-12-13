@@ -57,6 +57,7 @@ test('polimento · ranking real, editor, estados vazios e layout nos dois temas'
                 customer: ['Cliente de demonstração', 'Atendimento de demonstração', 'Retirada de demonstração'][index],
                 payment: ['pix', 'credit', 'cash'][index],
                 quote_token: quote.quote_token,
+                external_reference: crypto.randomUUID(),
                 idempotency_key: crypto.randomUUID()
             });
             for (const [revision, status] of ['confirmed', 'preparing', 'ready', 'completed'].entries()) {
@@ -73,6 +74,7 @@ test('polimento · ranking real, editor, estados vazios e layout nos dois temas'
             customer: 'Pedido de demonstração',
             payment: 'pix',
             quote_token: quote.quote_token,
+            external_reference: crypto.randomUUID(),
             idempotency_key: crypto.randomUUID()
         });
     }, names);
