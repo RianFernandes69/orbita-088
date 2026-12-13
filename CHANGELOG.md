@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Em revisão · Pedidos administrativos
+
+- Exige referência compartilhada por venda e confirmação explícita de entrega gratuita. Mantém idempotência, valores históricos e perfis.
+- Consulte [operação de pedidos](docs/pedidos.md) e [pendências comerciais](docs/seguranca-privacidade.md#pendências-para-operação-comercial).
+
 ## V9.8.10 · Refinamento visual administrativo
 
 - Alinha indicadores, gráficos e filtros, com layouts adaptados à largura útil do painel.

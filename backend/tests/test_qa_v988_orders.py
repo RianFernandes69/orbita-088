@@ -126,7 +126,7 @@ async def test_administrative_guards_keep_order_history_and_number(qa_access, ap
         assert replay.status_code == 200
         assert replay.json()["code"] == order["code"]
         next_order = await client.post(
-            ORDERS, headers=ORIGIN, json={**body, "idempotency_key": str(uuid4())}
+            ORDERS, headers=ORIGIN, json={**body, "idempotency_key": str(uuid4()), "external_reference": str(uuid4())}
         )
         assert next_order.status_code == 201
         assert int(next_order.json()["code"][4:]) > int(order["code"][4:])

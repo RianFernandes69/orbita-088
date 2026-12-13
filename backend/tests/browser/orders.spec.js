@@ -55,6 +55,15 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await page.getByRole('button', { name: 'Novo pedido' }).click();
     const editor = page.locator('#order-editor');
     await editor.getByLabel('Nome do cliente').fill(name);
+    const mode = editor.locator('[name=fulfillment]');
+    const free = editor.getByLabel('Confirmo a entrega gratuita');
+    await mode.selectOption('delivery');
+    await expect(free).toHaveJSProperty('required', true);
+    await free.check();
+    await mode.selectOption('pickup');
+    await expect(free).not.toBeChecked();
+    await expect(free).toBeDisabled();
+    await editor.getByLabel('Referência única do pedido').fill(randomUUID());
     const add = editor.getByRole('button', { name: 'Adicionar ' + name, exact: true });
     await expect(add).toBeVisible();
     const search = editor.getByRole('searchbox', { name: 'Buscar item' });
@@ -196,6 +205,7 @@ test('arquiva um pedido como teste e atualiza relatórios e estados vazios', asy
             const order = await write('/orders', {
                 ...draft,
                 quote_token: quote.quote_token,
+                external_reference: crypto.randomUUID(),
                 idempotency_key: crypto.randomUUID(),
                 customer: name,
                 payment: 'pix'

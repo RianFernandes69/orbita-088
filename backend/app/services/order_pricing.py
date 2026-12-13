@@ -190,6 +190,9 @@ def price_order(
         actor.role, ()
     ):
         raise HTTPException(403)
+    free_delivery = payload.fulfillment == "delivery" and payload.delivery_cents == 0
+    if free_delivery != payload.free_delivery_confirmed:
+        raise HTTPException(422, detail="invalid_delivery_confirmation")
     catalog = catalog_for_order(db, payload.lines)
     relevant = {
         line.catalog_id: available_product(catalog, line.catalog_id)[0]
