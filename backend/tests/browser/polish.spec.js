@@ -168,3 +168,34 @@ test('polimento · ranking real, editor, estados vazios e layout nos dois temas'
     }
     expect(errors).toEqual([]);
 });
+
+test('compartilha a consulta em andamento e ignora uma seleção de período substituída', async ({ page }) => {
+    await page.goto('/mission-control/login');
+    await page.locator('#email').fill(owner);
+    await page.locator('#password').fill(password);
+    await page.locator('#login-button').click();
+    await expect(page.locator('#console')).toBeVisible();
+
+    const metrics = '**/api/v1/admin/orders/metrics?**';
+    const periods = [];
+    let release;
+    const hold = new Promise((resolve) => (release = resolve));
+    await page.route(metrics, async (route) => {
+        const period = new URL(route.request().url()).searchParams.get('period');
+        periods.push(period);
+        if (period === 'week') await hold;
+        await route.continue();
+    });
+
+    const period = page.getByRole('combobox', { name: 'Período' });
+    await period.selectOption('week');
+    await expect.poll(() => periods).toEqual(['week']);
+    await page.evaluate(() => (location.hash = 'relatorios'));
+    await expect(page.locator('#report-charts')).toBeVisible();
+    await period.selectOption('month');
+    await expect.poll(() => periods).toEqual(['week', 'month']);
+    await expect(page.locator('.report-indicators')).toBeVisible();
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
+    expect(periods).toEqual(['week', 'month']);
+});

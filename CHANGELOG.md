@@ -1,12 +1,21 @@
 # Histórico de versões
 
-## V9.8.10 + V8.12.13 · Integração do cardápio
+## V9.8.11 · Refinamento visual e desempenho administrativo
+
+- Refina o cartão de login e centraliza a versão exibida com a da API.
+- Ajusta os gráficos, rankings e scrollbars do painel nos dois temas.
+- Reutiliza consultas em andamento entre Visão geral e Relatórios e cancela consultas de períodos substituídos.
+
+[Comparações e medições](docs/refinamento-v9811.md)
+
+## V9.8.11 + V8.12.13 · Integração do cardápio
 
 - Incorpora o refinamento do cardápio independente, incluindo recomendação responsiva e a correção de horário do Fluxo V13.
 - Usa produtos e combos publicados na recomendação de homologação e cota as opções selecionadas antes do checkout.
 - Mantém avaliações públicas, checkout pelo WhatsApp e registro manual no Mission Control.
 - Exercita a cotação e os bloqueios de indisponibilidade com FastAPI e PostgreSQL na CI.
-## Em revisão · Pedidos administrativos
+
+## V9.8.11 · Pedidos administrativos
 
 - Exige referência compartilhada por venda e confirmação explícita de entrega gratuita. Mantém idempotência, valores históricos e perfis.
 - Consulte [operação de pedidos](docs/pedidos.md) e [pendências comerciais](docs/seguranca-privacidade.md#pendências-para-operação-comercial).

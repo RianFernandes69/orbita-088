@@ -204,7 +204,8 @@ a {
 
 * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border-hover) transparent;
+    scrollbar-color: color-mix(in srgb, var(--brand-ink, var(--color-accent)) 45%, var(--color-border-hover))
+        var(--color-background);
 }
 
 ::-webkit-scrollbar {
@@ -213,16 +214,22 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-    background: transparent;
+    background: var(--color-background);
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-hover);
+    background-color: color-mix(in srgb, var(--brand-ink, var(--color-accent)) 45%, var(--color-border-hover));
     border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-text-muted);
+}
+
+@media (forced-colors: active) {
+    * {
+        scrollbar-color: auto;
+    }
 }
 
 /* ==================== ACESSIBILIDADE ==================== */

@@ -505,11 +505,6 @@
     font-size: var(--font-xs);
 }
 
-.dashboard :is(.order-editor-body, .order-detail-body, dialog.modal) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-border-hover) var(--color-surface);
-}
-
 .dashboard #main > #feedback:not([hidden]) {
     box-shadow: var(--shadow-card);
     border-radius: var(--radius-md);

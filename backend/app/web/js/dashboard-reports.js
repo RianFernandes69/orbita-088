@@ -397,8 +397,13 @@ function exportCSV(data, groups) {
 
 const reportThemes = new WeakMap();
 
-export function renderReports(container, data, status, payment, fulfillment) {
+export function stopReportPainting(container) {
     reportThemes.get(container)?.disconnect();
+    reportThemes.delete(container);
+}
+
+export function renderReports(container, data, status, payment, fulfillment) {
+    stopReportPainting(container);
     container.replaceChildren();
     if (!data?.daily || data.revenue_cents == null) return;
     const labeled = (labels, counts) => Object.entries(labels).map(([key, label]) => [label, counts[key] ?? 0]);
@@ -471,8 +476,8 @@ export function renderReports(container, data, status, payment, fulfillment) {
         statusChart(data, status),
         paymentPanel,
         fulfillmentPanel,
-        comparisonPanel,
         hourChart,
+        comparisonPanel,
         ranking,
         barsPanel(
             'Itens com maior receita',

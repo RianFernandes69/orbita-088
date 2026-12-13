@@ -8,6 +8,8 @@
             "feature/mission-control-v9.8.9-homologacao": false,
             "feature/mission-control-v9.8.10-visual-polish": false,
             "feature/mission-control-v9.8.10-integracao-cardapio": false,
+            "feature/mission-control-v9.8.11-refinement": false,
+            "feature/mission-control-v9.8.11-consolidacao": false,
             "qa/**": false
         }
     },
@@ -19,5 +21,5 @@
             "includeFiles": "app/homologacao_assets/**"
         }
     },
-    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in feature/mission-control-v9.8.9-supabase|feature/mission-control-v9.8.9-integration|feature/mission-control-v9.8.9-homologacao|feature/mission-control-v9.8.10-visual-polish|feature/mission-control-v9.8.10-integracao-cardapio) exit 0;; fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
+    "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in feature/mission-control-v9.8.9-supabase|feature/mission-control-v9.8.9-integration|feature/mission-control-v9.8.9-homologacao|feature/mission-control-v9.8.10-visual-polish|feature/mission-control-v9.8.10-integracao-cardapio|feature/mission-control-v9.8.11-refinement|feature/mission-control-v9.8.11-consolidacao) exit 0;; fix/mission-control-*|feature/mission-control-*|deploy/mission-control-staging) exit 1;; *) exit 0;; esac"
 }

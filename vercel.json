@@ -8,6 +8,8 @@
             "feature/mission-control-v9.8.9-homologacao": false,
             "feature/mission-control-v9.8.10-visual-polish": false,
             "feature/mission-control-v9.8.10-integracao-cardapio": false,
+            "feature/mission-control-v9.8.11-refinement": false,
+            "feature/mission-control-v9.8.11-consolidacao": false,
             "qa/**": false
         }
     },

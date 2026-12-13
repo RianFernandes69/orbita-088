@@ -295,6 +295,8 @@
 }
 
 #report-charts .analytics-panel {
+    min-inline-size: 0;
+    align-content: start;
     padding: var(--module-padding);
     gap: var(--space-sm);
     border-radius: var(--radius-md);
@@ -318,13 +320,12 @@
         grid-column: span 6;
     }
 
-    #report-charts .report-hour-card,
-    #report-charts:has(.report-period-empty) .report-comparison-card {
+    #report-charts .report-comparison-card {
         grid-column: 1 / -1;
     }
 
     #report-charts .report-status-card:has(.report-ring) {
-        grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 5.25rem) minmax(0, 1fr);
         align-items: center;
     }
 
@@ -339,12 +340,12 @@
 }
 
 @container (min-width: 1020px) {
-    #report-charts :is(.report-status-card, .report-distribution-card, .report-comparison-card) {
+    #report-charts :is(.report-status-card, .report-distribution-card) {
         grid-column: span 4;
     }
 
-    #report-charts .report-hour-card {
-        grid-column: span 8;
+    #report-charts:not(:has(.report-period-empty)) .report-comparison-card {
+        grid-column: span 6;
     }
 }
 
@@ -461,10 +462,10 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    inline-size: min(100%, 7.4rem);
+    inline-size: min(100%, 6rem);
     aspect-ratio: 1;
-    margin: 6px auto;
-    padding: 14px;
+    margin: 2px auto;
+    padding: 8px;
     border-radius: 50%;
     background: var(--report-ring);
 }
@@ -472,14 +473,14 @@
 .report-ring::before {
     content: '';
     position: absolute;
-    inset: 10px;
+    inset: 7px;
     z-index: -1;
     border-radius: 50%;
     background: var(--color-surface);
 }
 
 .report-ring span {
-    font-size: 1.45rem;
+    font-size: clamp(1rem, 2vw, 1.3rem);
     line-height: 1.1;
     font-weight: 700;
 }

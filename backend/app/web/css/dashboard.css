@@ -1,6 +1,7 @@
 /* ==================== TEMA E COMPONENTES ==================== */
 
-.dashboard {
+.dashboard,
+:root:has(> .dashboard) {
     color-scheme: dark;
     --color-background: #141414;
     --color-surface: #1c1c1c;
@@ -24,7 +25,8 @@
     --header-height: 64px;
 }
 
-.dashboard[data-theme='light'] {
+.dashboard[data-theme='light'],
+:root:has(> .dashboard[data-theme='light']) {
     color-scheme: light;
     --color-background: #f4f3ef;
     --color-surface: #fdfcf9;

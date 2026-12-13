@@ -55,3 +55,21 @@ test('login conserva os efeitos e pausa a cena sem prejudicar a digitação', as
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await expect(pulse).toHaveCSS('animation-name', 'orbital-pulse');
 });
+
+test('o formulário preserva suas dimensões durante autenticação e informa erro', async ({ page }) => {
+    await page.route('**/api/v1/auth/login', async (route) => {
+        await expect(page.locator('#login-spinner')).toBeVisible();
+        await expect(page.locator('#login-button')).toHaveAttribute('aria-busy', 'true');
+        const button = await page.locator('#login-button').boundingBox();
+        expect(button.height).toBe(height);
+        await route.fulfill({ status: 401, json: { code: 'INVALID_CREDENTIALS' } });
+    });
+    await page.goto('/mission-control/login');
+    await expect(page.locator('.version-label')).toHaveText('MISSION CONTROL / V9.8.11');
+    await page.getByLabel('E-mail').fill('teste@example.test');
+    await page.locator('#password').fill('senha-incorreta');
+    const height = (await page.locator('#login-button').boundingBox()).height;
+    await page.getByRole('button', { name: 'Entrar no Mission Control' }).click();
+    await expect(page.getByRole('status')).toHaveText('E-mail ou senha incorretos.');
+    await expect(page.locator('#login-spinner')).toBeHidden();
+});

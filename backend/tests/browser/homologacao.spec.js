@@ -139,6 +139,42 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await page.reload();
     await expect(page.getByText('Exibindo o último cardápio disponível.', { exact: false })).toBeVisible();
     await expect(page.locator('#badge')).toHaveText('2');
+
+    const orders = '/api/v1/admin/orders';
+    const draft = {
+        fulfillment: 'delivery',
+        delivery_cents: 500,
+        lines: [
+            {
+                kind: 'product',
+                catalog_id: burger.id,
+                revision: burger.revision,
+                quantity: 1,
+                selections: [{ source: 'product', group: 0, options: ['Grande'] }]
+            }
+        ]
+    };
+    await post(orders + '/quote', { ...draft, delivery_cents: 0 }, 422);
+    const free = await post(orders + '/quote', { ...draft, delivery_cents: 0, free_delivery_confirmed: true }, 200);
+    expect(free.total_cents).toBe(2350);
+    const paid = await post(orders + '/quote', draft, 200);
+    expect(paid.subtotal_cents).toBe(free.total_cents);
+    expect(paid.total_cents).toBe(2850);
+
+    const registration = {
+        ...draft,
+        customer: 'Atendimento QA',
+        address: 'Endereço fictício',
+        payment: 'pix',
+        quote_token: paid.quote_token,
+        idempotency_key: randomUUID()
+    };
+    await post(orders, registration, 422);
+    const withReference = { ...registration, external_reference: 'WhatsApp-' + suffix };
+    const saved = await post(orders, withReference, 201);
+    expect(saved.total_cents).toBe(2850);
+    expect((await post(orders, withReference, 200)).id).toBe(saved.id);
+    await post(orders, { ...withReference, idempotency_key: randomUUID() }, 409);
 });
 
 test('sem API nem cache mantém a página e bloqueia a recomendação', async ({ page }) => {

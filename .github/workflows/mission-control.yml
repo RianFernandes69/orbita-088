@@ -135,6 +135,6 @@ jobs:
                   npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
                   npx playwright test --config mission-control.playwright.config.js dashboard.spec.js -g "catálogo permite"
                   npx playwright test --config mission-control.playwright.config.js homologacao.spec.js
-                  npx playwright test --config mission-control.playwright.config.js orders.spec.js -g "registra um pedido manual"
+                  npx playwright test --config mission-control.playwright.config.js orders.spec.js
             - if: always()
               run: docker compose down
