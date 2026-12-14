@@ -223,3 +223,5 @@ O [orquestrador da homologação](docs/aceite-remoto-v9812.md#orquestrador-de-ho
 [Retomada da rotação no Windows](docs/aceite-remoto-v9812.md#retomada-da-validação-pós-rotação-no-windows) usa entrada protegida e mantém o checkpoint após falhas de conexão.
 
 A [validação de variáveis protegidas](docs/aceite-remoto-v9812.md#variáveis-protegidas-na-vercel) mantém os valores fora dos relatórios e limita a configuração ao deployment Preview.
+
+A [verificação de retomada no Cloud](docs/aceite-remoto-v9812.md#verificação-de-retomada-no-cloud) registra o pacote conferido e os bloqueios da execução remota.

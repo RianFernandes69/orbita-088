@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Evidências de retomada
+
+- Registra a saúde do staging, a conferência do pacote da RC e as verificações remotas que aguardam a retomada na estação autorizada.
+
 ## V9.8.12 + V8.12.14 · Variáveis protegidas do Preview
 
 - Identifica variáveis protegidas pelo nome e oferece validação do runtime do staging com configuração exclusiva do deployment Preview e retomada pelo checkpoint.
