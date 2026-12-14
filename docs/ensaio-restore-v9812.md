@@ -111,3 +111,19 @@ Na branch de homologação atualizada, execute `.\backend\tools\ensaiar-restore-
 O script fixa os dois destinos, exige aceite explícito de dados fictícios e cria um diretório com ACL exclusiva do operador em volume BitLocker totalmente cifrado e protegido. A origem é usada em transação somente leitura. No restore-test vazio e isolado, o verificador existente confere hashes, contagens, contrato, totais e sequência ORB. A verificação final e a revogação de sessões ocorrem na mesma transação.
 
 Em caso de interrupção, preserve o backup privado e mantenha o restore-test isolado. O wrapper não apaga registros para liberar uma nova tentativa nem reutiliza o diretório de backup. Siga o procedimento de retomada conforme o estado do destino e do marcador.
+
+### Retomada sem repetir o backup
+
+Se o terminal ainda aguarda a role, digite `mission_control_backup_reader` e conclua o ensaio aberto antes de sincronizar o checkout. A senha continua sendo solicitada por entrada oculta.
+
+Informe `-RetomarEnsaio` com o diretório privado `orbita-restore-…` já criado. O script confere a ACL e inspeciona os arquivos existentes. Use `-SomenteVerificar` apenas se o restore foi concluído, mas a verificação e a revogação ainda estão pendentes. Se o ensaio já gerou `resultado-verificacao.json`, use `-EncerrarAcessoBackup` para retomar somente a desativação do login temporário, após fechar as conexões. O script pede a credencial administrativa do staging por entrada oculta e aplica somente `NOLOGIN` à role de backup. Um marcador residual, destino divergente ou falha de integridade interrompe a retomada. A ferramenta não repete um restore sobre destino preenchido.
+
+Se o wrapper anterior já verificou e revogou as sessões, preserve a saída original como evidência e use `-RetomarEnsaio`, `-EncerrarAcessoBackup` e `-EncerrarAcessoJaVerificado` para desativar somente o login de backup, após atestar a verificação e a ausência de sessões no destino. A verificação do manifesto original deixa de coincidir para a tabela de sessões após a revogação intencional; não reimporte sessões para fabricar um checkpoint.
+
+## Estado dos aceites
+
+- Confirmados pelo operador: projetos provisionados, TLS, grants, revisão e role de backup sem escrita, além do aceite de dados fictícios e BitLocker.
+- Banco: execução em andamento na estação Windows. Aceite exige saída do restore e verify, contagens, hashes, valores financeiros, próximo ORB e zero sessões copiadas. A desativação da role exige credencial administrativa local e confirmação separada.
+- Staging Unhealthy: causa não confirmada. Compare a hora do incidente com **Supabase → Logs → Postgres/Pooler** e o componente em **Project Overview**. Registre limites de conexão/armazenamento e a identidade da role que falha. O diagnóstico de TLS anterior não confirma a saúde atual. Nenhuma correção por tentativa é autorizada.
+- Vercel, testes remotos e WhatsApp real: pendentes na infraestrutura autorizada. Preserve a RC, o Preview protegido em `gru1` e o staging como único alvo. Os testes de dispositivos físicos validam apenas o rascunho, sem envio.
+- Neon e LGPD: mantenha o NO-GO para produção enquanto faltarem a evidência redigida da revogação, o aceite do Preview e o encerramento documentado dos acessos temporários.

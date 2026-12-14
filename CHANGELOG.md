@@ -2,6 +2,8 @@
 
 ## V9.8.12 + V8.12.14 · Release Candidate
 
+- Permite retomar o ensaio Windows a partir de backup verificado e encerrar a role temporária após o aceite. A RC da aplicação permanece intacta.
+
 - Documenta a codificação local das URLs, o ensaio de restauração isolado e o diagnóstico pendente de staging. [Roteiro Windows](docs/ensaio-restore-v9812.md)
 
 - Consolida o roteiro de homologação protegida e rollback, revoga o acesso temporário do Cloud e registra as evidências pendentes dos provedores. [Release Candidate](docs/release-candidate-v9812.md)

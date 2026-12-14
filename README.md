@@ -212,4 +212,4 @@ O [refinamento visual administrativo V9.8.10](docs/visual-polish-v9810.md) regis
 
 A [Release Candidate V9.8.12 e V8.12.14](docs/release-candidate-v9812.md) reúne os bloqueios remotos, o procedimento do Preview protegido e os aceites exigidos.
 
-[Ensaio Windows de restauração e Preview](docs/ensaio-restore-v9812.md)
+[Ensaio Windows de restauração, retomada e Preview](docs/ensaio-restore-v9812.md)
