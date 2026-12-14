@@ -160,10 +160,10 @@ jobs:
                   trap 'kill "$api_pid" 2>/dev/null || true' EXIT
                   curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
                   cd ..
-                  npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
-                  npx playwright test --config mission-control.playwright.config.js dashboard.spec.js modal.spec.js
-                  npx playwright test --config mission-control.playwright.config.js catalog-publication.spec.js merchandising.spec.js
-                  npx playwright test --config mission-control.playwright.config.js homologacao.spec.js
-                  npx playwright test --config mission-control.playwright.config.js orders.spec.js
+                  for spec in polish login-motion dashboard modal catalog-publication merchandising homologacao orders; do
+                      # O banco Compose é descartável. Cada arquivo começa em uma janela de QA própria.
+                      docker compose -f backend/compose.yaml exec -T db psql -U mission_control -d mission_control -v ON_ERROR_STOP=1 -c 'TRUNCATE admin_login_limits'
+                      npx playwright test --config mission-control.playwright.config.js "$spec.spec.js"
+                  done
             - if: always()
               run: docker compose down
