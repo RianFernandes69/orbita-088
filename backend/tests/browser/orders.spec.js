@@ -106,7 +106,7 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await expect(detail).toContainText(/ORB-\d{6}/);
     await detail.getByRole('button', { name: 'Gerar convite para avaliação' }).click();
     const invite = await detail.getByLabel('Copie e compartilhe em privado com o cliente').inputValue();
-    await page.context().addCookies([{ name: 'preview_access', value: 'qa', url: page.url() }]);
+    await page.context().addCookies([{ name: 'preview_access', value: 'qa', url: new URL(page.url()).origin }]);
     await page.addInitScript(() => Object.defineProperty(AbortSignal, 'timeout', { value: undefined }));
     const reviewsRequests = new Set();
     await page.route('**/api/v1/reviews**', async (route) => {
