@@ -2,6 +2,8 @@
 
 ## V9.8.12 + V8.12.14 · Release Candidate
 
+- Registra o ensaio de restauração aprovado em 20,11 s e a desativação confirmada da role de backup. [Aceite remoto](docs/aceite-remoto-v9812.md)
+
 - Permite retomar o ensaio Windows a partir de backup verificado e encerrar a role temporária após o aceite. A RC da aplicação permanece intacta.
 
 - Documenta a codificação local das URLs, o ensaio de restauração isolado e o diagnóstico pendente de staging. [Roteiro Windows](docs/ensaio-restore-v9812.md)

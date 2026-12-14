@@ -6,8 +6,8 @@ Runtime aprovado `4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc`. Runbook de partida 
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Staging `lebnkrxdcnuxotcpesvk` | Operador informou TLS verify-full aprovado em ambas as roles, revisão `0012_test_orders`, P50 **57,36 ms**, P95 **58,07 ms**, conexão **524,82 ms**.                 |
 | Restore-test                   | Operador informou São Paulo, Free, Healthy, SSL obrigatório, Data API desligada e zero tabelas no Realtime. Referência e host ainda devem ser conferidos em Connect. |
-| Backup, restore e sessões      | Aguardam confirmação de base exclusivamente fictícia e execução na estação autorizada.                                                                               |
-| Staging Unhealthy              | Diagnóstico anterior aprovado não confirma saúde atual. Aguardam os resultados do painel e de um novo diagnóstico pontual.                                           |
+| Backup, restore e sessões      | Aprovados na estação Windows; evidências no aceite remoto.                                                                                                           |
+| Staging Unhealthy              | Management API confirmou ACTIVE_HEALTHY; causa histórica indeterminada.                                                                                              |
 | Vercel                         | Preview protegido ainda sem URL/SHA comprovados nesta rodada.                                                                                                        |
 
 ## 1. Fixar identidades e codificar URLs
@@ -123,7 +123,9 @@ Se o wrapper anterior já verificou e revogou as sessões, preserve a saída ori
 ## Estado dos aceites
 
 - Confirmados pelo operador: projetos provisionados, TLS, grants, revisão e role de backup sem escrita, além do aceite de dados fictícios e BitLocker.
-- Banco: execução em andamento na estação Windows. Aceite exige saída do restore e verify, contagens, hashes, valores financeiros, próximo ORB e zero sessões copiadas. A desativação da role exige credencial administrativa local e confirmação separada.
-- Staging Unhealthy: causa não confirmada. Compare a hora do incidente com **Supabase → Logs → Postgres/Pooler** e o componente em **Project Overview**. Registre limites de conexão/armazenamento e a identidade da role que falha. O diagnóstico de TLS anterior não confirma a saúde atual. Nenhuma correção por tentativa é autorizada.
+- Banco: ensaio aprovado. A consulta remota confirmou NOLOGIN da role de backup e zero sessões no destino.
+- Staging atualmente ACTIVE_HEALTHY; causa histórica não confirmada. Compare a hora do incidente com **Supabase → Logs → Postgres/Pooler** e o componente em **Project Overview**. Registre limites de conexão/armazenamento e a identidade da role que falha. O diagnóstico de TLS anterior não confirma a saúde atual. Nenhuma correção por tentativa é autorizada.
 - Vercel, testes remotos e WhatsApp real: pendentes na infraestrutura autorizada. Preserve a RC, o Preview protegido em `gru1` e o staging como único alvo. Os testes de dispositivos físicos validam apenas o rascunho, sem envio.
 - Neon e LGPD: mantenha o NO-GO para produção enquanto faltarem a evidência redigida da revogação, o aceite do Preview e o encerramento documentado dos acessos temporários.
+
+[Aceite e evidências do ensaio concluído](aceite-remoto-v9812.md)

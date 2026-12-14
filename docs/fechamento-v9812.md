@@ -9,10 +9,12 @@ Avaliações e catálogo compartilham a implementação de requisição na mesma
 - [ ] Em Preview protegido autorizado, conferir SHA, `gru1`, health ready, cookie Secure e origem HTTPS. Publicar catálogo fictício e validar pedido e avaliação por convite.
 - [ ] Abrir o rascunho no WhatsApp para Android, iOS, Desktop e Web. Conferir número, código WEB, itens, acentos e valores. Verificar que a URL omite dados de atendimento e observações, que a cópia os mantém e que um novo preparo recebe código diferente. Fechar sem enviar.
 - [ ] Confirmar TLS verify-full e CA oficial no Supabase São Paulo usando o runtime do Preview. Registrar revisão `0012_test_orders`, grants mínimos, ausência de exposição pela Data API e Realtime e isolamento da role de aplicação. Não exportar dados reais para este Preview.
-- [ ] Em ambiente autorizado, comprovar backup cifrado, restauração isolada e reconciliar contagens, valores financeiros, próximo ORB e sessões. Registrar evidência sem incluir dump, DSN ou credenciais no GitHub.
+- [x] Em ambiente autorizado, comprovar backup cifrado, restauração isolada e reconciliar contagens, valores financeiros, próximo ORB e sessões. Registrar evidência sem incluir dump, DSN ou credenciais no GitHub.
 - [ ] Registrar confirmação da revogação da credencial Neon pelo responsável ou por evidência redigida do painel, com data e verificação dos consumidores. A auditoria não considera a credencial revogada com base apenas no runbook.
 - [ ] Confirmar prazos de retenção, descarte, atendimento a titulares e condições comerciais dos provedores.
 
 O Cloud protegido, quando disponível, usa dados fictícios e PostgreSQL descartável. Ele permite testar a interface e a API sem representar o Supavisor, a Vercel ou o WhatsApp real. O aceite de produção permanece condicionado às evidências remotas. [Runbook de homologação](implantacao-v989-powershell.md) · [Checklist do WhatsApp](checkout-whatsapp.md) · [Aditivo da auditoria](auditoria-checkout-whatsapp.md)
 
 A [Release Candidate](release-candidate-v9812.md) separa as evidências locais concluídas das verificações pendentes na Vercel, Supabase e Neon.
+
+[Evidências do ensaio aprovado e pendências remotas](aceite-remoto-v9812.md)
