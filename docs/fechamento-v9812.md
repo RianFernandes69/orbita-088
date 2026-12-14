@@ -14,3 +14,5 @@ Avaliações e catálogo compartilham a implementação de requisição na mesma
 - [ ] Confirmar prazos de retenção, descarte, atendimento a titulares e condições comerciais dos provedores.
 
 O Cloud protegido, quando disponível, usa dados fictícios e PostgreSQL descartável. Ele permite testar a interface e a API sem representar o Supavisor, a Vercel ou o WhatsApp real. O aceite de produção permanece condicionado às evidências remotas. [Runbook de homologação](implantacao-v989-powershell.md) · [Checklist do WhatsApp](checkout-whatsapp.md) · [Aditivo da auditoria](auditoria-checkout-whatsapp.md)
+
+A [Release Candidate](release-candidate-v9812.md) separa as evidências locais concluídas das verificações pendentes na Vercel, Supabase e Neon.

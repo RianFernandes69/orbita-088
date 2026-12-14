@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Release Candidate
+
+- Consolida o roteiro de homologação protegida e rollback, revoga o acesso temporário do Cloud e registra as evidências pendentes dos provedores. [Release Candidate](docs/release-candidate-v9812.md)
+
 ## V9.8.12 + V8.12.14 · Fechamento de homologação
 
 - Integra o WA-01 e preenche o resumo comercial. Mantém dados de atendimento e texto livre fora da URL.

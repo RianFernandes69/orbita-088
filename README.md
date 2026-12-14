@@ -209,3 +209,5 @@ A [consolidação da V9.8.11 e V8.12.14](docs/manifesto-entrega-v9811.md) reúne
 O [refinamento V9.8.11](docs/refinamento-v9811.md) reúne comparações do login e dos relatórios, além das medições locais.
 
 O [refinamento visual administrativo V9.8.10](docs/visual-polish-v9810.md) registra as comparações de Visão geral e Relatórios.
+
+A [Release Candidate V9.8.12 e V8.12.14](docs/release-candidate-v9812.md) reúne os bloqueios remotos, o procedimento do Preview protegido e os aceites exigidos.

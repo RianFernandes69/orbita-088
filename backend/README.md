@@ -250,3 +250,5 @@ A integração com o cardápio V8.12.14 opera em `/homologacao/`, na mesma orige
 O checkout preenche o resumo comercial no WhatsApp após a cotação. Nome, endereço e observações ficam disponíveis somente na cópia integral. Use o código `WEB-…` recebido na conversa como referência comercial no registro manual. O pedido criado no Mission Control recebe seu próprio código ORB. [Checklist do WhatsApp](../docs/checkout-whatsapp.md)
 
 A [entrega de fechamento V9.8.12](../docs/fechamento-v9812.md) registra a cobertura de CI e os aceites pendentes de infraestrutura.
+
+A [Release Candidate V9.8.12 e V8.12.14](../docs/release-candidate-v9812.md) fixa o SHA do runtime e o roteiro de TLS, grants, restauração e desativação das contas temporárias.

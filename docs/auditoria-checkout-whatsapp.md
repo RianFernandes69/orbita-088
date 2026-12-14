@@ -9,3 +9,5 @@ Base auditada `86937f63848196ed090bd0ee45ae5e5e7065dc9a`, Cardápio V8.12.13 e M
 ## Fechamento V9.8.12 e V8.12.14
 
 WA-01 integrado com minimização adicional da URL. F1 de Avaliações e F2 de cobertura de CI foram corrigidos no código. Permanecem pendentes aceite em clientes WhatsApp reais, verificação do ambiente Supabase/Vercel e comprovação de revogação Neon. [Evidências e aceite](fechamento-v9812.md)
+
+A [revisão da Release Candidate](release-candidate-v9812.md#evidência-desta-rodada) confirma, com dados fictícios, a minimização da URL e a preservação dos dados na cópia integral.
