@@ -228,7 +228,7 @@ def test_official_environment_response_shapes(kind, response, expected):
     if isinstance(response, Exception):
         api.api.side_effect = response
     elif response is not None:
-        api.api.return_value = {"key": key, "type": kind, **response}
+        api.api.return_value = {"key": key, "type": kind, "target": "preview", **response}
     value, reason = qa.read_preview_value(api, "prj_x", key, {"type": kind, "id": "env_x"})
     assert value == expected
     assert bool(reason) == (expected is None)
@@ -238,12 +238,13 @@ def test_official_environment_response_shapes(kind, response, expected):
         api.api.assert_called_once_with("/v1/projects/prj_x/env/env_x")
 
 
-def test_protected_url_uses_staging_runtime_deployment_only(tmp_path, monkeypatch):
+@pytest.mark.parametrize("existing", [True, False])
+def test_protected_url_uses_staging_runtime_deployment_only(tmp_path, monkeypatch, existing):
     key = "MISSION_CONTROL_DATABASE_URL"
     branch_env = [{"key": key, "type": "sensitive", "id": "env_x", "gitBranch": qa.BRANCH, "target": ["preview"]}]
     api = Mock()
     api.api.side_effect = [
-        {"envs": branch_env},
+        {"envs": branch_env if existing else []},
         {"gitBranch": qa.BRANCH, "verified": True},
     ]
     certificate = tmp_path / "ca.pem"

@@ -267,12 +267,17 @@ def project_config(api, project):
     return project_data
 
 
+def env_targets(item):
+    value = item.get("target")
+    return [value] if isinstance(value, str) else value or []
+
+
 def preview_env(api, project):
     data = api.api(f"/v10/projects/{project}/env", decrypt="false")
     check(not (data.get("pagination") or {}).get("next"), "Inventário de variáveis incompleto. Revise no painel.")
     entries = data.get("envs")
     check(isinstance(entries, list), "A API não confirmou o inventário de variáveis do projeto.")
-    return {name: [entry for entry in entries if entry.get("key") == name and "preview" in (entry.get("target") or [])]
+    return {name: [entry for entry in entries if entry.get("key") == name and "preview" in env_targets(entry)]
             for name in {entry.get("key") for entry in entries}}
 
 
@@ -290,7 +295,7 @@ def read_preview_value(api, project, key, item):
         raise Blocked(f"{key}: {error}") from None
     check(result.get("key") == key and result.get("id", env_id) == env_id
           and result.get("gitBranch", BRANCH) == BRANCH
-          and result.get("target", ["preview"]) == ["preview"]
+          and ("target" not in result or env_targets(result) == ["preview"])
           and not result.get("customEnvironmentIds"), f"{key}: identidade ou escopo divergente na API.")
     value = result.get("value")
     if not isinstance(value, str) or (result.get("decrypted") is False and result.get("type", item.get("type")) != "plain"):
@@ -322,7 +327,7 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
                   f"{key}: configuração herdada; é necessária uma variável exclusiva da branch.")
             absent.append(key)
             continue
-        check(scoped[0]["target"] == ["preview"] and not scoped[0].get("customEnvironmentIds"),
+        check(env_targets(scoped[0]) == ["preview"] and not scoped[0].get("customEnvironmentIds"),
               f"{key}: variável compartilhada com outro ambiente.")
         value, reason = read_preview_value(api, project, key, scoped[0])
         if reason:
@@ -332,7 +337,7 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
             values[key] = value
     for key, value in expected.items():
         check(key not in values or values[key] == value, f"{key}: valor de Preview divergente.")
-    pin = bool(unreadable) or previously_pinned
+    pin = bool(unreadable) or url_key in absent or previously_pinned
     check(allow_configure or not pin, "Rollback exige prova independente da configuração do Preview anterior.")
     check(allow_configure or not absent, "Faltam variáveis no Preview: " + ", ".join(absent))
     if origin_key not in values:
