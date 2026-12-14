@@ -25,3 +25,5 @@
 A revisão direcionada com valores fictícios confirmou que o parâmetro `text` conserva referência WEB, itens e totais, e omite nome, rua, número, bairro, ponto de referência e observações. A cópia integral conserva todos os campos. O link ainda é compartilhado com o WhatsApp após ação explícita. Use apenas nomes e opções comerciais no catálogo.
 
 O [Cardápio do Cloud protegido](https://c3ee6a46f53081919a30db2b5dfba636--3000--preview.chatgpt.site/homologacao/) é uma referência local acessível pelo portal do proprietário enquanto o ambiente estiver ativo. O painel foi encerrado para as contas temporárias. Esse endereço não é a Vercel nem comprova Supabase ou WhatsApp real. O endereço Vercel deve ser registrado pelo proprietário após o deploy protegido.
+
+[Execução assistida na estação Windows e evidências informadas](ensaio-restore-v9812.md)

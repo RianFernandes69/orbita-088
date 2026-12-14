@@ -252,3 +252,5 @@ O checkout preenche o resumo comercial no WhatsApp após a cotação. Nome, ende
 A [entrega de fechamento V9.8.12](../docs/fechamento-v9812.md) registra a cobertura de CI e os aceites pendentes de infraestrutura.
 
 A [Release Candidate V9.8.12 e V8.12.14](../docs/release-candidate-v9812.md) fixa o SHA do runtime e o roteiro de TLS, grants, restauração e desativação das contas temporárias.
+
+[Ensaio Windows de restauração e Preview](../docs/ensaio-restore-v9812.md)
