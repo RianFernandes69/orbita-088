@@ -95,7 +95,7 @@ import json
 import sys
 
 assert sys.argv[1:] == ["--powershell-stdio"]
-args = json.loads(sys.stdin.readline())
+args = json.loads(sys.stdin.readline().lstrip("\ufeff"))
 assert args[0] == "--evidence" and args[1].endswith("estado QA")
 assert args[2:] == ["--rotation-already-done"]
 print('ORB_INPUT {"text":"confirmacao","secret":false}', flush=True)
