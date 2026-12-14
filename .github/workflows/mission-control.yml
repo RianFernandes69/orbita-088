@@ -3,9 +3,37 @@ name: Mission Control
 on:
     push:
         branches: ['feature/**', 'fix/mission-control-*', 'deploy/mission-control-staging', main]
-        paths: ['backend/**', 'tools/preparar-homologacao.mjs', '.github/workflows/mission-control.yml']
+        paths:
+            [
+                'backend/**',
+                'js/**',
+                'css/**',
+                'images/**',
+                'fonts/**',
+                'index.html',
+                'privacidade.html',
+                'tests/navegador.js',
+                'package-lock.json',
+                'mission-control.playwright.config.js',
+                'tools/preparar-homologacao.mjs',
+                '.github/workflows/mission-control.yml'
+            ]
     pull_request:
-        paths: ['backend/**', 'tools/preparar-homologacao.mjs', '.github/workflows/mission-control.yml']
+        paths:
+            [
+                'backend/**',
+                'js/**',
+                'css/**',
+                'images/**',
+                'fonts/**',
+                'index.html',
+                'privacidade.html',
+                'tests/navegador.js',
+                'package-lock.json',
+                'mission-control.playwright.config.js',
+                'tools/preparar-homologacao.mjs',
+                '.github/workflows/mission-control.yml'
+            ]
 
 permissions:
     contents: read
@@ -133,7 +161,8 @@ jobs:
                   curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
                   cd ..
                   npx playwright test --config mission-control.playwright.config.js polish.spec.js login-motion.spec.js
-                  npx playwright test --config mission-control.playwright.config.js dashboard.spec.js -g "catálogo permite"
+                  npx playwright test --config mission-control.playwright.config.js dashboard.spec.js modal.spec.js
+                  npx playwright test --config mission-control.playwright.config.js catalog-publication.spec.js merchandising.spec.js
                   npx playwright test --config mission-control.playwright.config.js homologacao.spec.js
                   npx playwright test --config mission-control.playwright.config.js orders.spec.js
             - if: always()

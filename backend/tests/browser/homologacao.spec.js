@@ -118,7 +118,10 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await expect(page.locator('#texto-pedido')).toHaveValue(/Grande/);
     await page.locator('#whatsapp-preenchido').click();
     await expect.poll(() => pedidos.length).toBe(1);
-    expect(pedidos[0].searchParams.get('text')).toBe(await page.locator('#texto-pedido').inputValue());
+    const resumo = pedidos[0].searchParams.get('text');
+    expect(resumo).toContain((await page.locator('#texto-pedido').inputValue()).split('\n')[0]);
+    expect(resumo).toContain('Grande');
+    expect(resumo).not.toContain('Cliente Teste');
 
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', async (route) => {

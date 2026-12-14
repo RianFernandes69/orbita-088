@@ -6,9 +6,9 @@ A API de leitura está desativada por padrão. `MISSION_CONTROL_PUBLIC_CATALOG_E
 
 O painel oferece prévia, publicação, histórico e reversão. Em homologação, `/homologacao/` usa o frontend do cardápio e a API na mesma origem. O navegador guarda o último catálogo válido em uma chave própria, com aviso de indisponibilidade. Carrinho e cache de homologação têm chaves distintas do cardápio comercial.
 
-A recomendação do V8.12.13 procura Eclipse, Decola Bacon e Missão Crocante na versão publicada. Um combo só aparece como opção quando contém o produto recomendado como componente fixo. O configurador usa as opções publicadas e mostra a cotação das seleções válidas. Sem catálogo válido, a recomendação fica indisponível. Com cache, ainda é possível consultar os itens, mas a cotação atual é necessária para encaminhar o pedido.
+A recomendação do V8.12.14 procura Eclipse, Decola Bacon e Missão Crocante na versão publicada. Um combo só aparece como opção quando contém o produto recomendado como componente fixo. O configurador usa as opções publicadas e mostra a cotação das seleções válidas. Sem catálogo válido, a recomendação fica indisponível. Com cache, ainda é possível consultar os itens, mas a cotação atual é necessária para encaminhar o pedido.
 
-O WhatsApp abre com a mensagem preparada e o código WEB do carrinho. Pedidos extensos mantêm o texto completo por cópia. O atendimento registra o pedido manualmente no Mission Control. A vitrine exibe avaliações públicas e o envio de avaliação continua vinculado ao convite de pedido. A raiz mantém o catálogo independente.
+O WhatsApp abre com o resumo comercial e o código WEB do carrinho. Dados de atendimento e observações ficam fora da URL. Pedidos extensos mantêm o texto completo por cópia. O atendimento registra o pedido manualmente no Mission Control. A vitrine exibe avaliações públicas e o envio de avaliação continua vinculado ao convite de pedido. A raiz mantém o catálogo independente.
 
 ## Cotação do carrinho
 

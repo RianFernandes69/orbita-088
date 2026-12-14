@@ -15,7 +15,7 @@ import {
     lojaAberta,
     taxaEntrega
 } from '../regras.js';
-import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido.js?v=8.12.13-wa';
+import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido.js?v=8.12.14';
 import { formatarMoeda } from '../monetario.js';
 import { normalizarCampo, possuiChave } from '../util.js';
 import { registrarFalha } from '../diagnostico.js';
@@ -540,9 +540,9 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
     /* FINALIZAÇÃO VIA WHATSAPP */
 
-    function prepararMensagemPedido() {
+    function prepararMensagemPedido(opcoes) {
         try {
-            return mensagemPedido(carrinho, obterDadosPedido(), obterDadosPagamento()) || '';
+            return mensagemPedido(carrinho, obterDadosPedido(), obterDadosPagamento(), opcoes) || '';
         } catch {
             registrarFalha('preparacao-pedido');
             return '';
@@ -688,7 +688,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                         return;
                     }
                     const mensagem = mensagemParaCompartilhar(base);
-                    const url = criarUrlWhatsApp(mensagem);
+                    const textoLink = prepararMensagemPedido({ paraLink: true });
+                    const url = criarUrlWhatsApp(textoLink ? mensagemParaCompartilhar(textoLink) : '');
                     const extensa = url && url.length > limiteUrlWhatsApp;
                     const abriu = abrirWhatsApp(extensa ? criarUrlWhatsApp() : url, janela);
                     definirTexto(
@@ -697,7 +698,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                             ? 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
                             : extensa
                               ? 'Pedido extenso. Copie a mensagem completa e cole na conversa aberta.'
-                              : 'Revise a mensagem no WhatsApp antes de enviar. Se o texto não aparecer, use Copiar pedido.'
+                              : 'Confira o resumo e complete os dados na conversa. Para enviar o texto integral, use Copiar pedido e substitua o rascunho.'
                     );
                     if (!abriu || extensa) exibirCopiaManual(mensagem);
                 },

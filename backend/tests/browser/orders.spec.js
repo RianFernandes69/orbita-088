@@ -106,6 +106,17 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await expect(detail).toContainText(/ORB-\d{6}/);
     await detail.getByRole('button', { name: 'Gerar convite para avaliação' }).click();
     const invite = await detail.getByLabel('Copie e compartilhe em privado com o cliente').inputValue();
+    await page.context().addCookies([{ name: 'preview_access', value: 'qa', url: page.url() }]);
+    await page.addInitScript(() => Object.defineProperty(AbortSignal, 'timeout', { value: undefined }));
+    const reviewsRequests = new Set();
+    await page.route('**/api/v1/reviews**', async (route) => {
+        if (new URL(route.request().url()).pathname === '/api/v1/reviews') {
+            const cookie = (await route.request().allHeaders()).cookie || '';
+            if (!cookie.includes('preview_access=qa')) return route.fulfill({ status: 401 });
+            reviewsRequests.add(route.request().method());
+        }
+        await route.continue();
+    });
     await page.goto(invite);
     await expect(page).toHaveURL(/#avaliacoes$/);
     const review = page.getByRole('dialog', { name: 'Avaliar minha experiência' });
@@ -114,6 +125,7 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await review.getByLabel('Seu comentário (opcional)').fill('<b>Teste de avaliação</b>');
     await review.getByRole('button', { name: 'Enviar avaliação' }).click();
     await expect(review.getByRole('status')).toContainText('encaminhada para moderação');
+    expect([...reviewsRequests]).toEqual(['GET', 'POST']);
     await review.getByRole('button', { name: 'Fechar' }).click();
     await page.goto('/mission-control/dashboard#avaliacoes');
     const reviews = page.locator('#reviews');

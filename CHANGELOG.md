@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Fechamento de homologação
+
+- Integra o WA-01 e preenche o resumo comercial. Mantém dados de atendimento e texto livre fora da URL.
+- Corrige leitura e submissão de avaliações no Preview protegido, inclusive sem `AbortSignal.timeout`.
+- Amplia os gatilhos do pacote de homologação e a cobertura Playwright com API e PostgreSQL.
+- Registra as evidências locais e os critérios de aceite remoto.
+
 ## V8.12.13 · Preenchimento do pedido no WhatsApp
 
 - O checkout preenche a mensagem com o pedido e um código WEB estável enquanto a preparação estiver vigente.

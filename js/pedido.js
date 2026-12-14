@@ -40,7 +40,7 @@ function mensagemPagamento(d) {
 
     return linhas;
 }
-export function mensagemPedido(carrinho, d, pagamento) {
+export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}) {
     const { subtotalCentavos, qtd, pendente, invalido } = resumoCarrinho(carrinho);
 
     if (!qtd || pendente || invalido || errosPedido(d).length || erroFormaPagamento(pagamento)) return null;
@@ -53,13 +53,15 @@ export function mensagemPedido(carrinho, d, pagamento) {
         '',
         sep,
         '',
-        '*DADOS DO CLIENTE*',
+        paraLink ? '*ATENDIMENTO*' : '*DADOS DO CLIENTE*',
         '',
-        `Nome: ${d.nome}`,
+        ...(!paraLink ? [`Nome: ${d.nome}`] : []),
         `Modalidade: ${d.modalidade === 'entrega' ? 'Entrega' : 'Retirada'}`
     ];
 
-    if (d.modalidade === 'entrega') {
+    if (paraLink) {
+        msg.push('Nome e demais dados de atendimento serão informados na conversa.');
+    } else if (d.modalidade === 'entrega') {
         if (!possuiChave(CIDADES_ATENDIDAS, d.cidade)) return null;
 
         msg.push(
@@ -115,7 +117,7 @@ export function mensagemPedido(carrinho, d, pagamento) {
                 msg.push(`+ ${adicional.nome}: ${formatarMoeda(adicional.preco)} por unidade`);
             }
             if (aceitaObservacao(p) && unidade.observacao.trim()) {
-                msg.push(`Observação: ${unidade.observacao.trim()}`);
+                msg.push(paraLink ? 'Observação: a informar na conversa.' : `Observação: ${unidade.observacao.trim()}`);
                 possuiObservacoes = true;
             } else if (porPersonalizacao.size > 1 && !adicionais.length) {
                 msg.push('Sem personalizações');

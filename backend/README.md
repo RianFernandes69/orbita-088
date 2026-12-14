@@ -1,4 +1,4 @@
-# Mission Control V9.8.11
+# Mission Control V9.8.12
 
 Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
 
@@ -245,6 +245,8 @@ Para uma CA específica do pooler Linux, configure `MISSION_CONTROL_DATABASE_CA_
 
 A V9.8.10 refina a disposição dos módulos administrativos e o estado vazio de Relatórios. [Comparações visuais](../docs/visual-polish-v9810.md)
 
-A integração com o cardápio V8.12.13 opera em `/homologacao/`, na mesma origem da API. A recomendação usa a versão publicada, a cotação revalida o carrinho e o atendimento registra manualmente os pedidos recebidos pelo WhatsApp. [Catálogo, cotação e avaliações](../docs/catalogo-publicado.md)
+A integração com o cardápio V8.12.14 opera em `/homologacao/`, na mesma origem da API. A recomendação usa a versão publicada, a cotação revalida o carrinho e o atendimento registra manualmente os pedidos recebidos pelo WhatsApp. [Catálogo, cotação e avaliações](../docs/catalogo-publicado.md)
 
-O checkout preenche o WhatsApp após a cotação. Use o código `WEB-…` recebido na conversa como referência comercial no registro manual. O pedido criado no Mission Control recebe seu próprio código ORB. [Checklist do WhatsApp](../docs/checkout-whatsapp.md)
+O checkout preenche o resumo comercial no WhatsApp após a cotação. Nome, endereço e observações ficam disponíveis somente na cópia integral. Use o código `WEB-…` recebido na conversa como referência comercial no registro manual. O pedido criado no Mission Control recebe seu próprio código ORB. [Checklist do WhatsApp](../docs/checkout-whatsapp.md)
+
+A [entrega de fechamento V9.8.12](../docs/fechamento-v9812.md) registra a cobertura de CI e os aceites pendentes de infraestrutura.

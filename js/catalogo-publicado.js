@@ -1,3 +1,4 @@
+import { consultarMesmaOrigem } from './requisicao.js';
 import { registrarFalha } from './diagnostico.js';
 import { formatarMoeda } from './monetario.js';
 
@@ -70,28 +71,10 @@ function valido(snapshot) {
     );
 }
 
-async function consultarPublicado(path, options) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    try {
-        // O cookie da proteção do Preview só acompanha requisições à mesma origem.
-        const response = await fetch(path, {
-            ...options,
-            credentials: 'same-origin',
-            redirect: 'error',
-            signal: controller.signal
-        });
-        const data = response.ok ? await response.json().catch(() => null) : null;
-        return { status: response.status, ok: response.ok, data };
-    } finally {
-        clearTimeout(timeout);
-    }
-}
-
 export async function carregarPublicado() {
     if (!emHomologacao) return null;
     try {
-        const { ok, status, data: snapshot } = await consultarPublicado(ENDPOINT, { cache: 'no-cache' });
+        const { ok, status, data: snapshot } = await consultarMesmaOrigem(ENDPOINT, { cache: 'no-cache' });
         if (!ok) registrarFalha('catalogo-http-' + status);
         else if (!valido(snapshot)) registrarFalha('catalogo-resposta-invalida');
         else {
@@ -144,7 +127,7 @@ export async function cotarPublicado(snapshot, carrinho) {
     });
     let response;
     try {
-        response = await consultarPublicado(ENDPOINT + '/quote', {
+        response = await consultarMesmaOrigem(ENDPOINT + '/quote', {
             method: 'POST',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },

@@ -71,6 +71,10 @@ for (const largura of [320, 375, 390, 430, 768, 1024, 1440]) {
             expect(pedidos).toHaveLength(0);
             await page.locator('#whatsapp-preenchido').click();
             await expect.poll(() => pedidos[0]?.searchParams.get('text')).toContain('Código do pedido: WEB-');
+            const resumoEntrega = pedidos[0].searchParams.get('text');
+            expect(resumoEntrega).toContain('Modalidade: Entrega');
+            expect(resumoEntrega).not.toContain('Cliente Teste');
+            expect(resumoEntrega).not.toContain('Rua de Teste');
             await selecionarRetirada(page);
             await expect(page.locator('#cliente-rua')).toHaveValue('');
             await expect(page.locator('#aviso-privacidade-pedido')).toBeVisible();
@@ -85,7 +89,9 @@ for (const largura of [320, 375, 390, 430, 768, 1024, 1440]) {
             if (largura <= 1100) await page.keyboard.press('Escape');
             await page.getByRole('link', { name: 'Privacidade', exact: true }).click();
             await expect(page.getByRole('heading', { name: 'Aviso de privacidade' })).toBeVisible();
-            await expect(page.getByText('o link compartilha a mensagem', { exact: false })).toBeVisible();
+            await expect(
+                page.getByText('O link para o WhatsApp contém o resumo comercial', { exact: false })
+            ).toBeVisible();
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(largura);
         });
     });

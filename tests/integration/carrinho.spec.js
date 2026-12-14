@@ -153,11 +153,17 @@ test('prepara pedido e oferece cópia manual se a área de transferência falhar
     expect(mensagem).toMatch(/^Código do pedido: WEB-[a-f0-9]{24}/);
     await expect.poll(() => pedidos.length).toBe(1);
     expect(pedidos[0].origin + pedidos[0].pathname).toBe('https://wa.me/5588996344919');
-    expect([...pedidos[0].searchParams]).toEqual([['text', mensagem]]);
+    const resumo = pedidos[0].searchParams.get('text');
+    expect([...pedidos[0].searchParams.keys()]).toEqual(['text']);
+    expect(resumo).toContain(mensagem.split('\n')[0]);
+    expect(resumo).toContain('Quantidade: 2x');
+    expect(resumo).toContain('TOTAL DO PEDIDO');
+    expect(resumo).not.toContain('Cliente Teste');
+    expect(resumo).not.toContain(observacao);
     await page.locator('#finalizar').click();
     await page.locator('#whatsapp-preenchido').click();
     await expect.poll(() => pedidos.length).toBe(2);
-    expect(pedidos[1].searchParams.get('text')).toBe(mensagem);
+    expect(pedidos[1].searchParams.get('text')).toBe(resumo);
     await page.evaluate(() => {
         window.open = () => null;
     });
@@ -191,7 +197,8 @@ test('seleção de variante atualiza o preço e persiste após recarregar', asyn
     await expect(page.locator('[data-opcao-carrinho]')).toHaveValue(String(candidato.primeira.id));
 });
 
-test('preserva mensagem extensa para cópia sem truncar nem anexar dados à URL longa', async ({ page, pedidos }) => {
+test('preserva observações extensas na cópia e omite texto livre da URL', async ({ page, pedidos }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
     await abrirSite(page);
     await adicionar(page, 4);
     await abrirCarrinho(page);
@@ -206,8 +213,10 @@ test('preserva mensagem extensa para cópia sem truncar nem anexar dados à URL 
     await page.locator('#finalizar').click();
     await page.locator('#whatsapp-preenchido').click();
     await expect.poll(() => pedidos.length).toBe(1);
-    expect(pedidos[0].search).toBe('');
-    await expect(page.locator('#estado-pedido')).toContainText('Pedido extenso');
+    const resumo = pedidos[0].searchParams.get('text');
+    expect(resumo).toContain('Quantidade: 4x');
+    expect(resumo).not.toContain('🍔&'.repeat(145));
+    await page.locator('#copiar-pedido').click();
     const campo = page.locator('#texto-pedido');
     await expect(campo).toBeVisible();
     const mensagem = await campo.inputValue();

@@ -27,9 +27,11 @@ A faixa de benefícios começa imediatamente abaixo da Hero e ocupa toda a largu
 
 Na seção Sobre, o Orbi flutua com sombra sincronizada, órbita a 1,3× e pulsos na antena. O mascote reage ao cursor e ao toque, e seus efeitos pausam fora da tela. [Implementação e validação](docs/arquitetura.md#mascote-orbi)
 
-O checkout prepara o pedido e abre o WhatsApp com a mensagem preenchida após ação explícita. Pedidos extensos e falhas de abertura têm opção de cópia integral. A mensagem inclui um código `WEB-…` para o atendimento. Em homologação, preparar, copiar e abrir a conversa exigem cotação atual. [Validação e privacidade do WhatsApp](docs/checkout-whatsapp.md)
+O checkout prepara o pedido e abre o WhatsApp com um resumo comercial preenchido após ação explícita. Pedidos extensos e falhas de abertura têm opção de cópia integral. A mensagem inclui um código `WEB-…` para o atendimento. Em homologação, preparar, copiar e abrir a conversa exigem cotação atual. [Validação e privacidade do WhatsApp](docs/checkout-whatsapp.md)
 
-O cardápio V8.12.13 continua independente na raiz. Em `/homologacao/`, a recomendação usa o catálogo publicado, incluindo preços, opções e combos disponíveis. As avaliações públicas também usam a API da mesma origem. O atendimento registra o pedido manualmente no Mission Control. [Contrato da integração](docs/catalogo-publicado.md)
+O [fechamento da V9.8.12](docs/fechamento-v9812.md) reúne as evidências e os critérios para homologação protegida.
+
+O cardápio V8.12.14 continua independente na raiz. Em `/homologacao/`, a recomendação usa o catálogo publicado, incluindo preços, opções e combos disponíveis. As avaliações públicas também usam a API da mesma origem. O atendimento registra o pedido manualmente no Mission Control. [Contrato da integração](docs/catalogo-publicado.md)
 
 ## Arquitetura e tecnologias
 
@@ -202,7 +204,7 @@ Para a homologação da V9.8.9, consulte [o roteiro de retomada da transferênci
 
 O Preview administrativo da homologação pode usar a CA oficial do pooler em Base64, com TLS `verify-full`. [Configuração isolada e deployment manual](docs/implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)
 
-A [consolidação da V9.8.11 e V8.12.13](docs/manifesto-entrega-v9811.md) reúne os contratos, bloqueios e verificações dos três PRs.
+A [consolidação da V9.8.11 e V8.12.14](docs/manifesto-entrega-v9811.md) reúne os contratos, bloqueios e verificações dos três PRs.
 
 O [refinamento V9.8.11](docs/refinamento-v9811.md) reúne comparações do login e dos relatórios, além das medições locais.
 

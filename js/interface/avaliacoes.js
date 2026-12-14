@@ -1,3 +1,4 @@
+import { consultarMesmaOrigem } from '../requisicao.js';
 import { comportamentoRolagem } from './dom.js';
 
 const section = document.querySelector('#avaliacoes');
@@ -41,12 +42,13 @@ function step(direction) {
 async function load() {
     more.disabled = true;
     try {
-        const response = await fetch(endpoint + '?' + new URLSearchParams({ offset: track.childElementCount }), {
-            credentials: 'omit',
-            signal: AbortSignal.timeout(15000)
-        });
-        if (!response.ok) return;
-        const { items, average, total } = await response.json();
+        const { ok, data } = await consultarMesmaOrigem(
+            endpoint + '?' + new URLSearchParams({ offset: track.childElementCount }),
+            {},
+            15000
+        );
+        if (!ok || !Array.isArray(data?.items)) throw new Error();
+        const { items, average, total } = data;
         summary.replaceChildren();
         if (total) {
             summary.append(
@@ -97,13 +99,16 @@ form.addEventListener('submit', async (event) => {
     feedback.textContent = 'Enviando avaliação…';
     const input = Object.fromEntries(new FormData(form));
     try {
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            credentials: 'omit',
-            headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
-            body: JSON.stringify({ ...input, rating: Number(input.rating) }),
-            signal: AbortSignal.timeout(15000)
-        });
+        const response = await consultarMesmaOrigem(
+            endpoint,
+            {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
+                body: JSON.stringify({ ...input, rating: Number(input.rating) })
+            },
+            15000
+        );
         if (response.ok) {
             sent = true;
             form.reset();

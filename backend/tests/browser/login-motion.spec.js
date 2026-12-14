@@ -65,7 +65,7 @@ test('o formulário preserva suas dimensões durante autenticação e informa er
         await route.fulfill({ status: 401, json: { code: 'INVALID_CREDENTIALS' } });
     });
     await page.goto('/mission-control/login');
-    await expect(page.locator('.version-label')).toHaveText('MISSION CONTROL / V9.8.11');
+    await expect(page.locator('.version-label')).toHaveText('MISSION CONTROL / V9.8.12');
     await page.getByLabel('E-mail').fill('teste@example.test');
     await page.locator('#password').fill('senha-incorreta');
     const height = (await page.locator('#login-button').boundingBox()).height;
