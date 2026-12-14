@@ -103,3 +103,11 @@ No painel **orbita-088-staging → Project Overview → Database**, registre o c
 Na Vercel, confirme projeto administrativo, proteção de Preview, escopo da branch, `gru1` e origem HTTPS exata. Use **exclusivamente staging** para a URL runtime e Base64 de `$caStaging`. O valor runtime é construído com `New-OrbitaPoolUrl $staging $stagingPool 'mission_control_runtime' ''`, sem `sslrootcert` quando a CA for passada por variável própria. Use o roteiro de entrada protegida, build e deploy manual apenas no ambiente Preview. Registre URL protegida, SHA `4ac4b40`, readiness, catálogo e avaliação. Não envie mensagens WhatsApp. [Configuração e deploy Vercel](implantacao-v989-powershell.md#preview-exclusivo-com-ca-do-supabase)
 
 **NO-GO para produção** até comprovar restauração e revogação no destino, saúde do staging e aceite do Preview. Nenhuma dessas operações remotas foi executada a partir do Cloud Linux sem acesso à estação Windows, seus certificados ou sessões autorizadas dos provedores.
+
+## Execução automatizada do ensaio final
+
+Na branch de homologação atualizada, execute `.\backend\tools\ensaiar-restore-v9812.ps1` a partir da raiz. Use Windows com acesso à consulta BitLocker, certificados oficiais em Downloads, role de leitura no staging e owner do restore-test. `-LimiteBytes` ajusta o limite padrão de 350.000.000 bytes conforme a cota autorizada.
+
+O script fixa os dois destinos, exige aceite explícito de dados fictícios e cria um diretório com ACL exclusiva do operador em volume BitLocker totalmente cifrado e protegido. A origem é usada em transação somente leitura. No restore-test vazio e isolado, o verificador existente confere hashes, contagens, contrato, totais e sequência ORB. A verificação final e a revogação de sessões ocorrem na mesma transação.
+
+Em caso de interrupção, preserve o backup privado e mantenha o restore-test isolado. O wrapper não apaga registros para liberar uma nova tentativa nem reutiliza o diretório de backup. Siga o procedimento de retomada conforme o estado do destino e do marcador.
