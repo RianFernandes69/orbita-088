@@ -236,7 +236,7 @@ def verify_env(api, project, certificate, allow_configure):
                 env_id = scoped[0].get("id")
                 check(isinstance(env_id, str) and re.fullmatch(r"[A-Za-z0-9_]+", env_id),
                       "Identificador de variável inválido.")
-                value = api.api(f"/v9/projects/{project}/env/{env_id}", decrypt="true").get("value")
+                value = api.api(f"/v1/projects/{project}/env/{env_id}").get("value")
                 check(isinstance(value, str), "A API não permite conferir uma variável da branch.")
                 branch_values[key] = value
     check(not any(entries.get(key) for key in (
@@ -308,6 +308,20 @@ def verify_deployment(api, url, project, *, sha=RC):
 def deployment_alias(api, url):
     data = api.api(f"/v4/aliases/{urlsplit(url).hostname}")
     return data.get("deploymentId") or (data.get("deployment") or {}).get("id")
+
+
+def recover_deployment(api, project, run_id):
+    payload = api.api("/v7/deployments", projectId=project, limit=10, **{"meta-orbitaRun": run_id})
+    matches = [
+        item for item in payload.get("deployments", [])
+        if (item.get("meta") or {}).get("orbitaRun") == run_id
+    ]
+    check(len(matches) == 1 and not (payload.get("pagination") or {}).get("next"),
+          "Publicação sem candidato único. Confira o painel e retome com -PreviewUrl.")
+    match = matches[0]
+    check(match.get("readyState") == "READY" and match.get("url"),
+          "Deployment do ensaio ainda indisponível. Confira o build; retome após ficar READY.")
+    return origin("https://" + match["url"])
 
 
 def publish(journal, project_data, scope, cli):
@@ -478,6 +492,8 @@ def run(journal, args):
         return
     check(not state.get("rollback_url"), "Este ensaio foi revertido. Inicie outro diretório para um novo aceite.")
     candidate = args.preview or state.get("candidate_url")
+    if not candidate and state.get("deploy_started"):
+        candidate = recover_deployment(api, project, state["run"])
     if not candidate:
         scope = input("Slug da mesma equipe Vercel para a CLI: ").strip()
         check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope) and config["accountId"] == state["vercel_team"],

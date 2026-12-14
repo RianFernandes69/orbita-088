@@ -119,3 +119,22 @@ def test_readiness_open_to_anonymous_fails(monkeypatch):
                 readyState="READY", meta={"githubCommitRef": qa.BRANCH, "githubCommitSha": qa.RC})
     with pytest.raises(qa.Blocked, match="Recusa anônima"):
         qa.verify_deployment(Mock(api=Mock(return_value=data)), "https://unique.vercel.app", "prj_x")
+
+
+def test_recovers_only_unique_ready_deployment():
+    run = "qa-checkpoint"
+    item = {"url": "candidate.vercel.app", "readyState": "READY", "meta": {"orbitaRun": run}}
+    api = Mock(api=Mock(return_value={"deployments": [item]}))
+    assert qa.recover_deployment(api, "prj_x", run) == "https://candidate.vercel.app"
+    api.api.assert_called_once_with("/v7/deployments", projectId="prj_x", limit=10, **{"meta-orbitaRun": run})
+    api.api.return_value = {"deployments": [item, item]}
+    with pytest.raises(qa.Blocked, match="candidato único"):
+        qa.recover_deployment(api, "prj_x", run)
+
+
+def test_recovery_refuses_incomplete_upload():
+    api = Mock(api=Mock(return_value={"deployments": [
+        {"url": None, "readyState": "BUILDING", "meta": {"orbitaRun": "qa-checkpoint"}}
+    ]}))
+    with pytest.raises(qa.Blocked, match="indisponível"):
+        qa.recover_deployment(api, "prj_x", "qa-checkpoint")
