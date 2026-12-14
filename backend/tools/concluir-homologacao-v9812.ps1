@@ -2,6 +2,7 @@
 param(
     [string] $PreviewUrl,
     [string] $RollbackUrl,
+    [switch] $RotationAlreadyDone,
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
 $ErrorActionPreference = 'Stop'
@@ -13,10 +14,56 @@ if (-not (Test-Path -LiteralPath $python)) {
 $arguments = @('--evidence', $EvidenceDirectory)
 if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
-Push-Location -LiteralPath $backend
+if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }
+
+$utf8 = [Text.UTF8Encoding]::new($false)
+$start = [Diagnostics.ProcessStartInfo]::new($python, '-u -m tools.homologacao_v9812 --powershell-stdio')
+$start.WorkingDirectory = $backend
+$start.UseShellExecute = $false
+$start.RedirectStandardInput = $true
+$start.RedirectStandardOutput = $true
+$start.StandardOutputEncoding = $utf8
+$start.EnvironmentVariables['PYTHONIOENCODING'] = 'utf-8'
+$process = [Diagnostics.Process]::Start($start)
 try {
-    & $python -m tools.homologacao_v9812 @arguments
-    if ($LASTEXITCODE -ne 0) { throw "Homologacao nao aprovada. Consulte $EvidenceDirectory." }
+    $writer = [IO.StreamWriter]::new($process.StandardInput.BaseStream, $utf8)
+    $writer.AutoFlush = $true
+    $writer.WriteLine((ConvertTo-Json -InputObject $arguments -Compress))
+    while ($null -ne ($line = $process.StandardOutput.ReadLine())) {
+        if (-not $line.StartsWith('ORB_INPUT ', [StringComparison]::Ordinal)) {
+            Write-Host $line
+            continue
+        }
+        $prompt = ConvertFrom-Json -InputObject $line.Substring(10)
+        if ($prompt.secret -eq $true) {
+            $secret = Read-Host -Prompt $prompt.text -AsSecureString
+            $buffer = [IntPtr]::Zero
+            try {
+                $buffer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
+                $writer.WriteLine((ConvertTo-Json -InputObject ([Runtime.InteropServices.Marshal]::PtrToStringBSTR($buffer)) -Compress))
+            } finally {
+                if ($buffer -ne [IntPtr]::Zero) {
+                    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($buffer)
+                }
+                $secret.Dispose()
+            }
+        } else {
+            $writer.WriteLine((ConvertTo-Json -InputObject (Read-Host -Prompt $prompt.text) -Compress))
+        }
+    }
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) { throw "Homologacao nao aprovada. Consulte $EvidenceDirectory." }
 } finally {
-    Pop-Location
+    try {
+        if (-not $process.HasExited) {
+            $process.Kill()
+            $process.WaitForExit()
+        }
+    } finally {
+        try {
+            if ($null -ne $writer) { $writer.Dispose() }
+        } finally {
+            $process.Dispose()
+        }
+    }
 }

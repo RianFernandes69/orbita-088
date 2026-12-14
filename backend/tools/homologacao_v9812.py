@@ -16,9 +16,10 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
 
+import psycopg
 from sqlalchemy.engine import URL, make_url
 
-from tools.supabase_staging import RUNTIME, checked_url, hidden, open_connection
+from tools.supabase_staging import RUNTIME, checked_url, hidden as terminal_secret, open_connection
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "feature/mission-control-v9.8.9-homologacao"
@@ -26,10 +27,27 @@ RC = "4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc"
 STAGING = "lebnkrxdcnuxotcpesvk"
 POOL = "aws-0-sa-east-1.pooler.supabase.com"
 REPO = "rianfernandes69/orbita-088"
+POWERSHELL_STDIO = sys.argv[1:] == ["--powershell-stdio"]
 
 
 class Blocked(Exception):
     """Mensagem estática adequada ao relatório."""
+
+
+def prompt(text, *, secret=False):
+    if POWERSHELL_STDIO:
+        print("ORB_INPUT " + json.dumps({"text": text.strip(), "secret": secret}), flush=True)
+        value = json.loads(sys.stdin.readline())
+        check(isinstance(value, str), "Resposta inválida ao prompt.")
+        return value
+    if secret:
+        check(os.name != "nt", "Use o wrapper PowerShell para entrada protegida no Windows.")
+        return terminal_secret(text)
+    return input(text)
+
+
+def hidden(text):
+    return prompt(text, secret=True)
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -146,13 +164,41 @@ class Vercel:
             raise Blocked(f"API Vercel retornou HTTP {error.code}. Confira escopo e configuração.") from None
 
 
+def diagnosed_connection(params, role):
+    try:
+        return open_connection(params, role)
+    except psycopg.OperationalError as error:
+        # A mensagem do libpq/Supavisor fica em memória. Somente rótulos fixos saem.
+        detail = str(error).casefold()
+        code = error.sqlstate or ""
+        if code.startswith("28") or any(marker in detail for marker in (
+            "authentication failed", "password authentication", "invalid password",
+            "tenant or user not found", "no password supplied", "invalid credentials",
+            "wrong password", "invalid scram", "sasl authentication",
+        )):
+            message = "Autenticação PostgreSQL recusada. Confira a senha atual e a identidade no Session Pooler."
+        elif any(marker in detail for marker in (
+            "could not translate host", "could not resolve", "name or service not known",
+            "getaddrinfo", "no such host", "temporary failure in name resolution",
+        )):
+            message = "Falha de DNS ao resolver o Session Pooler."
+        elif any(marker in detail for marker in ("timeout", "timed out", "time out")):
+            message = "Timeout ao conectar ou autenticar no Session Pooler."
+        elif any(marker in detail for marker in ("certificate", "ssl", "tls")):
+            message = "Falha de TLS verify-full. Confira a CA oficial e o hostname do Session Pooler."
+        else:
+            message = "Falha de conexão PostgreSQL sem diagnóstico conclusivo. Confira a conectividade e os logs sanitizados."
+        raise Blocked(message) from None
+    finally:
+        params.pop("password", None)
+
+
 def connection(password, certificate, role):
-    url = URL.create(
-        "postgresql+psycopg", username=f"{role}.{STAGING}", password=password,
-        host=POOL, port=5432, database="postgres",
-        query={"sslmode": "verify-full", "sslrootcert": str(certificate)},
-    )
-    return open_connection(checked_url(url, STAGING, role), role)
+    return diagnosed_connection({
+        "host": POOL, "port": 5432, "dbname": "postgres", "user": f"{role}.{STAGING}",
+        "password": password, "sslmode": "verify-full", "sslrootcert": str(certificate),
+        "gssencmode": "disable", "connect_timeout": 5,
+    }, role)
 
 
 def inventory(password, certificate):
@@ -173,29 +219,31 @@ def inventory(password, certificate):
     return {"ativas": active, "ociosas": idle, "pooler_rotulado": pool, "arquivos": paths.stdout.splitlines()}
 
 
-def verify_rotation(journal, certificate):
+def verify_rotation(journal, certificate, *, already_done=False):
     rotation = journal.state["steps"].get("rotacao", {})
     if rotation.get("status") == "aprovado":
         return
     completed = rotation.get("autorizacao_registrada", False)
+    check(not already_done or completed, "A retomada exige o checkpoint da autorização da rotação.")
     if not completed:
-        current = hidden("Senha administrativa atual do staging (entrada oculta): ")
-        evidence = inventory(current, certificate)
-        del current
+        evidence = inventory(hidden("Senha administrativa atual do staging (entrada oculta): "), certificate)
         journal.step("inventario", "bloqueado", **evidence)
         print(f"Conexões postgres adicionais: {evidence['ativas']} ativas, {evidence['ociosas']} ociosas.")
         print("Concilie os consumidores no cofre, estações, tarefas e integrações; veja estado.json.")
-        if input("Com inventário reconciliado e janela autorizada, digite AUTORIZAR ROTACAO: ") != "AUTORIZAR ROTACAO":
+        if prompt("Com inventário reconciliado e janela autorizada, digite AUTORIZAR ROTACAO: ") != "AUTORIZAR ROTACAO":
             raise Blocked("Rotação aguarda o responsável pelo staging.")
         journal.step("inventario", "aprovado", **evidence, conciliacao_operador=True)
         journal.step("rotacao", "bloqueado", autorizacao_registrada=True)
-    print(f"Use Database Settings do projeto {STAGING} para a troca oficial, atualize consumidores e encerre sessões antigas identificadas.")
-    check(input("Após concluir a troca no painel, digite ROTACAO CONCLUIDA: ") == "ROTACAO CONCLUIDA",
-          "Rotação não atestada.")
+    if not rotation.get("troca_atestada"):
+        if not already_done:
+            print(f"Se a troca ainda estiver pendente, use Database Settings do projeto {STAGING}.")
+            check(prompt("Para confirmar a troca já feita no painel, digite ROTACAO CONCLUIDA: ") == "ROTACAO CONCLUIDA",
+                  "Rotação não atestada.")
+        journal.step("rotacao", "bloqueado", autorizacao_registrada=True, troca_atestada=True)
     with connection(hidden("Nova senha administrativa (entrada oculta): "), certificate, "postgres") as db:
         revision = db.execute("SELECT version_num FROM mission_control.alembic_version").fetchone()
         check(revision == ("0012_test_orders",), "Revisão inesperada após a conexão nova.")
-    journal.step("rotacao", "aprovado", tls_verify_full=True, atestacao_operador=True)
+    journal.step("rotacao", "aprovado", tls_verify_full=True, atestacao_operador=True, troca_atestada=True)
 
 
 def project_config(api, project):
@@ -258,27 +306,27 @@ def verify_env(api, project, certificate, allow_configure):
         check(key not in branch_values or branch_values[key] == value, "Variável de Preview divergente; nenhuma variável será sobrescrita.")
     if origin_key not in branch_values:
         check(allow_configure, "Origem da branch ausente.")
-        expected[origin_key] = origin(input("Origem HTTPS protegida da branch (vercel.app): "))
+        expected[origin_key] = origin(prompt("Origem HTTPS protegida da branch (vercel.app): "))
     auth_origin = origin(branch_values.get(origin_key) or expected.get(origin_key, ""))
     assignment = api.api(f"/v9/projects/{project}/domains/{urlsplit(auth_origin).hostname}")
     check(assignment.get("gitBranch") == BRANCH and assignment.get("verified") is True,
           "O domínio precisa estar verificado e associado à branch de homologação.")
     if url_key not in branch_values:
         check(allow_configure, "URL runtime da branch ausente.")
-        password = hidden("Senha runtime do staging (entrada oculta): ")
         expected[url_key] = URL.create(
-            "postgresql+psycopg", username=f"{RUNTIME}.{STAGING}", password=password,
+            "postgresql+psycopg", username=f"{RUNTIME}.{STAGING}",
+            password=hidden("Senha runtime do staging (entrada oculta): "),
             host=POOL, port=5432, database="postgres", query={"sslmode": "verify-full"},
         ).render_as_string(hide_password=False)
     raw = branch_values.get(url_key) or expected.get(url_key)
     params = checked_url(raw, STAGING, RUNTIME)
     check(params["host"] == POOL and set(make_url(raw).query) == {"sslmode"}, "URL runtime incompatível com o pooler e a CA oficial.")
     params["sslrootcert"] = str(certificate)
-    with open_connection(params, RUNTIME):
+    with diagnosed_connection(params, RUNTIME):
         pass
     missing = {key: value for key, value in expected.items() if key not in branch_values}
     if missing:
-        check(allow_configure and input("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
+        check(allow_configure and prompt("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
               "Variáveis de Preview pendentes.")
         for key, value in missing.items():
             api.api(f"/v10/projects/{project}/env", data={
@@ -366,7 +414,7 @@ def publish(journal, project_data, scope, cli):
 def attest(journal, name, instruction):
     if journal.state["steps"].get(name, {}).get("status") == "aprovado":
         return
-    reference = input(instruction + " Identificador sanitizado (Enter para manter bloqueado): ").strip()
+    reference = prompt(instruction + " Identificador sanitizado (Enter para manter bloqueado): ").strip()
     # Guarda apenas uma impressão do identificador, nunca o texto fornecido.
     if re.fullmatch(r"[A-Za-z0-9_-]{3,64}", reference):
         journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(reference.encode()).hexdigest(),
@@ -378,7 +426,7 @@ def attest(journal, name, instruction):
 def attest_neon(journal):
     if journal.state["steps"].get("neon", {}).get("status") == "aprovado":
         return
-    evidence_path = input("Caminho do JSON sanitizado da revogação Neon (Enter para manter bloqueado): ").strip().strip('"')
+    evidence_path = prompt("Caminho do JSON sanitizado da revogação Neon (Enter para manter bloqueado): ").strip().strip('"')
     if not evidence_path:
         journal.step("neon", "bloqueado")
         return
@@ -395,7 +443,7 @@ def attest_neon(journal):
           "Formato da evidência Neon inválido.")
     revoked_at = datetime.fromisoformat(record["revoked_at"].replace("Z", "+00:00"))
     check(revoked_at <= datetime.now(timezone.utc), "Data da revogação Neon ainda não ocorreu.")
-    check(input("Se conferiu o registro na fonte autorizada, digite NEON CONFERIDO: ") == "NEON CONFERIDO",
+    check(prompt("Se conferiu o registro na fonte autorizada, digite NEON CONFERIDO: ") == "NEON CONFERIDO",
           "Evidência Neon aguarda conferência na fonte.")
     journal.step("neon", "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True)
 
@@ -403,23 +451,28 @@ def attest_neon(journal):
 def suite(journal, url, project_origin):
     result_path = journal.path / "suite.json"
     if journal.state.get("suite_started"):
-        check(input("Revogue no painel as sessões das contas QA da tentativa interrompida. Digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
+        check(prompt("Revogue no painel as sessões das contas QA da tentativa interrompida. Digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
               "Sessões temporárias da tentativa anterior pendentes.")
     result_path.unlink(missing_ok=True)
-    check(input("Confirme contas temporárias OWNER e EMPLOYEE e dados exclusivamente fictícios no staging, digitando QA FICTICIO: ") == "QA FICTICIO",
+    check(prompt("Confirme contas temporárias OWNER e EMPLOYEE e dados exclusivamente fictícios no staging, digitando QA FICTICIO: ") == "QA FICTICIO",
           "Testes remotos exigem contas e dados fictícios autorizados.")
     payload = {
         "unique": url, "origin": project_origin, "run": journal.state["run"],
         "directory": str(journal.path),
-        "bypass": hidden("Token de automação do Preview (entrada oculta): "),
-        "owner": [hidden("Login OWNER temporário: "), hidden("Senha OWNER temporário: ")],
-        "employee": [hidden("Login EMPLOYEE temporário: "), hidden("Senha EMPLOYEE temporário: ")],
     }
-    check(all([payload["bypass"], *payload["owner"], *payload["employee"]]), "Credenciais de QA incompletas.")
-    check(payload["owner"][0].casefold() != payload["employee"][0].casefold(), "Use contas distintas.")
-    journal.state["suite_started"] = True
-    journal.save()
-    browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+    try:
+        payload.update(
+            bypass=hidden("Token de automação do Preview (entrada oculta): "),
+            owner=[hidden("Login OWNER temporário: "), hidden("Senha OWNER temporário: ")],
+            employee=[hidden("Login EMPLOYEE temporário: "), hidden("Senha EMPLOYEE temporário: ")],
+        )
+        check(all([payload["bypass"], *payload["owner"], *payload["employee"]]), "Credenciais de QA incompletas.")
+        check(payload["owner"][0].casefold() != payload["employee"][0].casefold(), "Use contas distintas.")
+        journal.state["suite_started"] = True
+        journal.save()
+        browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+    finally:
+        payload.clear()
     check(result_path.exists(), "Suíte sem relatório. Confira Node, npm ci, Chromium e sessões temporárias.")
     evidence = json.loads(result_path.read_text(encoding="utf-8"))
     journal.step("suite", "aprovado" if browser.returncode == 0 else "reprovado", arquivo="suite.json")
@@ -438,7 +491,7 @@ def rollback(api, journal, project, alias, approved):
     current = deployment_alias(api, alias)
     if current != previous_id:
         check(current == candidate_id, "O alias não aponta para o candidato deste ensaio.")
-        check(input("Para reassociar somente o alias protegido da homologação, digite REVERTER PREVIEW: ") == "REVERTER PREVIEW",
+        check(prompt("Para reassociar somente o alias protegido da homologação, digite REVERTER PREVIEW: ") == "REVERTER PREVIEW",
               "Rollback não autorizado.")
         api.api(f"/v2/deployments/{previous_id}/aliases", data={"alias": urlsplit(alias).hostname})
     check(deployment_alias(api, alias) == previous_id and get_status(alias + "/api/v1/health/ready") == 401,
@@ -465,22 +518,30 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
-    path = Path(input("Caminho da CA oficial do pooler staging: ").strip().strip('"')).expanduser().resolve()
+    path = Path(prompt("Caminho da CA oficial do pooler staging: ").strip().strip('"')).expanduser().resolve()
     check(path.is_file() and path.stat().st_size <= 100_000 and b"-----BEGIN CERTIFICATE-----" in path.read_bytes(),
           "CA PEM oficial inválida.")
     if not args.rollback:
         check(shutil.which("node") and (ROOT / "node_modules/@playwright/test").is_dir(),
               "Execute npm ci e instale o Chromium do Playwright antes de testar.")
-        verify_rotation(journal, path)
+        verify_rotation(journal, path, already_done=args.rotation_already_done)
 
     if not state.get("vercel_team"):
-        team = input("ID da equipe Vercel (team_…): ").strip()
-        project = input("ID do projeto administrativo Vercel (prj_…): ").strip()
+        team = prompt("ID da equipe Vercel (team_…): ").strip()
+        project = prompt("ID do projeto administrativo Vercel (prj_…): ").strip()
         check(re.fullmatch(r"team_[A-Za-z0-9]+", team) and re.fullmatch(r"prj_[A-Za-z0-9]+", project),
               "IDs Vercel inválidos.")
         state.update(vercel_team=team, vercel_project=project)
         journal.save()
     api = Vercel(hidden("Token Vercel autorizado (entrada oculta): "), state["vercel_team"])
+    try:
+        run_preview(journal, args, path, api)
+    finally:
+        api.token = None
+
+
+def run_preview(journal, args, path, api):
+    state = journal.state
     project = state["vercel_project"]
     config = project_config(api, project)
     alias = verify_env(api, project, path, not args.rollback)
@@ -495,7 +556,7 @@ def run(journal, args):
     if not candidate and state.get("deploy_started"):
         candidate = recover_deployment(api, project, state["run"])
     if not candidate:
-        scope = input("Slug da mesma equipe Vercel para a CLI: ").strip()
+        scope = prompt("Slug da mesma equipe Vercel para a CLI: ").strip()
         check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope) and config["accountId"] == state["vercel_team"],
               "Equipe de publicação divergente.")
         candidate = publish(journal, config, scope, cli_for_vercel())
@@ -522,7 +583,8 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--preview")
     action.add_argument("--rollback")
-    args = parser.parse_args()
+    parser.add_argument("--rotation-already-done", action="store_true")
+    args = parser.parse_args(json.loads(sys.stdin.readline().lstrip("\ufeff")) if POWERSHELL_STDIO else None)
     journal = None
     failed = False
     verdict = "NO-GO"

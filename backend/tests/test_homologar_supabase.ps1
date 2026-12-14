@@ -83,4 +83,37 @@ finally {
     Remove-Item -LiteralPath $temp -Recurse -Force
 }
 
+$bridge = Join-Path ([IO.Path]::GetTempPath()) ('Orbita Bridge ' + [guid]::NewGuid())
+try {
+    $bridgeTools = Join-Path $bridge 'tools'
+    New-Item -ItemType Directory -Path $bridgeTools | Out-Null
+    & $python -m venv --without-pip (Join-Path $bridge '.venv')
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao preparar Python de teste.' }
+    Copy-Item (Join-Path $checkout 'tools/concluir-homologacao-v9812.ps1') $bridgeTools
+@'
+import json
+import sys
+
+assert sys.argv[1:] == ["--powershell-stdio"]
+args = json.loads(sys.stdin.readline())
+assert args[0] == "--evidence" and args[1].endswith("estado QA")
+assert args[2:] == ["--rotation-already-done"]
+print('ORB_INPUT {"text":"confirmacao","secret":false}', flush=True)
+assert json.loads(sys.stdin.readline()) == "confirmado"
+print('ORB_INPUT {"text":"credencial","secret":true}', flush=True)
+assert json.loads(sys.stdin.readline()) == "  " + chr(231) + "+%#'\\@  "
+assert len(sys.argv) == 2
+'@ | Set-Content -Path (Join-Path $bridgeTools 'homologacao_v9812.py') -Encoding UTF8
+
+    function Read-Host {
+        param([string] $Prompt, [switch] $AsSecureString)
+        if ($Prompt -eq 'confirmacao' -and !$AsSecureString) { return 'confirmado' }
+        if ($Prompt -ne 'credencial' -or !$AsSecureString) { throw 'Canal de entrada incorreto.' }
+        return ConvertTo-SecureString ("  " + [char]231 + "+%#'\@  ") -AsPlainText -Force
+    }
+    & (Join-Path $bridgeTools 'concluir-homologacao-v9812.ps1') -RotationAlreadyDone -EvidenceDirectory (Join-Path $bridge 'estado QA')
+} finally {
+    Remove-Item -LiteralPath $bridge -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 exit 0

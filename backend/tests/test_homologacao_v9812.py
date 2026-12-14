@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -138,3 +138,64 @@ def test_recovery_refuses_incomplete_upload():
     ]}))
     with pytest.raises(qa.Blocked, match="indisponível"):
         qa.recover_deployment(api, "prj_x", "qa-checkpoint")
+
+
+@pytest.mark.parametrize(("message", "category"), [
+    ("password authentication failed", "Autenticação"),
+    ("Tenant or user not found", "Autenticação"),
+    ("certificate verify failed", "TLS verify-full"),
+    ("could not translate host name", "DNS"),
+    ("connection timed out", "Timeout"),
+    ("connection reset by peer", "sem diagnóstico conclusivo"),
+])
+def test_sanitizes_libpq_errors_and_releases_password(monkeypatch, message, category):
+    import psycopg
+
+    params = {"password": "fixture-omitida"}
+    monkeypatch.setattr(qa, "open_connection", Mock(side_effect=psycopg.OperationalError(message + " fixture-omitida")))
+    with pytest.raises(qa.Blocked, match=category) as result:
+        qa.diagnosed_connection(params, "postgres")
+    assert "fixture-omitida" not in str(result.value)
+    assert "password" not in params
+
+
+def test_direct_session_pooler_parameters_preserve_password(monkeypatch, tmp_path):
+    password = "  ç+%#'\\@  "
+    captured = {}
+
+    def connect(params, role):
+        captured.update(params)
+        assert role == "postgres"
+        return Mock()
+
+    monkeypatch.setattr(qa, "open_connection", connect)
+    certificate = tmp_path / "ca com espaços.pem"
+    qa.connection(password, certificate, "postgres")
+    assert captured == {
+        "host": qa.POOL, "port": 5432, "dbname": "postgres", "user": f"postgres.{qa.STAGING}",
+        "password": password, "sslmode": "verify-full", "sslrootcert": str(certificate),
+        "gssencmode": "disable", "connect_timeout": 5,
+    }
+
+
+def test_legacy_rotation_checkpoint_resumes_without_repeating_rotation(monkeypatch, tmp_path):
+    journal = qa.Journal(tmp_path)
+    try:
+        journal.step("inventario", "aprovado", ativas=0, ociosas=1)
+        journal.step("rotacao", "bloqueado", autorizacao_registrada=True)
+        no_prompt = Mock(side_effect=AssertionError("A confirmação não deve ser repetida"))
+        monkeypatch.setattr(qa, "prompt", no_prompt)
+        monkeypatch.setattr(qa, "hidden", Mock(return_value="fixture"))
+        monkeypatch.setattr(qa, "connection", Mock(side_effect=qa.Blocked("Timeout")))
+        with pytest.raises(qa.Blocked, match="Timeout"):
+            qa.verify_rotation(journal, tmp_path / "ca.pem", already_done=True)
+        assert journal.state["steps"]["rotacao"]["troca_atestada"] is True
+        session = MagicMock()
+        session.__enter__.return_value.execute.return_value.fetchone.return_value = ("0012_test_orders",)
+        monkeypatch.setattr(qa, "connection", Mock(return_value=session))
+        qa.verify_rotation(journal, tmp_path / "ca.pem")
+        assert journal.state["steps"]["rotacao"]["tls_verify_full"] is True
+        assert journal.state["steps"]["inventario"]["ociosas"] == 1
+        no_prompt.assert_not_called()
+    finally:
+        journal.lock.close()

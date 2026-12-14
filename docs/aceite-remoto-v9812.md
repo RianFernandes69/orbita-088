@@ -55,3 +55,9 @@ O deployment exige a RC exata, origem verificada da branch e `gru1`. Um deploy c
 A evidência Neon deve ser um JSON local sanitizado com `operation_id`, `revoked_at` em UTC no formato `AAAA-MM-DDTHH:MM:SSZ` e `consumers_migrated: true`. O script valida a estrutura, registra o hash e solicita conferência do responsável na fonte autorizada. As referências dos aceites LGPD e WhatsApp real também ficam apenas como hashes. O parecer permanece NO-GO enquanto houver falha ou aceite pendente.
 
 Guarde `estado.json`, `suite.json`, `relatorio.md` e as capturas em pasta privada fora do checkout. O padrão é `%LOCALAPPDATA%\Orbita088\Homologacao-v9812`. Use a mesma pasta para retomar. Use `-EvidenceDirectory` para um ensaio independente somente após conciliar qualquer deployment ou pedido pendente do ensaio anterior.
+
+### Retomada da validação pós-rotação no Windows
+
+Se a senha já foi trocada no painel e o checkpoint registrou a autorização, execute o script com `-RotationAlreadyDone`. Mantenha o diretório de evidências do ensaio original. O passo registra a troca informada antes de tentar o login e pede somente a senha administrativa atual. Tentativas seguintes retomam esse checkpoint sem pedir nova confirmação da troca.
+
+O PowerShell usa `Read-Host -AsSecureString` para senhas, tokens e logins protegidos. A entrada segue por um canal privado de processo para o Python, e o buffer nativo temporário é zerado em `finally`. A autenticação administrativa usa parâmetros diretos do Psycopg, CA oficial e TLS `verify-full`. Se houver falha, o relatório separa autenticação, DNS, timeout e TLS quando o driver fornece um sinal suficiente. Confira o motivo indicado antes de tentar novamente. Uma falha de validação não exige outra rotação.

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Retomada pós-rotação
+
+- Corrige a entrada protegida no Windows, valida a credencial administrativa via Psycopg direto e diferencia falhas de autenticação, DNS, TLS e timeout. Preserva o aceite da troca no checkpoint.
+
 ## V9.8.12 + V8.12.14 · Orquestração de homologação
 
 - Adiciona inventário administrativo, checkpoints, verificação da Vercel, testes remotos, arquivamento de pedidos de QA e relatório GO/NO-GO para a RC existente. [Orquestrador](docs/aceite-remoto-v9812.md#orquestrador-de-homologação)
