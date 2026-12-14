@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Retomada da homologação
+
+- Registra a evidência administrativa do staging, confirma a CI da RC e fixa o SHA no procedimento local de publicação e verificação anônima do Preview protegido. [Relatório](docs/aceite-remoto-v9812.md#fechamento-técnico-e-retomada)
+
 ## V9.8.12 + V8.12.14 · Release Candidate
 
 - Registra o ensaio de restauração aprovado em 20,11 s e a desativação confirmada da role de backup. [Aceite remoto](docs/aceite-remoto-v9812.md)

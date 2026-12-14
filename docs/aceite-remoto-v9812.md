@@ -22,3 +22,22 @@ Artefato `4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc`. A rodada altera apenas docu
 5. **Encerramento.** Revogue sessões e acessos temporários de Preview, registre evidência redigida da revogação Neon ou mantenha pendente, e documente retenção e descarte da cópia cifrada conforme LGPD. Nunca publique dumps, DSNs, senhas, tokens ou dados pessoais nas evidências. Em falha, retire somente o alias do candidato ou volte ao Preview protegido aprovado; preserve dados para reconciliação. [Rollback e evidências](release-candidate-v9812.md)
 
 **Parecer:** GO para seguir com a homologação protegida após a rotação e seus aceites operacionais. NO-GO para produção até concluir Preview, testes reais, Neon e LGPD.
+
+## Fechamento técnico e retomada
+
+**NO-GO para produção.** CI do artefato confirmada novamente no GitHub. Validação [49190124201](https://github.com/RianFernandes69/orbita-088/actions/runs/49190124201) e Mission Control [49190124212](https://github.com/RianFernandes69/orbita-088/actions/runs/49190124212) concluíram com sucesso. Sem alteração do artefato ou do esquema.
+
+- **Aprovados:** TLS, grants, isolamento, revisão e restauração conforme as evidências registradas acima.
+- **Bloqueado — credencial administrativa:** a amostra somente leitura de `pg_stat_activity` encontrou uma conexão adicional como `postgres`, fora da conexão de diagnóstico. Nenhuma tinha o rótulo exato `Supavisor`. O rótulo não identifica a origem com segurança. Antes da rotação, concilie logs de autenticação com os consumidores mantidos fora do banco: cofres, tarefas agendadas, estações e scripts administrativos, integrações e configuração de ambientes da Vercel. Registre responsável, finalidade e confirmação de migração de cada consumidor. Após a troca, valide uma conexão nova e encerre sessões administrativas antigas identificadas em janela autorizada. Preserve as roles separadas.
+- **Bloqueado — Vercel:** o painel abriu a tela de login no Cloud. Sem sessão autorizada, ficaram sem evidência o projeto, a configuração Preview, a publicação e os testes remotos. O GitHub não mostrou deployment registrado para a RC na listagem consultada; isso não substitui o painel.
+- **Bloqueado — testes integrados remotos:** em Preview protegido e com dados fictícios, valide catálogo, disponibilidade, adicionais e cotação; registro manual com referência WEB, concorrência e reenvio; avaliações por convite; relatórios, equipe e configurações por perfil; login, cookie, logout e revogação. Em desktop e mobile, confira navegação por teclado, foco, overflow e ambos os temas. Colete status e latência de readiness e catálogo em amostras frias e aquecidas, com horário e P50/P95 separados.
+- **Bloqueado — WhatsApp real:** em Android, iOS, Desktop e Web, use pedidos fictícios simples e extensos. Confira resumo comercial, referência e cópia de recuperação. Confirme que dados de entrega ficam fora da URL e que podem ser adicionados pelo cliente dentro da conversa. Feche o rascunho sem enviar.
+- **Bloqueado — Neon e LGPD:** obtenha registro sanitizado da rotação/revogação Neon. O responsável deve aprovar finalidade e prazo de retenção de pedidos, logs e backups, responsáveis, descarte e atendimento a titulares. Registre revogação das contas e sessões sintéticas após o aceite. Não publique dumps, tokens, DSNs, dados pessoais ou capturas com esses dados.
+
+Na estação autorizada, após cumprir a rotação e configurar o Preview conforme os passos acima, execute na raiz da branch atualizada:
+
+```powershell
+.\backend\tools\concluir-homologacao-v9812.ps1
+```
+
+O script usa a sessão existente da CLI, cria um checkout descartável no SHA exato, solicita a confirmação das configurações do ambiente e publica somente Preview. Testa a recusa HTTP 401 no readiness sem sessão e sem seguir redirecionamentos. Esse teste não comprova readiness autenticado. Para retomar de um deployment já criado, execute o mesmo script com `-PreviewUrl` e a URL única `https://….vercel.app` exibida pela Vercel. Em caso de build cancelado pelo filtro, siga a exceção de redeploy no runbook e retome com a URL do build concluído. Ao finalizar, aplique o [rollback documentado](release-candidate-v9812.md#rollback-do-preview) se algum critério falhar.
