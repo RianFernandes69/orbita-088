@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Variáveis protegidas do Preview
+
+- Identifica variáveis protegidas pelo nome e oferece validação do runtime do staging com configuração exclusiva do deployment Preview e retomada pelo checkpoint.
+
 ## V9.8.12 + V8.12.14 · Retomada pós-rotação
 
 - Corrige a entrada protegida no Windows, valida a credencial administrativa via Psycopg direto e diferencia falhas de autenticação, DNS, TLS e timeout. Preserva o aceite da troca no checkpoint.

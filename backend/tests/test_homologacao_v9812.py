@@ -32,7 +32,8 @@ def test_checkpoint_survives_failure_and_blocks_concurrent_runs(tmp_path):
         resumed.lock.close()
 
 
-def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch):
+@pytest.mark.parametrize("pinned", [False, True])
+def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch, pinned):
     journal = qa.Journal(tmp_path)
     git = Mock()
     monkeypatch.setattr(qa, "git", git)
@@ -48,12 +49,20 @@ def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch):
         return qa.RC
 
     git.side_effect = worktree
-    runner = Mock(side_effect=TimeoutError)
+    key = "MISSION_CONTROL_DATABASE_URL"
+    overrides = {key: "fixture-omitida"} if pinned else {}
+    def fail(args, **kwargs):
+        if pinned:
+            assert kwargs["env"][key] == "fixture-omitida"
+            assert args[args.index("--env") + 1] == key
+        assert "fixture-omitida" not in " ".join(args)
+        raise TimeoutError
+    runner = Mock(side_effect=fail)
     monkeypatch.setattr(qa, "invoke", runner)
     project = {"accountId": "team_x", "id": "prj_x", "name": "adm"}
     try:
         with pytest.raises(TimeoutError):
-            qa.publish(journal, project, "team", ["vercel"])
+            qa.publish(journal, project, "team", ["vercel"], overrides)
     finally:
         journal.lock.close()
     resumed = qa.Journal(tmp_path)
@@ -61,6 +70,10 @@ def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch):
         with pytest.raises(qa.Blocked, match="já iniciado"):
             qa.publish(resumed, project, "team", ["vercel"])
         runner.assert_called_once()
+        if pinned:
+            assert resumed.state["pinned_env"] is True
+            assert runner.call_args.kwargs["env"] == {}
+            assert "fixture-omitida" not in (tmp_path / "estado.json").read_text()
         assert "--environment=preview" in runner.call_args.args[0]
         assert "--prod" not in runner.call_args.args[0]
     finally:
@@ -110,7 +123,7 @@ def test_api_never_decrypts_inherited_preview_value(monkeypatch, tmp_path):
     certificate.write_text("test fixture", encoding="utf-8")
     with pytest.raises(qa.Blocked, match="herdada"):
         qa.verify_env(api, "prj_x", certificate, True)
-    api.api.assert_called_once_with("/v10/projects/prj_x/env")
+    api.api.assert_called_once_with("/v10/projects/prj_x/env", decrypt="false")
 
 
 def test_readiness_open_to_anonymous_fails(monkeypatch):
@@ -199,3 +212,68 @@ def test_legacy_rotation_checkpoint_resumes_without_repeating_rotation(monkeypat
         no_prompt.assert_not_called()
     finally:
         journal.lock.close()
+
+
+@pytest.mark.parametrize(("kind", "response", "expected"), [
+    ("sensitive", None, None),
+    ("encrypted", {"decrypted": True, "value": "fixture"}, "fixture"),
+    ("encrypted", {"decrypted": False, "value": "ciphertext"}, None),
+    ("encrypted", {"decrypted": False}, None),
+    ("encrypted", qa.VercelHTTPError(403), None),
+    ("plain", {"decrypted": False, "value": "fixture"}, "fixture"),
+])
+def test_official_environment_response_shapes(kind, response, expected):
+    key = "MISSION_CONTROL_DATABASE_URL"
+    api = Mock()
+    if isinstance(response, Exception):
+        api.api.side_effect = response
+    elif response is not None:
+        api.api.return_value = {"key": key, "type": kind, **response}
+    value, reason = qa.read_preview_value(api, "prj_x", key, {"type": kind, "id": "env_x"})
+    assert value == expected
+    assert bool(reason) == (expected is None)
+    if kind == "sensitive":
+        api.api.assert_not_called()
+    else:
+        api.api.assert_called_once_with("/v1/projects/prj_x/env/env_x")
+
+
+def test_protected_url_uses_staging_runtime_deployment_only(tmp_path, monkeypatch):
+    key = "MISSION_CONTROL_DATABASE_URL"
+    branch_env = [{"key": key, "type": "sensitive", "id": "env_x", "gitBranch": qa.BRANCH, "target": ["preview"]}]
+    api = Mock()
+    api.api.side_effect = [
+        {"envs": branch_env},
+        {"gitBranch": qa.BRANCH, "verified": True},
+    ]
+    certificate = tmp_path / "ca.pem"
+    certificate.write_bytes(b"fixture")
+    monkeypatch.setattr(qa, "hidden", Mock(return_value="fixture-+=pass"))
+    monkeypatch.setattr(qa, "prompt", Mock(return_value="https://alias.vercel.app"))
+    connect = MagicMock()
+    monkeypatch.setattr(qa, "diagnosed_connection", connect)
+    alias, overrides = qa.verify_env(api, "prj_x", certificate, True)
+    assert alias == "https://alias.vercel.app"
+    assert qa.make_url(overrides[key]).username == f"{qa.RUNTIME}.{qa.STAGING}"
+    assert qa.make_url(overrides[key]).password == "fixture-+=pass"
+    assert overrides["MISSION_CONTROL_DATABASE_CA_PEM_BASE64"] == "Zml4dHVyZQ=="
+    params, role = connect.call_args.args
+    assert role == qa.RUNTIME and params["sslmode"] == "verify-full" and params["sslrootcert"] == str(certificate)
+    assert all("data" not in call.kwargs for call in api.api.call_args_list)
+
+
+def test_pinned_preview_cannot_be_adopted_without_checkpoint_marker(monkeypatch):
+    data = dict(projectId="prj_x", target=None, url="unique.vercel.app", regions=["gru1"],
+                readyState="READY", meta={"githubCommitRef": qa.BRANCH, "githubCommitSha": qa.RC})
+    status = Mock(return_value=401)
+    monkeypatch.setattr(qa, "get_status", status)
+    with pytest.raises(qa.Blocked, match="checkpoint"):
+        qa.verify_deployment(Mock(api=Mock(return_value=data)), "https://unique.vercel.app", "prj_x", pinned_run="qa")
+    status.assert_not_called()
+
+
+def test_env_http_error_names_variable_without_value():
+    key = "MISSION_CONTROL_DATABASE_URL"
+    api = Mock(api=Mock(side_effect=qa.VercelHTTPError(404)))
+    with pytest.raises(qa.Blocked, match=key + ".*404"):
+        qa.read_preview_value(api, "prj_x", key, {"id": "env_x", "type": "encrypted"})

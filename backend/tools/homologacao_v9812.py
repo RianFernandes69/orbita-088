@@ -18,8 +18,9 @@ from uuid import uuid4
 
 import psycopg
 from sqlalchemy.engine import URL, make_url
+from sqlalchemy.exc import ArgumentError
 
-from tools.supabase_staging import RUNTIME, checked_url, hidden as terminal_secret, open_connection
+from tools.supabase_staging import RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "feature/mission-control-v9.8.9-homologacao"
@@ -145,6 +146,12 @@ def get_status(url):
         return error.code
 
 
+class VercelHTTPError(Blocked):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"API Vercel retornou HTTP {status}. Confira a equipe e as permissões do token.")
+
+
 class Vercel:
     def __init__(self, token, team):
         self.token = token
@@ -161,7 +168,7 @@ class Vercel:
             with build_opener(NoRedirect()).open(request, timeout=25) as response:
                 return json.load(response)
         except HTTPError as error:
-            raise Blocked(f"API Vercel retornou HTTP {error.code}. Confira escopo e configuração.") from None
+            raise VercelHTTPError(error.code) from None
 
 
 def diagnosed_connection(params, role):
@@ -261,35 +268,38 @@ def project_config(api, project):
 
 
 def preview_env(api, project):
-    data = api.api(f"/v10/projects/{project}/env")
+    data = api.api(f"/v10/projects/{project}/env", decrypt="false")
     check(not (data.get("pagination") or {}).get("next"), "Inventário de variáveis incompleto. Revise no painel.")
-    entries = data.get("envs", [])
+    entries = data.get("envs")
+    check(isinstance(entries, list), "A API não confirmou o inventário de variáveis do projeto.")
     return {name: [entry for entry in entries if entry.get("key") == name and "preview" in (entry.get("target") or [])]
             for name in {entry.get("key") for entry in entries}}
 
 
-def verify_env(api, project, certificate, allow_configure):
+def read_preview_value(api, project, key, item):
+    if item.get("type") == "sensitive" or item.get("visibility") == "secret":
+        return None, "valor protegido pela Vercel"
+    env_id = item.get("id")
+    check(isinstance(env_id, str) and re.fullmatch(r"[A-Za-z0-9_]+", env_id),
+          f"{key}: identificador inválido.")
+    try:
+        result = api.api(f"/v1/projects/{project}/env/{env_id}")
+    except VercelHTTPError as error:
+        if error.status == 403:
+            return None, "HTTP 403 na leitura do valor; confira a permissão do token"
+        raise Blocked(f"{key}: {error}") from None
+    check(result.get("key") == key and result.get("id", env_id) == env_id
+          and result.get("gitBranch", BRANCH) == BRANCH
+          and result.get("target", ["preview"]) == ["preview"]
+          and not result.get("customEnvironmentIds"), f"{key}: identidade ou escopo divergente na API.")
+    value = result.get("value")
+    if not isinstance(value, str) or (result.get("decrypted") is False and result.get("type", item.get("type")) != "plain"):
+        return None, "a API não retornou um valor legível"
+    return value, None
+
+
+def verify_env(api, project, certificate, allow_configure, *, previously_pinned=False):
     entries = preview_env(api, project)
-    branch_values = {}
-    required_keys = {"MISSION_CONTROL_" + suffix for suffix in (
-        "DATABASE_SCHEMA", "DATABASE_POOL_SIZE", "DATABASE_MAX_OVERFLOW", "AUTH_SECURE_COOKIE",
-        "CORS_ORIGINS", "PUBLIC_CATALOG_ENABLED", "DATABASE_CA_PEM_BASE64", "AUTH_ORIGIN", "DATABASE_URL",
-    )}
-    for key, choices in entries.items():
-        scoped = [item for item in choices if item.get("gitBranch") == BRANCH]
-        check(len(scoped) < 2, "Variável ambígua na branch.")
-        if scoped:
-            check(scoped[0]["target"] == ["preview"], "Variável compartilhada com outro ambiente.")
-            if key in required_keys:
-                env_id = scoped[0].get("id")
-                check(isinstance(env_id, str) and re.fullmatch(r"[A-Za-z0-9_]+", env_id),
-                      "Identificador de variável inválido.")
-                value = api.api(f"/v1/projects/{project}/env/{env_id}").get("value")
-                check(isinstance(value, str), "A API não permite conferir uma variável da branch.")
-                branch_values[key] = value
-    check(not any(entries.get(key) for key in (
-        "MISSION_CONTROL_MIGRATION_DATABASE_URL", "ORB_STAGING_ADMIN_URL", "MISSION_CONTROL_DATABASE_CA_PEM",
-    )), "Configuração de Preview inclui CA alternativa ou acesso administrativo.")
     prefix = "MISSION_CONTROL_"
     expected = {prefix + suffix: value for suffix, value in {
         "DATABASE_SCHEMA": "mission_control", "DATABASE_POOL_SIZE": "1",
@@ -298,45 +308,72 @@ def verify_env(api, project, certificate, allow_configure):
         "DATABASE_CA_PEM_BASE64": base64.b64encode(certificate.read_bytes()).decode("ascii"),
     }.items()}
     origin_key, url_key = prefix + "AUTH_ORIGIN", prefix + "DATABASE_URL"
-    for required in (*expected, origin_key, url_key):
-        if required not in branch_values:
-            check(not any(not entry.get("gitBranch") for entry in entries.get(required, [])),
-                  "Há configuração herdada para variável obrigatória. Revise no painel.")
+    forbidden = ("MISSION_CONTROL_MIGRATION_DATABASE_URL", "ORB_STAGING_ADMIN_URL", "MISSION_CONTROL_DATABASE_CA_PEM")
+    for key in forbidden:
+        check(not any(item.get("gitBranch") in (None, "", BRANCH) for item in entries.get(key, [])),
+              f"{key}: acesso administrativo ou CA alternativa no Preview.")
+    values, unreadable, absent = {}, {}, []
+    for key in (*expected, origin_key, url_key):
+        choices = entries.get(key, [])
+        scoped = [item for item in choices if item.get("gitBranch") == BRANCH]
+        check(len(scoped) < 2, f"{key}: mais de uma definição na branch.")
+        if not scoped:
+            check(not any(not item.get("gitBranch") for item in choices),
+                  f"{key}: configuração herdada; é necessária uma variável exclusiva da branch.")
+            absent.append(key)
+            continue
+        check(scoped[0]["target"] == ["preview"] and not scoped[0].get("customEnvironmentIds"),
+              f"{key}: variável compartilhada com outro ambiente.")
+        value, reason = read_preview_value(api, project, key, scoped[0])
+        if reason:
+            unreadable[key] = reason
+            print(f"{key}: {reason}.")
+        else:
+            values[key] = value
     for key, value in expected.items():
-        check(key not in branch_values or branch_values[key] == value, "Variável de Preview divergente; nenhuma variável será sobrescrita.")
-    if origin_key not in branch_values:
-        check(allow_configure, "Origem da branch ausente.")
-        expected[origin_key] = origin(prompt("Origem HTTPS protegida da branch (vercel.app): "))
-    auth_origin = origin(branch_values.get(origin_key) or expected.get(origin_key, ""))
+        check(key not in values or values[key] == value, f"{key}: valor de Preview divergente.")
+    pin = bool(unreadable) or previously_pinned
+    check(allow_configure or not pin, "Rollback exige prova independente da configuração do Preview anterior.")
+    check(allow_configure or not absent, "Faltam variáveis no Preview: " + ", ".join(absent))
+    if origin_key not in values:
+        expected[origin_key] = origin(prompt(f"{origin_key}: origem HTTPS protegida da branch: "))
+    auth_origin = origin(values.get(origin_key, expected.get(origin_key, "")))
     assignment = api.api(f"/v9/projects/{project}/domains/{urlsplit(auth_origin).hostname}")
     check(assignment.get("gitBranch") == BRANCH and assignment.get("verified") is True,
           "O domínio precisa estar verificado e associado à branch de homologação.")
-    if url_key not in branch_values:
-        check(allow_configure, "URL runtime da branch ausente.")
+    if url_key not in values:
         expected[url_key] = URL.create(
             "postgresql+psycopg", username=f"{RUNTIME}.{STAGING}",
             password=hidden("Senha runtime do staging (entrada oculta): "),
             host=POOL, port=5432, database="postgres", query={"sslmode": "verify-full"},
         ).render_as_string(hide_password=False)
-    raw = branch_values.get(url_key) or expected.get(url_key)
-    params = checked_url(raw, STAGING, RUNTIME)
-    check(params["host"] == POOL and set(make_url(raw).query) == {"sslmode"}, "URL runtime incompatível com o pooler e a CA oficial.")
+    raw = values.get(url_key, expected.get(url_key))
+    try:
+        params = checked_url(raw, STAGING, RUNTIME)
+        check(params["host"] == POOL and dict(make_url(raw).query) == {"sslmode": "verify-full"},
+              "A URL precisa usar o Session Pooler do staging e TLS verify-full.")
+    except (StageError, ArgumentError):
+        raise Blocked(f"{url_key}: URL inválida para a role runtime do staging.") from None
     params["sslrootcert"] = str(certificate)
     with diagnosed_connection(params, RUNTIME):
         pass
-    missing = {key: value for key, value in expected.items() if key not in branch_values}
-    if missing:
-        check(allow_configure and prompt("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
+    if pin:
+        # Configuração do deployment específico; nenhum registro do projeto é alterado.
+        overrides = {key: expected[key] for key in (*unreadable, *absent)}
+        overrides.update({url_key: raw, prefix + "DATABASE_CA_PEM_BASE64": expected[prefix + "DATABASE_CA_PEM_BASE64"]})
+        return auth_origin, overrides
+    if absent:
+        check(prompt("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
               "Variáveis de Preview pendentes.")
-        for key, value in missing.items():
+        for key in absent:
             api.api(f"/v10/projects/{project}/env", data={
-                "key": key, "value": value, "target": ["preview"], "type": "encrypted", "gitBranch": BRANCH,
+                "key": key, "value": expected[key], "target": ["preview"], "type": "encrypted", "gitBranch": BRANCH,
             })
-        return verify_env(api, project, certificate, False)
-    return auth_origin
+        return verify_env(api, project, certificate, True)
+    return auth_origin, {}
 
 
-def verify_deployment(api, url, project, *, sha=RC):
+def verify_deployment(api, url, project, *, sha=RC, pinned_run=None):
     url = origin(url)
     data = api.api(f"/v13/deployments/{urlsplit(url).hostname}")
     meta = data.get("meta") or {}
@@ -346,6 +383,9 @@ def verify_deployment(api, url, project, *, sha=RC):
           "Use a URL única de um deployment READY.")
     check((meta.get("githubCommitRef") or meta.get("gitCommitRef")) == BRANCH,
           "Branch do deployment não comprovada.")
+    if pinned_run:
+        check(meta.get("orbitaRun") == pinned_run and meta.get("orbitaEnv") == "pinned-preview-v1",
+              "Este Preview não foi publicado com a configuração verificada deste checkpoint.")
     deployed_sha = meta.get("githubCommitSha") or meta.get("gitCommitSha")
     check(deployed_sha == sha, "SHA do deployment não aprovado.")
     check(set(data.get("regions") or []) == {"gru1"}, "Região exclusiva gru1 não comprovada.")
@@ -372,7 +412,7 @@ def recover_deployment(api, project, run_id):
     return origin("https://" + match["url"])
 
 
-def publish(journal, project_data, scope, cli):
+def publish(journal, project_data, scope, cli, overrides=None):
     check(not journal.state.get("deploy_started"), "Deploy já iniciado. Retome com -PreviewUrl após conferir a Vercel.")
     checkout = journal.path / ("checkout-" + journal.state["run"])
     check(not checkout.exists(), "Checkout temporário existente. Confira o Git antes de publicar.")
@@ -390,15 +430,28 @@ def publish(journal, project_data, scope, cli):
             "projectName": project_data["name"],
         }), encoding="utf-8")
         check(git("rev-parse", "HEAD", cwd=checkout) == RC, "Checkout divergente.")
+        env = None
+        flags = []
+        if overrides:
+            env = {**os.environ, **overrides}
+            flags = ["--meta", "orbitaEnv=pinned-preview-v1"]
+            for key in sorted(overrides):
+                flags.extend(("--env", key))
+            journal.state["pinned_env"] = True
         journal.state["deploy_started"] = True
         journal.save()
-        deploy = invoke([
-            *cli, "deploy", "--environment=preview", "--scope", scope,
-            "--meta", "githubDeployment=1",
-            "--meta", f"githubCommitRef={BRANCH}",
-            "--meta", f"githubCommitSha={RC}",
-            "--meta", f"orbitaRun={journal.state['run']}",
-        ], cwd=checkout, timeout=600)
+        try:
+            deploy = invoke([
+                *cli, "deploy", "--environment=preview", "--scope", scope,
+                "--meta", "githubDeployment=1",
+                "--meta", f"githubCommitRef={BRANCH}",
+                "--meta", f"githubCommitSha={RC}",
+                "--meta", f"orbitaRun={journal.state['run']}",
+                *flags,
+            ], cwd=checkout, env=env, timeout=600)
+        finally:
+            if env is not None:
+                env.clear()
         urls = [line.strip() for line in deploy.stdout.splitlines() if re.fullmatch(
             r"https://[a-z0-9-]+\.vercel\.app", line.strip(),
         )]
@@ -544,10 +597,23 @@ def run_preview(journal, args, path, api):
     state = journal.state
     project = state["vercel_project"]
     config = project_config(api, project)
-    alias = verify_env(api, project, path, not args.rollback)
+    alias, overrides = verify_env(api, project, path, not args.rollback, previously_pinned=bool(state.get("pinned_env")))
+    try:
+        run_validated_preview(journal, args, api, project, config, alias, overrides)
+    finally:
+        overrides.clear()
+
+
+def run_validated_preview(journal, args, api, project, config, alias, overrides):
+    state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
     state["alias"] = alias
-    journal.step("vercel", "aprovado", origem=alias, tls_runtime=True, escopo="preview")
+    if overrides:
+        check(not state.get("deploy_started") or state.get("pinned_env"),
+              "O Preview anterior não comprova a configuração protegida. Use um novo diretório de ensaio.")
+        check(not args.preview or state.get("pinned_env"), "Use o deploy deste orquestrador para validar variáveis protegidas.")
+    journal.step("vercel", "aprovado", origem=alias, tls_runtime=True, escopo="preview",
+                 variaveis_do_deployment=sorted(overrides))
     if args.rollback:
         rollback(api, journal, project, alias, args.rollback)
         return
@@ -559,8 +625,11 @@ def run_preview(journal, args, path, api):
         scope = prompt("Slug da mesma equipe Vercel para a CLI: ").strip()
         check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope) and config["accountId"] == state["vercel_team"],
               "Equipe de publicação divergente.")
-        candidate = publish(journal, config, scope, cli_for_vercel())
-    url, deployment_id = verify_deployment(api, candidate, project)
+        if overrides:
+            check(prompt("Para aplicar valores verificados somente ao novo deployment Preview, digite PUBLICAR PREVIEW: ") == "PUBLICAR PREVIEW",
+                  "Configuração exclusiva do deployment aguarda confirmação.")
+        candidate = publish(journal, config, scope, cli_for_vercel(), overrides)
+    url, deployment_id = verify_deployment(api, candidate, project, pinned_run=state["run"] if overrides else None)
     if state.get("preview_url") and state["preview_url"] != url:
         raise Blocked("O checkpoint já está vinculado a outro deployment.")
     check(deployment_id and deployment_alias(api, alias) == deployment_id,

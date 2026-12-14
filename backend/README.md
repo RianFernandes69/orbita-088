@@ -262,3 +262,5 @@ A RC V9.8.12 / V8.12.14 tem restauração aprovada. O [relatório consolidado e 
 O [orquestrador da homologação](../docs/aceite-remoto-v9812.md#orquestrador-de-homologação) reúne inventário, validação TLS, Preview protegido, testes remotos e retomada com evidências sanitizadas.
 
 [Retomada da rotação no Windows](../docs/aceite-remoto-v9812.md#retomada-da-validação-pós-rotação-no-windows) usa entrada protegida e mantém o checkpoint após falhas de conexão.
+
+A [validação de variáveis protegidas](../docs/aceite-remoto-v9812.md#variáveis-protegidas-na-vercel) mantém os valores fora dos relatórios e limita a configuração ao deployment Preview.
