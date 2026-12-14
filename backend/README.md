@@ -258,3 +258,5 @@ A [Release Candidate V9.8.12 e V8.12.14](../docs/release-candidate-v9812.md) fix
 [Evidências do ensaio aprovado e pendências remotas](../docs/aceite-remoto-v9812.md)
 
 A RC V9.8.12 / V8.12.14 tem restauração aprovada. O [relatório consolidado e a retomada do Preview](../docs/aceite-remoto-v9812.md#fechamento-técnico-e-retomada) registram a CI, a rotação, os testes remotos e os aceites operacionais pendentes.
+
+O [orquestrador da homologação](../docs/aceite-remoto-v9812.md#orquestrador-de-homologação) reúne inventário, validação TLS, Preview protegido, testes remotos e retomada com evidências sanitizadas.

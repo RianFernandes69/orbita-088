@@ -1,0 +1,541 @@
+"""Orquestra a homologação protegida sem alterar o artefato aprovado."""
+
+import argparse
+import base64
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from urllib.error import HTTPError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from uuid import uuid4
+
+from sqlalchemy.engine import URL, make_url
+
+from tools.supabase_staging import RUNTIME, checked_url, hidden, open_connection
+
+ROOT = Path(__file__).resolve().parents[2]
+BRANCH = "feature/mission-control-v9.8.9-homologacao"
+RC = "4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc"
+STAGING = "lebnkrxdcnuxotcpesvk"
+POOL = "aws-0-sa-east-1.pooler.supabase.com"
+REPO = "rianfernandes69/orbita-088"
+
+
+class Blocked(Exception):
+    """Mensagem estática adequada ao relatório."""
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def check(condition, message):
+    if not condition:
+        raise Blocked(message)
+
+
+def origin(value):
+    check(re.fullmatch(r"https://[a-z0-9-]+\.vercel\.app/?", value), "Use uma origem vercel.app exata.")
+    return value.rstrip("/")
+
+
+def invoke(args, *, cwd=ROOT, env=None, data=None, timeout=35):
+    return subprocess.run(
+        args, cwd=cwd, env=env, input=data, capture_output=True,
+        encoding="utf-8", errors="replace", timeout=timeout, check=False,
+    )
+
+
+def git(*args, cwd=ROOT):
+    result = invoke(["git", *args], cwd=cwd)
+    check(result.returncode == 0, "Falha do Git. Confira o checkout e o espaço local.")
+    return result.stdout.strip()
+
+
+class Journal:
+    def __init__(self, path):
+        self.path = path
+        self.lock = (path / "orquestrador.lock").open("a+b")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                self.lock.seek(0)
+                msvcrt.locking(self.lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.lock.close()
+            raise Blocked("Já existe uma execução usando este diretório.") from None
+        file = path / "estado.json"
+        try:
+            self.state = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {
+                "rc": RC, "run": str(uuid4()), "steps": {}, "started": datetime.now(timezone.utc).isoformat(),
+            }
+            check(self.state["rc"] == RC, "Checkpoint de outro artefato.")
+        except BaseException:
+            self.lock.close()
+            raise
+
+    def write(self, filename, value):
+        temporary = self.path / (filename + ".tmp")
+        with temporary.open("w", encoding="utf-8") as stream:
+            stream.write(value)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(self.path / filename)
+
+    def save(self):
+        self.write("estado.json", json.dumps(self.state, ensure_ascii=False, indent=2))
+
+    def step(self, name, status, **evidence):
+        self.state["steps"][name] = {"status": status, **evidence}
+        self.save()
+
+    def report(self):
+        steps = self.state["steps"]
+        required = ("inventario", "rotacao", "vercel", "preview", "suite", "limpeza", "neon", "lgpd", "whatsapp_real")
+        verdict = "GO" if all(steps.get(name, {}).get("status") == "aprovado" for name in required) else "NO-GO"
+        if self.state.get("rollback_url") or self.state.get("interrupcao"):
+            verdict = "NO-GO"
+        lines = ["# Homologação Órbita 088", "", f"**{verdict}** · RC `{RC}`", ""]
+        lines.extend(f"- **{name}** — {steps.get(name, {}).get('status', 'bloqueado')}" for name in required)
+        if self.state.get("preview_url"):
+            lines.extend(["", f"Preview candidato: {self.state['preview_url']}"])
+        if self.state.get("rollback_url"):
+            lines.extend(["", f"Preview de contingência (URL única): {self.state['rollback_url']}"])
+        if self.state.get("interrupcao"):
+            lines.extend(["", "Interrupção: " + self.state["interrupcao"]])
+        lines.extend(["", "Consulte estado.json e suite.json para as evidências sanitizadas.", ""])
+        self.write("relatorio.md", "\n".join(lines))
+        return verdict
+
+
+def get_status(url):
+    try:
+        with build_opener(NoRedirect()).open(Request(url), timeout=15) as response:
+            return response.status
+    except HTTPError as error:
+        return error.code
+
+
+class Vercel:
+    def __init__(self, token, team):
+        self.token = token
+        self.team = team
+
+    def api(self, path, *, data=None, **params):
+        query = urlencode({"teamId": self.team, **params})
+        request = Request(
+            f"https://api.vercel.com{path}?{query}",
+            headers={"Authorization": "Bearer " + self.token, "Content-Type": "application/json"},
+            data=None if data is None else json.dumps(data).encode(),
+        )
+        try:
+            with build_opener(NoRedirect()).open(request, timeout=25) as response:
+                return json.load(response)
+        except HTTPError as error:
+            raise Blocked(f"API Vercel retornou HTTP {error.code}. Confira escopo e configuração.") from None
+
+
+def connection(password, certificate, role):
+    url = URL.create(
+        "postgresql+psycopg", username=f"{role}.{STAGING}", password=password,
+        host=POOL, port=5432, database="postgres",
+        query={"sslmode": "verify-full", "sslrootcert": str(certificate)},
+    )
+    return open_connection(checked_url(url, STAGING, role), role)
+
+
+def inventory(password, certificate):
+    with connection(password, certificate, "postgres") as db:
+        # Somente contadores. application_name, SQL, IP e usuários não saem do banco.
+        active, idle, pool = db.execute("""
+            SELECT count(*) FILTER (WHERE state IS DISTINCT FROM 'idle'),
+                   count(*) FILTER (WHERE state = 'idle'),
+                   count(*) FILTER (WHERE lower(application_name) LIKE '%%supavisor%%')
+            FROM pg_stat_activity
+            WHERE usename = 'postgres' AND pid <> pg_backend_pid()
+        """).fetchone()
+    paths = invoke([
+        "git", "grep", "-IlE", "ORB_STAGING_ADMIN_URL|MISSION_CONTROL_MIGRATION_DATABASE_URL|PGUSER",
+        RC, "--", ".github", "backend/tools", "tools",
+    ])
+    check(paths.returncode in (0, 1), "Falha no inventário de referências versionadas.")
+    return {"ativas": active, "ociosas": idle, "pooler_rotulado": pool, "arquivos": paths.stdout.splitlines()}
+
+
+def verify_rotation(journal, certificate):
+    rotation = journal.state["steps"].get("rotacao", {})
+    if rotation.get("status") == "aprovado":
+        return
+    completed = rotation.get("autorizacao_registrada", False)
+    if not completed:
+        current = hidden("Senha administrativa atual do staging (entrada oculta): ")
+        evidence = inventory(current, certificate)
+        del current
+        journal.step("inventario", "bloqueado", **evidence)
+        print(f"Conexões postgres adicionais: {evidence['ativas']} ativas, {evidence['ociosas']} ociosas.")
+        print("Concilie os consumidores no cofre, estações, tarefas e integrações; veja estado.json.")
+        if input("Com inventário reconciliado e janela autorizada, digite AUTORIZAR ROTACAO: ") != "AUTORIZAR ROTACAO":
+            raise Blocked("Rotação aguarda o responsável pelo staging.")
+        journal.step("inventario", "aprovado", **evidence, conciliacao_operador=True)
+        journal.step("rotacao", "bloqueado", autorizacao_registrada=True)
+    print(f"Use Database Settings do projeto {STAGING} para a troca oficial, atualize consumidores e encerre sessões antigas identificadas.")
+    check(input("Após concluir a troca no painel, digite ROTACAO CONCLUIDA: ") == "ROTACAO CONCLUIDA",
+          "Rotação não atestada.")
+    with connection(hidden("Nova senha administrativa (entrada oculta): "), certificate, "postgres") as db:
+        revision = db.execute("SELECT version_num FROM mission_control.alembic_version").fetchone()
+        check(revision == ("0012_test_orders",), "Revisão inesperada após a conexão nova.")
+    journal.step("rotacao", "aprovado", tls_verify_full=True, atestacao_operador=True)
+
+
+def project_config(api, project):
+    project_data = api.api(f"/v9/projects/{project}")
+    link = project_data.get("link") or {}
+    check(f"{link.get('org')}/{link.get('repo')}".lower() == REPO, "Projeto Vercel pertence a outro repositório.")
+    check(project_data.get("accountId") == api.team and project_data.get("id") == project
+          and project_data.get("rootDirectory") == "backend",
+          "O projeto informado não é o projeto administrativo esperado.")
+    check(project_data.get("sourceFilesOutsideRootDirectory") is True, "Habilite arquivos fora do Root Directory no projeto autorizado.")
+    check((project_data.get("ssoProtection") or {}).get("deploymentType") in {"preview", "all", "prod_deployment_urls_and_all_previews"},
+          "Proteção Vercel Authentication do Preview não comprovada pela API.")
+    check(link.get("productionBranch") != BRANCH, "A branch apontada é produção.")
+    return project_data
+
+
+def preview_env(api, project):
+    data = api.api(f"/v10/projects/{project}/env")
+    check(not (data.get("pagination") or {}).get("next"), "Inventário de variáveis incompleto. Revise no painel.")
+    entries = data.get("envs", [])
+    return {name: [entry for entry in entries if entry.get("key") == name and "preview" in (entry.get("target") or [])]
+            for name in {entry.get("key") for entry in entries}}
+
+
+def verify_env(api, project, certificate, allow_configure):
+    entries = preview_env(api, project)
+    branch_values = {}
+    required_keys = {"MISSION_CONTROL_" + suffix for suffix in (
+        "DATABASE_SCHEMA", "DATABASE_POOL_SIZE", "DATABASE_MAX_OVERFLOW", "AUTH_SECURE_COOKIE",
+        "CORS_ORIGINS", "PUBLIC_CATALOG_ENABLED", "DATABASE_CA_PEM_BASE64", "AUTH_ORIGIN", "DATABASE_URL",
+    )}
+    for key, choices in entries.items():
+        scoped = [item for item in choices if item.get("gitBranch") == BRANCH]
+        check(len(scoped) < 2, "Variável ambígua na branch.")
+        if scoped:
+            check(scoped[0]["target"] == ["preview"], "Variável compartilhada com outro ambiente.")
+            if key in required_keys:
+                env_id = scoped[0].get("id")
+                check(isinstance(env_id, str) and re.fullmatch(r"[A-Za-z0-9_]+", env_id),
+                      "Identificador de variável inválido.")
+                value = api.api(f"/v9/projects/{project}/env/{env_id}", decrypt="true").get("value")
+                check(isinstance(value, str), "A API não permite conferir uma variável da branch.")
+                branch_values[key] = value
+    check(not any(entries.get(key) for key in (
+        "MISSION_CONTROL_MIGRATION_DATABASE_URL", "ORB_STAGING_ADMIN_URL", "MISSION_CONTROL_DATABASE_CA_PEM",
+    )), "Configuração de Preview inclui CA alternativa ou acesso administrativo.")
+    prefix = "MISSION_CONTROL_"
+    expected = {prefix + suffix: value for suffix, value in {
+        "DATABASE_SCHEMA": "mission_control", "DATABASE_POOL_SIZE": "1",
+        "DATABASE_MAX_OVERFLOW": "1", "AUTH_SECURE_COOKIE": "true", "CORS_ORIGINS": "[]",
+        "PUBLIC_CATALOG_ENABLED": "true",
+        "DATABASE_CA_PEM_BASE64": base64.b64encode(certificate.read_bytes()).decode("ascii"),
+    }.items()}
+    origin_key, url_key = prefix + "AUTH_ORIGIN", prefix + "DATABASE_URL"
+    for required in (*expected, origin_key, url_key):
+        if required not in branch_values:
+            check(not any(not entry.get("gitBranch") for entry in entries.get(required, [])),
+                  "Há configuração herdada para variável obrigatória. Revise no painel.")
+    for key, value in expected.items():
+        check(key not in branch_values or branch_values[key] == value, "Variável de Preview divergente; nenhuma variável será sobrescrita.")
+    if origin_key not in branch_values:
+        check(allow_configure, "Origem da branch ausente.")
+        expected[origin_key] = origin(input("Origem HTTPS protegida da branch (vercel.app): "))
+    auth_origin = origin(branch_values.get(origin_key) or expected.get(origin_key, ""))
+    assignment = api.api(f"/v9/projects/{project}/domains/{urlsplit(auth_origin).hostname}")
+    check(assignment.get("gitBranch") == BRANCH and assignment.get("verified") is True,
+          "O domínio precisa estar verificado e associado à branch de homologação.")
+    if url_key not in branch_values:
+        check(allow_configure, "URL runtime da branch ausente.")
+        password = hidden("Senha runtime do staging (entrada oculta): ")
+        expected[url_key] = URL.create(
+            "postgresql+psycopg", username=f"{RUNTIME}.{STAGING}", password=password,
+            host=POOL, port=5432, database="postgres", query={"sslmode": "verify-full"},
+        ).render_as_string(hide_password=False)
+    raw = branch_values.get(url_key) or expected.get(url_key)
+    params = checked_url(raw, STAGING, RUNTIME)
+    check(params["host"] == POOL and set(make_url(raw).query) == {"sslmode"}, "URL runtime incompatível com o pooler e a CA oficial.")
+    params["sslrootcert"] = str(certificate)
+    with open_connection(params, RUNTIME):
+        pass
+    missing = {key: value for key, value in expected.items() if key not in branch_values}
+    if missing:
+        check(allow_configure and input("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
+              "Variáveis de Preview pendentes.")
+        for key, value in missing.items():
+            api.api(f"/v10/projects/{project}/env", data={
+                "key": key, "value": value, "target": ["preview"], "type": "encrypted", "gitBranch": BRANCH,
+            })
+        return verify_env(api, project, certificate, False)
+    return auth_origin
+
+
+def verify_deployment(api, url, project, *, sha=RC):
+    url = origin(url)
+    data = api.api(f"/v13/deployments/{urlsplit(url).hostname}")
+    meta = data.get("meta") or {}
+    check(data.get("projectId") == project and data.get("target") in (None, "preview"),
+          "Deployment fora do projeto Preview autorizado.")
+    check(data.get("url") == urlsplit(url).hostname and data.get("readyState") == "READY",
+          "Use a URL única de um deployment READY.")
+    check((meta.get("githubCommitRef") or meta.get("gitCommitRef")) == BRANCH,
+          "Branch do deployment não comprovada.")
+    deployed_sha = meta.get("githubCommitSha") or meta.get("gitCommitSha")
+    check(deployed_sha == sha, "SHA do deployment não aprovado.")
+    check(set(data.get("regions") or []) == {"gru1"}, "Região exclusiva gru1 não comprovada.")
+    check(get_status(url + "/api/v1/health/ready") == 401, "Recusa anônima HTTP 401 não comprovada.")
+    return url, data.get("id")
+
+
+def deployment_alias(api, url):
+    data = api.api(f"/v4/aliases/{urlsplit(url).hostname}")
+    return data.get("deploymentId") or (data.get("deployment") or {}).get("id")
+
+
+def publish(journal, project_data, scope, cli):
+    check(not journal.state.get("deploy_started"), "Deploy já iniciado. Retome com -PreviewUrl após conferir a Vercel.")
+    checkout = journal.path / ("checkout-" + journal.state["run"])
+    check(not checkout.exists(), "Checkout temporário existente. Confira o Git antes de publicar.")
+    git("worktree", "add", "--detach", str(checkout), RC)
+    try:
+        for file in ("vercel.json", "backend/vercel.json"):
+            data = json.loads((checkout / file).read_text(encoding="utf-8"))
+            check(data["git"]["deploymentEnabled"][BRANCH] is False, "Bloqueio Git ausente no artefato.")
+            if file.startswith("backend/"):
+                check(data.get("regions") == ["gru1"], "Região da função não aprovada.")
+        linked = checkout / ".vercel"
+        linked.mkdir()
+        (linked / "project.json").write_text(json.dumps({
+            "orgId": project_data["accountId"], "projectId": project_data["id"],
+            "projectName": project_data["name"],
+        }), encoding="utf-8")
+        check(git("rev-parse", "HEAD", cwd=checkout) == RC, "Checkout divergente.")
+        journal.state["deploy_started"] = True
+        journal.save()
+        deploy = invoke([
+            *cli, "deploy", "--environment=preview", "--scope", scope,
+            "--meta", "githubDeployment=1",
+            "--meta", f"githubCommitRef={BRANCH}",
+            "--meta", f"githubCommitSha={RC}",
+            "--meta", f"orbitaRun={journal.state['run']}",
+        ], cwd=checkout, timeout=600)
+        urls = [line.strip() for line in deploy.stdout.splitlines() if re.fullmatch(
+            r"https://[a-z0-9-]+\.vercel\.app", line.strip(),
+        )]
+        check(deploy.returncode == 0 and len(set(urls)) == 1,
+              "Deploy sem resultado confirmado. Localize o deployment no painel e retome com -PreviewUrl.")
+        journal.state["candidate_url"] = urls[0]
+        journal.save()
+        return urls[0]
+    finally:
+        git("worktree", "remove", "--force", str(checkout))
+
+
+def attest(journal, name, instruction):
+    if journal.state["steps"].get(name, {}).get("status") == "aprovado":
+        return
+    reference = input(instruction + " Identificador sanitizado (Enter para manter bloqueado): ").strip()
+    # Guarda apenas uma impressão do identificador, nunca o texto fornecido.
+    if re.fullmatch(r"[A-Za-z0-9_-]{3,64}", reference):
+        journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(reference.encode()).hexdigest(),
+                     atestacao_operador=True)
+    else:
+        journal.step(name, "bloqueado")
+
+
+def attest_neon(journal):
+    if journal.state["steps"].get("neon", {}).get("status") == "aprovado":
+        return
+    evidence_path = input("Caminho do JSON sanitizado da revogação Neon (Enter para manter bloqueado): ").strip().strip('"')
+    if not evidence_path:
+        journal.step("neon", "bloqueado")
+        return
+    path = Path(evidence_path).expanduser()
+    check(path.is_file() and path.stat().st_size <= 4096, "Evidência Neon inválida.")
+    raw = path.read_bytes()
+    record = json.loads(raw)
+    check(isinstance(record, dict) and set(record) == {"operation_id", "revoked_at", "consumers_migrated"}
+          and record["consumers_migrated"] is True
+          and isinstance(record["operation_id"], str)
+          and re.fullmatch(r"[A-Za-z0-9_-]{3,64}", record["operation_id"])
+          and isinstance(record["revoked_at"], str)
+          and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", record["revoked_at"]),
+          "Formato da evidência Neon inválido.")
+    revoked_at = datetime.fromisoformat(record["revoked_at"].replace("Z", "+00:00"))
+    check(revoked_at <= datetime.now(timezone.utc), "Data da revogação Neon ainda não ocorreu.")
+    check(input("Se conferiu o registro na fonte autorizada, digite NEON CONFERIDO: ") == "NEON CONFERIDO",
+          "Evidência Neon aguarda conferência na fonte.")
+    journal.step("neon", "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True)
+
+
+def suite(journal, url, project_origin):
+    result_path = journal.path / "suite.json"
+    if journal.state.get("suite_started"):
+        check(input("Revogue no painel as sessões das contas QA da tentativa interrompida. Digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
+              "Sessões temporárias da tentativa anterior pendentes.")
+    result_path.unlink(missing_ok=True)
+    check(input("Confirme contas temporárias OWNER e EMPLOYEE e dados exclusivamente fictícios no staging, digitando QA FICTICIO: ") == "QA FICTICIO",
+          "Testes remotos exigem contas e dados fictícios autorizados.")
+    payload = {
+        "unique": url, "origin": project_origin, "run": journal.state["run"],
+        "directory": str(journal.path),
+        "bypass": hidden("Token de automação do Preview (entrada oculta): "),
+        "owner": [hidden("Login OWNER temporário: "), hidden("Senha OWNER temporário: ")],
+        "employee": [hidden("Login EMPLOYEE temporário: "), hidden("Senha EMPLOYEE temporário: ")],
+    }
+    check(all([payload["bypass"], *payload["owner"], *payload["employee"]]), "Credenciais de QA incompletas.")
+    check(payload["owner"][0].casefold() != payload["employee"][0].casefold(), "Use contas distintas.")
+    journal.state["suite_started"] = True
+    journal.save()
+    browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+    check(result_path.exists(), "Suíte sem relatório. Confira Node, npm ci, Chromium e sessões temporárias.")
+    evidence = json.loads(result_path.read_text(encoding="utf-8"))
+    journal.step("suite", "aprovado" if browser.returncode == 0 else "reprovado", arquivo="suite.json")
+    if evidence.get("cleanup") is True:
+        journal.state.pop("suite_started", None)
+    journal.step("limpeza", "aprovado" if evidence.get("cleanup") is True else "bloqueado",
+                 arquivo="suite.json")
+
+
+def rollback(api, journal, project, alias, approved):
+    candidate = journal.state.get("preview_url")
+    check(candidate, "O checkpoint não contém candidato previamente verificado.")
+    previous, previous_id = verify_deployment(api, approved, project)
+    _, candidate_id = verify_deployment(api, candidate, project)
+    check(previous_id and candidate_id and previous_id != candidate_id, "Destino de rollback inválido.")
+    current = deployment_alias(api, alias)
+    if current != previous_id:
+        check(current == candidate_id, "O alias não aponta para o candidato deste ensaio.")
+        check(input("Para reassociar somente o alias protegido da homologação, digite REVERTER PREVIEW: ") == "REVERTER PREVIEW",
+              "Rollback não autorizado.")
+        api.api(f"/v2/deployments/{previous_id}/aliases", data={"alias": urlsplit(alias).hostname})
+    check(deployment_alias(api, alias) == previous_id and get_status(alias + "/api/v1/health/ready") == 401,
+          "Rollback sem confirmação da proteção e destino.")
+    journal.state["rollback_url"] = previous
+    journal.save()
+
+
+def cli_for_vercel():
+    # No Windows, execute o entrypoint JavaScript do shim npm sem shell nem interpolação.
+    entry = shutil.which("vercel")
+    check(entry, "Instale a CLI oficial Vercel e autentique-a antes de publicar.")
+    if os.name == "nt":
+        package = Path(entry).parent / "node_modules/vercel/package.json"
+        check(package.is_file(), "Use a instalação global npm da CLI oficial da Vercel.")
+        binary = json.loads(package.read_text(encoding="utf-8"))["bin"]
+        binary = binary["vercel"] if isinstance(binary, dict) else binary
+        return ["node", str(package.parent / binary)]
+    return [entry]
+
+
+def run(journal, args):
+    check(git("branch", "--show-current") == BRANCH and not git("status", "--porcelain"),
+          "Use a branch homologação atualizada e limpa.")
+    git("merge-base", "--is-ancestor", RC, "HEAD")
+    state = journal.state
+    path = Path(input("Caminho da CA oficial do pooler staging: ").strip().strip('"')).expanduser().resolve()
+    check(path.is_file() and path.stat().st_size <= 100_000 and b"-----BEGIN CERTIFICATE-----" in path.read_bytes(),
+          "CA PEM oficial inválida.")
+    if not args.rollback:
+        check(shutil.which("node") and (ROOT / "node_modules/@playwright/test").is_dir(),
+              "Execute npm ci e instale o Chromium do Playwright antes de testar.")
+        verify_rotation(journal, path)
+
+    if not state.get("vercel_team"):
+        team = input("ID da equipe Vercel (team_…): ").strip()
+        project = input("ID do projeto administrativo Vercel (prj_…): ").strip()
+        check(re.fullmatch(r"team_[A-Za-z0-9]+", team) and re.fullmatch(r"prj_[A-Za-z0-9]+", project),
+              "IDs Vercel inválidos.")
+        state.update(vercel_team=team, vercel_project=project)
+        journal.save()
+    api = Vercel(hidden("Token Vercel autorizado (entrada oculta): "), state["vercel_team"])
+    project = state["vercel_project"]
+    config = project_config(api, project)
+    alias = verify_env(api, project, path, not args.rollback)
+    check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
+    state["alias"] = alias
+    journal.step("vercel", "aprovado", origem=alias, tls_runtime=True, escopo="preview")
+    if args.rollback:
+        rollback(api, journal, project, alias, args.rollback)
+        return
+    check(not state.get("rollback_url"), "Este ensaio foi revertido. Inicie outro diretório para um novo aceite.")
+    candidate = args.preview or state.get("candidate_url")
+    if not candidate:
+        scope = input("Slug da mesma equipe Vercel para a CLI: ").strip()
+        check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope) and config["accountId"] == state["vercel_team"],
+              "Equipe de publicação divergente.")
+        candidate = publish(journal, config, scope, cli_for_vercel())
+    url, deployment_id = verify_deployment(api, candidate, project)
+    if state.get("preview_url") and state["preview_url"] != url:
+        raise Blocked("O checkpoint já está vinculado a outro deployment.")
+    check(deployment_id and deployment_alias(api, alias) == deployment_id,
+          "O alias da branch não aponta para este deployment.")
+    check(get_status(alias + "/api/v1/health/ready") == 401, "Origem da branch sem recusa anônima HTTP 401.")
+    state.update(candidate_url=url, preview_url=url)
+    journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"], anonimo=401)
+    if not all(state["steps"].get(name, {}).get("status") == "aprovado" for name in ("suite", "limpeza")):
+        suite(journal, url, alias)
+        if deployment_alias(api, alias) != deployment_id:
+            journal.step("suite", "reprovado", motivo="Alias mudou durante a execução.")
+    attest_neon(journal)
+    attest(journal, "lgpd", "Confirme retenção, acesso, descarte, titulares e desativação das contas temporárias.")
+    attest(journal, "whatsapp_real", "Confirme rascunho e cópia em Android, iOS, Desktop e Web, sem enviar.")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--evidence", required=True, type=Path)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--preview")
+    action.add_argument("--rollback")
+    args = parser.parse_args()
+    journal = None
+    failed = False
+    verdict = "NO-GO"
+    try:
+        path = args.evidence.expanduser().resolve()
+        check(path != ROOT and ROOT not in path.parents, "Use diretório privado fora do checkout.")
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        journal = Journal(path)
+        journal.save()
+        run(journal, args)
+        journal.state.pop("interrupcao", None)
+        journal.save()
+    except (Exception, KeyboardInterrupt) as error:
+        # Mensagens de libs, traces, dados do terminal e respostas dos provedores nunca saem.
+        failed = True
+        message = str(error) if isinstance(error, Blocked) else f"Interrompido ({type(error).__name__})."
+        print(message, file=sys.stderr)
+        if journal:
+            journal.state["interrupcao"] = message
+            journal.save()
+    finally:
+        if journal:
+            try:
+                verdict = journal.report()
+                print(f"{verdict}. Consulte relatorio.md no diretório de evidências.")
+            finally:
+                journal.lock.close()
+    return 2 if failed or verdict != "GO" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,6 +1,12 @@
 $ErrorActionPreference = 'Stop'
 $python = (Get-Command python -CommandType Application | Select-Object -First 1).Source
 $checkout = Split-Path $PSScriptRoot -Parent
+$syntaxErrors = $null
+$tokens = $null
+[System.Management.Automation.Language.Parser]::ParseFile(
+    (Join-Path $checkout 'tools/concluir-homologacao-v9812.ps1'), [ref] $tokens, [ref] $syntaxErrors
+) | Out-Null
+if ($syntaxErrors.Count -gt 0) { throw 'Erro de sintaxe no orquestrador de homologacao.' }
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('Orbita QA ' + [guid]::NewGuid())
 $tools = Join-Path $temp 'tools'
 $log = Join-Path $temp 'etapas.txt'

@@ -1,0 +1,121 @@
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from tools import homologacao_v9812 as qa
+
+
+@pytest.mark.parametrize("value", [
+    "http://orbita.vercel.app", "https://orbita.vercel.app.evil.test",
+    "https://orbita.vercel.app/api", "https://user@orbita.vercel.app",
+    "https://orbita.vercel.app/?token=example",
+])
+def test_rejects_unsafe_origins(value):
+    with pytest.raises(qa.Blocked):
+        qa.origin(value)
+
+
+def test_checkpoint_survives_failure_and_blocks_concurrent_runs(tmp_path):
+    running = qa.Journal(tmp_path)
+    try:
+        running.step("rotacao", "bloqueado", autorizacao_registrada=True)
+        with pytest.raises(qa.Blocked):
+            qa.Journal(tmp_path)
+    finally:
+        running.lock.close()
+    resumed = qa.Journal(tmp_path)
+    try:
+        assert resumed.state["steps"]["rotacao"]["autorizacao_registrada"]
+        assert resumed.report() == "NO-GO"
+    finally:
+        resumed.lock.close()
+
+
+def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    git = Mock()
+    monkeypatch.setattr(qa, "git", git)
+    git.return_value = qa.RC
+
+    def worktree(*args, **_):
+        if args[:2] == ("worktree", "add"):
+            path = Path(args[3])
+            (path / "backend").mkdir(parents=True)
+            config = '{"git":{"deploymentEnabled":{"' + qa.BRANCH + '":false}},"regions":["gru1"]}'
+            for file in ("vercel.json", "backend/vercel.json"):
+                (path / file).write_text(config, encoding="utf-8")
+        return qa.RC
+
+    git.side_effect = worktree
+    runner = Mock(side_effect=TimeoutError)
+    monkeypatch.setattr(qa, "invoke", runner)
+    project = {"accountId": "team_x", "id": "prj_x", "name": "adm"}
+    try:
+        with pytest.raises(TimeoutError):
+            qa.publish(journal, project, "team", ["vercel"])
+    finally:
+        journal.lock.close()
+    resumed = qa.Journal(tmp_path)
+    try:
+        with pytest.raises(qa.Blocked, match="já iniciado"):
+            qa.publish(resumed, project, "team", ["vercel"])
+        runner.assert_called_once()
+        assert "--environment=preview" in runner.call_args.args[0]
+        assert "--prod" not in runner.call_args.args[0]
+    finally:
+        resumed.lock.close()
+
+
+@pytest.mark.parametrize("field, value", [
+    ("target", "production"), ("projectId", "prj_other"),
+    ("regions", ["iad1"]), ("url", "alias.vercel.app"),
+    ("readyState", "ERROR"), ("meta", {"githubCommitRef": qa.BRANCH, "githubCommitSha": "outro"}),
+])
+def test_verifies_project_region_sha_and_target_before_request(monkeypatch, field, value):
+    status = Mock(return_value=401)
+    monkeypatch.setattr(qa, "get_status", status)
+    data = dict(projectId="prj_x", target=None, url="unique.vercel.app", regions=["gru1"],
+                readyState="READY", meta={"githubCommitRef": qa.BRANCH, "githubCommitSha": qa.RC})
+    data[field] = value
+    with pytest.raises(qa.Blocked):
+        qa.verify_deployment(Mock(api=Mock(return_value=data)), "https://unique.vercel.app", "prj_x")
+    status.assert_not_called()
+
+
+def test_refuses_rollback_when_alias_changed(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.state["preview_url"] = "https://current.vercel.app"
+    monkeypatch.setattr(qa, "verify_deployment", lambda api, url, project: (url, urlsplit_for_test(url)))
+    monkeypatch.setattr(qa, "deployment_alias", lambda api, url: "unrelated")
+    api = Mock()
+    try:
+        with pytest.raises(qa.Blocked, match="não aponta"):
+            qa.rollback(api, journal, "prj_x", "https://alias.vercel.app", "https://previous.vercel.app")
+        api.api.assert_not_called()
+    finally:
+        journal.lock.close()
+
+
+def urlsplit_for_test(url):
+    return url.split("//")[1]
+
+
+def test_api_never_decrypts_inherited_preview_value(monkeypatch, tmp_path):
+    api = Mock()
+    api.api.return_value = {"envs": [{
+        "id": "env_secret", "key": "MISSION_CONTROL_DATABASE_URL", "target": ["preview"],
+    }]}
+    certificate = tmp_path / "ca.pem"
+    certificate.write_text("test fixture", encoding="utf-8")
+    with pytest.raises(qa.Blocked, match="herdada"):
+        qa.verify_env(api, "prj_x", certificate, True)
+    api.api.assert_called_once_with("/v10/projects/prj_x/env")
+
+
+def test_readiness_open_to_anonymous_fails(monkeypatch):
+    monkeypatch.setattr(qa, "get_status", lambda url: 200)
+    data = dict(projectId="prj_x", target=None, url="unique.vercel.app", regions=["gru1"],
+                readyState="READY", meta={"githubCommitRef": qa.BRANCH, "githubCommitSha": qa.RC})
+    with pytest.raises(qa.Blocked, match="Recusa anônima"):
+        qa.verify_deployment(Mock(api=Mock(return_value=data)), "https://unique.vercel.app", "prj_x")

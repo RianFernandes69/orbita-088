@@ -1,0 +1,374 @@
+import { randomUUID } from 'node:crypto';
+import { readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { chromium, request } from '@playwright/test';
+import axe from 'axe-core';
+
+const api = '/api/v1';
+const orders = api + '/admin/orders';
+const health = api + '/health/ready';
+const cookie = 'mission_control_session';
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const preview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
+const input = [];
+for await (const chunk of process.stdin) input.push(chunk);
+const config = JSON.parse(Buffer.concat(input).toString('utf8'));
+if (!preview.test(config.origin) || !preview.test(config.unique) || !uuid.test(config.run)) process.exit(2);
+
+const bypass = { 'x-vercel-protection-bypass': config.bypass };
+const headers = { ...bypass, Origin: config.origin, 'X-Mission-Control': '1' };
+const results = {};
+const report = { results, cleanup: false };
+const sessions = new Set();
+const ordersFile = join(config.directory, 'pedidos-sinteticos.json');
+let owner;
+let browser;
+
+function assert(condition, label) {
+    if (!condition) throw new Error(label);
+}
+
+async function save(path, data) {
+    await writeFile(path + '.tmp', JSON.stringify(data, null, 2), { mode: 0o600 });
+    await rename(path + '.tmp', path);
+}
+
+async function capture(label, action) {
+    try {
+        await action();
+        results[label] = 'aprovado';
+    } catch {
+        results[label] = 'reprovado';
+    }
+}
+
+async function call(client, path, status, options = {}) {
+    assert(path.startsWith('/api/v1/'), 'Rota inválida');
+    const response = await client.fetch(config.unique + path, { ...options, headers, maxRedirects: 0, timeout: 15000 });
+    assert(response.status() === status, 'Status inesperado');
+    return response;
+}
+
+async function login(credentials, role) {
+    const client = await request.newContext();
+    sessions.add(client);
+    const response = await call(client, api + '/auth/login', 200, {
+        method: 'POST',
+        data: { email: credentials[0], password: credentials[1] }
+    });
+    assert((await response.json()).role === role, 'Perfil incorreto');
+    const session = (await client.storageState()).cookies.find((item) => item.name === cookie);
+    assert(session?.secure && session.httpOnly && session.sameSite === 'Strict', 'Cookie inseguro');
+    assert((await (await call(client, api + '/auth/me', 200)).json()).role === role, 'Sessão inválida');
+    return client;
+}
+
+async function closeSession(client) {
+    try {
+        const session = (await client.storageState()).cookies.find((item) => item.name === cookie);
+        if (!session) return false;
+        await call(client, api + '/auth/logout', 204, { method: 'POST' });
+        const response = await client.get(config.unique + api + '/auth/me', {
+            headers: { ...headers, Cookie: cookie + '=' + session.value },
+            maxRedirects: 0
+        });
+        return response.status() === 401;
+    } catch {
+        return false;
+    } finally {
+        await client.dispose();
+    }
+}
+
+async function removeOrder({ key, settleAfter }) {
+    assert(uuid.test(key), 'Chave sintética inválida');
+    const marker = 'qa-v9812-' + config.run + '-' + key;
+    const list = await (await call(owner, orders + '?q=' + marker, 200)).json();
+    assert(list.total <= 1 && list.items.length === list.total, 'Correspondência ambígua');
+    if (!list.total) {
+        assert(Date.now() >= settleAfter, 'A escrita anterior ainda pode concluir');
+        return;
+    }
+    const order = list.items[0];
+    assert(uuid.test(order.id), 'Identificador inválido');
+    const inspected = await (await call(owner, orders + '/' + order.id, 200)).json();
+    assert(inspected.is_test === true && inspected.external_reference === marker, 'Pedido fora do escopo sintético');
+    await call(owner, orders + '/' + order.id + '/test/delete', 204, {
+        method: 'POST',
+        data: { revision: inspected.revision, confirmed: true, reason: 'Arquivamento de homologação ' + config.run }
+    });
+    await call(owner, orders + '/' + order.id, 404);
+}
+
+let pending = [];
+async function recoverOrders() {
+    try {
+        pending = JSON.parse(await readFile(ordersFile, 'utf8'));
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+    }
+    assert(
+        Array.isArray(pending) &&
+            pending.every((entry) => entry && uuid.test(entry.key) && Number.isSafeInteger(entry.settleAfter)),
+        'Checkpoint de pedidos inválido'
+    );
+    while (pending.length) {
+        await removeOrder(pending[0]);
+        pending.shift();
+        await save(ordersFile, pending);
+    }
+}
+
+async function orderTest() {
+    const { items } = await (await call(owner, orders + '/catalog?limit=100', 200)).json();
+    const product = items.find((item) =>
+        Object.values(item.groups).some((groups) =>
+            groups.some(
+                (group) => group.active && group.kind === 'addon' && group.options.some((option) => option.active)
+            )
+        )
+    );
+    assert(product, 'Catálogo sem adicional publicado no staging administrativo');
+    const selections = Object.entries(product.groups).flatMap(([source, groups]) =>
+        groups.flatMap((group, index) => {
+            if (!group.active) return [];
+            const quantity = Math.max(group.minimum, group.kind === 'addon' ? 1 : 0);
+            const options = group.options
+                .filter((option) => option.active)
+                .slice(0, quantity)
+                .map((option) => option.name);
+            return options.length ? [{ source, group: index, options }] : [];
+        })
+    );
+    const without = selections
+        .map((item) => {
+            const group = product.groups[item.source][item.group];
+            return { ...item, options: item.options.slice(0, group.minimum) };
+        })
+        .filter((item) => item.options.length);
+    const draft = {
+        fulfillment: 'pickup',
+        lines: [{ kind: 'product', catalog_id: product.id, revision: product.revision, quantity: 1, selections }]
+    };
+    const quote = await (await call(owner, orders + '/quote', 200, { method: 'POST', data: draft })).json();
+    const base = await (
+        await call(owner, orders + '/quote', 200, {
+            method: 'POST',
+            data: { ...draft, lines: [{ ...draft.lines[0], selections: without }] }
+        })
+    ).json();
+    const adjustment = selections.reduce((sum, item) => {
+        const group = product.groups[item.source][item.group];
+        return (
+            sum +
+            item.options
+                .slice(group.minimum)
+                .reduce(
+                    (total, name) => total + group.options.find((option) => option.name === name).surcharge_cents,
+                    0
+                )
+        );
+    }, 0);
+    assert(quote.total_cents - base.total_cents === adjustment, 'Valor do adicional divergente');
+    const key = randomUUID();
+    // Se a resposta se perder, mantenha a referência até passar a janela da função.
+    pending.push({ key, settleAfter: Date.now() + 16 * 60 * 1000 });
+    await save(ordersFile, pending);
+    const registration = {
+        ...draft,
+        is_test: true,
+        customer: 'Cliente sintético QA',
+        payment: 'pix',
+        quote_token: quote.quote_token,
+        idempotency_key: key,
+        external_reference: 'qa-v9812-' + config.run + '-' + key
+    };
+    const responses = await Promise.allSettled(
+        [1, 2].map(() =>
+            owner.post(config.unique + orders, {
+                headers,
+                data: registration,
+                maxRedirects: 0,
+                timeout: 15000
+            })
+        )
+    );
+    assert(
+        responses.every((result) => result.status === 'fulfilled'),
+        'Resposta concorrente incompleta'
+    );
+    const responsesOk = responses.map((result) => result.value);
+    assert(
+        responsesOk
+            .map((response) => response.status())
+            .sort()
+            .join(',') === '200,201',
+        'Idempotência divergente'
+    );
+    const [first, second] = await Promise.all(responsesOk.map((response) => response.json()));
+    pending.at(-1).settleAfter = 0;
+    await save(ordersFile, pending);
+    assert(first.id === second.id && first.is_test && first.total_cents === quote.total_cents, 'Pedido divergente');
+    await call(owner, orders, 409, { method: 'POST', data: { ...registration, idempotency_key: randomUUID() } });
+    await call(owner, api + '/admin/reviews/invitations/' + first.id, 409, { method: 'POST' });
+}
+
+async function checkUi(client) {
+    browser = await chromium.launch();
+    for (const width of [390, 1366]) {
+        const state = await client.storageState();
+        const sessionDomain = new URL(config.origin).hostname;
+        const context = await browser.newContext({
+            viewport: { width, height: 850 },
+            reducedMotion: 'reduce',
+            storageState: {
+                origins: [],
+                cookies: state.cookies
+                    .filter((item) => item.name === cookie)
+                    .map((item) => ({ ...item, domain: sessionDomain }))
+            }
+        });
+        try {
+            const page = await context.newPage();
+            let errors = 0;
+            page.on('pageerror', () => {
+                errors += 1;
+            });
+            await context.route('**/*', async (route) => {
+                const url = new URL(route.request().url());
+                if (url.origin !== config.origin) return route.abort();
+                if (url.pathname === '/qa-orbita-axe.js')
+                    return route.fulfill({ contentType: 'text/javascript', body: axe.source });
+                if (!['GET', 'HEAD'].includes(route.request().method())) return route.abort();
+                const response = await route.fetch({
+                    headers: { ...(await route.request().allHeaders()), ...bypass },
+                    maxRedirects: 0
+                });
+                const location = response.headers().location;
+                if (location && new URL(location, url).origin !== config.origin) return route.abort();
+                return route.fulfill({ response });
+            });
+            const catalog = page.waitForResponse((response) => new URL(response.url()).pathname === api + '/catalog');
+            await page.goto(config.origin + '/homologacao/', { waitUntil: 'domcontentloaded' });
+            assert((await catalog).status() === 200, 'Catálogo não carregado no navegador');
+            await page.locator('#grid .card').first().waitFor();
+            // Guarda somente a faixa estática. Nenhum dado administrativo entra nas capturas.
+            await page.screenshot({
+                path: join(config.directory, 'cardapio-' + width + '.png'),
+                clip: { x: 0, y: 0, width, height: 92 },
+                mask: [page.locator('img, input, [role="alert"], #grid')]
+            });
+            const simulated = await page.evaluate(async () => {
+                const { criarUrlWhatsApp } = await import('/homologacao/js/pedido.js');
+                const text = 'WEB-TESTE\nÓrbita fictícia 🍔 & café';
+                const url = new URL(criarUrlWhatsApp(text));
+                return url?.hostname === 'wa.me' && url.searchParams.get('text') === text;
+            });
+            assert(simulated, 'Codificação do WhatsApp divergente');
+            await page.goto(config.origin + '/mission-control/dashboard', { waitUntil: 'domcontentloaded' });
+            await page.getByRole('heading', { name: 'Visão geral', exact: true }).waitFor();
+            let violations = 0;
+            for (const theme of ['dark', 'light']) {
+                const body = page.locator('body.dashboard');
+                if ((await body.getAttribute('data-theme')) !== theme) {
+                    await page
+                        .getByRole('button', { name: 'Ativar tema ' + (theme === 'dark' ? 'escuro' : 'claro') })
+                        .click();
+                }
+                assert((await body.getAttribute('data-theme')) === theme, 'Tema não aplicado');
+                assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Overflow');
+                if (theme === 'dark') await page.addScriptTag({ url: '/qa-orbita-axe.js' });
+                violations += await page.evaluate(async () => (await window.axe.run()).violations.length);
+            }
+            report['viewport_' + width] = { violations, page_errors: errors };
+            assert(violations === 0 && errors === 0, 'Acessibilidade ou console');
+        } finally {
+            await context.close();
+        }
+    }
+}
+
+async function healthAndLatency() {
+    const client = await request.newContext();
+    try {
+        for (const base of [config.unique, config.origin]) {
+            const denied = await client.get(base + health, { maxRedirects: 0 });
+            assert(denied.status() === 401, 'Proteção anônima');
+        }
+        const ready = await client.get(config.unique + health, { headers: bypass, maxRedirects: 0 });
+        assert(ready.status() === 200 && (await ready.json()).status === 'ok', 'Readiness do deployment');
+        for (const path of [health, api + '/catalog']) {
+            const samples = [];
+            for (let index = 0; index < 12; index += 1) {
+                const started = performance.now();
+                const result = await call(client, path, 200);
+                await result.body();
+                samples.push(Math.round(performance.now() - started));
+            }
+            const first = samples.shift();
+            samples.sort((a, b) => a - b);
+            const percentile = (value) => samples[Math.ceil(samples.length * value) - 1];
+            report[path] = {
+                first_ms: first,
+                sample_count: samples.length,
+                p50_ms: percentile(0.5),
+                p95_ms: percentile(0.95)
+            };
+        }
+    } finally {
+        await client.dispose();
+    }
+}
+
+try {
+    await capture('readiness_catalogo_latencia', healthAndLatency);
+    if (results.readiness_catalogo_latencia === 'aprovado') {
+        await capture('autenticacao', async () => {
+            owner = await login(config.owner, 'OWNER');
+        });
+        if (owner) {
+            await capture('equipe_configuracoes_relatorios_avaliacoes', async () => {
+                for (const path of [
+                    '/admin/users',
+                    '/admin/establishment',
+                    '/admin/orders/metrics',
+                    '/admin/reviews',
+                    '/reviews'
+                ])
+                    await call(owner, api + path, 200);
+            });
+            await capture('permissoes', async () => {
+                const employee = await login(config.employee, 'EMPLOYEE');
+                await call(employee, orders, 200);
+                await call(employee, api + '/admin/users', 403);
+                await call(employee, api + '/admin/establishment', 403);
+            });
+            await capture('pedidos_adicionais_concorrencia_idempotencia', async () => {
+                await recoverOrders();
+                await orderTest();
+            });
+            await capture('desktop_mobile_temas_acessibilidade_whatsapp_simulado', () => checkUi(owner));
+        }
+    }
+} finally {
+    let cleaned = false;
+    try {
+        if (owner) {
+            await recoverOrders();
+            cleaned = true;
+        }
+    } catch {
+        cleaned = false;
+    }
+    const closed = await Promise.all([...sessions].map(closeSession));
+    report.cleanup = cleaned && closed.every(Boolean);
+    await browser?.close();
+    await save(join(config.directory, 'suite.json'), report);
+}
+process.exitCode =
+    report.cleanup &&
+    Object.keys(results).length === 6 &&
+    Object.values(results).every((status) => status === 'aprovado')
+        ? 0
+        : 2;
