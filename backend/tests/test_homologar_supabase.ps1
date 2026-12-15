@@ -100,6 +100,8 @@ assert args[0] == "--evidence" and args[1].endswith("estado QA")
 assert args[2:] == ["--rotation-already-done"]
 print('ORB_INPUT {"text":"confirmacao","secret":false}', flush=True)
 assert json.loads(sys.stdin.readline()) == "confirmado"
+print('ORB_INPUT {"text":"opcional","secret":false}', flush=True)
+assert json.loads(sys.stdin.readline()) == ""
 print('ORB_INPUT {"text":"credencial","secret":true}', flush=True)
 assert json.loads(sys.stdin.readline()) == "  " + chr(231) + "+%#'\\@  "
 assert len(sys.argv) == 2
@@ -108,6 +110,7 @@ assert len(sys.argv) == 2
     function Read-Host {
         param([string] $Prompt, [switch] $AsSecureString)
         if ($Prompt -eq 'confirmacao' -and !$AsSecureString) { return 'confirmado' }
+        if ($Prompt -eq 'opcional' -and !$AsSecureString) { return $null }
         if ($Prompt -ne 'credencial' -or !$AsSecureString) { throw 'Canal de entrada incorreto.' }
         return ConvertTo-SecureString ("  " + [char]231 + "+%#'\@  ") -AsPlainText -Force
     }

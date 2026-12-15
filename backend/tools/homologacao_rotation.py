@@ -1,0 +1,138 @@
+"""Operações de manutenção restritas ao staging validado pelo orquestrador."""
+
+import json
+from http.cookiejar import CookieJar
+from urllib.error import HTTPError
+from urllib.request import HTTPCookieProcessor, Request
+from uuid import uuid4
+
+from app.core.access import hash_password, verifies
+from app.schemas.access import Login, PasswordChange
+
+
+class RotationError(Exception):
+    pass
+
+
+def rotate_owner(db, email, current, new):
+    credentials = PasswordChange(current_password=current, new_password=new)
+    email = Login(email=email, password=new).email
+    if email.endswith("@orbita.invalid") or credentials.current_password == credentials.new_password:
+        raise RotationError("Informe um OWNER permanente e uma senha nova distinta.")
+    with db.transaction():
+        row = db.execute(
+            """SELECT id, password_hash FROM mission_control.admin_users
+               WHERE email = %s AND role = 'OWNER' AND active FOR UPDATE""", (email,),
+        ).fetchone()
+        if not row:
+            raise RotationError("OWNER ativo não encontrado no staging.")
+        user_id, stored = row
+        if verifies(stored, new):
+            # Retoma após uma troca confirmada pelo banco, sem gravar outra senha.
+            return str(user_id), email
+        if not verifies(stored, current):
+            raise RotationError("A senha atual do OWNER não foi confirmada.")
+        db.execute(
+            """UPDATE mission_control.admin_users
+               SET password_hash=%s, password_changed_at=now(), updated_at=now() WHERE id=%s""",
+            (hash_password(new), user_id),
+        )
+        db.execute("DELETE FROM mission_control.admin_sessions WHERE user_id=%s", (user_id,))
+        db.execute(
+            """INSERT INTO mission_control.admin_audit (id, actor_id, resource_id, action, success)
+               VALUES (%s, %s, %s, 'password_changed', true)""", (uuid4(), user_id, user_id),
+        )
+    return str(user_id), email
+
+
+def verify_runtime_role(db, original, successor, marker):
+    row = db.execute(
+        """SELECT rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
+                  AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = pg_roles.oid)
+           FROM pg_roles WHERE rolname = %s""", (successor,),
+    ).fetchone()
+    if row != (True,):
+        raise RotationError("A role sucessora não tem o perfil runtime esperado.")
+    same = db.execute(
+        """SELECT has_schema_privilege(%s, 'mission_control', 'USAGE')
+                AND NOT has_schema_privilege(%s, 'mission_control', 'CREATE')
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                    CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p(priv)
+                    WHERE n.nspname='mission_control' AND c.relkind IN ('r','p')
+                      AND has_table_privilege(%s,c.oid,p.priv) <> has_table_privilege(%s,c.oid,p.priv))
+                AND NOT EXISTS (
+                    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                    CROSS JOIN unnest(ARRAY['USAGE','SELECT','UPDATE']) p(priv)
+                    WHERE n.nspname='mission_control' AND c.relkind='S'
+                      AND has_sequence_privilege(%s,c.oid,p.priv) <> has_sequence_privilege(%s,c.oid,p.priv))
+                AND EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s AND application_name=%s)""",
+        (successor, successor, successor, original, successor, original, successor, marker),
+    ).fetchone()
+    if same != (True,):
+        raise RotationError("Não foi possível provar os privilégios e a sessão da role sucessora no staging.")
+
+
+def retire_runtime(db, original):
+    from psycopg import sql
+
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(880093)")
+        state = db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone()
+        if state is None:
+            raise RotationError("Role runtime antiga não encontrada.")
+        if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (original,)).fetchone() != (False,):
+            raise RotationError("A role antiga tem sessões abertas. Drene os consumidores antes de retomar.")
+        if state[0]:
+            db.execute(sql.SQL("ALTER ROLE {} NOLOGIN").format(sql.Identifier(original)))
+        if db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone() != (False,):
+            raise RotationError("O bloqueio do login antigo não foi confirmado.")
+    if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (original,)).fetchone() != (False,):
+        raise RotationError("A role antiga ainda tem sessões. Encerre-as e valide novamente.")
+
+
+def verify_runtime_preview(opener_factory, unique, alias, bypass):
+    opener = opener_factory()
+    for base in {unique, alias}:
+        req = Request(base + "/api/v1/health/ready", headers={
+            "x-vercel-protection-bypass": bypass, "Accept": "application/json",
+        })
+        try:
+            with opener.open(req, timeout=15) as response:
+                if response.status != 200 or json.load(response).get("status") != "ok":
+                    raise RotationError("Readiness autenticado do Preview sucessor não confirmado.")
+        except HTTPError as error:
+            error.close()
+            raise RotationError(f"Readiness do Preview sucessor retornou HTTP {error.code}.") from None
+
+
+def verify_owner_preview(opener_factory, unique, alias, bypass, user_id, email, password):
+    jar = CookieJar()
+    opener = opener_factory(HTTPCookieProcessor(jar))
+
+    def request(base, path, expected, data=None):
+        req = Request(base + "/api/v1" + path, headers={
+            "x-vercel-protection-bypass": bypass, "Accept": "application/json",
+            "Origin": alias, "X-Mission-Control": "1", "Content-Type": "application/json",
+        }, data=json.dumps(data).encode() if data is not None else None)
+        try:
+            with opener.open(req, timeout=15) as response:
+                if response.status != expected:
+                    raise RotationError(f"Preview retornou HTTP {response.status} durante a verificação.")
+                return json.load(response) if expected == 200 else None
+        except HTTPError as error:
+            error.close()
+            raise RotationError(f"Preview retornou HTTP {error.code} durante a verificação.") from None
+
+    try:
+        for base in {unique, alias}:
+            if request(base, "/health/ready", 200).get("status") != "ok":
+                raise RotationError("Readiness protegido não confirmado após a troca.")
+        profile = request(unique, "/auth/login", 200, {"email": email, "password": password})
+        try:
+            if profile.get("id") != user_id or profile.get("role") != "OWNER":
+                raise RotationError("O Preview não confirmou o OWNER exato do staging.")
+        finally:
+            request(unique, "/auth/logout", 204, {})
+    finally:
+        jar.clear()

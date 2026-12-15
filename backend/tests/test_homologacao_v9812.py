@@ -359,7 +359,7 @@ def test_windows_sharing_violation_preserves_previous_state(tmp_path, monkeypatc
     monkeypatch.setattr(Path, "replace", locked)
     try:
         resumed.step("preview", "aprovado")
-        assert len(attempts) == 2
+        assert len(attempts) == 3
         assert "preview" not in next(tmp_path.glob("anterior-*/estado.json")).read_text()
     finally:
         resumed.lock.close()
@@ -504,3 +504,80 @@ def test_interrupted_managed_accounts_are_cleaned_before_retry(tmp_path, monkeyp
         assert journal.state["steps"]["limpeza"]["sessoes_revogadas_no_banco"] == 2
     finally:
         journal.lock.close()
+
+
+def legacy_acceptance(journal, *, errors=0):
+    state = journal.state
+    state.update(preview_url="https://unique.vercel.app", alias="https://alias.vercel.app", deployment_id="dpl_x")
+    state["steps"].update(
+        preview={"status": "aprovado"},
+        suite={"status": "aprovado", "arquivo": "suite.json"},
+        limpeza={"status": "aprovado", "arquivo": "suite.json", "contas_inativas": 2},
+    )
+    journal.write("suite.json", qa.json.dumps({
+        "results": dict.fromkeys(qa.SUITE_GROUPS, "aprovado"),
+        "cleanup": True,
+        "protecao_deployment": {"status": 401, "comprovada": True},
+        "protecao_alias": {"status": 401, "comprovada": True},
+        "readiness_deployment": {"status": 200},
+        "readiness_alias": {"status": 200},
+        "viewport_390": {"violations": 0, "page_errors": errors},
+        "viewport_1366": {"violations": 0, "page_errors": 0},
+    }))
+
+
+def test_completed_suite_resumes_acceptances_without_network_or_stale_error(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    journal = qa.Journal(tmp_path)
+    try:
+        legacy_acceptance(journal)
+        journal.state["interrupcao"] = "Use contas distintas."
+        journal.save()
+        monkeypatch.setattr(qa, "git", Mock(side_effect=[qa.BRANCH, "", ""]))
+        monkeypatch.setattr(qa, "authenticated_run", Mock(side_effect=AssertionError("reexecução")))
+        monkeypatch.setattr(qa, "prompt", Mock(return_value=""))
+        qa.run(journal, SimpleNamespace(rollback=None, preview=None, rotate_owner=False, retire_runtime=None))
+        persisted = qa.json.loads((tmp_path / "estado.json").read_text(encoding="utf-8"))
+        report = (tmp_path / "relatorio.md").read_text(encoding="utf-8")
+        assert "interrupcao" not in persisted
+        assert f"Revisão do checkpoint: {persisted['revisao_checkpoint']}" in report
+        assert "NO-GO" in report and "**suite** — aprovado" in report
+        assert all(persisted["steps"][key]["status"] == "bloqueado" for key in ("neon", "lgpd", "whatsapp_real"))
+        qa.authenticated_run.assert_not_called()
+    finally:
+        journal.lock.close()
+
+
+def test_different_suite_neither_clears_interruptions_nor_approves(tmp_path):
+    journal = qa.Journal(tmp_path)
+    try:
+        legacy_acceptance(journal, errors=1)
+        journal.state["interrupcao"] = "Use contas distintas"
+        with pytest.raises(qa.Blocked, match="diverge"):
+            qa.reconcile_evidence(journal)
+        assert journal.state["interrupcao"] == "Use contas distintas"
+    finally:
+        journal.lock.close()
+
+
+def test_unrelated_interruption_survives_reconciliation(tmp_path):
+    journal = qa.Journal(tmp_path)
+    try:
+        legacy_acceptance(journal)
+        journal.state["interrupcao"] = "Permissão pendente"
+        assert qa.reconcile_evidence(journal)
+        assert journal.state["interrupcao"] == "Permissão pendente"
+    finally:
+        journal.lock.close()
+
+
+def test_pwsh_empty_optional_answer_and_eof(monkeypatch):
+    from io import StringIO
+
+    monkeypatch.setattr(qa, "POWERSHELL_STDIO", True)
+    monkeypatch.setattr(qa.sys, "stdin", StringIO('null\n""\n'))
+    assert qa.prompt("Opcional") == ""
+    assert qa.prompt("Opcional") == ""
+    with pytest.raises(qa.Blocked, match="Entrada interrompida"):
+        qa.prompt("Opcional")

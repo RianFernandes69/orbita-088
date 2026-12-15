@@ -25,6 +25,9 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
+from tools.homologacao_rotation import (
+    RotationError, retire_runtime, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
+)
 from tools.supabase_staging import RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,7 +46,11 @@ class Blocked(Exception):
 def prompt(text, *, secret=False):
     if POWERSHELL_STDIO:
         print("ORB_INPUT " + json.dumps({"text": text.strip(), "secret": secret}), flush=True)
-        value = json.loads(sys.stdin.readline())
+        line = sys.stdin.readline()
+        check(bool(line), "Entrada interrompida antes da resposta do PowerShell.")
+        value = json.loads(line)
+        if value is None and not secret:
+            return ""
         check(isinstance(value, str), "Resposta inválida ao prompt.")
         return value
     if secret:
@@ -188,6 +195,7 @@ def prepare(journal):
 class Journal:
     def __init__(self, path):
         self.path = path
+        self.phase = "preflight"
         self.lock = (path / "orquestrador.lock").open("a+b")
         try:
             if os.name == "nt":
@@ -234,7 +242,12 @@ class Journal:
                 time.sleep(0.1 * (attempt + 1))
 
     def save(self):
+        self.state["revisao_checkpoint"] = self.state.get("revisao_checkpoint", 0) + 1
         self.write("estado.json", json.dumps(self.state, ensure_ascii=False, indent=2))
+        try:
+            self.report()
+        except (OSError, Blocked):
+            print("Checkpoint gravado; relatório ocupado. Será regenerado na próxima gravação.", file=sys.stderr)
 
     def step(self, name, status, **evidence):
         self.state["steps"][name] = {"status": status, **evidence}
@@ -242,11 +255,12 @@ class Journal:
 
     def report(self):
         steps = self.state["steps"]
-        required = ("inventario", "rotacao", "vercel", "preview", "suite", "limpeza", "neon", "lgpd", "whatsapp_real")
+        required = ("inventario", "rotacao", "vercel", "preview", "suite", "limpeza", "rotacao_owner", "rotacao_runtime", "neon", "lgpd", "whatsapp_real")
         verdict = "GO" if all(steps.get(name, {}).get("status") == "aprovado" for name in required) else "NO-GO"
         if self.state.get("rollback_url") or self.state.get("interrupcao"):
             verdict = "NO-GO"
-        lines = ["# Homologação Órbita 088", "", f"**{verdict}** · RC `{RC}`", ""]
+        lines = ["# Homologação Órbita 088", "", f"**{verdict}** · RC `{RC}`",
+                 f"Revisão do checkpoint: {self.state.get('revisao_checkpoint', 0)}", ""]
         lines.extend(f"- **{name}** — {steps.get(name, {}).get('status', 'bloqueado')}" for name in required)
         if self.state.get("preview_url"):
             lines.extend(["", f"Preview candidato: {self.state['preview_url']}"])
@@ -659,16 +673,103 @@ def publish(journal, project_data, scope, cli, overrides=None):
     return urls[0]
 
 
-def attest(journal, name, instruction):
+SUITE_GROUPS = {
+    "readiness_catalogo_latencia", "autenticacao", "equipe_configuracoes_relatorios_avaliacoes",
+    "permissoes", "pedidos_adicionais_concorrencia_idempotencia",
+    "desktop_mobile_temas_acessibilidade_whatsapp_simulado",
+}
+
+
+def reconcile_evidence(journal):
+    state = journal.state
+    steps = state["steps"]
+    approved = all(steps.get(key, {}).get("status") == "aprovado" for key in ("suite", "limpeza"))
+    path = journal.path / "suite.json"
+    if not approved and (not path.is_file() or steps.get("limpeza", {}).get("contas_inativas") != 2
+                         or state.get("qa_accounts_pending") or steps.get("suite", {}).get("status") == "reprovado"):
+        return False
+    check(path.is_file(), "suite.json ausente para a suíte aprovada. Recupere a evidência original.")
+    raw = path.read_bytes()
+    evidence = json.loads(raw)
+    proof = {
+        "run": state["run"], "unique": state.get("preview_url"), "origin": state.get("alias"),
+    }
+    valid = (
+        (evidence.get("contexto") == proof or
+         ("contexto" not in evidence and approved and
+          all(steps[k].get("arquivo") == "suite.json" for k in ("suite", "limpeza"))))
+        and steps.get("preview", {}).get("status") == "aprovado"
+        and bool(proof["unique"] and proof["origin"] and state.get("deployment_id"))
+        and steps.get("limpeza", {}).get("contas_inativas") == 2
+        and not state.get("qa_accounts_pending")
+        and evidence.get("cleanup") is True
+        and evidence.get("results") == dict.fromkeys(SUITE_GROUPS, "aprovado")
+        and all(evidence.get("protecao_" + k, {}).get("comprovada") is True
+                and evidence.get("readiness_" + k, {}).get("status") == 200 for k in ("deployment", "alias"))
+        and all(evidence.get("viewport_" + k) == {"violations": 0, "page_errors": 0} for k in ("390", "1366"))
+    )
+    digest = hashlib.sha256(raw).hexdigest()
+    previous = steps.get("suite", {}).get("evidencia_sha256")
+    if not valid or previous and digest != previous:
+        check(not approved, "suite.json diverge do checkpoint aprovado. Recupere a evidência original.")
+        return False
+    steps.setdefault("suite", {}).update(status="aprovado", arquivo="suite.json", evidencia_sha256=digest)
+    steps["limpeza"].update(status="aprovado", arquivo="suite.json")
+    state.pop("suite_started", None)
+    if state.get("interrupcao") in ("Use contas distintas", "Use contas distintas.") or state.get("fase_interrupcao") == "suite":
+        state.pop("interrupcao", None)
+        state.pop("fase_interrupcao", None)
+    journal.save()
+    return True
+
+
+ACCEPTANCE_ITEMS = {
+    "lgpd": {"finalidade_base_legal", "retencao_descarte", "acesso_titulares", "acessos_temporarios_encerrados"},
+    "whatsapp_real": {"android", "ios", "desktop", "web", "copia_sem_envio"},
+}
+
+
+def finish_acceptances(journal):
+    verified = []
+    for name in ("neon", "lgpd", "whatsapp_real"):
+        journal.phase = name
+        try:
+            if name == "neon":
+                attest_neon(journal)
+            else:
+                attest(journal, name)
+        except (Blocked, OSError, ValueError):
+            print(f"{name}: evidência ou confirmação pendente.")
+            journal.step(name, "bloqueado")
+        else:
+            if journal.state["steps"].get(name, {}).get("status") == "aprovado":
+                verified.append(name)
+        if journal.state.get("fase_interrupcao") in verified:
+            journal.state.pop("interrupcao", None)
+            journal.state.pop("fase_interrupcao", None)
+            journal.save()
+
+
+def attest(journal, name):
     if journal.state["steps"].get(name, {}).get("status") == "aprovado":
         return
-    reference = prompt(instruction + " Identificador sanitizado (Enter para manter bloqueado): ").strip()
-    # Guarda apenas uma impressão do identificador, nunca o texto fornecido.
-    if re.fullmatch(r"[A-Za-z0-9_-]{3,64}", reference):
-        journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(reference.encode()).hexdigest(),
-                     atestacao_operador=True)
-    else:
+    path = prompt(f"Caminho do JSON sanitizado de {name} (Enter para manter bloqueado): ").strip().strip('"')
+    if not path:
         journal.step(name, "bloqueado")
+        return
+    path = Path(path).expanduser()
+    check(path.is_file() and path.stat().st_size <= 4096, f"Evidência {name} inválida.")
+    raw = path.read_bytes()
+    record = json.loads(raw)
+    check(isinstance(record, dict) and set(record) == {"referencia", "verificacoes"}
+          and isinstance(record["referencia"], str) and re.fullmatch(r"[A-Za-z0-9_-]{3,64}", record["referencia"])
+          and isinstance(record["verificacoes"], dict)
+          and set(record["verificacoes"]) == ACCEPTANCE_ITEMS[name]
+          and all(value is True for value in record["verificacoes"].values()),
+          f"Checklist {name} incompleto.")
+    check(prompt(f"Após verificar os registros de {name}, digite ACEITE CONFERIDO: ") == "ACEITE CONFERIDO",
+          f"Conferência humana de {name} pendente.")
+    journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True)
 
 
 def attest_neon(journal):
@@ -791,8 +892,11 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
+    if not (args.rollback or args.preview or args.rotate_owner or args.retire_runtime) and reconcile_evidence(journal):
+        finish_acceptances(journal)
+        return
     with ExitStack() as stack:
-        if not args.rollback:
+        if not args.rollback and not args.retire_runtime:
             if not all(state["steps"].get(k, {}).get("status") == "aprovado" for k in ("suite", "limpeza")):
                 probe = ("require('axe-core');require('@playwright/test').chromium.launch()"
                          ".then(b=>b.close()).catch(()=>process.exit(1))")
@@ -831,6 +935,10 @@ def run_preview(journal, args, path, api):
     state = journal.state
     project = state["vercel_project"]
     config = project_config(api, project)
+    if args.retire_runtime:
+        cutover_runtime(journal, args.retire_runtime, path, api, project)
+        finish_acceptances(journal)
+        return
     candidate = None
     if not args.rollback:
         check(not state.get("rollback_url"), "Ensaio revertido. Use outro diretório para novo aceite.")
@@ -847,6 +955,79 @@ def run_preview(journal, args, path, api):
         raise Blocked(str(error)) from None
     finally:
         overrides.clear()
+
+
+def cutover_runtime(journal, candidate, certificate, api, project):
+    journal.phase = "rotacao_runtime"
+    check(reconcile_evidence(journal), "Recupere a aprovação do Preview anterior antes da troca.")
+    state = journal.state
+    alias = origin(state["alias"])
+    assignment = api.api(f"/v9/projects/{project}/domains/{urlsplit(alias).hostname}")
+    check(assignment.get("gitBranch") == BRANCH and assignment.get("verified") is True,
+          "O alias sucessor não pertence à branch de homologação.")
+    url, deployment_id = verify_deployment(api, candidate, project)
+    check(deployment_id != state.get("deployment_id") and deployment_alias(api, alias) == deployment_id,
+          "O alias precisa apontar para outro Preview protegido da mesma RC.")
+    require_protection(url, "runtime_sucessor", journal)
+    require_protection(alias, "runtime_alias", journal)
+    successor = prompt("Role runtime sucessora do staging: ").strip()
+    marker = prompt("application_name configurado no deployment sucessor: ").strip()
+    check(re.fullmatch(r"mission_control_runtime_[a-z0-9_]{1,30}", successor)
+          and re.fullmatch(r"orbita-qa-[0-9a-f]{32}", marker), "Role ou marcador de runtime inválidos.")
+    bypass = hidden("Token de automação do Preview sucessor: ")
+    check(bool(bypass), "Token de automação ausente.")
+    def opener():
+        return build_opener(NoRedirect())
+
+    try:
+        with connection(hidden("Senha da nova role runtime: "), certificate, successor):
+            pass
+        verify_runtime_preview(opener, url, alias, bypass)
+        with connection(hidden("Senha administrativa corrente do staging: "), certificate, "postgres") as db:
+            verify_runtime_role(db, RUNTIME, successor, marker)
+            check(prompt("Confirme que todos os consumidores migraram. Para bloquear a role antiga, digite REVOGAR RUNTIME: ") == "REVOGAR RUNTIME",
+                  "Revogação runtime aguarda autorização.")
+            check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação.")
+            journal.step("rotacao_runtime", "bloqueado", sucessor=url)
+            retire_runtime(db, RUNTIME)
+        verify_runtime_preview(opener, url, alias, bypass)
+        check(deployment_alias(api, alias) == deployment_id, "O alias mudou após a revogação.")
+        if state.get("fase_interrupcao") == "rotacao_runtime":
+            state.pop("interrupcao", None)
+            state.pop("fase_interrupcao", None)
+        journal.step("rotacao_runtime", "aprovado", sucessor=url, tls_verify_full=True, login_antigo=False)
+    except RotationError as error:
+        raise Blocked(str(error)) from None
+    finally:
+        del bypass
+
+
+def rotate_verified_owner(journal, url, alias, connect):
+    journal.phase = "rotacao_owner"
+    check(journal.state["steps"].get("suite", {}).get("status") == "aprovado",
+          "Conclua a suíte do Preview antes de rotacionar o OWNER.")
+    check(prompt("Autorize a troca somente do OWNER permanente no staging: digite ROTACIONAR OWNER: ") == "ROTACIONAR OWNER",
+          "Rotação do OWNER aguarda autorização.")
+    email = hidden("E-mail do OWNER staging: ")
+    current = hidden("Senha atual ou anterior do OWNER: ")
+    new = hidden("Nova senha já guardada no cofre local: ")
+    check(new == hidden("Repita a nova senha: "), "A confirmação da senha do OWNER diverge.")
+    bypass = hidden("Token de automação do Preview: ")
+    check(bool(bypass), "Token de automação ausente.")
+    journal.step("rotacao_owner", "bloqueado")
+    try:
+        with connect() as db:
+            user_id, email = rotate_owner(db, email, current, new)
+        verify_owner_preview(lambda handler: build_opener(NoRedirect(), handler), url, alias,
+                             bypass, user_id, email, new)
+        if journal.state.get("fase_interrupcao") == "rotacao_owner":
+            journal.state.pop("interrupcao", None)
+            journal.state.pop("fase_interrupcao", None)
+        journal.step("rotacao_owner", "aprovado", staging=True, readiness=True, login=True)
+    except RotationError as error:
+        raise Blocked(str(error)) from None
+    finally:
+        del email, current, new, bypass
 
 
 def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None):
@@ -887,15 +1068,20 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
     require_protection(alias, "alias", journal)
     check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação de proteção.")
     state["preview_url"] = url
+    if state.get("fase_interrupcao") == "preflight":
+        state.pop("interrupcao", None)
+        state.pop("fase_interrupcao", None)
     journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"],
                  protecao=state["protecao_preview"])
     if not all(state["steps"].get(name, {}).get("status") == "aprovado" for name in ("suite", "limpeza")):
+        journal.phase = "suite"
         suite(journal, url, alias, connect)
         if deployment_alias(api, alias) != deployment_id:
             journal.step("suite", "reprovado", motivo="Alias mudou durante a execução.")
-    attest_neon(journal)
-    attest(journal, "lgpd", "Confirme retenção, acesso, descarte, titulares e desativação das contas temporárias.")
-    attest(journal, "whatsapp_real", "Confirme rascunho e cópia em Android, iOS, Desktop e Web, sem enviar.")
+    reconcile_evidence(journal)
+    if getattr(args, "rotate_owner", False):
+        rotate_verified_owner(journal, url, alias, connect)
+    finish_acceptances(journal)
 
 
 def main():
@@ -905,6 +1091,8 @@ def main():
     action.add_argument("--preview")
     action.add_argument("--rollback")
     parser.add_argument("--rotation-already-done", action="store_true")
+    action.add_argument("--rotate-owner", action="store_true")
+    action.add_argument("--retire-runtime")
     args = parser.parse_args(json.loads(sys.stdin.readline().lstrip("\ufeff")) if POWERSHELL_STDIO else None)
     journal = None
     failed = False
@@ -916,7 +1104,6 @@ def main():
         journal = Journal(path)
         journal.save()
         run(journal, args)
-        journal.state.pop("interrupcao", None)
         journal.save()
     except (Exception, KeyboardInterrupt) as error:
         # Mensagens de libs, traces, dados do terminal e respostas dos provedores nunca saem.
@@ -927,6 +1114,7 @@ def main():
         print(message, file=sys.stderr)
         if journal:
             journal.state["interrupcao"] = message
+            journal.state["fase_interrupcao"] = journal.phase
             try:
                 journal.save()
             except (OSError, Blocked):

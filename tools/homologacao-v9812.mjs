@@ -19,7 +19,11 @@ if (!preview.test(config.origin) || !preview.test(config.unique) || !uuid.test(c
 const bypass = { 'x-vercel-protection-bypass': config.bypass };
 const headers = { ...bypass, Origin: config.origin, 'X-Mission-Control': '1' };
 const results = {};
-const report = { results, cleanup: false };
+const report = {
+    contexto: { run: config.run, unique: config.unique, origin: config.origin },
+    results,
+    cleanup: false
+};
 const sessions = new Set();
 const ordersFile = join(config.directory, 'pedidos-sinteticos.json');
 let owner;

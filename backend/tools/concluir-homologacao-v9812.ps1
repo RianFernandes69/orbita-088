@@ -3,6 +3,8 @@ param(
     [string] $PreviewUrl,
     [string] $RollbackUrl,
     [switch] $RotationAlreadyDone,
+    [switch] $RotateOwner,
+    [string] $RetireRuntime,
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
 $ErrorActionPreference = 'Stop'
@@ -16,6 +18,8 @@ $arguments = @('--evidence', $EvidenceDirectory)
 if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
 if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }
+if ($RotateOwner) { $arguments += '--rotate-owner' }
+if ($RetireRuntime) { $arguments += @('--retire-runtime', $RetireRuntime) }
 
 $utf8 = [Text.UTF8Encoding]::new($false)
 $start = [Diagnostics.ProcessStartInfo]::new($python, '-u -m tools.homologacao_v9812 --powershell-stdio')
@@ -49,7 +53,8 @@ try {
                 $secret.Dispose()
             }
         } else {
-            $writer.WriteLine((ConvertTo-Json -InputObject (Read-Host -Prompt $prompt.text) -Compress))
+            $value = [string](Read-Host -Prompt $prompt.text)
+            $writer.WriteLine((ConvertTo-Json -InputObject $value -Compress))
         }
     }
     $process.WaitForExit()

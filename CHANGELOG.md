@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Finalização da homologação
+
+- Reconcilia a suíte, o checkpoint e o relatório, aceita respostas opcionais vazias no Windows e valida a rotação de credenciais no Preview protegido.
+
 ## V9.8.12 + V8.12.14 · Contas temporárias de QA
 
 - Provisiona OWNER e EMPLOYEE no staging, usa Argon2id e encerra as contas e sessões após a suíte. O checkpoint recupera tentativas interrompidas.
