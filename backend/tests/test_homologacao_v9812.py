@@ -372,3 +372,18 @@ def test_build_completes_during_resume(monkeypatch):
     state = {"steps": {}, "run": "r", "deploy_started": True}
     assert qa.reconcile(api, "p", state, None) == "https://rc.vercel.app"
     assert api.api.call_count == 2
+
+
+def test_windows_status_respects_checkout_line_endings(tmp_path):
+    def git(*args):
+        return qa.git(*args, cwd=tmp_path)
+
+    git("init")
+    git("config", "core.autocrlf", "true")
+    file = tmp_path / "file.txt"
+    file.write_bytes(b"line\r\n")
+    git("add", "file.txt")
+    git("-c", "user.name=QA", "-c", "user.email=qa@example.invalid", "commit", "-m", "rc")
+    git("update-index", "--really-refresh")
+    file.write_bytes(b"line\r\n")
+    assert git("status", "--porcelain") == ""

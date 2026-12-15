@@ -82,8 +82,11 @@ def git(*args, cwd=ROOT):
     op = args[0] if args[0] in operations else "operação"
     if args[:2] in (("worktree", "add"), ("worktree", "remove")):
         op = " ".join(args[:2])
+    options = ["-c", "core.longpaths=true"]
+    if op == "worktree add":
+        options.extend(["-c", "core.autocrlf=false"])
     try:
-        result = invoke(["git", "-c", "core.longpaths=true", "-c", "core.autocrlf=false", *args],
+        result = invoke(["git", *options, *args],
                         cwd=cwd, env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0"}, timeout=180)
     except subprocess.TimeoutExpired:
         raise Blocked(f"git {op}: tempo esgotado.") from None
