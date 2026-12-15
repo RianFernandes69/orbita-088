@@ -932,7 +932,8 @@ def authenticated_run(journal, args):
               "IDs Vercel inválidos.")
         state.update(vercel_team=team, vercel_project=project)
         journal.save()
-    api = Vercel(hidden("Token Vercel autorizado (entrada oculta): "), state["vercel_team"])
+    token_prompt = "Cofre Órbita 088 / STAGING / Vercel / token de API da equipe: "
+    api = Vercel(hidden(token_prompt), state["vercel_team"])
     try:
         run_preview(journal, args, path, api)
     finally:
