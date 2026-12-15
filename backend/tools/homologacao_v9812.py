@@ -26,7 +26,8 @@ from sqlalchemy.exc import ArgumentError
 
 from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
 from tools.homologacao_rotation import (
-    RotationError, drain_pooler_residuals, retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
+    RotationError, drain_pooler_residuals, grant_runtime_successor, provision_runtime_successor,
+    retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
 )
 from tools.supabase_staging import OWNER, RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
@@ -572,7 +573,7 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
     return auth_origin, {}, raw
 
 
-def verify_deployment(api, url, project, *, sha=RC, pinned_run=None):
+def verify_deployment(api, url, project, *, sha=RC, pinned_run=None, branch=BRANCH):
     url = origin(url)
     data = api.api(f"/v13/deployments/{urlsplit(url).hostname}")
     meta = data.get("meta") or {}
@@ -580,7 +581,7 @@ def verify_deployment(api, url, project, *, sha=RC, pinned_run=None):
           "Deployment fora do projeto Preview autorizado.")
     check(data.get("url") == urlsplit(url).hostname and data.get("readyState") == "READY",
           "Use a URL única de um deployment READY.")
-    check((meta.get("githubCommitRef") or meta.get("gitCommitRef")) == BRANCH,
+    check((meta.get("githubCommitRef") or meta.get("gitCommitRef")) == branch,
           "Branch do deployment não comprovada.")
     if pinned_run:
         check(meta.get("orbitaRun") == pinned_run and meta.get("orbitaEnv") == "pinned-preview-v1",
@@ -631,8 +632,9 @@ def reconcile(api, project, state, explicit):
     return candidate
 
 
-def publish(journal, project_data, scope, cli, overrides=None):
-    check(not journal.state.get("deploy_started"), "Deploy já iniciado. Retome com -PreviewUrl após conferir a Vercel.")
+def publish(journal, project_data, scope, cli, overrides=None, *, attempt=None):
+    state = journal.state if attempt is None else attempt
+    check(not state.get("deploy_started"), "Deploy já iniciado. Retome com -PreviewUrl após conferir a Vercel.")
     checkout = journal.checkout
     verify_package(checkout, journal.files)
     linked = checkout / ".vercel"
@@ -648,16 +650,16 @@ def publish(journal, project_data, scope, cli, overrides=None):
         flags = ["--meta", "orbitaEnv=pinned-preview-v1"]
         for key in sorted(overrides):
             flags.extend(("--env", key))
-        journal.state["pinned_env"] = True
-    journal.state["deploy_started"] = True
+        state["pinned_env"] = True
+    state["deploy_started"] = True
     journal.save()
     try:
         deploy = invoke([
             *cli, "deploy", "--environment=preview", "--scope", scope,
             "--meta", "githubDeployment=1",
-            "--meta", f"githubCommitRef={BRANCH}",
+            "--meta", f"githubCommitRef={state.get('branch', BRANCH)}",
             "--meta", f"githubCommitSha={RC}",
-            "--meta", f"orbitaRun={journal.state['run']}",
+            "--meta", f"orbitaRun={state['run']}",
             *flags,
         ], cwd=checkout, env=env, timeout=600)
     finally:
@@ -668,7 +670,7 @@ def publish(journal, project_data, scope, cli, overrides=None):
     )]
     check(deploy.returncode == 0 and len(set(urls)) == 1,
           "Deploy sem resultado confirmado. Localize o deployment no painel e retome com -PreviewUrl.")
-    journal.state["candidate_url"] = urls[0]
+    state["candidate_url"] = urls[0]
     journal.save()
     return urls[0]
 
@@ -892,13 +894,13 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
-    closing_only = not (args.rollback or args.preview or args.rotate_owner or args.retire_runtime)
+    closing_only = not (args.rollback or args.preview or args.rotate_owner or args.retire_runtime or getattr(args, "rotate_runtime", False))
     owner_done = state["steps"].get("rotacao_owner", {}).get("status") == "aprovado"
     if closing_only and (not args.rotate_database_owner or owner_done) and reconcile_evidence(journal):
         finish_acceptances(journal)
         return
     with ExitStack() as stack:
-        if not (args.rollback or args.retire_runtime or args.rotate_database_owner):
+        if not (args.rollback or args.retire_runtime or args.rotate_database_owner or getattr(args, "rotate_runtime", False)):
             if not all(state["steps"].get(k, {}).get("status") == "aprovado" for k in ("suite", "limpeza")):
                 probe = ("require('axe-core');require('@playwright/test').chromium.launch()"
                          ".then(b=>b.close()).catch(()=>process.exit(1))")
@@ -937,6 +939,10 @@ def run_preview(journal, args, path, api):
     state = journal.state
     project = state["vercel_project"]
     config = project_config(api, project)
+    if getattr(args, "rotate_runtime", False):
+        rotate_runtime(journal, path, api, project, config)
+        finish_acceptances(journal)
+        return
     if args.retire_runtime:
         cutover_runtime(journal, args.retire_runtime, path, api, project)
         finish_acceptances(journal)
@@ -983,6 +989,204 @@ def authorize_pooler_drain(role, pids):
         f"{role}: sessões ociosas do Supavisor sem transação, PID(s) {listed}. "
         "Com os consumidores pausados, digite DRENAR SUPAVISOR para encerrar somente essas sessões: "
     ) == "DRENAR SUPAVISOR"
+
+
+def runtime_preview_values(alias, certificate, role, password, marker):
+    dsn = URL.create(
+        "postgresql+psycopg", username=f"{role}.{STAGING}", password=password,
+        host=POOL, port=5432, database="postgres",
+        query={"sslmode": "verify-full", "application_name": marker},
+    ).render_as_string(hide_password=False)
+    return {"MISSION_CONTROL_" + key: value for key, value in {
+        "DATABASE_URL": dsn,
+        "DATABASE_CA_PEM_BASE64": base64.b64encode(certificate.read_bytes()).decode("ascii"),
+        "DATABASE_SCHEMA": "mission_control", "DATABASE_POOL_SIZE": "1", "DATABASE_MAX_OVERFLOW": "1",
+        "AUTH_SECURE_COOKIE": "true", "CORS_ORIGINS": "[]", "PUBLIC_CATALOG_ENABLED": "true",
+        "AUTH_ORIGIN": alias,
+    }.items()}
+
+
+def prepare_runtime_successor(journal, attempt, db, certificate, config, alias, credentials):
+    if attempt.get("deploy_started"):
+        return
+    role, marker = attempt["role"], attempt["marker"]
+    password = credentials["runtime"] = database_secret(role, "nova")
+    check(len(password) >= 24, "Guarde no cofre a senha exclusiva da sucessora com pelo menos 24 caracteres.")
+    try:
+        if not attempt.get("grants"):
+            provision_runtime_successor(db, role, password, marker)
+            with connection(database_secret(OWNER, "nova"), certificate, OWNER) as owner:
+                grant_runtime_successor(owner, role, marker)
+            attempt["grants"] = True
+            journal.save()
+        with connection(password, certificate, role):
+            pass
+        attempt["tls"] = True
+        cli = cli_for_vercel()
+        check(invoke([*cli, "whoami"], data="").returncode == 0, "Confira a sessão da CLI Vercel.")
+        scope = journal.state.get("scope") or prompt("Slug da equipe Vercel autorizada: ").strip()
+        check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope), "Slug da equipe Vercel inválido.")
+        journal.state["scope"] = scope
+        values = runtime_preview_values(alias, certificate, role, password, marker)
+        try:
+            with prepare(journal) as checkout:
+                journal.checkout = checkout
+                publish(journal, config, scope, cli, values, attempt=attempt)
+        finally:
+            values.clear()
+    finally:
+        del password
+
+
+def successor_smoke(journal, attempt, db, url, alias, bypass):
+    accounts = QAAccounts(db, attempt["run"])
+    with accounts.exclusive():
+        if attempt.get("qa_pending"):
+            accounts.retire()
+            attempt.pop("qa_pending")
+            journal.save()
+        if attempt.get("smoke"):
+            return
+        payload = {}
+        attempt["qa_pending"] = True
+        journal.save()
+        try:
+            accounts.provision(payload)
+            for role in ("OWNER", "EMPLOYEE"):
+                email, password = payload[role.lower()]
+                verify_owner_preview(
+                    lambda handler: build_opener(NoRedirect(), handler), url, alias, bypass,
+                    str(accounts.identity(role)[0]), email, password, role=role, smoke=True,
+                )
+        finally:
+            payload.clear()
+            retired = accounts.retire()
+            attempt.pop("qa_pending", None)
+            attempt.update(retired)
+            journal.save()
+        attempt["smoke"] = True
+        journal.save()
+
+
+def set_preview_alias(api, alias, deployment_id):
+    api.api(f"/v2/deployments/{deployment_id}/aliases", data={"alias": urlsplit(alias).hostname})
+    for _ in range(10):
+        if deployment_alias(api, alias) == deployment_id:
+            return
+        time.sleep(1)
+    raise Blocked("A Vercel ainda não confirmou a transferência do alias.")
+
+
+def finish_runtime_cutover(journal, attempt, db, api, url, alias, bypass, successor_id):
+    state = journal.state
+    original_id = state["deployment_id"]
+    current = deployment_alias(api, alias)
+    check(current in (original_id, successor_id), "Outro deployment assumiu o alias durante o ensaio.")
+    if current == successor_id and not attempt.get("cutover_started"):
+        set_preview_alias(api, alias, original_id)
+        raise Blocked("A Vercel moveu o alias antes da aprovação. O vínculo anterior foi restabelecido.")
+    check(attempt.get("smoke") is True and not attempt.get("qa_pending"),
+          "Testes e limpeza da sucessora devem estar aprovados antes da transferência.")
+    if current == original_id:
+        check(not attempt.get("revocation_started"), "Preview anterior requer conferência após a tentativa de revogação.")
+        check(prompt("Preview sucessor testado. Para mover o alias de homologação, digite TRANSFERIR ALIAS: ")
+              == "TRANSFERIR ALIAS", "Transferência aguarda autorização.")
+    try:
+        if current == original_id:
+            check(deployment_alias(api, alias) == original_id, "O alias mudou durante a autorização.")
+            attempt["cutover_started"] = True
+            journal.save()
+            set_preview_alias(api, alias, successor_id)
+        require_protection(alias, "runtime_alias", journal)
+        verify_runtime_preview(lambda: build_opener(NoRedirect()), url, alias, bypass)
+        verify_runtime_role(db, RUNTIME, attempt["role"], attempt["marker"])
+        check(prompt("Após migrar e pausar todos os consumidores antigos, digite REVOGAR RUNTIME: ")
+              == "REVOGAR RUNTIME", "Revogação aguarda autorização.")
+        drained = drain_pooler_residuals(db, RUNTIME, authorize_pooler_drain)
+        check(deployment_alias(api, alias) == successor_id, "O alias mudou antes da revogação.")
+        attempt["revocation_started"] = True
+        attempt["sessoes_pooler_drenadas"] = attempt.get("sessoes_pooler_drenadas", 0) + drained
+        journal.save()
+        retire_runtime(db, RUNTIME)
+        verify_runtime_preview(lambda: build_opener(NoRedirect()), url, alias, bypass)
+        check(deployment_alias(api, alias) == successor_id, "O alias mudou após a revogação.")
+    except (Exception, KeyboardInterrupt):
+        # The original can still serve the alias before the revocation boundary.
+        if not attempt.get("revocation_started") and deployment_alias(api, alias) == successor_id:
+            set_preview_alias(api, alias, original_id)
+        raise
+    if state.get("fase_interrupcao") == "rotacao_runtime":
+        state.pop("interrupcao", None)
+        state.pop("fase_interrupcao", None)
+    journal.step("rotacao_runtime", "aprovado", sucessor=url, tls_verify_full=True, login_antigo=False,
+                 sessoes_pooler_drenadas=attempt["sessoes_pooler_drenadas"])
+
+
+def rotate_runtime(journal, certificate, api, project, config):
+    journal.phase = "rotacao_runtime"
+    state = journal.state
+    check(reconcile_evidence(journal) and not state.get("rollback_url"),
+          "Recupere as evidências do Preview aprovado antes da troca.")
+    check(state["steps"].get("rotacao_owner", {}).get("status") == "aprovado",
+          "A rotação do OWNER do staging precisa estar aprovada.")
+    if state["steps"].get("rotacao_runtime", {}).get("status") == "aprovado":
+        return
+    alias = origin(state["alias"])
+    assignment = api.api(f"/v9/projects/{project}/domains/{urlsplit(alias).hostname}")
+    check(assignment.get("gitBranch") == BRANCH and assignment.get("verified") is True,
+          "O alias autorizado precisa pertencer à branch de homologação.")
+    _, original_id = verify_deployment(api, state["preview_url"], project)
+    check(original_id == state["deployment_id"], "O deployment aprovado diverge do checkpoint.")
+    attempt = state.get("runtime_preparacao")
+    if not attempt:
+        check(deployment_alias(api, alias) == original_id, "O alias diverge do deployment aprovado.")
+        check(prompt("Para preparar uma sucessora isolada no staging, digite PREPARAR RUNTIME: ") == "PREPARAR RUNTIME",
+              "Preparação da sucessora aguarda autorização.")
+        identifier = uuid4()
+        attempt = {
+            "run": str(identifier), "role": "mission_control_runtime_" + identifier.hex[:12],
+            "branch": "qa/runtime-" + identifier.hex, "marker": "orbita-qa-" + identifier.hex,
+        }
+        state["runtime_preparacao"] = attempt
+        journal.save()
+    check(attempt.get("branch") != BRANCH, "A sucessora precisa de metadata de branch isolada.")
+    bypass = hidden("Cofre Órbita 088 / STAGING / Vercel / token de automação do Preview: ")
+    check(bool(bypass), "Token de automação ausente.")
+    credentials = {}
+    try:
+        require_protection(alias, "runtime_alias", journal)
+        with connection(database_secret("postgres", "atual"), certificate, "postgres") as db:
+            if not attempt.get("deploy_started"):
+                check(deployment_alias(api, alias) == original_id, "O alias mudou antes de preparar o sucessor.")
+                require_protection(state["preview_url"], "runtime_rollback", journal)
+                verify_runtime_preview(lambda: build_opener(NoRedirect()), state["preview_url"], alias, bypass)
+                prepare_runtime_successor(journal, attempt, db, certificate, config, alias, credentials)
+            candidate = recover_deployment(api, project, attempt["run"], polls=60)
+            check(not attempt.get("candidate_url") or candidate == attempt["candidate_url"],
+                  "A resposta da CLI e o deployment encontrado divergem.")
+            url, successor_id = verify_deployment(api, candidate, project, pinned_run=attempt["run"], branch=attempt["branch"])
+            check(attempt.get("tls") and original_id != successor_id, "Preview sucessor ou TLS sem comprovação.")
+            current = deployment_alias(api, alias)
+            check(current in (original_id, successor_id), "A vinculação do alias mudou.")
+            if current == successor_id and not attempt.get("cutover_started"):
+                set_preview_alias(api, alias, original_id)
+                raise Blocked("A Vercel moveu o alias antes da aprovação. O vínculo anterior foi restabelecido.")
+            require_protection(url, "runtime_sucessor", journal)
+            verify_runtime_preview(lambda: build_opener(NoRedirect()), url, alias, bypass)
+            verify_runtime_role(db, RUNTIME, attempt["role"], attempt["marker"])
+            if not attempt.get("smoke") or attempt.get("qa_pending"):
+                password = credentials.get("runtime") or database_secret(attempt["role"], "nova")
+                try:
+                    with connection(password, certificate, attempt["role"]) as runtime:
+                        successor_smoke(journal, attempt, runtime, url, alias, bypass)
+                finally:
+                    del password
+            finish_runtime_cutover(journal, attempt, db, api, url, alias, bypass, successor_id)
+    except (RotationError, StageError, QAAccountError) as error:
+        raise Blocked(str(error)) from None
+    finally:
+        credentials.clear()
+        del bypass
 
 
 def cutover_runtime(journal, candidate, certificate, api, project):
@@ -1186,6 +1390,7 @@ def main():
     action.add_argument("--rotate-owner", action="store_true")
     action.add_argument("--rotate-database-owner", action="store_true")
     action.add_argument("--retire-runtime")
+    action.add_argument("--rotate-runtime", action="store_true")
     args = parser.parse_args(json.loads(sys.stdin.readline().lstrip("\ufeff")) if POWERSHELL_STDIO else None)
     journal = None
     failed = False

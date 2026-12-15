@@ -6,6 +6,7 @@ param(
     [switch] $RotateOwner,
     [switch] $RotateDatabaseOwner,
     [string] $RetireRuntime,
+    [switch] $RotateRuntime,
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,7 @@ if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }
 if ($RotateOwner) { $arguments += '--rotate-owner' }
 if ($RotateDatabaseOwner) { $arguments += '--rotate-database-owner' }
 if ($RetireRuntime) { $arguments += @('--retire-runtime', $RetireRuntime) }
+if ($RotateRuntime) { $arguments += '--rotate-runtime' }
 
 $utf8 = [Text.UTF8Encoding]::new($false)
 $start = [Diagnostics.ProcessStartInfo]::new($python, '-u -m tools.homologacao_v9812 --powershell-stdio')

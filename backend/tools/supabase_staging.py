@@ -206,13 +206,23 @@ def check_inventory(db):
         raise StageError("Encontrada função com proprietário inesperado ou SECURITY DEFINER.")
 
 
+
+def grant_runtime_access(db, role):
+    namespace = sql.Identifier(SCHEMA)
+    runtime = sql.Identifier(role)
+    db.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(namespace, runtime))
+    for privilege, tables in GRANTS.items():
+        db.execute(sql.SQL(f"GRANT {privilege} ON {{}} TO {{}}").format(
+            sql.SQL(", ").join(map(qualified, tables)), runtime
+        ))
+    db.execute(sql.SQL("GRANT USAGE ON SEQUENCE {} TO {}").format(qualified(SEQUENCE), runtime))
+
 def grants(db):
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(988, 2)")
         check_roles(db)
         check_inventory(db)
         namespace = sql.Identifier(SCHEMA)
-        runtime = sql.Identifier(RUNTIME)
         _, blocked = principals(db)
         db.execute(sql.SQL("REVOKE ALL ON SCHEMA {} FROM {}").format(namespace, blocked))
         db.execute(sql.SQL("ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM {}").format(blocked))
@@ -221,12 +231,7 @@ def grants(db):
             db.execute(sql.SQL(
                 f"ALTER DEFAULT PRIVILEGES IN SCHEMA {{}} REVOKE ALL ON {kind} FROM {{}}"
             ).format(namespace, blocked))
-        db.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(namespace, runtime))
-        for privilege, tables in GRANTS.items():
-            db.execute(sql.SQL(f"GRANT {privilege} ON {{}} TO {{}}").format(
-                sql.SQL(", ").join(map(qualified, tables)), runtime
-            ))
-        db.execute(sql.SQL("GRANT USAGE ON SEQUENCE {} TO {}").format(qualified(SEQUENCE), runtime))
+        grant_runtime_access(db, RUNTIME)
         verify(db)
 
 

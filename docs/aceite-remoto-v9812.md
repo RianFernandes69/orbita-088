@@ -145,3 +145,18 @@ Use o mesmo diretório de evidências. A rotação OWNER reaproveita a suíte e 
 | `Órbita 088 / STAGING / PostgreSQL / mission_control_runtime_<sufixo> / senha nova` | Primeira verificação TLS da role sucessora   |
 
 A retomada da revogação reaproveita a verificação TLS da sucessora quando o deployment é o mesmo. Ainda verifica readiness protegido, vínculo do alias, privilégios e a conexão identificada no banco. Guarde somente as senhas no cofre. O checkpoint registra o progresso sem receber valores de credenciais.
+
+### Rotação automatizada da RUNTIME de staging
+
+Com a rotação do OWNER aprovada, execute `-RotateRuntime` na branch atualizada e com o diretório de evidências original. A CLI oficial da Vercel precisa estar autenticada na equipe vinculada. O orquestrador cria uma role sucessora exclusiva do ensaio, concede a política de privilégios mínimos da revisão 0012 e comprova o TLS `verify-full`. A role e a publicação têm um checkpoint separado da suíte aprovada. Os segredos seguem por entrada oculta e o DSN é enviado apenas ao processo da CLI para o deployment sucessor.
+
+| Entrada no cofre                                                                    | Uso                                                                                      |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Órbita 088 / STAGING / PostgreSQL / postgres / senha atual`                        | Criação, inspeção e revogação no staging                                                 |
+| `Órbita 088 / STAGING / PostgreSQL / mission_control_owner / senha nova`            | Aplicação dos grants da sucessora                                                        |
+| `Órbita 088 / STAGING / PostgreSQL / mission_control_runtime_<sufixo> / senha nova` | Senha exclusiva de pelo menos 24 caracteres. O prompt apresenta o nome completo da role. |
+| `Órbita 088 / STAGING / Vercel / token de automação do Preview`                     | Requisições autenticadas ao Preview protegido                                            |
+
+O prompt «Token Vercel autorizado» refere-se ao token de API da equipe de homologação. A autenticação da CLI é reaproveitada para publicar a RC `4ac4b40` em `gru1`, com metadados de uma branch QA exclusiva e variáveis restritas ao deployment. Se a resposta da publicação for interrompida, a retomada procura o deployment pelo identificador do ensaio antes de prosseguir. A URL única do sucessor passa pela recusa anônima, readiness autenticado, catálogo, login, permissões e logout de contas temporárias. O teste confirma uma conexão com o marcador da sucessora no banco de staging e desativa as contas de teste.
+
+Autorize a transferência com `TRANSFERIR ALIAS` após os testes. Após conferir o alias e pausar os consumidores antigos, autorize `REVOGAR RUNTIME` e confira os PIDs se surgir `DRENAR SUPAVISOR`. Até o início da revogação, uma falha na transferência ou drenagem devolve o alias ao Preview aprovado quando o vínculo atual puder ser confirmado. Após registrar a tentativa de `NOLOGIN`, o checkpoint mantém o sucessor e exige reconciliação da revogação. Um rollback nessa fase precisa de um deployment com credencial válida. A suíte, a limpeza e os aceites anteriores continuam registrados no checkpoint original.

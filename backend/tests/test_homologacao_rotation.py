@@ -167,3 +167,13 @@ def test_active_reconnection_stops_waiting(monkeypatch):
     with pytest.raises(rotation.RotationError, match="sessão ativa"):
         rotation.wait_for_no_sessions(db, "mission_control_owner")
     db.execute.assert_not_called()
+
+
+def test_runtime_successor_reuses_only_owned_role_and_does_not_rotate_on_resume():
+    db = MagicMock()
+    db.execute.return_value.fetchone.return_value = ("our-marker",)
+    rotation.provision_runtime_successor(db, "mission_control_runtime_test", "fixture", "our-marker")
+    db.pgconn.encrypt_password.assert_not_called()
+    with pytest.raises(rotation.RotationError, match="outro ensaio"):
+        rotation.provision_runtime_successor(db, "mission_control_runtime_test", "fixture", "other-marker")
+    db.pgconn.encrypt_password.assert_not_called()

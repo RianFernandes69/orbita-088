@@ -663,3 +663,88 @@ def test_database_owner_reuses_approved_preview_without_runtime_credentials(tmp_
         qa.verify_env.assert_not_called()
     finally:
         journal.lock.close()
+
+
+def test_runtime_successor_deploy_has_distinct_checkpoint_and_git_ref(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.checkout = tmp_path / "checkout"
+    journal.checkout.mkdir()
+    journal.files = {}
+    journal.state.update(deploy_started=True, candidate_url="https://original.vercel.app")
+    attempt = {"run": "other-run", "branch": "qa/runtime-isolated"}
+    monkeypatch.setattr(qa, "verify_package", Mock())
+    seen = {}
+
+    def deploy(args, **kwargs):
+        seen["args"] = args
+        seen["env"] = dict(kwargs["env"])
+        return Mock(returncode=0, stdout="https://successor.vercel.app\n")
+
+    monkeypatch.setattr(qa, "invoke", deploy)
+    try:
+        qa.publish(journal, {"id": "prj_x", "accountId": "team_x", "name": "stage"}, "team", ["vercel"],
+                   {"MISSION_CONTROL_DATABASE_URL": "fixture-secret"}, attempt=attempt)
+        assert journal.state["candidate_url"] == "https://original.vercel.app"
+        assert attempt["candidate_url"] == "https://successor.vercel.app"
+        assert "githubCommitRef=qa/runtime-isolated" in seen["args"]
+        assert "orbitaRun=other-run" in seen["args"]
+        assert "fixture-secret" not in repr(seen["args"])
+        assert seen["env"]["MISSION_CONTROL_DATABASE_URL"] == "fixture-secret"
+        assert "fixture-secret" not in (tmp_path / "estado.json").read_text()
+    finally:
+        journal.lock.close()
+
+
+def test_runtime_cutover_restores_alias_when_draining_fails_before_revocation(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.state["deployment_id"] = "old"
+    attempt = {"role": "mission_control_runtime_x", "marker": "fixture-marker", "smoke": True}
+    alias = "https://alias.vercel.app"
+    candidate = "https://successor.vercel.app"
+    destination = ["old"]
+    order = []
+
+    def move(api, host, target):
+        assert host == alias
+        destination[0] = target
+        order.append(target)
+
+    monkeypatch.setattr(qa, "deployment_alias", lambda *_: destination[0])
+    monkeypatch.setattr(qa, "set_preview_alias", move)
+    monkeypatch.setattr(qa, "require_protection", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_role", Mock())
+    monkeypatch.setattr(qa, "prompt", Mock(side_effect=["TRANSFERIR ALIAS", "REVOGAR RUNTIME"]))
+    monkeypatch.setattr(qa, "drain_pooler_residuals", Mock(side_effect=qa.RotationError("sessão ativa")))
+    monkeypatch.setattr(qa, "retire_runtime", Mock())
+    try:
+        with pytest.raises(qa.RotationError, match="sessão ativa"):
+            qa.finish_runtime_cutover(journal, attempt, Mock(), Mock(), candidate, alias, "fixture", "new")
+        assert order == ["new", "old"]
+        assert not attempt.get("revocation_started")
+        qa.retire_runtime.assert_not_called()
+    finally:
+        journal.lock.close()
+
+
+def test_runtime_cutover_preserves_successor_when_revocation_reply_is_uncertain(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.state["deployment_id"] = "old"
+    attempt = {"role": "mission_control_runtime_x", "marker": "fixture-marker", "cutover_started": True, "smoke": True}
+    monkeypatch.setattr(qa, "deployment_alias", Mock(return_value="new"))
+    monkeypatch.setattr(qa, "set_preview_alias", Mock())
+    monkeypatch.setattr(qa, "successor_smoke", Mock())
+    monkeypatch.setattr(qa, "require_protection", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_role", Mock())
+    monkeypatch.setattr(qa, "prompt", Mock(return_value="REVOGAR RUNTIME"))
+    monkeypatch.setattr(qa, "drain_pooler_residuals", Mock(return_value=0))
+    monkeypatch.setattr(qa, "retire_runtime", Mock(side_effect=TimeoutError))
+    try:
+        with pytest.raises(TimeoutError):
+            qa.finish_runtime_cutover(journal, attempt, Mock(), Mock(),
+                                      "https://successor.vercel.app", "https://alias.vercel.app", "fixture", "new")
+        assert attempt["revocation_started"]
+        qa.set_preview_alias.assert_not_called()
+    finally:
+        journal.lock.close()

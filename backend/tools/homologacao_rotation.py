@@ -13,6 +13,33 @@ from app.core.access import hash_password, verifies
 from app.schemas.access import Login, PasswordChange
 
 
+from tools.supabase_staging import ROLE_POLICY, check_inventory, grant_runtime_access
+
+
+def provision_runtime_successor(db, role, password, marker):
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(880093)")
+        row = db.execute("SELECT shobj_description(oid, 'pg_authid') FROM pg_roles WHERE rolname=%s", (role,)).fetchone()
+        if row is not None:
+            if row != (marker,):
+                raise RotationError("A role sucessora existente pertence a outro ensaio.")
+            return
+        verifier = db.pgconn.encrypt_password(password.encode(), role.encode(), b"scram-sha-256").decode()
+        db.execute(sql.SQL("CREATE ROLE {} " + ROLE_POLICY + " PASSWORD {}").format(
+            sql.Identifier(role), sql.Literal(verifier),
+        ))
+        db.execute(sql.SQL("COMMENT ON ROLE {} IS {}").format(sql.Identifier(role), sql.Literal(marker)))
+
+
+def grant_runtime_successor(db, role, marker):
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(880093)")
+        if db.execute("SELECT shobj_description(oid, 'pg_authid') FROM pg_roles WHERE rolname=%s", (role,)).fetchone() != (marker,):
+            raise RotationError("Role sucessora sem vínculo com o checkpoint.")
+        check_inventory(db)
+        grant_runtime_access(db, role)
+
+
 class RotationError(Exception):
     pass
 
@@ -176,7 +203,7 @@ def verify_runtime_preview(opener_factory, unique, alias, bypass):
             raise RotationError(f"Readiness do Preview sucessor retornou HTTP {error.code}.") from None
 
 
-def verify_owner_preview(opener_factory, unique, alias, bypass, user_id, email, password):
+def verify_owner_preview(opener_factory, unique, alias, bypass, user_id, email, password, *, role="OWNER", smoke=False):
     jar = CookieJar()
     opener = opener_factory(HTTPCookieProcessor(jar))
 
@@ -192,16 +219,24 @@ def verify_owner_preview(opener_factory, unique, alias, bypass, user_id, email, 
                 return json.load(response) if expected == 200 else None
         except HTTPError as error:
             error.close()
+            if error.code == expected:
+                return None
             raise RotationError(f"Preview retornou HTTP {error.code} durante a verificação.") from None
 
     try:
         for base in {unique, alias}:
             if request(base, "/health/ready", 200).get("status") != "ok":
                 raise RotationError("Readiness protegido não confirmado após a troca.")
+        if smoke:
+            catalog = request(unique, "/catalog", 200)
+            if not isinstance(catalog, dict) or not catalog.get("release_id"):
+                raise RotationError("Catálogo publicado não confirmado no sucessor.")
         profile = request(unique, "/auth/login", 200, {"email": email, "password": password})
         try:
-            if profile.get("id") != user_id or profile.get("role") != "OWNER":
-                raise RotationError("O Preview não confirmou o OWNER exato do staging.")
+            if profile.get("id") != user_id or profile.get("role") != role:
+                raise RotationError("O Preview não confirmou a conta exata do staging.")
+            if smoke:
+                request(unique, "/admin/users", 200 if role == "OWNER" else 403)
         finally:
             request(unique, "/auth/logout", 204, {})
     finally:

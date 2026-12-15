@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Sucessora da RUNTIME
+
+- Automatiza a criação da role de privilégios mínimos, o Preview protegido em São Paulo, os testes da sucessora, a transferência do alias e a revogação autorizada da runtime anterior.
+
 ## V9.8.12 + V8.12.14 · Estabilização do pooler na rotação
 
 - Aguarda a drenagem do Supavisor por tempo limitado, reaproveita a comprovação do Preview e elimina o login com a senha antiga do OWNER antes da troca.
