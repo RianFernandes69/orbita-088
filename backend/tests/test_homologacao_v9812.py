@@ -748,3 +748,13 @@ def test_runtime_cutover_preserves_successor_when_revocation_reply_is_uncertain(
         qa.set_preview_alias.assert_not_called()
     finally:
         journal.lock.close()
+
+
+@pytest.mark.parametrize("branch", [None, "qa/runtime-isolated"])
+def test_runtime_preview_rejects_inherited_or_scoped_admin_configuration(branch):
+    entries = {"MISSION_CONTROL_MIGRATION_DATABASE_URL": [{"gitBranch": branch}]}
+    with pytest.raises(qa.Blocked, match="acesso administrativo"):
+        qa.verify_preview_env_scope(entries, "qa/runtime-isolated")
+    qa.verify_preview_env_scope(
+        {"MISSION_CONTROL_MIGRATION_DATABASE_URL": [{"gitBranch": qa.BRANCH}]}, "qa/runtime-isolated",
+    )

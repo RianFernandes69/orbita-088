@@ -505,6 +505,13 @@ def runtime_connection(raw, certificate):
     return diagnosed_connection(params, RUNTIME)
 
 
+def verify_preview_env_scope(entries, branch):
+    forbidden = ("MISSION_CONTROL_MIGRATION_DATABASE_URL", "ORB_STAGING_ADMIN_URL", "MISSION_CONTROL_DATABASE_CA_PEM")
+    for key in forbidden:
+        check(not any(item.get("gitBranch") in (None, "", branch) for item in entries.get(key, [])),
+              f"{key}: acesso administrativo ou CA alternativa no Preview.")
+
+
 def verify_env(api, project, certificate, allow_configure, *, previously_pinned=False):
     entries = preview_env(api, project)
     prefix = "MISSION_CONTROL_"
@@ -515,10 +522,7 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
         "DATABASE_CA_PEM_BASE64": base64.b64encode(certificate.read_bytes()).decode("ascii"),
     }.items()}
     origin_key, url_key = prefix + "AUTH_ORIGIN", prefix + "DATABASE_URL"
-    forbidden = ("MISSION_CONTROL_MIGRATION_DATABASE_URL", "ORB_STAGING_ADMIN_URL", "MISSION_CONTROL_DATABASE_CA_PEM")
-    for key in forbidden:
-        check(not any(item.get("gitBranch") in (None, "", BRANCH) for item in entries.get(key, [])),
-              f"{key}: acesso administrativo ou CA alternativa no Preview.")
+    verify_preview_env_scope(entries, BRANCH)
     values, unreadable, absent = {}, {}, []
     for key in (*expected, origin_key, url_key):
         choices = entries.get(key, [])
@@ -1149,7 +1153,9 @@ def rotate_runtime(journal, certificate, api, project, config):
         }
         state["runtime_preparacao"] = attempt
         journal.save()
-    check(attempt.get("branch") != BRANCH, "A sucessora precisa de metadata de branch isolada.")
+    check(re.fullmatch(r"qa/runtime-[0-9a-f]{32}", attempt.get("branch", "")),
+          "A sucessora precisa de metadata de branch isolada.")
+    verify_preview_env_scope(preview_env(api, project), attempt["branch"])
     bypass = hidden("Cofre Órbita 088 / STAGING / Vercel / token de automação do Preview: ")
     check(bool(bypass), "Token de automação ausente.")
     credentials = {}
