@@ -270,3 +270,5 @@ A [verificação de retomada no Cloud](../docs/aceite-remoto-v9812.md#verificaç
 A [retomada do Preview no Windows](../docs/aceite-remoto-v9812.md#retomada-do-preview-no-windows) verifica a RC `4ac4b40` antes das credenciais e reconcilia o deployment com o checkpoint original.
 
 A [verificação de proteção do Preview](../docs/aceite-remoto-v9812.md#proteção-efetiva-do-preview-no-readiness) identifica o SSO da Vercel e registra o status do readiness sem expor o callback.
+
+O [ciclo das contas QA](../docs/aceite-remoto-v9812.md#contas-qa-temporárias-e-rotação-de-credenciais-do-banco) controla criação, senhas em memória e revogação no staging.

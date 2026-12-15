@@ -24,6 +24,7 @@ import psycopg
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
+from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
 from tools.supabase_staging import RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -478,6 +479,17 @@ def read_preview_value(api, project, key, item):
     return value, None
 
 
+def runtime_connection(raw, certificate):
+    try:
+        params = checked_url(raw, STAGING, RUNTIME)
+        check(params["host"] == POOL and dict(make_url(raw).query) == {"sslmode": "verify-full"},
+              "A URL precisa usar o Session Pooler do staging e TLS verify-full.")
+    except (StageError, ArgumentError):
+        raise Blocked("MISSION_CONTROL_DATABASE_URL: URL inválida para a role runtime do staging.") from None
+    params["sslrootcert"] = str(certificate)
+    return diagnosed_connection(params, RUNTIME)
+
+
 def verify_env(api, project, certificate, allow_configure, *, previously_pinned=False):
     entries = preview_env(api, project)
     prefix = "MISSION_CONTROL_"
@@ -528,20 +540,13 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
             host=POOL, port=5432, database="postgres", query={"sslmode": "verify-full"},
         ).render_as_string(hide_password=False)
     raw = values.get(url_key, expected.get(url_key))
-    try:
-        params = checked_url(raw, STAGING, RUNTIME)
-        check(params["host"] == POOL and dict(make_url(raw).query) == {"sslmode": "verify-full"},
-              "A URL precisa usar o Session Pooler do staging e TLS verify-full.")
-    except (StageError, ArgumentError):
-        raise Blocked(f"{url_key}: URL inválida para a role runtime do staging.") from None
-    params["sslrootcert"] = str(certificate)
-    with diagnosed_connection(params, RUNTIME):
+    with runtime_connection(raw, certificate):
         pass
     if pin:
         # Configuração do deployment específico; nenhum registro do projeto é alterado.
         overrides = {key: expected[key] for key in (*unreadable, *absent)}
         overrides.update({url_key: raw, prefix + "DATABASE_CA_PEM_BASE64": expected[prefix + "DATABASE_CA_PEM_BASE64"]})
-        return auth_origin, overrides
+        return auth_origin, overrides, raw
     if absent:
         check(prompt("Para criar somente variáveis ausentes nesta branch, digite CONFIGURAR PREVIEW: ") == "CONFIGURAR PREVIEW",
               "Variáveis de Preview pendentes.")
@@ -550,7 +555,7 @@ def verify_env(api, project, certificate, allow_configure, *, previously_pinned=
                 "key": key, "value": expected[key], "target": ["preview"], "type": "encrypted", "gitBranch": BRANCH,
             })
         return verify_env(api, project, certificate, True)
-    return auth_origin, {}
+    return auth_origin, {}, raw
 
 
 def verify_deployment(api, url, project, *, sha=RC, pinned_run=None):
@@ -691,31 +696,51 @@ def attest_neon(journal):
     journal.step("neon", "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True)
 
 
-def suite(journal, url, project_origin):
+def record_qa_retirement(journal, accounts):
+    retired = accounts.retire()
+    journal.state.pop("qa_accounts_pending", None)
+    journal.step("limpeza", "bloqueado", **retired)
+    return retired
+
+
+def recover_qa_accounts(journal, connect):
+    if journal.state.get("qa_accounts_pending"):
+        with connect() as db:
+            accounts = QAAccounts(db, journal.state["run"])
+            with accounts.exclusive():
+                record_qa_retirement(journal, accounts)
+
+
+def suite(journal, url, project_origin, connect):
     result_path = journal.path / "suite.json"
-    if journal.state.get("suite_started"):
-        check(prompt("Revogue no painel as sessões das contas QA da tentativa interrompida. Digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
-              "Sessões temporárias da tentativa anterior pendentes.")
+    if journal.state.get("suite_started") and not journal.state.get("qa_accounts_managed"):
+        check(prompt("Revogue as sessões das contas QA da tentativa anterior e digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
+              "Sessões legadas pendentes.")
     for previous in (result_path, *journal.path.glob("cardapio-*.png")):
         if previous.is_file():
             previous.rename(previous.with_name(uuid4().hex + "-" + previous.name))
-    check(prompt("Confirme contas temporárias OWNER e EMPLOYEE e dados exclusivamente fictícios no staging, digitando QA FICTICIO: ") == "QA FICTICIO",
+    check(prompt("Confirme o provisionamento das contas QA no staging e o uso de dados fictícios digitando QA FICTICIO: ") == "QA FICTICIO",
           "Testes remotos exigem contas e dados fictícios autorizados.")
     payload = {
         "unique": url, "origin": project_origin, "run": journal.state["run"],
         "directory": str(journal.path),
     }
     try:
-        payload.update(
-            bypass=hidden("Token de automação do Preview (entrada oculta): "),
-            owner=[hidden("Login OWNER temporário: "), hidden("Senha OWNER temporário: ")],
-            employee=[hidden("Login EMPLOYEE temporário: "), hidden("Senha EMPLOYEE temporário: ")],
-        )
-        check(all([payload["bypass"], *payload["owner"], *payload["employee"]]), "Credenciais de QA incompletas.")
-        check(payload["owner"][0].casefold() != payload["employee"][0].casefold(), "Use contas distintas.")
-        journal.state["suite_started"] = True
-        journal.save()
-        browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+        payload["bypass"] = hidden("Token de automação do Preview (entrada oculta): ")
+        check(payload["bypass"], "Token de automação do Preview ausente.")
+        with connect() as db:
+            accounts = QAAccounts(db, journal.state["run"])
+            with accounts.exclusive():
+                journal.state["qa_accounts_pending"] = True
+                journal.state["qa_accounts_managed"] = True
+                journal.state["suite_started"] = True
+                journal.step("limpeza", "bloqueado", contas_qa="pendentes")
+                try:
+                    accounts.provision(payload)
+                    browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+                finally:
+                    payload.clear()
+                    retired = record_qa_retirement(journal, accounts)
     finally:
         payload.clear()
     check(result_path.exists(), "Suíte sem relatório. Confira Node, npm ci, Chromium e sessões temporárias.")
@@ -724,7 +749,7 @@ def suite(journal, url, project_origin):
     if evidence.get("cleanup") is True:
         journal.state.pop("suite_started", None)
     journal.step("limpeza", "aprovado" if evidence.get("cleanup") is True else "bloqueado",
-                 arquivo="suite.json")
+                 arquivo="suite.json", **retired)
 
 
 def rollback(api, journal, project, alias, approved):
@@ -810,14 +835,21 @@ def run_preview(journal, args, path, api):
     if not args.rollback:
         check(not state.get("rollback_url"), "Ensaio revertido. Use outro diretório para novo aceite.")
         candidate = reconcile(api, project, state, args.preview)
-    alias, overrides = verify_env(api, project, path, not args.rollback, previously_pinned=bool(state.get("pinned_env")))
+    alias, overrides, runtime_url = verify_env(api, project, path, not args.rollback, previously_pinned=bool(state.get("pinned_env")))
+
+    def connect():
+        return runtime_connection(runtime_url, path)
+
     try:
-        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate)
+        recover_qa_accounts(journal, connect)
+        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect)
+    except QAAccountError as error:
+        raise Blocked(str(error)) from None
     finally:
         overrides.clear()
 
 
-def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate):
+def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None):
     state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
     state["alias"] = alias
@@ -858,7 +890,7 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
     journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"],
                  protecao=state["protecao_preview"])
     if not all(state["steps"].get(name, {}).get("status") == "aprovado" for name in ("suite", "limpeza")):
-        suite(journal, url, alias)
+        suite(journal, url, alias, connect)
         if deployment_alias(api, alias) != deployment_id:
             journal.step("suite", "reprovado", motivo="Alias mudou durante a execução.")
     attest_neon(journal)

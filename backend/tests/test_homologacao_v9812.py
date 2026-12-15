@@ -243,8 +243,9 @@ def test_protected_url_uses_staging_runtime_deployment_only(tmp_path, monkeypatc
     monkeypatch.setattr(qa, "prompt", Mock(return_value="https://alias.vercel.app"))
     connect = MagicMock()
     monkeypatch.setattr(qa, "diagnosed_connection", connect)
-    alias, overrides = qa.verify_env(api, "prj_x", certificate, True)
+    alias, overrides, runtime_url = qa.verify_env(api, "prj_x", certificate, True)
     assert alias == "https://alias.vercel.app"
+    assert runtime_url == overrides[key]
     assert qa.make_url(overrides[key]).username == f"{qa.RUNTIME}.{qa.STAGING}"
     assert qa.make_url(overrides[key]).password == "fixture-+=pass"
     assert overrides["MISSION_CONTROL_DATABASE_CA_PEM_BASE64"] == "Zml4dHVyZQ=="
@@ -451,5 +452,55 @@ def test_protection_failure_preserves_candidate_for_next_attempt(tmp_path, monke
         assert journal.state["steps"]["preview"]["status"] == "bloqueado"
         assert journal.state["protecao_preview"]["deployment"]["status"] == 302
         qa.publish.assert_not_called()
+    finally:
+        journal.lock.close()
+
+
+def test_suite_retires_generated_accounts_when_runner_fails(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    accounts = MagicMock()
+    accounts.retire.return_value = {"contas_inativas": 2, "sessoes_revogadas_no_banco": 1}
+
+    def provision(payload):
+        payload["owner"] = ["fixture-owner", "fixture-senha"]
+        payload["employee"] = ["fixture-employee", "fixture-senha"]
+
+    def fail(args, *, data, timeout):
+        payload = qa.json.loads(data)
+        assert payload["owner"][1] == "fixture-senha"
+        assert "fixture-senha" not in " ".join(args)
+        assert journal.state["qa_accounts_pending"] is True
+        raise TimeoutError
+
+    accounts.provision.side_effect = provision
+    monkeypatch.setattr(qa, "QAAccounts", Mock(return_value=accounts))
+    monkeypatch.setattr(qa, "prompt", Mock(return_value="QA FICTICIO"))
+    monkeypatch.setattr(qa, "hidden", Mock(return_value="fixture-bypass"))
+    monkeypatch.setattr(qa, "invoke", fail)
+    try:
+        with pytest.raises(TimeoutError):
+            qa.suite(journal, "https://preview.vercel.app", "https://alias.vercel.app", MagicMock())
+        accounts.retire.assert_called_once()
+        assert not journal.state.get("qa_accounts_pending")
+        assert journal.state["steps"]["limpeza"]["contas_inativas"] == 2
+        assert "fixture" not in (tmp_path / "estado.json").read_text()
+    finally:
+        journal.lock.close()
+
+
+def test_interrupted_managed_accounts_are_cleaned_before_retry(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.state.update(qa_accounts_pending=True, qa_accounts_managed=True, suite_started=True)
+    accounts = MagicMock()
+    accounts.retire.return_value = {"contas_inativas": 2, "sessoes_revogadas_no_banco": 2}
+    connect = MagicMock()
+    monkeypatch.setattr(qa, "QAAccounts", Mock(return_value=accounts))
+    try:
+        qa.recover_qa_accounts(journal, connect)
+        qa.recover_qa_accounts(journal, connect)
+        accounts.retire.assert_called_once()
+        assert not journal.state.get("qa_accounts_pending")
+        assert journal.state["suite_started"] is True
+        assert journal.state["steps"]["limpeza"]["sessoes_revogadas_no_banco"] == 2
     finally:
         journal.lock.close()

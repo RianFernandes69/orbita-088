@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Contas temporárias de QA
+
+- Provisiona OWNER e EMPLOYEE no staging, usa Argon2id e encerra as contas e sessões após a suíte. O checkpoint recupera tentativas interrompidas.
+
 ## V9.8.12 + V8.12.14 · Proteção efetiva do Preview
 
 - Distingue desafios de Vercel Authentication de erros e redirecionamentos genéricos, preserva o deployment reconciliado e exige readiness autenticado nos dois domínios antes da suíte.
