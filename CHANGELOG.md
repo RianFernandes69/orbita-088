@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Estabilização do pooler na rotação
+
+- Aguarda a drenagem do Supavisor por tempo limitado, reaproveita a comprovação do Preview e elimina o login com a senha antiga do OWNER antes da troca.
+
 ## V9.8.12 + V8.12.14 · Sessões residuais na rotação
 
 - Identifica e drena conexões ociosas do Supavisor mediante autorização. Mantém a verificação de zero sessões na rotação OWNER e na revogação runtime.

@@ -47,7 +47,9 @@ def test_database_owner_uses_scram_verifier_instead_of_plain_password():
 def test_drain_requires_authorization_and_checks_exact_session(monkeypatch, role):
     db = MagicMock()
     residual = [(468658, "backend-start", "state-change", True)]
-    snapshots = Mock(side_effect=[residual, residual, residual, []])
+    reconnected = [(468659, "new-start", "new-state", True)]
+    snapshots = Mock(side_effect=[residual, residual, residual, reconnected, [], []])
+    monkeypatch.setattr(rotation.time, "sleep", Mock())
     monkeypatch.setattr(rotation, "role_sessions", snapshots)
     db.execute.return_value.fetchone.return_value = (True,)
     denied, approved = Mock(return_value=False), Mock(return_value=True)
@@ -56,7 +58,8 @@ def test_drain_requires_authorization_and_checks_exact_session(monkeypatch, role
     db.execute.assert_not_called()
     assert rotation.drain_pooler_residuals(db, role, approved) == 1
     approved.assert_called_once_with(role, (468658,))
-    statement, params = db.execute.call_args.args
+    statements = [call.args for call in db.execute.call_args_list if "pg_terminate_backend" in call.args[0]]
+    (statement, params), = statements
     assert params == (role, 468658, "backend-start", "state-change")
     for guard in ("usename = %s", "backend_start = %s", "state_change = %s", "state = 'idle'",
                   "xact_start IS NULL", "datname = current_database()", "application_name = 'Supavisor'"):
@@ -139,3 +142,28 @@ def test_drain_only_confirmed_idle_pooler_backend_in_postgres():
             if idle is not None:
                 idle.close()
             admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
+
+
+def test_wait_times_out_without_signalling_new_sessions(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(rotation, "role_sessions", Mock(return_value=[(1, "start", "state", True)]))
+    clock = [0]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(rotation.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(rotation.time, "sleep", sleep)
+    with pytest.raises(rotation.RotationError, match="não estabilizou"):
+        rotation.wait_for_no_sessions(db, "mission_control_runtime", timeout=2)
+    assert clock[0] == 2
+    db.execute.assert_not_called()
+
+
+def test_active_reconnection_stops_waiting(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(rotation, "role_sessions", Mock(side_effect=[[], [(1, "start", "state", False)]]))
+    monkeypatch.setattr(rotation.time, "sleep", Mock())
+    with pytest.raises(rotation.RotationError, match="sessão ativa"):
+        rotation.wait_for_no_sessions(db, "mission_control_owner")
+    db.execute.assert_not_called()

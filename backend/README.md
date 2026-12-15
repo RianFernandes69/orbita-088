@@ -276,3 +276,5 @@ O [ciclo das contas QA](../docs/aceite-remoto-v9812.md#contas-qa-temporárias-e-
 A [finalização da homologação](../docs/aceite-remoto-v9812.md#finalização-do-ensaio-aprovado) reconcilia a suíte aprovada antes de solicitar evidências dos aceites.
 
 A [drenagem do Supavisor](../docs/aceite-remoto-v9812.md#sessões-residuais-do-supavisor) trata conexões ociosas da role em manutenção mediante autorização explícita.
+
+O [roteiro de retomada da rotação](../docs/aceite-remoto-v9812.md#credenciais-e-retomada-da-rotação-de-banco) lista as entradas do cofre e os checkpoints usados.

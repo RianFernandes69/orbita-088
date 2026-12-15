@@ -892,11 +892,13 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
-    if not (args.rollback or args.preview or args.rotate_owner or args.rotate_database_owner or args.retire_runtime) and reconcile_evidence(journal):
+    closing_only = not (args.rollback or args.preview or args.rotate_owner or args.retire_runtime)
+    owner_done = state["steps"].get("rotacao_owner", {}).get("status") == "aprovado"
+    if closing_only and (not args.rotate_database_owner or owner_done) and reconcile_evidence(journal):
         finish_acceptances(journal)
         return
     with ExitStack() as stack:
-        if not args.rollback and not args.retire_runtime:
+        if not (args.rollback or args.retire_runtime or args.rotate_database_owner):
             if not all(state["steps"].get(k, {}).get("status") == "aprovado" for k in ("suite", "limpeza")):
                 probe = ("require('axe-core');require('@playwright/test').chromium.launch()"
                          ".then(b=>b.close()).catch(()=>process.exit(1))")
@@ -939,6 +941,20 @@ def run_preview(journal, args, path, api):
         cutover_runtime(journal, args.retire_runtime, path, api, project)
         finish_acceptances(journal)
         return
+    if args.rotate_database_owner:
+        check(reconcile_evidence(journal) and not state.get("rollback_url"),
+              "Recupere o checkpoint aprovado antes da rotação OWNER.")
+        alias = origin(state["alias"])
+        url, deployment_id = verify_deployment(
+            api, state["preview_url"], project, pinned_run=state["run"] if state.get("pinned_env") else None,
+        )
+        check(deployment_id == state["deployment_id"] and deployment_alias(api, alias) == deployment_id,
+              "O alias não aponta para o Preview aprovado.")
+        require_protection(url, "owner_deployment", journal)
+        require_protection(alias, "owner_alias", journal)
+        rotate_verified_database_owner(journal, url, alias, path)
+        finish_acceptances(journal)
+        return
     candidate = None
     if not args.rollback:
         check(not state.get("rollback_url"), "Ensaio revertido. Use outro diretório para novo aceite.")
@@ -950,11 +966,15 @@ def run_preview(journal, args, path, api):
 
     try:
         recover_qa_accounts(journal, connect)
-        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect, path)
+        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect)
     except QAAccountError as error:
         raise Blocked(str(error)) from None
     finally:
         overrides.clear()
+
+
+def database_secret(role, status):
+    return hidden(f"Cofre Órbita 088 / STAGING / PostgreSQL / {role} / senha {status}: ")
 
 
 def authorize_pooler_drain(role, pids):
@@ -978,26 +998,38 @@ def cutover_runtime(journal, candidate, certificate, api, project):
           "O alias precisa apontar para outro Preview protegido da mesma RC.")
     require_protection(url, "runtime_sucessor", journal)
     require_protection(alias, "runtime_alias", journal)
-    successor = prompt("Role runtime sucessora do staging: ").strip()
-    marker = prompt("application_name configurado no deployment sucessor: ").strip()
+    previous = state["steps"].get("rotacao_runtime", {})
+    if previous.get("status") == "aprovado" and previous.get("sucessor") == url:
+        return
+    verified = previous.get("runtime_sucessora_verificada", {})
+    same_target = verified.get("deployment_id") == deployment_id
+    successor = verified["role"] if same_target else prompt("Role runtime sucessora do staging: ").strip()
+    marker = verified["application_name"] if same_target else prompt("application_name configurado no deployment sucessor: ").strip()
     check(re.fullmatch(r"mission_control_runtime_[a-z0-9_]{1,30}", successor)
           and re.fullmatch(r"orbita-qa-[0-9a-f]{32}", marker), "Role ou marcador de runtime inválidos.")
     bypass = hidden("Token de automação do Preview sucessor: ")
     check(bool(bypass), "Token de automação ausente.")
+
     def opener():
         return build_opener(NoRedirect())
 
     try:
-        with connection(hidden("Senha da nova role runtime: "), certificate, successor):
-            pass
+        if not same_target:
+            with connection(database_secret(successor, "nova"), certificate, successor):
+                pass
         verify_runtime_preview(opener, url, alias, bypass)
-        with connection(hidden("Senha administrativa corrente do staging: "), certificate, "postgres") as db:
+        with connection(database_secret("postgres", "atual"), certificate, "postgres") as db:
             verify_runtime_role(db, RUNTIME, successor, marker)
+            verified = {"deployment_id": deployment_id, "role": successor, "application_name": marker}
+            drained = previous.get("sessoes_pooler_drenadas", 0) if same_target else 0
+            journal.step("rotacao_runtime", "bloqueado", sucessor=url, sessoes_pooler_drenadas=drained,
+                         runtime_sucessora_verificada=verified)
             check(prompt("Confirme que todos os consumidores migraram. Para bloquear a role antiga, digite REVOGAR RUNTIME: ") == "REVOGAR RUNTIME",
                   "Revogação runtime aguarda autorização.")
             check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação.")
-            drained = drain_pooler_residuals(db, RUNTIME, authorize_pooler_drain)
-            journal.step("rotacao_runtime", "bloqueado", sucessor=url, sessoes_pooler_drenadas=drained)
+            drained += drain_pooler_residuals(db, RUNTIME, authorize_pooler_drain)
+            journal.step("rotacao_runtime", "bloqueado", sucessor=url, sessoes_pooler_drenadas=drained,
+                         runtime_sucessora_verificada=verified)
             retire_runtime(db, RUNTIME)
         verify_runtime_preview(opener, url, alias, bypass)
         check(deployment_alias(api, alias) == deployment_id, "O alias mudou após a revogação.")
@@ -1005,7 +1037,7 @@ def cutover_runtime(journal, candidate, certificate, api, project):
             state.pop("interrupcao", None)
             state.pop("fase_interrupcao", None)
         journal.step("rotacao_runtime", "aprovado", sucessor=url, tls_verify_full=True, login_antigo=False,
-                     sessoes_pooler_drenadas=drained)
+                     sessoes_pooler_drenadas=drained, runtime_sucessora_verificada=verified)
     except RotationError as error:
         raise Blocked(str(error)) from None
     finally:
@@ -1015,10 +1047,14 @@ def cutover_runtime(journal, candidate, certificate, api, project):
 def rotate_verified_database_owner(journal, url, alias, certificate):
     journal.phase = "rotacao_owner"
     previous = journal.state["steps"].get("rotacao_owner", {})
-    check(prompt("Confirme a migração dos consumidores da role OWNER do staging: digite ROTACIONAR OWNER DB: ")
-          == "ROTACIONAR OWNER DB", "Rotação do owner de banco aguarda autorização.")
-    new = hidden("Nova senha do owner de banco já guardada no cofre local: ")
-    check(len(new) >= 24 and new == hidden("Repita a nova senha do owner de banco: "),
+    if previous.get("status") == "aprovado":
+        return
+    resuming = previous.get("troca_iniciada")
+    if not resuming:
+        check(prompt("Com os consumidores de migração pausados, digite ROTACIONAR OWNER DB: ")
+              == "ROTACIONAR OWNER DB", "Rotação do owner de banco aguarda autorização.")
+    new = database_secret(OWNER, "nova")
+    check(len(new) >= 24 and (resuming or new == database_secret(OWNER, "nova (confirmação)")),
           "A confirmação da senha do owner de banco diverge ou é curta.")
     bypass = hidden("Token de automação do Preview: ")
     check(bool(bypass), "Token de automação ausente.")
@@ -1029,15 +1065,15 @@ def rotate_verified_database_owner(journal, url, alias, certificate):
     drained = previous.get("sessoes_pooler_drenadas", 0)
     try:
         verify_runtime_preview(opener, url, alias, bypass)
-        if previous.get("troca_iniciada"):
+        if resuming:
             # Após resposta incerta, aceite somente prova da senha nova. Uma
             # falha demanda conferência humana, sem segunda troca às cegas.
             with connection(new, certificate, OWNER):
                 pass
         else:
-            with connection(hidden("Senha atual do owner de banco: "), certificate, OWNER):
-                pass
-            with connection(hidden("Senha administrativa corrente do staging: "), certificate, "postgres") as db:
+            # A autorização e a credencial de postgres bastam para ALTER ROLE.
+            # Abrir a sessão com a senha antiga deixaria outro backend no pool.
+            with connection(database_secret("postgres", "atual"), certificate, "postgres") as db:
                 drained += drain_pooler_residuals(db, OWNER, authorize_pooler_drain)
                 journal.step("rotacao_owner", "bloqueado", troca_iniciada=True, sessoes_pooler_drenadas=drained)
                 try:
@@ -1086,7 +1122,7 @@ def rotate_verified_owner(journal, url, alias, connect):
         del email, current, new, bypass
 
 
-def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None, certificate=None):
+def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None):
     state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
     state["alias"] = alias
@@ -1135,8 +1171,6 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
         if deployment_alias(api, alias) != deployment_id:
             journal.step("suite", "reprovado", motivo="Alias mudou durante a execução.")
     reconcile_evidence(journal)
-    if getattr(args, "rotate_database_owner", False):
-        rotate_verified_database_owner(journal, url, alias, certificate)
     if getattr(args, "rotate_owner", False):
         rotate_verified_owner(journal, url, alias, connect)
     finish_acceptances(journal)

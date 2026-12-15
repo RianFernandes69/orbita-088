@@ -583,7 +583,7 @@ def test_pwsh_empty_optional_answer_and_eof(monkeypatch):
         qa.prompt("Opcional")
 
 
-def test_owner_checks_password_then_drains_pooler_before_alter(tmp_path, monkeypatch):
+def test_owner_drains_and_alters_before_opening_owner_connection(tmp_path, monkeypatch):
     from contextlib import contextmanager
 
     journal = qa.Journal(tmp_path)
@@ -598,10 +598,10 @@ def test_owner_checks_password_then_drains_pooler_before_alter(tmp_path, monkeyp
     monkeypatch.setattr(qa, "connection", connect)
     monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
     monkeypatch.setattr(qa, "prompt", Mock(return_value="ROTACIONAR OWNER DB"))
-    monkeypatch.setattr(qa, "hidden", Mock(side_effect=["a" * 24, "a" * 24, "bypass", "current", "admin"]))
+    monkeypatch.setattr(qa, "hidden", Mock(side_effect=["a" * 24, "a" * 24, "bypass", "admin"]))
 
     def drain(db, role, authorize):
-        assert ("close", qa.OWNER) in calls
+        assert ("open", qa.OWNER) not in calls
         calls.append(("drain", role))
         return 1
 
@@ -614,6 +614,52 @@ def test_owner_checks_password_then_drains_pooler_before_alter(tmp_path, monkeyp
     try:
         qa.rotate_verified_database_owner(journal, "https://unique.vercel.app", "https://alias.vercel.app", tmp_path / "ca")
         assert journal.state["steps"]["rotacao_owner"]["sessoes_pooler_drenadas"] == 1
-        assert calls.count(("open", qa.OWNER)) == 2
+        assert calls.count(("open", qa.OWNER)) == 1
+    finally:
+        journal.lock.close()
+
+
+def test_owner_resume_requests_only_new_owner_password_and_preview_token(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.step("rotacao_owner", "bloqueado", troca_iniciada=True)
+    credentials = Mock(side_effect=["a" * 24, "bypass"])
+    connect = MagicMock()
+    monkeypatch.setattr(qa, "hidden", credentials)
+    monkeypatch.setattr(qa, "connection", connect)
+    monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
+    monkeypatch.setattr(qa, "prompt", Mock(side_effect=AssertionError("confirmação repetida")))
+    monkeypatch.setattr(qa, "rotate_database_owner", Mock(side_effect=AssertionError("troca repetida")))
+    try:
+        certificate = tmp_path / "ca"
+        qa.rotate_verified_database_owner(journal, "https://unique.vercel.app", "https://alias.vercel.app", certificate)
+        connect.assert_called_once_with("a" * 24, certificate, qa.OWNER)
+        assert credentials.call_count == 2
+        assert "STAGING / PostgreSQL / mission_control_owner / senha nova" in credentials.call_args_list[0].args[0]
+        assert journal.state["steps"]["rotacao_owner"]["status"] == "aprovado"
+    finally:
+        journal.lock.close()
+
+
+def test_database_owner_reuses_approved_preview_without_runtime_credentials(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    journal = qa.Journal(tmp_path)
+    journal.state.update(vercel_project="prj_test", alias="https://alias.vercel.app",
+                         preview_url="https://unique.vercel.app", deployment_id="dpl_test")
+    monkeypatch.setattr(qa, "project_config", Mock())
+    monkeypatch.setattr(qa, "reconcile_evidence", Mock(return_value=True))
+    monkeypatch.setattr(qa, "verify_deployment", Mock(return_value=("https://unique.vercel.app", "dpl_test")))
+    monkeypatch.setattr(qa, "deployment_alias", Mock(return_value="dpl_test"))
+    monkeypatch.setattr(qa, "require_protection", Mock())
+    monkeypatch.setattr(qa, "verify_env", Mock(side_effect=AssertionError("senha runtime solicitada")))
+    monkeypatch.setattr(qa, "rotate_verified_database_owner", Mock())
+    monkeypatch.setattr(qa, "finish_acceptances", Mock())
+    try:
+        certificate = tmp_path / "ca"
+        qa.run_preview(journal, SimpleNamespace(retire_runtime=None, rotate_database_owner=True), certificate, Mock())
+        qa.rotate_verified_database_owner.assert_called_once_with(
+            journal, "https://unique.vercel.app", "https://alias.vercel.app", certificate,
+        )
+        qa.verify_env.assert_not_called()
     finally:
         journal.lock.close()

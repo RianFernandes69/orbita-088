@@ -1,6 +1,7 @@
 """Operações de manutenção restritas ao staging validado pelo orquestrador."""
 
 import json
+import time
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request
@@ -87,12 +88,29 @@ def role_sessions(db, role):
     ).fetchall()
 
 
+def wait_for_no_sessions(db, role, *, timeout=10, interval=0.5):
+    deadline = time.monotonic() + timeout
+    quiet = False
+    while True:
+        sessions = role_sessions(db, role)
+        if any(not eligible for _, _, _, eligible in sessions):
+            raise RotationError("Há sessão ativa, em transação ou fora do Supavisor. A alteração continua bloqueada.")
+        if not sessions and quiet:
+            return
+        quiet = not sessions
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RotationError("O pooler não estabilizou no prazo. Pause os consumidores e retome para conferir as sessões.")
+        time.sleep(min(interval, remaining))
+
+
 def drain_pooler_residuals(db, role, authorize):
     """Terminate only the exact idle sessions shown and approved for this rotation."""
     if role not in {"mission_control_owner", "mission_control_runtime"}:
         raise RotationError("Role fora do escopo de drenagem do staging.")
     sessions = role_sessions(db, role)
     if not sessions:
+        wait_for_no_sessions(db, role)
         return 0
     if any(not eligible or started is None or changed is None for _, started, changed, eligible in sessions):
         raise RotationError("Há sessões ativas, em transação ou fora do Supavisor. Nenhuma sessão foi encerrada.")
@@ -101,6 +119,7 @@ def drain_pooler_residuals(db, role, authorize):
         raise RotationError("Drenagem das sessões residuais aguarda autorização explícita.")
     if role_sessions(db, role) != sessions:
         raise RotationError("As sessões mudaram após a autorização. Rode novamente para conferir o novo inventário.")
+    drained = 0
     for pid, started, changed, _ in sessions:
         db.execute("SELECT pg_stat_clear_snapshot()")
         result = db.execute(
@@ -108,11 +127,10 @@ def drain_pooler_residuals(db, role, authorize):
                 WHERE usename = %s AND pid = %s AND backend_start = %s AND state_change = %s
                   AND ({POOLER_RESIDUAL})""", (role, pid, started, changed),
         ).fetchone()
-        if result != (True,):
-            raise RotationError("A sessão mudou ou não encerrou. A rotação continua bloqueada.")
-    if role_sessions(db, role):
-        raise RotationError("Ainda há sessões da role após a drenagem. A rotação continua bloqueada.")
-    return len(sessions)
+        if result == (True,):
+            drained += 1
+    wait_for_no_sessions(db, role)
+    return drained
 
 
 def rotate_database_owner(db, role, new):
@@ -140,8 +158,7 @@ def retire_runtime(db, original):
             db.execute(sql.SQL("ALTER ROLE {} NOLOGIN").format(sql.Identifier(original)))
         if db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone() != (False,):
             raise RotationError("O bloqueio do login antigo não foi confirmado.")
-    if role_sessions(db, original):
-        raise RotationError("A role antiga ainda tem sessões. Encerre-as e valide novamente.")
+    wait_for_no_sessions(db, original)
 
 
 def verify_runtime_preview(opener_factory, unique, alias, bypass):
