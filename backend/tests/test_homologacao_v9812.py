@@ -35,20 +35,9 @@ def test_checkpoint_survives_failure_and_blocks_concurrent_runs(tmp_path):
 @pytest.mark.parametrize("pinned", [False, True])
 def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch, pinned):
     journal = qa.Journal(tmp_path)
-    git = Mock()
-    monkeypatch.setattr(qa, "git", git)
-    git.return_value = qa.RC
-
-    def worktree(*args, **_):
-        if args[:2] == ("worktree", "add"):
-            path = Path(args[3])
-            (path / "backend").mkdir(parents=True)
-            config = '{"git":{"deploymentEnabled":{"' + qa.BRANCH + '":false}},"regions":["gru1"]}'
-            for file in ("vercel.json", "backend/vercel.json"):
-                (path / file).write_text(config, encoding="utf-8")
-        return qa.RC
-
-    git.side_effect = worktree
+    journal.checkout = tmp_path / "wt"
+    journal.checkout.mkdir()
+    journal.files = {}
     key = "MISSION_CONTROL_DATABASE_URL"
     overrides = {key: "fixture-omitida"} if pinned else {}
     def fail(args, **kwargs):
@@ -278,3 +267,108 @@ def test_env_http_error_names_variable_without_value():
     api = Mock(api=Mock(side_effect=qa.VercelHTTPError(404)))
     with pytest.raises(qa.Blocked, match=key + ".*404"):
         qa.read_preview_value(api, "prj_x", key, {"id": "env_x", "type": "encrypted"})
+
+
+@pytest.mark.parametrize("reason", ["Permission denied", "Filename too long", "No space left on device"])
+def test_git_redacts_arguments_and_output(monkeypatch, reason):
+    monkeypatch.setattr(qa, "invoke", Mock(return_value=Mock(returncode=128, stderr=reason + " private")))
+    with pytest.raises(qa.Blocked, match=r"git worktree add .*128") as caught:
+        qa.git("worktree", "add", "private")
+    assert "private" not in str(caught.value)
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_isolated_package(tmp_path, monkeypatch, interrupted):
+    repo = tmp_path / "repo with spaces"
+    (repo / "backend").mkdir(parents=True)
+    git = qa.git
+
+    def local(*args, **kwargs):
+        if interrupted and args[:2] == ("worktree", "add"):
+            Path(args[3]).mkdir()
+            raise qa.Blocked("git worktree add: interrupção")
+        kwargs.setdefault("cwd", repo)
+        return git(*args, **kwargs)
+
+    local("init")
+    config = {"git": {"deploymentEnabled": {qa.BRANCH: False}}, "regions": ["gru1"]}
+    for file in ("vercel.json", "backend/vercel.json"):
+        (repo / file).write_text(qa.json.dumps(config))
+    local("add", ".")
+    local("-c", "user.name=QA", "-c", "user.email=qa@example.invalid", "commit", "-m", "rc")
+    monkeypatch.setattr(qa, "RC", local("rev-parse", "HEAD"))
+    monkeypatch.setattr(qa, "git", local)
+    monkeypatch.setattr(qa.tempfile, "gettempdir", lambda: str(tmp_path))
+    (repo / "vercel.json").write_text("dirty")
+    journal = qa.Journal(tmp_path)
+    residual = tmp_path / ("checkout-" + journal.state["run"])
+    residual.write_text("evidence")
+    try:
+        with qa.prepare(journal) as folder:
+            assert folder.name == ("rc" if interrupted else "wt")
+            assert qa.json.loads((folder / "vercel.json").read_text()) == config
+        assert residual.read_text() == "evidence"
+    finally:
+        journal.lock.close()
+
+
+def test_no_disk_before_credentials(monkeypatch, tmp_path):
+    monkeypatch.setattr(qa, "git", Mock(return_value="100644 blob abc 2\tfile"))
+    monkeypatch.setattr(qa.shutil, "disk_usage", Mock(return_value=Mock(free=0)))
+    with pytest.raises(qa.Blocked, match="Espaço"):
+        with qa.prepare(Mock(path=tmp_path)):
+            pytest.fail()
+
+
+def test_remote_survives_missing_local_marker():
+    state = {"steps": {}, "run": "r"}
+    item = {"meta": {"orbitaRun": "r"}, "readyState": "READY", "url": "rc.vercel.app"}
+    api = Mock(api=Mock(return_value={"deployments": [item]}))
+    assert qa.reconcile(api, "p", state, None) == "https://rc.vercel.app"
+    with pytest.raises(qa.Blocked, match="divergente"):
+        qa.reconcile(api, "p", state, "https://other.vercel.app")
+    api.api.return_value = {"deployments": []}
+    assert qa.reconcile(api, "p", state, None) is None
+    state["deploy_started"] = True
+    with pytest.raises(qa.Blocked):
+        qa.reconcile(api, "p", state, None)
+
+
+def test_interrupted_checkpoint_cannot_create_new_run(tmp_path):
+    (tmp_path / "estado.json.tmp").write_text("partial")
+    with pytest.raises(qa.Blocked, match="Checkpoint ausente"):
+        qa.Journal(tmp_path)
+
+
+def test_windows_sharing_violation_preserves_previous_state(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.save()
+    journal.lock.close()
+    resumed = qa.Journal(tmp_path)
+    replace = Path.replace
+    attempts = []
+
+    def locked(path, target):
+        attempts.append(path)
+        if len(attempts) == 1:
+            raise PermissionError
+        return replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", locked)
+    try:
+        resumed.step("preview", "aprovado")
+        assert len(attempts) == 2
+        assert "preview" not in next(tmp_path.glob("anterior-*/estado.json")).read_text()
+    finally:
+        resumed.lock.close()
+
+
+def test_build_completes_during_resume(monkeypatch):
+    monkeypatch.setattr(qa.time, "sleep", Mock())
+    item = {"meta": {"orbitaRun": "r"}, "url": "rc.vercel.app"}
+    api = Mock(api=Mock(side_effect=[
+        {"deployments": [dict(item, readyState=status)]} for status in ("BUILDING", "READY")
+    ]))
+    state = {"steps": {}, "run": "r", "deploy_started": True}
+    assert qa.reconcile(api, "p", state, None) == "https://rc.vercel.app"
+    assert api.api.call_count == 2

@@ -11,6 +11,10 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
+import zipfile
+from contextlib import ExitStack, contextmanager
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -74,9 +78,107 @@ def invoke(args, *, cwd=ROOT, env=None, data=None, timeout=35):
 
 
 def git(*args, cwd=ROOT):
-    result = invoke(["git", *args], cwd=cwd)
-    check(result.returncode == 0, "Falha do Git. Confira o checkout e o espaço local.")
+    operations = {"branch", "status", "merge-base", "rev-parse", "ls-tree", "archive"}
+    op = args[0] if args[0] in operations else "operação"
+    if args[:2] in (("worktree", "add"), ("worktree", "remove")):
+        op = " ".join(args[:2])
+    try:
+        result = invoke(["git", "-c", "core.longpaths=true", "-c", "core.autocrlf=false", *args],
+                        cwd=cwd, env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0"}, timeout=180)
+    except subprocess.TimeoutExpired:
+        raise Blocked(f"git {op}: tempo esgotado.") from None
+    except OSError as error:
+        raise Blocked(f"git {op}: erro local {error.errno}. Confira Git e permissões.") from None
+    if result.returncode:
+        causes = {
+            "espaço insuficiente": "no space|disk full|not enough space",
+            "caminho longo": "too long|filename longer",
+            "permissão ou bloqueio": "denied|cannot lock|unable to lock|in use|ownership",
+            "diretório residual": "already exists|already registered|not empty",
+            "objeto indisponível": "bad object|invalid reference|not a valid",
+        }
+        reason = next((key for key, pattern in causes.items() if re.search(pattern, result.stderr, re.I)),
+                      "confira repositório e revisão")
+        raise Blocked(f"git {op} (código {result.returncode}): {reason}.")
     return result.stdout.strip()
+
+
+def verify_package(folder, files):
+    actual = set()
+    for path in folder.rglob("*"):
+        name = path.relative_to(folder).as_posix()
+        check(not path.is_symlink(), "Link inesperado no pacote.")
+        if path.is_dir():
+            continue
+        if name == ".git" and folder.name == "wt":
+            continue
+        check(name in files, "Arquivo inesperado no pacote.")
+        data = path.read_bytes()
+        digest = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False)
+        check(digest.hexdigest() == files[name], "Conteúdo divergente da RC.")
+        actual.add(name)
+    check(actual == files.keys(), "Pacote incompleto.")
+
+
+@contextmanager
+def prepare(journal):
+    files = {}
+    size = 0
+    for row in git("ls-tree", "-rlz", RC).rstrip("\0").split("\0"):
+        info, name = row.split("\t", 1)
+        mode, kind, oid, length = info.split()
+        check(mode == "100644" and kind == "blob", "Tipo de arquivo inesperado na RC.")
+        files[name] = oid
+        size += int(length)
+    for base in dict.fromkeys((Path(tempfile.gettempdir()), journal.path)):
+        try:
+            check(shutil.disk_usage(base).free >= size * 3 + 32 * 1024**2, "Espaço insuficiente para a RC.")
+            root = Path(tempfile.mkdtemp(prefix="o8-", dir=base))
+            if os.name == "nt" and len(str(root)) + max(map(len, files)) > 249:
+                root.rmdir()
+                raise Blocked("Defina TEMP em um caminho curto e gravável.")
+            break
+        except (OSError, Blocked) as error:
+            if base == journal.path:
+                if isinstance(error, Blocked):
+                    raise
+                raise Blocked(f"Pasta temporária indisponível (erro {error.errno}).") from None
+    wt = root / "wt"
+    added = False
+    try:
+        try:
+            git("worktree", "add", "--detach", str(wt), RC)
+            added = True
+            check(git("rev-parse", "HEAD", cwd=wt) == RC, "Checkout divergente.")
+            verify_package(wt, files)
+            folder = wt
+        except (Blocked, OSError) as error:
+            reason = str(error) if isinstance(error, Blocked) else f"Erro local {error.errno}"
+            print(reason + " Usando pacote isolado.")
+            journal.state.setdefault("diagnosticos", []).append(reason)
+            journal.save()
+            archive = root / "rc.zip"
+            git("archive", "--format=zip", "--output", str(archive), RC)
+            folder = root / "rc"
+            with zipfile.ZipFile(archive) as bundle:
+                check(bundle.comment == RC.encode(), "Arquivo de outra revisão.")
+                bundle.extractall(folder)
+            verify_package(folder, files)
+        for file in ("vercel.json", "backend/vercel.json"):
+            data = json.loads((folder / file).read_text(encoding="utf-8"))
+            check(data["git"]["deploymentEnabled"][BRANCH] is False, "Bloqueio Git ausente no artefato.")
+            if file.startswith("backend/"):
+                check(data.get("regions") == ["gru1"], "Região da função não aprovada.")
+        journal.files = files
+        yield folder
+    finally:
+        if added:
+            try:
+                git("worktree", "remove", "--force", str(wt))
+            except Blocked as error:
+                print(str(error))
+        if not wt.exists():
+            shutil.rmtree(root, ignore_errors=True)
 
 
 class Journal:
@@ -96,21 +198,36 @@ class Journal:
             raise Blocked("Já existe uma execução usando este diretório.") from None
         file = path / "estado.json"
         try:
+            check(file.exists() or not any(path.glob("estado.json*.tmp")) and not (path / "relatorio.md").exists(),
+                  "Checkpoint ausente com evidências anteriores. Recupere estado.json antes de publicar.")
             self.state = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {
                 "rc": RC, "run": str(uuid4()), "steps": {}, "started": datetime.now(timezone.utc).isoformat(),
             }
             check(self.state["rc"] == RC, "Checkpoint de outro artefato.")
+            if file.exists():
+                snapshot = path / ("anterior-" + uuid4().hex)
+                snapshot.mkdir()
+                shutil.copyfile(file, snapshot / file.name)
+                if (path / "relatorio.md").is_file():
+                    shutil.copyfile(path / "relatorio.md", snapshot / "relatorio.md")
         except BaseException:
             self.lock.close()
             raise
 
     def write(self, filename, value):
-        temporary = self.path / (filename + ".tmp")
+        temporary = self.path / (filename + "." + uuid4().hex + ".tmp")
         with temporary.open("w", encoding="utf-8") as stream:
             stream.write(value)
             stream.flush()
             os.fsync(stream.fileno())
-        temporary.replace(self.path / filename)
+        for attempt in range(5):
+            try:
+                temporary.replace(self.path / filename)
+                return
+            except PermissionError:
+                if attempt == 4:
+                    raise Blocked("Checkpoint bloqueado. Feche arquivos abertos e retome.") from None
+                time.sleep(0.1 * (attempt + 1))
 
     def save(self):
         self.write("estado.json", json.dumps(self.state, ensure_ascii=False, indent=2))
@@ -403,70 +520,81 @@ def deployment_alias(api, url):
     return data.get("deploymentId") or (data.get("deployment") or {}).get("id")
 
 
-def recover_deployment(api, project, run_id):
+def recover_deployment(api, project, run_id, *, allow_empty=False, polls=0):
     payload = api.api("/v7/deployments", projectId=project, limit=10, **{"meta-orbitaRun": run_id})
+    items = payload.get("deployments")
+    check(isinstance(items, list), "Listagem de deployments incompleta.")
+    if allow_empty and not items and not (payload.get("pagination") or {}).get("next"):
+        return None
     matches = [
-        item for item in payload.get("deployments", [])
+        item for item in items
         if (item.get("meta") or {}).get("orbitaRun") == run_id
     ]
-    check(len(matches) == 1 and not (payload.get("pagination") or {}).get("next"),
-          "Publicação sem candidato único. Confira o painel e retome com -PreviewUrl.")
+    check(len(matches) == len(items) == 1 and not (payload.get("pagination") or {}).get("next"),
+          "Publicação sem candidato único. Confira o painel antes de retomar.")
     match = matches[0]
+    if polls and match.get("readyState") in ("BUILDING", "QUEUED", "INITIALIZING"):
+        time.sleep(5)
+        return recover_deployment(api, project, run_id, polls=polls - 1)
     check(match.get("readyState") == "READY" and match.get("url"),
           "Deployment do ensaio ainda indisponível. Confira o build; retome após ficar READY.")
     return origin("https://" + match["url"])
 
 
+def reconcile(api, project, state, explicit):
+    recorded = state["steps"].get("preview", {}).get("url")
+    candidates = {origin(url) for url in (explicit, recorded, state.get("candidate_url"), state.get("preview_url")) if url}
+    check(len(candidates) <= 1, "URLs divergentes no checkpoint.")
+    remote = recover_deployment(api, project, state["run"], polls=60,
+                                allow_empty=bool(candidates) or not state.get("deploy_started"))
+    check(not remote or not candidates or remote in candidates, "Deployment remoto divergente.")
+    candidate = remote or next(iter(candidates), None)
+    check(candidate or not (state.get("deployment_id") or state.get("pinned_env") or state.get("suite_started") or
+                            any(k in state["steps"] for k in ("preview", "suite", "limpeza"))),
+          "Checkpoint de publicação incompleto. Confira a Vercel.")
+    return candidate
+
+
 def publish(journal, project_data, scope, cli, overrides=None):
     check(not journal.state.get("deploy_started"), "Deploy já iniciado. Retome com -PreviewUrl após conferir a Vercel.")
-    checkout = journal.path / ("checkout-" + journal.state["run"])
-    check(not checkout.exists(), "Checkout temporário existente. Confira o Git antes de publicar.")
-    git("worktree", "add", "--detach", str(checkout), RC)
+    checkout = journal.checkout
+    verify_package(checkout, journal.files)
+    linked = checkout / ".vercel"
+    linked.mkdir()
+    (linked / "project.json").write_text(json.dumps({
+        "orgId": project_data["accountId"], "projectId": project_data["id"],
+        "projectName": project_data["name"],
+    }), encoding="utf-8")
+    env = None
+    flags = []
+    if overrides:
+        env = {**os.environ, **overrides}
+        flags = ["--meta", "orbitaEnv=pinned-preview-v1"]
+        for key in sorted(overrides):
+            flags.extend(("--env", key))
+        journal.state["pinned_env"] = True
+    journal.state["deploy_started"] = True
+    journal.save()
     try:
-        for file in ("vercel.json", "backend/vercel.json"):
-            data = json.loads((checkout / file).read_text(encoding="utf-8"))
-            check(data["git"]["deploymentEnabled"][BRANCH] is False, "Bloqueio Git ausente no artefato.")
-            if file.startswith("backend/"):
-                check(data.get("regions") == ["gru1"], "Região da função não aprovada.")
-        linked = checkout / ".vercel"
-        linked.mkdir()
-        (linked / "project.json").write_text(json.dumps({
-            "orgId": project_data["accountId"], "projectId": project_data["id"],
-            "projectName": project_data["name"],
-        }), encoding="utf-8")
-        check(git("rev-parse", "HEAD", cwd=checkout) == RC, "Checkout divergente.")
-        env = None
-        flags = []
-        if overrides:
-            env = {**os.environ, **overrides}
-            flags = ["--meta", "orbitaEnv=pinned-preview-v1"]
-            for key in sorted(overrides):
-                flags.extend(("--env", key))
-            journal.state["pinned_env"] = True
-        journal.state["deploy_started"] = True
-        journal.save()
-        try:
-            deploy = invoke([
-                *cli, "deploy", "--environment=preview", "--scope", scope,
-                "--meta", "githubDeployment=1",
-                "--meta", f"githubCommitRef={BRANCH}",
-                "--meta", f"githubCommitSha={RC}",
-                "--meta", f"orbitaRun={journal.state['run']}",
-                *flags,
-            ], cwd=checkout, env=env, timeout=600)
-        finally:
-            if env is not None:
-                env.clear()
-        urls = [line.strip() for line in deploy.stdout.splitlines() if re.fullmatch(
-            r"https://[a-z0-9-]+\.vercel\.app", line.strip(),
-        )]
-        check(deploy.returncode == 0 and len(set(urls)) == 1,
-              "Deploy sem resultado confirmado. Localize o deployment no painel e retome com -PreviewUrl.")
-        journal.state["candidate_url"] = urls[0]
-        journal.save()
-        return urls[0]
+        deploy = invoke([
+            *cli, "deploy", "--environment=preview", "--scope", scope,
+            "--meta", "githubDeployment=1",
+            "--meta", f"githubCommitRef={BRANCH}",
+            "--meta", f"githubCommitSha={RC}",
+            "--meta", f"orbitaRun={journal.state['run']}",
+            *flags,
+        ], cwd=checkout, env=env, timeout=600)
     finally:
-        git("worktree", "remove", "--force", str(checkout))
+        if env is not None:
+            env.clear()
+    urls = [line.strip() for line in deploy.stdout.splitlines() if re.fullmatch(
+        r"https://[a-z0-9-]+\.vercel\.app", line.strip(),
+    )]
+    check(deploy.returncode == 0 and len(set(urls)) == 1,
+          "Deploy sem resultado confirmado. Localize o deployment no painel e retome com -PreviewUrl.")
+    journal.state["candidate_url"] = urls[0]
+    journal.save()
+    return urls[0]
 
 
 def attest(journal, name, instruction):
@@ -511,7 +639,9 @@ def suite(journal, url, project_origin):
     if journal.state.get("suite_started"):
         check(prompt("Revogue no painel as sessões das contas QA da tentativa interrompida. Digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
               "Sessões temporárias da tentativa anterior pendentes.")
-    result_path.unlink(missing_ok=True)
+    for previous in (result_path, *journal.path.glob("cardapio-*.png")):
+        if previous.is_file():
+            previous.rename(previous.with_name(uuid4().hex + "-" + previous.name))
     check(prompt("Confirme contas temporárias OWNER e EMPLOYEE e dados exclusivamente fictícios no staging, digitando QA FICTICIO: ") == "QA FICTICIO",
           "Testes remotos exigem contas e dados fictícios autorizados.")
     payload = {
@@ -567,7 +697,9 @@ def cli_for_vercel():
         check(package.is_file(), "Use a instalação global npm da CLI oficial da Vercel.")
         binary = json.loads(package.read_text(encoding="utf-8"))["bin"]
         binary = binary["vercel"] if isinstance(binary, dict) else binary
-        return ["node", str(package.parent / binary)]
+        node = shutil.which("node")
+        check(node and (package.parent / binary).is_file(), "Confira Node e instalação da CLI Vercel.")
+        return [node, str(package.parent / binary)]
     return [entry]
 
 
@@ -576,12 +708,26 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
+    with ExitStack() as stack:
+        if not args.rollback:
+            if not all(state["steps"].get(k, {}).get("status") == "aprovado" for k in ("suite", "limpeza")):
+                probe = ("require('axe-core');require('@playwright/test').chromium.launch()"
+                         ".then(b=>b.close()).catch(()=>process.exit(1))")
+                check(shutil.which("node") and invoke(["node", "-e", probe]).returncode == 0,
+                      "Confira Node, npm ci e Chromium do Playwright.")
+            if not (args.preview or state.get("candidate_url") or state.get("preview_url") or state.get("deploy_started")):
+                journal.cli = cli_for_vercel()
+                check(invoke([*journal.cli, "whoami"], data="").returncode == 0, "Confira a sessão da CLI Vercel.")
+                journal.checkout = stack.enter_context(prepare(journal))
+        authenticated_run(journal, args)
+
+
+def authenticated_run(journal, args):
+    state = journal.state
     path = Path(prompt("Caminho da CA oficial do pooler staging: ").strip().strip('"')).expanduser().resolve()
     check(path.is_file() and path.stat().st_size <= 100_000 and b"-----BEGIN CERTIFICATE-----" in path.read_bytes(),
           "CA PEM oficial inválida.")
     if not args.rollback:
-        check(shutil.which("node") and (ROOT / "node_modules/@playwright/test").is_dir(),
-              "Execute npm ci e instale o Chromium do Playwright antes de testar.")
         verify_rotation(journal, path, already_done=args.rotation_already_done)
 
     if not state.get("vercel_team"):
@@ -602,14 +748,18 @@ def run_preview(journal, args, path, api):
     state = journal.state
     project = state["vercel_project"]
     config = project_config(api, project)
+    candidate = None
+    if not args.rollback:
+        check(not state.get("rollback_url"), "Ensaio revertido. Use outro diretório para novo aceite.")
+        candidate = reconcile(api, project, state, args.preview)
     alias, overrides = verify_env(api, project, path, not args.rollback, previously_pinned=bool(state.get("pinned_env")))
     try:
-        run_validated_preview(journal, args, api, project, config, alias, overrides)
+        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate)
     finally:
         overrides.clear()
 
 
-def run_validated_preview(journal, args, api, project, config, alias, overrides):
+def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate):
     state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
     state["alias"] = alias
@@ -622,25 +772,27 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides)
     if args.rollback:
         rollback(api, journal, project, alias, args.rollback)
         return
-    check(not state.get("rollback_url"), "Este ensaio foi revertido. Inicie outro diretório para um novo aceite.")
-    candidate = args.preview or state.get("candidate_url")
-    if not candidate and state.get("deploy_started"):
-        candidate = recover_deployment(api, project, state["run"])
     if not candidate:
-        scope = prompt("Slug da mesma equipe Vercel para a CLI: ").strip()
+        scope = state.get("scope") or prompt("Slug da mesma equipe Vercel para a CLI: ").strip()
         check(re.fullmatch(r"[a-zA-Z0-9_-]+", scope) and config["accountId"] == state["vercel_team"],
               "Equipe de publicação divergente.")
-        if overrides:
+        state["scope"] = scope
+        if overrides and state.get("publish_authorized") != sorted(overrides):
             check(prompt("Para aplicar valores verificados somente ao novo deployment Preview, digite PUBLICAR PREVIEW: ") == "PUBLICAR PREVIEW",
                   "Configuração exclusiva do deployment aguarda confirmação.")
-        candidate = publish(journal, config, scope, cli_for_vercel(), overrides)
+            state["publish_authorized"] = sorted(overrides)
+        journal.save()
+        candidate = reconcile(api, project, state, None)
+        if not candidate:
+            candidate = publish(journal, config, scope, journal.cli, overrides)
     url, deployment_id = verify_deployment(api, candidate, project, pinned_run=state["run"] if overrides else None)
+    check(not state.get("deployment_id") or state["deployment_id"] == deployment_id, "ID de deployment divergente.")
     if state.get("preview_url") and state["preview_url"] != url:
         raise Blocked("O checkpoint já está vinculado a outro deployment.")
     check(deployment_id and deployment_alias(api, alias) == deployment_id,
           "O alias da branch não aponta para este deployment.")
     check(get_status(alias + "/api/v1/health/ready") == 401, "Origem da branch sem recusa anônima HTTP 401.")
-    state.update(candidate_url=url, preview_url=url)
+    state.update(candidate_url=url, preview_url=url, deployment_id=deployment_id)
     journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"], anonimo=401)
     if not all(state["steps"].get(name, {}).get("status") == "aprovado" for name in ("suite", "limpeza")):
         suite(journal, url, alias)
@@ -675,15 +827,23 @@ def main():
         # Mensagens de libs, traces, dados do terminal e respostas dos provedores nunca saem.
         failed = True
         message = str(error) if isinstance(error, Blocked) else f"Interrompido ({type(error).__name__})."
+        if isinstance(error, OSError):
+            message = f"Erro local {error.errno}. Confira espaço, caminho e permissões."
         print(message, file=sys.stderr)
         if journal:
             journal.state["interrupcao"] = message
-            journal.save()
+            try:
+                journal.save()
+            except (OSError, Blocked):
+                print("Falha ao gravar checkpoint.", file=sys.stderr)
     finally:
         if journal:
             try:
                 verdict = journal.report()
                 print(f"{verdict}. Consulte relatorio.md no diretório de evidências.")
+            except (OSError, Blocked):
+                failed = True
+                print("Relatório indisponível. Confira espaço e permissões.", file=sys.stderr)
             finally:
                 journal.lock.close()
     return 2 if failed or verdict != "GO" else 0

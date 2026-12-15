@@ -266,3 +266,5 @@ O [orquestrador da homologação](../docs/aceite-remoto-v9812.md#orquestrador-de
 A [validação de variáveis protegidas](../docs/aceite-remoto-v9812.md#variáveis-protegidas-na-vercel) mantém os valores fora dos relatórios e limita a configuração ao deployment Preview.
 
 A [verificação de retomada no Cloud](../docs/aceite-remoto-v9812.md#verificação-de-retomada-no-cloud) registra o pacote conferido e os bloqueios da execução remota.
+
+A [retomada do Preview no Windows](../docs/aceite-remoto-v9812.md#retomada-do-preview-no-windows) verifica a RC `4ac4b40` antes das credenciais e reconcilia o deployment com o checkpoint original.

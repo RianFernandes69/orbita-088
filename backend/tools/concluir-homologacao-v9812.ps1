@@ -6,11 +6,12 @@ param(
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
 $ErrorActionPreference = 'Stop'
-$backend = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$backend = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $python = Join-Path $backend '.venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $python)) {
     throw 'Instale as dependencias bloqueadas do backend em backend/.venv antes da homologacao.'
 }
+$EvidenceDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EvidenceDirectory)
 $arguments = @('--evidence', $EvidenceDirectory)
 if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
@@ -52,7 +53,7 @@ try {
         }
     }
     $process.WaitForExit()
-    if ($process.ExitCode -ne 0) { throw "Homologacao nao aprovada. Consulte $EvidenceDirectory." }
+    if ($process.ExitCode -ne 0) { throw "Homologacao nao aprovada. Consulte o diretorio de evidencias." }
 } finally {
     try {
         if (-not $process.HasExited) {

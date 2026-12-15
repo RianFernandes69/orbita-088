@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Recuperação do Preview no Windows
+
+- Antecipa as verificações locais, identifica falhas Git sem registrar argumentos e confere o conteúdo da RC por arquivo, inclusive na alternativa com `git archive`.
+- Preserva tentativas interrompidas, reconcilia a Vercel antes da publicação e reaproveita aprovações registradas no mesmo ensaio.
+- Adiciona regressões de interrupção, bloqueio de arquivo, falta de espaço e divergência de deployments.
+
 ## V9.8.12 + V8.12.14 · Evidências de retomada
 
 - Registra a saúde do staging, a conferência do pacote da RC e as verificações remotas que aguardam a retomada na estação autorizada.
