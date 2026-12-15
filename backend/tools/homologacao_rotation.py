@@ -75,6 +75,46 @@ def verify_runtime_role(db, original, successor, marker):
         raise RotationError("Não foi possível provar os privilégios e a sessão da role sucessora no staging.")
 
 
+POOLER_RESIDUAL = """datname = current_database() AND backend_type = 'client backend'
+    AND application_name = 'Supavisor' AND state = 'idle' AND xact_start IS NULL"""
+
+
+def role_sessions(db, role):
+    db.execute("SELECT pg_stat_clear_snapshot()")
+    return db.execute(
+        f"""SELECT pid, backend_start, state_change, ({POOLER_RESIDUAL}) IS TRUE
+            FROM pg_stat_activity WHERE usename = %s ORDER BY pid""", (role,),
+    ).fetchall()
+
+
+def drain_pooler_residuals(db, role, authorize):
+    """Terminate only the exact idle sessions shown and approved for this rotation."""
+    if role not in {"mission_control_owner", "mission_control_runtime"}:
+        raise RotationError("Role fora do escopo de drenagem do staging.")
+    sessions = role_sessions(db, role)
+    if not sessions:
+        return 0
+    if any(not eligible or started is None or changed is None for _, started, changed, eligible in sessions):
+        raise RotationError("Há sessões ativas, em transação ou fora do Supavisor. Nenhuma sessão foi encerrada.")
+    pids = tuple(pid for pid, *_ in sessions)
+    if not authorize(role, pids):
+        raise RotationError("Drenagem das sessões residuais aguarda autorização explícita.")
+    if role_sessions(db, role) != sessions:
+        raise RotationError("As sessões mudaram após a autorização. Rode novamente para conferir o novo inventário.")
+    for pid, started, changed, _ in sessions:
+        db.execute("SELECT pg_stat_clear_snapshot()")
+        result = db.execute(
+            f"""SELECT pg_terminate_backend(pid, 2000) FROM pg_stat_activity
+                WHERE usename = %s AND pid = %s AND backend_start = %s AND state_change = %s
+                  AND ({POOLER_RESIDUAL})""", (role, pid, started, changed),
+        ).fetchone()
+        if result != (True,):
+            raise RotationError("A sessão mudou ou não encerrou. A rotação continua bloqueada.")
+    if role_sessions(db, role):
+        raise RotationError("Ainda há sessões da role após a drenagem. A rotação continua bloqueada.")
+    return len(sessions)
+
+
 def rotate_database_owner(db, role, new):
     if len(new) < 24:
         raise RotationError("Use uma senha exclusiva de pelo menos 24 caracteres.")
@@ -82,7 +122,7 @@ def rotate_database_owner(db, role, new):
         db.execute("SELECT pg_advisory_xact_lock(880094)")
         if db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (role,)).fetchone() != (True,):
             raise RotationError("Role owner de migração não está apta para rotação.")
-        if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (role,)).fetchone() != (False,):
+        if role_sessions(db, role):
             raise RotationError("A role owner ainda tem sessões. Encerre os consumidores antes da troca.")
         verifier = db.pgconn.encrypt_password(new.encode(), role.encode(), b"scram-sha-256").decode()
         db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(role), sql.Literal(verifier)))
@@ -94,13 +134,13 @@ def retire_runtime(db, original):
         state = db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone()
         if state is None:
             raise RotationError("Role runtime antiga não encontrada.")
-        if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (original,)).fetchone() != (False,):
+        if role_sessions(db, original):
             raise RotationError("A role antiga tem sessões abertas. Drene os consumidores antes de retomar.")
         if state[0]:
             db.execute(sql.SQL("ALTER ROLE {} NOLOGIN").format(sql.Identifier(original)))
         if db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone() != (False,):
             raise RotationError("O bloqueio do login antigo não foi confirmado.")
-    if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (original,)).fetchone() != (False,):
+    if role_sessions(db, original):
         raise RotationError("A role antiga ainda tem sessões. Encerre-as e valide novamente.")
 
 

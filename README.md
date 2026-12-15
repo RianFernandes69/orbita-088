@@ -233,3 +233,5 @@ A [verificação de proteção do Preview](docs/aceite-remoto-v9812.md#proteçã
 O [ciclo das contas QA](docs/aceite-remoto-v9812.md#contas-qa-temporárias-e-rotação-de-credenciais-do-banco) controla criação, senhas em memória e revogação no staging.
 
 A [finalização da homologação](docs/aceite-remoto-v9812.md#finalização-do-ensaio-aprovado) reconcilia a suíte aprovada antes de solicitar evidências dos aceites.
+
+A [drenagem do Supavisor](docs/aceite-remoto-v9812.md#sessões-residuais-do-supavisor) trata conexões ociosas da role em manutenção mediante autorização explícita.

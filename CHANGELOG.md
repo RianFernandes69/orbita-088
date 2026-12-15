@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Sessões residuais na rotação
+
+- Identifica e drena conexões ociosas do Supavisor mediante autorização. Mantém a verificação de zero sessões na rotação OWNER e na revogação runtime.
+
 ## V9.8.12 + V8.12.14 · Finalização da homologação
 
 - Reconcilia a suíte, o checkpoint e o relatório, aceita respostas opcionais vazias no Windows e valida a rotação de credenciais no Preview protegido.

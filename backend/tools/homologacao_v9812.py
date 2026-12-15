@@ -26,7 +26,7 @@ from sqlalchemy.exc import ArgumentError
 
 from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
 from tools.homologacao_rotation import (
-    RotationError, retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
+    RotationError, drain_pooler_residuals, retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
 )
 from tools.supabase_staging import OWNER, RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
@@ -957,6 +957,14 @@ def run_preview(journal, args, path, api):
         overrides.clear()
 
 
+def authorize_pooler_drain(role, pids):
+    listed = ", ".join(map(str, pids))
+    return prompt(
+        f"{role}: sessões ociosas do Supavisor sem transação, PID(s) {listed}. "
+        "Com os consumidores pausados, digite DRENAR SUPAVISOR para encerrar somente essas sessões: "
+    ) == "DRENAR SUPAVISOR"
+
+
 def cutover_runtime(journal, candidate, certificate, api, project):
     journal.phase = "rotacao_runtime"
     check(reconcile_evidence(journal), "Recupere a aprovação do Preview anterior antes da troca.")
@@ -988,14 +996,16 @@ def cutover_runtime(journal, candidate, certificate, api, project):
             check(prompt("Confirme que todos os consumidores migraram. Para bloquear a role antiga, digite REVOGAR RUNTIME: ") == "REVOGAR RUNTIME",
                   "Revogação runtime aguarda autorização.")
             check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação.")
-            journal.step("rotacao_runtime", "bloqueado", sucessor=url)
+            drained = drain_pooler_residuals(db, RUNTIME, authorize_pooler_drain)
+            journal.step("rotacao_runtime", "bloqueado", sucessor=url, sessoes_pooler_drenadas=drained)
             retire_runtime(db, RUNTIME)
         verify_runtime_preview(opener, url, alias, bypass)
         check(deployment_alias(api, alias) == deployment_id, "O alias mudou após a revogação.")
         if state.get("fase_interrupcao") == "rotacao_runtime":
             state.pop("interrupcao", None)
             state.pop("fase_interrupcao", None)
-        journal.step("rotacao_runtime", "aprovado", sucessor=url, tls_verify_full=True, login_antigo=False)
+        journal.step("rotacao_runtime", "aprovado", sucessor=url, tls_verify_full=True, login_antigo=False,
+                     sessoes_pooler_drenadas=drained)
     except RotationError as error:
         raise Blocked(str(error)) from None
     finally:
@@ -1016,6 +1026,7 @@ def rotate_verified_database_owner(journal, url, alias, certificate):
     def opener():
         return build_opener(NoRedirect())
 
+    drained = previous.get("sessoes_pooler_drenadas", 0)
     try:
         verify_runtime_preview(opener, url, alias, bypass)
         if previous.get("troca_iniciada"):
@@ -1027,11 +1038,12 @@ def rotate_verified_database_owner(journal, url, alias, certificate):
             with connection(hidden("Senha atual do owner de banco: "), certificate, OWNER):
                 pass
             with connection(hidden("Senha administrativa corrente do staging: "), certificate, "postgres") as db:
-                journal.step("rotacao_owner", "bloqueado", troca_iniciada=True)
+                drained += drain_pooler_residuals(db, OWNER, authorize_pooler_drain)
+                journal.step("rotacao_owner", "bloqueado", troca_iniciada=True, sessoes_pooler_drenadas=drained)
                 try:
                     rotate_database_owner(db, OWNER, new)
                 except RotationError:
-                    journal.step("rotacao_owner", "bloqueado")
+                    journal.step("rotacao_owner", "bloqueado", sessoes_pooler_drenadas=drained)
                     raise
             with connection(new, certificate, OWNER):
                 pass
@@ -1039,7 +1051,7 @@ def rotate_verified_database_owner(journal, url, alias, certificate):
         if journal.state.get("fase_interrupcao") == "rotacao_owner":
             journal.state.pop("interrupcao", None)
             journal.state.pop("fase_interrupcao", None)
-        journal.step("rotacao_owner", "aprovado", tls_verify_full=True, readiness=True)
+        journal.step("rotacao_owner", "aprovado", tls_verify_full=True, readiness=True, sessoes_pooler_drenadas=drained)
     except RotationError as error:
         raise Blocked(str(error)) from None
     finally:

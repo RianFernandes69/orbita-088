@@ -581,3 +581,39 @@ def test_pwsh_empty_optional_answer_and_eof(monkeypatch):
     assert qa.prompt("Opcional") == ""
     with pytest.raises(qa.Blocked, match="Entrada interrompida"):
         qa.prompt("Opcional")
+
+
+def test_owner_checks_password_then_drains_pooler_before_alter(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    journal = qa.Journal(tmp_path)
+    calls = []
+
+    @contextmanager
+    def connect(password, certificate, role):
+        calls.append(("open", role))
+        yield object()
+        calls.append(("close", role))
+
+    monkeypatch.setattr(qa, "connection", connect)
+    monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
+    monkeypatch.setattr(qa, "prompt", Mock(return_value="ROTACIONAR OWNER DB"))
+    monkeypatch.setattr(qa, "hidden", Mock(side_effect=["a" * 24, "a" * 24, "bypass", "current", "admin"]))
+
+    def drain(db, role, authorize):
+        assert ("close", qa.OWNER) in calls
+        calls.append(("drain", role))
+        return 1
+
+    def rotate(db, role, new):
+        assert calls[-1] == ("drain", role)
+        calls.append(("rotate", role))
+
+    monkeypatch.setattr(qa, "drain_pooler_residuals", drain)
+    monkeypatch.setattr(qa, "rotate_database_owner", rotate)
+    try:
+        qa.rotate_verified_database_owner(journal, "https://unique.vercel.app", "https://alias.vercel.app", tmp_path / "ca")
+        assert journal.state["steps"]["rotacao_owner"]["sessoes_pooler_drenadas"] == 1
+        assert calls.count(("open", qa.OWNER)) == 2
+    finally:
+        journal.lock.close()
