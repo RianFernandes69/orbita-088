@@ -289,15 +289,75 @@ async function checkUi(client) {
     }
 }
 
+function vercelAuthCallback(value, requested) {
+    try {
+        const target = new URL(value);
+        const urls = target.searchParams.getAll('url');
+        const nonces = target.searchParams.getAll('nonce');
+        return (
+            target.origin === 'https://vercel.com' &&
+            !target.username &&
+            !target.password &&
+            !target.hash &&
+            target.pathname === '/sso-api' &&
+            urls.length === 1 &&
+            urls[0] === requested &&
+            nonces.length === 1 &&
+            Boolean(nonces[0])
+        );
+    } catch {
+        return false;
+    }
+}
+
+async function protectedReadiness(client, label, base) {
+    const url = base + health;
+    const denied = await client.get(url, {
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
+        maxRedirects: 0,
+        timeout: 15000
+    });
+    const status = denied.status();
+    const headers = denied.headers();
+    const evidence = { status, comprovada: false };
+    report['protecao_' + label] = evidence;
+    assert(headers['x-vercel-id'], 'Sem sinal de edge Vercel');
+    if ([302, 303, 307, 308].includes(status)) {
+        evidence.comprovada = vercelAuthCallback(headers.location, url);
+    } else if (status === 401 && headers['content-type']?.split(';')[0].trim() === 'application/json') {
+        const body = await denied.json();
+        evidence.comprovada =
+            body?.error?.code === '401' &&
+            body?.protection?.vercel_auth_enabled === true &&
+            vercelAuthCallback(body?.protection?.vercel_auth_callback, url);
+    }
+    assert(evidence.comprovada, 'Proteção anônima');
+}
+
 async function healthAndLatency() {
+    const targets = [
+        ['deployment', config.unique],
+        ['alias', config.origin]
+    ];
+    for (const [label, base] of targets) {
+        const anonymous = await request.newContext();
+        try {
+            await protectedReadiness(anonymous, label, base);
+        } finally {
+            await anonymous.dispose();
+        }
+    }
     const client = await request.newContext();
     try {
-        for (const base of [config.unique, config.origin]) {
-            const denied = await client.get(base + health, { maxRedirects: 0 });
-            assert(denied.status() === 401, 'Proteção anônima');
+        for (const [label, base] of targets) {
+            const ready = await client.get(base + health, {
+                headers: { ...bypass, Accept: 'application/json' },
+                maxRedirects: 0,
+                timeout: 15000
+            });
+            report['readiness_' + label] = { status: ready.status() };
+            assert(ready.status() === 200 && (await ready.json()).status === 'ok', 'Readiness autenticado');
         }
-        const ready = await client.get(config.unique + health, { headers: bypass, maxRedirects: 0 });
-        assert(ready.status() === 200 && (await ready.json()).status === 'ok', 'Readiness do deployment');
         for (const path of [health, api + '/catalog']) {
             const samples = [];
             for (let index = 0; index < 12; index += 1) {

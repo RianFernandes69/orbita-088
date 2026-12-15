@@ -40,7 +40,7 @@ Na estação autorizada, após cumprir a rotação e configurar o Preview confor
 .\backend\tools\concluir-homologacao-v9812.ps1
 ```
 
-O script usa a sessão existente da CLI, cria um checkout descartável no SHA exato, solicita a confirmação das configurações do ambiente e publica somente Preview. Testa a recusa HTTP 401 no readiness sem sessão e sem seguir redirecionamentos. Esse teste não comprova readiness autenticado. Para retomar de um deployment já criado, execute o mesmo script com `-PreviewUrl` e a URL única `https://….vercel.app` exibida pela Vercel. Em caso de build cancelado pelo filtro, siga a exceção de redeploy no runbook e retome com a URL do build concluído. Ao finalizar, aplique o [rollback documentado](release-candidate-v9812.md#rollback-do-preview) se algum critério falhar.
+O script usa a sessão existente da CLI, cria um checkout descartável no SHA exato, solicita a confirmação das configurações do ambiente e publica somente Preview. Testa a proteção no readiness sem sessão e sem seguir redirecionamentos. Antes do login de QA, exige também readiness autenticado. Para retomar de um deployment já criado, execute o mesmo script com `-PreviewUrl` e a URL única `https://….vercel.app` exibida pela Vercel. Em caso de build cancelado pelo filtro, siga a exceção de redeploy no runbook e retome com a URL do build concluído. Ao finalizar, aplique o [rollback documentado](release-candidate-v9812.md#rollback-do-preview) se algum critério falhar.
 
 ## Orquestrador de homologação
 
@@ -90,3 +90,11 @@ Atualize a branch por avanço direto e repita o comando PowerShell acima na esta
 Antes das credenciais, o script testa o Chromium quando a suíte está pendente e, para uma nova publicação, a sessão da CLI e o pacote. Se o worktree falhar, consulte a operação, código e categoria em `diagnosticos`. A alternativa usa `git archive` da RC exata. Ambos os métodos conferem os blobs e os manifestos. O Git recebe opções locais ao processo.
 
 A consulta por `orbitaRun` ocorre antes da configuração e novamente antes do envio. Builds em andamento permitem até 60 novas consultas a intervalos de cinco segundos. Envio iniciado sem resultado comprovado impede outro envio. Preserve `estado.json`, cópias em `anterior-*`, relatórios e capturas. A retomada ignora etapas aprovadas, revalida o acesso e solicita segredos em memória. Versões anteriores não gravavam o slug nem a autorização `PUBLICAR PREVIEW`. Confirme-os uma vez se solicitados. Atestações humanas pendentes continuam obrigatórias.
+
+### Proteção efetiva do Preview no readiness
+
+No alias documentado, uma consulta anônima observou HTTP 302 para o SSO oficial da Vercel. Com `Accept: application/json`, observou HTTP 401 com metadados de Vercel Authentication. As duas respostas vincularam o callback ao readiness solicitado. A URL única do deployment da estação Windows ainda precisa ser verificada no próprio checkpoint.
+
+O orquestrador verifica projeto, branch, RC, `gru1` e o vínculo do alias antes de aprovar a proteção. Aceita a resposta JSON HTTP 401 que identifica Vercel Authentication ou um redirecionamento HTTP 3xx reconhecido para `https://vercel.com/sso-api`. Ambos exigem sinal do edge da Vercel e callback de login vinculado à URL exata do readiness. A verificação anônima não segue o callback. Erros genéricos, redirecionamentos da aplicação e respostas abertas mantêm a etapa bloqueada. O relatório registra o status, a origem classificada e a presença de redirecionamento, sem copiar destinos, nonces, corpo ou cookies.
+
+Execute o mesmo comando com o diretório de evidências original. A reconciliação reaproveita o candidato existente. A suíte repete a verificação anônima com sessões separadas e exige HTTP 200 com readiness válido usando o token de automação em ambos os endereços antes dos testes com as contas QA. [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication) · [Escopo da proteção](https://vercel.com/docs/deployment-protection#standard-protection)

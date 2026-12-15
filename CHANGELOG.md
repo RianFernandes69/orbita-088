@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Proteção efetiva do Preview
+
+- Distingue desafios de Vercel Authentication de erros e redirecionamentos genéricos, preserva o deployment reconciliado e exige readiness autenticado nos dois domínios antes da suíte.
+
 ## V9.8.12 + V8.12.14 · Recuperação do Preview no Windows
 
 - Antecipa as verificações locais, identifica falhas Git sem registrar argumentos e confere o conteúdo da RC por arquivo, inclusive na alternativa com `git archive`.

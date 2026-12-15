@@ -91,6 +91,7 @@ def test_refuses_rollback_when_alias_changed(tmp_path, monkeypatch):
     monkeypatch.setattr(qa, "verify_deployment", lambda api, url, project: (url, urlsplit_for_test(url)))
     monkeypatch.setattr(qa, "deployment_alias", lambda api, url: "unrelated")
     api = Mock()
+    monkeypatch.setattr(qa, "require_protection", Mock())
     try:
         with pytest.raises(qa.Blocked, match="não aponta"):
             qa.rollback(api, journal, "prj_x", "https://alias.vercel.app", "https://previous.vercel.app")
@@ -116,11 +117,11 @@ def test_api_never_decrypts_inherited_preview_value(monkeypatch, tmp_path):
 
 
 def test_readiness_open_to_anonymous_fails(monkeypatch):
-    monkeypatch.setattr(qa, "get_status", lambda url: 200)
-    data = dict(projectId="prj_x", target=None, url="unique.vercel.app", regions=["gru1"],
-                readyState="READY", meta={"githubCommitRef": qa.BRANCH, "githubCommitSha": qa.RC})
-    with pytest.raises(qa.Blocked, match="Recusa anônima"):
-        qa.verify_deployment(Mock(api=Mock(return_value=data)), "https://unique.vercel.app", "prj_x")
+    monkeypatch.setattr(qa, "get_status", lambda url: {
+        "status": 200, "origem": "via_edge_vercel", "redirecionamento": False,
+    })
+    with pytest.raises(qa.Blocked, match="HTTP 200.*Proteção efetiva"):
+        qa.require_protection("https://unique.vercel.app", "deployment")
 
 
 def test_recovers_only_unique_ready_deployment():
@@ -387,3 +388,68 @@ def test_windows_status_respects_checkout_line_endings(tmp_path):
     git("update-index", "--really-refresh")
     file.write_bytes(b"line\r\n")
     assert git("status", "--porcelain") == ""
+
+
+@pytest.mark.parametrize(("status", "kind", "edge", "approved"), [
+    (302, "bound", True, True),
+    (302, "different_host", True, False),
+    (302, "other_redirect", True, False),
+    (302, "bound", False, False),
+    (401, "json", True, True),
+    (401, "application", True, False),
+    (403, "bound", True, False),
+    (503, "application", True, False),
+])
+def test_classifies_http_response_without_disclosing_callback(monkeypatch, status, kind, edge, approved):
+    from email.message import Message
+    from io import BytesIO
+    from urllib.error import HTTPError
+    from urllib.parse import urlencode
+
+    url = "https://unique.vercel.app" + qa.READINESS
+    callback = "https://vercel.com/sso-api?" + urlencode({
+        "url": "https://other.vercel.app" if kind == "different_host" else url,
+        "nonce": "fixture-oculta",
+    })
+    headers = Message()
+    if edge:
+        headers["x-vercel-id"] = "fixture-edge"
+    if status in (302, 403):
+        headers["Location"] = callback if kind != "other_redirect" else "https://example.test/login"
+    headers["Content-Type"] = "application/json"
+    body = {"error": {"code": "401"}}
+    if kind == "json":
+        body["protection"] = {"vercel_auth_enabled": True, "vercel_auth_callback": callback}
+    opener = Mock()
+    opener.open.side_effect = HTTPError(url, status, "fixture", headers, BytesIO(qa.json.dumps(body).encode()))
+    monkeypatch.setattr(qa, "build_opener", Mock(return_value=opener))
+    result = qa.get_status(url)
+    assert result["status"] == status
+    assert (result["origem"] == "vercel_authentication") is approved
+    assert "fixture-oculta" not in repr(result)
+    assert opener.open.call_args.args[0].get_header("Accept") == "application/json"
+
+
+def test_protection_failure_preserves_candidate_for_next_attempt(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    journal = qa.Journal(tmp_path)
+    url = "https://unique.vercel.app"
+    alias = "https://alias.vercel.app"
+    monkeypatch.setattr(qa, "verify_deployment", Mock(return_value=(url, "dpl_x")))
+    monkeypatch.setattr(qa, "deployment_alias", Mock(return_value="dpl_x"))
+    monkeypatch.setattr(qa, "publish", Mock(side_effect=AssertionError("duplicação")))
+    monkeypatch.setattr(qa, "get_status", Mock(return_value={
+        "status": 302, "origem": "via_edge_vercel", "redirecionamento": True,
+    }))
+    try:
+        with pytest.raises(qa.Blocked, match="HTTP 302"):
+            qa.run_validated_preview(journal, SimpleNamespace(rollback=None, preview=None), Mock(),
+                                     "prj_x", {}, alias, {}, url)
+        assert journal.state["candidate_url"] == url
+        assert journal.state["deployment_id"] == "dpl_x"
+        assert journal.state["steps"]["preview"]["status"] == "bloqueado"
+        assert journal.state["protecao_preview"]["deployment"]["status"] == 302
+        qa.publish.assert_not_called()
+    finally:
+        journal.lock.close()

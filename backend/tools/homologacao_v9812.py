@@ -16,7 +16,7 @@ import time
 import zipfile
 from contextlib import ExitStack, contextmanager
 from urllib.error import HTTPError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
 
@@ -258,12 +258,67 @@ class Journal:
         return verdict
 
 
-def get_status(url):
+READINESS = "/api/v1/health/ready"
+
+
+def vercel_auth_callback(location, requested):
+    if not isinstance(location, str):
+        return False
     try:
-        with build_opener(NoRedirect()).open(Request(url), timeout=15) as response:
-            return response.status
+        target = urlsplit(location)
+        params = parse_qs(target.query)
+        return (
+            target.scheme == "https" and target.netloc == "vercel.com"
+            and target.path == "/sso-api" and not target.fragment
+            and params.get("url") == [requested]
+            and len(params.get("nonce", [])) == 1
+        )
+    except (TypeError, ValueError):
+        return False
+
+
+def get_status(url):
+    request = Request(url, headers={"Accept": "application/json", "Cache-Control": "no-cache"})
+    try:
+        response = build_opener(NoRedirect()).open(request, timeout=15)
     except HTTPError as error:
-        return error.code
+        response = error
+    with response:
+        status = response.code
+        edge = bool(response.headers.get("x-vercel-id"))
+        location = response.headers.get("Location", "")
+        media = response.headers.get_content_type()
+        authenticated = False
+        if edge and status in (302, 303, 307, 308):
+            authenticated = vercel_auth_callback(location, url)
+        elif edge and status == 401 and media == "application/json":
+            try:
+                payload = json.loads(response.read(65536))
+                protection = payload["protection"]
+                authenticated = (
+                    payload["error"]["code"] == "401"
+                    and protection["vercel_auth_enabled"] is True
+                    and vercel_auth_callback(protection["vercel_auth_callback"], url)
+                )
+            except (KeyError, TypeError, ValueError):
+                pass
+        return {
+            "status": status,
+            "origem": "vercel_authentication" if authenticated else "via_edge_vercel" if edge else "não identificada",
+            "redirecionamento": bool(location),
+        }
+
+
+def require_protection(base, label, journal=None):
+    evidence = get_status(base + READINESS)
+    summary = (f"{label} readiness: HTTP {evidence['status']}, origem {evidence['origem']}, "
+               f"redirecionamento {'sim' if evidence['redirecionamento'] else 'não'}.")
+    print(summary)
+    if journal:
+        journal.state.setdefault("protecao_preview", {})[label] = evidence
+        journal.save()
+    check(evidence["origem"] == "vercel_authentication",
+          summary + " Proteção efetiva não comprovada.")
 
 
 class VercelHTTPError(Blocked):
@@ -514,7 +569,6 @@ def verify_deployment(api, url, project, *, sha=RC, pinned_run=None):
     deployed_sha = meta.get("githubCommitSha") or meta.get("gitCommitSha")
     check(deployed_sha == sha, "SHA do deployment não aprovado.")
     check(set(data.get("regions") or []) == {"gru1"}, "Região exclusiva gru1 não comprovada.")
-    check(get_status(url + "/api/v1/health/ready") == 401, "Recusa anônima HTTP 401 não comprovada.")
     return url, data.get("id")
 
 
@@ -680,13 +734,14 @@ def rollback(api, journal, project, alias, approved):
     _, candidate_id = verify_deployment(api, candidate, project)
     check(previous_id and candidate_id and previous_id != candidate_id, "Destino de rollback inválido.")
     current = deployment_alias(api, alias)
+    require_protection(previous, "deployment_rollback", journal)
     if current != previous_id:
         check(current == candidate_id, "O alias não aponta para o candidato deste ensaio.")
         check(prompt("Para reassociar somente o alias protegido da homologação, digite REVERTER PREVIEW: ") == "REVERTER PREVIEW",
               "Rollback não autorizado.")
         api.api(f"/v2/deployments/{previous_id}/aliases", data={"alias": urlsplit(alias).hostname})
-    check(deployment_alias(api, alias) == previous_id and get_status(alias + "/api/v1/health/ready") == 401,
-          "Rollback sem confirmação da proteção e destino.")
+    check(deployment_alias(api, alias) == previous_id, "Rollback sem confirmação do destino.")
+    require_protection(alias, "alias_rollback", journal)
     journal.state["rollback_url"] = previous
     journal.save()
 
@@ -794,9 +849,14 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
         raise Blocked("O checkpoint já está vinculado a outro deployment.")
     check(deployment_id and deployment_alias(api, alias) == deployment_id,
           "O alias da branch não aponta para este deployment.")
-    check(get_status(alias + "/api/v1/health/ready") == 401, "Origem da branch sem recusa anônima HTTP 401.")
-    state.update(candidate_url=url, preview_url=url, deployment_id=deployment_id)
-    journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"], anonimo=401)
+    state.update(candidate_url=url, deployment_id=deployment_id)
+    journal.step("preview", "bloqueado", url=url, sha=RC, regioes=["gru1"])
+    require_protection(url, "deployment", journal)
+    require_protection(alias, "alias", journal)
+    check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação de proteção.")
+    state["preview_url"] = url
+    journal.step("preview", "aprovado", url=url, sha=RC, regioes=["gru1"],
+                 protecao=state["protecao_preview"])
     if not all(state["steps"].get(name, {}).get("status") == "aprovado" for name in ("suite", "limpeza")):
         suite(journal, url, alias)
         if deployment_alias(api, alias) != deployment_id:
