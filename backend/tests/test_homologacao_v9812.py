@@ -537,7 +537,7 @@ def test_completed_suite_resumes_acceptances_without_network_or_stale_error(tmp_
         monkeypatch.setattr(qa, "git", Mock(side_effect=[qa.BRANCH, "", ""]))
         monkeypatch.setattr(qa, "authenticated_run", Mock(side_effect=AssertionError("reexecução")))
         monkeypatch.setattr(qa, "prompt", Mock(return_value=""))
-        qa.run(journal, SimpleNamespace(rollback=None, preview=None, rotate_owner=False, retire_runtime=None))
+        qa.run(journal, SimpleNamespace(rollback=None, preview=None, rotate_owner=False, rotate_database_owner=False, retire_runtime=None))
         persisted = qa.json.loads((tmp_path / "estado.json").read_text(encoding="utf-8"))
         report = (tmp_path / "relatorio.md").read_text(encoding="utf-8")
         assert "interrupcao" not in persisted

@@ -26,9 +26,9 @@ from sqlalchemy.exc import ArgumentError
 
 from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
 from tools.homologacao_rotation import (
-    RotationError, retire_runtime, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
+    RotationError, retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
 )
-from tools.supabase_staging import RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
+from tools.supabase_staging import OWNER, RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "feature/mission-control-v9.8.9-homologacao"
@@ -892,7 +892,7 @@ def run(journal, args):
           "Use a branch homologação atualizada e limpa.")
     git("merge-base", "--is-ancestor", RC, "HEAD")
     state = journal.state
-    if not (args.rollback or args.preview or args.rotate_owner or args.retire_runtime) and reconcile_evidence(journal):
+    if not (args.rollback or args.preview or args.rotate_owner or args.rotate_database_owner or args.retire_runtime) and reconcile_evidence(journal):
         finish_acceptances(journal)
         return
     with ExitStack() as stack:
@@ -950,7 +950,7 @@ def run_preview(journal, args, path, api):
 
     try:
         recover_qa_accounts(journal, connect)
-        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect)
+        run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect, path)
     except QAAccountError as error:
         raise Blocked(str(error)) from None
     finally:
@@ -1002,8 +1002,52 @@ def cutover_runtime(journal, candidate, certificate, api, project):
         del bypass
 
 
-def rotate_verified_owner(journal, url, alias, connect):
+def rotate_verified_database_owner(journal, url, alias, certificate):
     journal.phase = "rotacao_owner"
+    previous = journal.state["steps"].get("rotacao_owner", {})
+    check(prompt("Confirme a migração dos consumidores da role OWNER do staging: digite ROTACIONAR OWNER DB: ")
+          == "ROTACIONAR OWNER DB", "Rotação do owner de banco aguarda autorização.")
+    new = hidden("Nova senha do owner de banco já guardada no cofre local: ")
+    check(len(new) >= 24 and new == hidden("Repita a nova senha do owner de banco: "),
+          "A confirmação da senha do owner de banco diverge ou é curta.")
+    bypass = hidden("Token de automação do Preview: ")
+    check(bool(bypass), "Token de automação ausente.")
+
+    def opener():
+        return build_opener(NoRedirect())
+
+    try:
+        verify_runtime_preview(opener, url, alias, bypass)
+        if previous.get("troca_iniciada"):
+            # Após resposta incerta, aceite somente prova da senha nova. Uma
+            # falha demanda conferência humana, sem segunda troca às cegas.
+            with connection(new, certificate, OWNER):
+                pass
+        else:
+            with connection(hidden("Senha atual do owner de banco: "), certificate, OWNER):
+                pass
+            with connection(hidden("Senha administrativa corrente do staging: "), certificate, "postgres") as db:
+                journal.step("rotacao_owner", "bloqueado", troca_iniciada=True)
+                try:
+                    rotate_database_owner(db, OWNER, new)
+                except RotationError:
+                    journal.step("rotacao_owner", "bloqueado")
+                    raise
+            with connection(new, certificate, OWNER):
+                pass
+        verify_runtime_preview(opener, url, alias, bypass)
+        if journal.state.get("fase_interrupcao") == "rotacao_owner":
+            journal.state.pop("interrupcao", None)
+            journal.state.pop("fase_interrupcao", None)
+        journal.step("rotacao_owner", "aprovado", tls_verify_full=True, readiness=True)
+    except RotationError as error:
+        raise Blocked(str(error)) from None
+    finally:
+        del new, bypass
+
+
+def rotate_verified_owner(journal, url, alias, connect):
+    journal.phase = "rotacao_owner_app"
     check(journal.state["steps"].get("suite", {}).get("status") == "aprovado",
           "Conclua a suíte do Preview antes de rotacionar o OWNER.")
     check(prompt("Autorize a troca somente do OWNER permanente no staging: digite ROTACIONAR OWNER: ") == "ROTACIONAR OWNER",
@@ -1014,23 +1058,23 @@ def rotate_verified_owner(journal, url, alias, connect):
     check(new == hidden("Repita a nova senha: "), "A confirmação da senha do OWNER diverge.")
     bypass = hidden("Token de automação do Preview: ")
     check(bool(bypass), "Token de automação ausente.")
-    journal.step("rotacao_owner", "bloqueado")
+    journal.step("rotacao_owner_app", "bloqueado")
     try:
         with connect() as db:
             user_id, email = rotate_owner(db, email, current, new)
         verify_owner_preview(lambda handler: build_opener(NoRedirect(), handler), url, alias,
                              bypass, user_id, email, new)
-        if journal.state.get("fase_interrupcao") == "rotacao_owner":
+        if journal.state.get("fase_interrupcao") == "rotacao_owner_app":
             journal.state.pop("interrupcao", None)
             journal.state.pop("fase_interrupcao", None)
-        journal.step("rotacao_owner", "aprovado", staging=True, readiness=True, login=True)
+        journal.step("rotacao_owner_app", "aprovado", staging=True, readiness=True, login=True)
     except RotationError as error:
         raise Blocked(str(error)) from None
     finally:
         del email, current, new, bypass
 
 
-def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None):
+def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None, certificate=None):
     state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
     state["alias"] = alias
@@ -1079,6 +1123,8 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
         if deployment_alias(api, alias) != deployment_id:
             journal.step("suite", "reprovado", motivo="Alias mudou durante a execução.")
     reconcile_evidence(journal)
+    if getattr(args, "rotate_database_owner", False):
+        rotate_verified_database_owner(journal, url, alias, certificate)
     if getattr(args, "rotate_owner", False):
         rotate_verified_owner(journal, url, alias, connect)
     finish_acceptances(journal)
@@ -1092,6 +1138,7 @@ def main():
     action.add_argument("--rollback")
     parser.add_argument("--rotation-already-done", action="store_true")
     action.add_argument("--rotate-owner", action="store_true")
+    action.add_argument("--rotate-database-owner", action="store_true")
     action.add_argument("--retire-runtime")
     args = parser.parse_args(json.loads(sys.stdin.readline().lstrip("\ufeff")) if POWERSHELL_STDIO else None)
     journal = None

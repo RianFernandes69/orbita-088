@@ -28,3 +28,14 @@ def test_runtime_retirement_stops_if_old_role_is_still_in_use():
     with pytest.raises(rotation.RotationError, match="sessões abertas"):
         rotation.retire_runtime(db, "mission_control_runtime")
     assert not any("ALTER" in str(call.args[0]) for call in db.execute.call_args_list)
+
+
+def test_database_owner_uses_scram_verifier_instead_of_plain_password():
+    db = MagicMock()
+    db.execute.return_value.fetchone.side_effect = [(True,), (False,)]
+    db.pgconn.encrypt_password.return_value = b"fixture-verifier"
+    password = "dummy-fixed-meets-minimum-length"
+    rotation.rotate_database_owner(db, "mission_control_owner", password)
+    db.pgconn.encrypt_password.assert_called_once_with(password.encode(), b"mission_control_owner", b"scram-sha-256")
+    assert password not in repr(db.execute.call_args_list)
+    assert "fixture-verifier" in repr(db.execute.call_args_list[-1])

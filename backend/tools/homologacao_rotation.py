@@ -6,6 +6,8 @@ from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request
 from uuid import uuid4
 
+from psycopg import sql
+
 from app.core.access import hash_password, verifies
 from app.schemas.access import Login, PasswordChange
 
@@ -73,9 +75,20 @@ def verify_runtime_role(db, original, successor, marker):
         raise RotationError("Não foi possível provar os privilégios e a sessão da role sucessora no staging.")
 
 
-def retire_runtime(db, original):
-    from psycopg import sql
+def rotate_database_owner(db, role, new):
+    if len(new) < 24:
+        raise RotationError("Use uma senha exclusiva de pelo menos 24 caracteres.")
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(880094)")
+        if db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (role,)).fetchone() != (True,):
+            raise RotationError("Role owner de migração não está apta para rotação.")
+        if db.execute("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s)", (role,)).fetchone() != (False,):
+            raise RotationError("A role owner ainda tem sessões. Encerre os consumidores antes da troca.")
+        verifier = db.pgconn.encrypt_password(new.encode(), role.encode(), b"scram-sha-256").decode()
+        db.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(sql.Identifier(role), sql.Literal(verifier)))
 
+
+def retire_runtime(db, original):
     with db.transaction():
         db.execute("SELECT pg_advisory_xact_lock(880093)")
         state = db.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname=%s", (original,)).fetchone()

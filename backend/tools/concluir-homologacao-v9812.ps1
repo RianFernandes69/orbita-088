@@ -4,6 +4,7 @@ param(
     [string] $RollbackUrl,
     [switch] $RotationAlreadyDone,
     [switch] $RotateOwner,
+    [switch] $RotateDatabaseOwner,
     [string] $RetireRuntime,
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
@@ -19,6 +20,7 @@ if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
 if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }
 if ($RotateOwner) { $arguments += '--rotate-owner' }
+if ($RotateDatabaseOwner) { $arguments += '--rotate-database-owner' }
 if ($RetireRuntime) { $arguments += @('--retire-runtime', $RetireRuntime) }
 
 $utf8 = [Text.UTF8Encoding]::new($false)
