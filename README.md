@@ -239,3 +239,5 @@ A [drenagem do Supavisor](docs/aceite-remoto-v9812.md#sessões-residuais-do-supa
 O [roteiro de retomada da rotação](docs/aceite-remoto-v9812.md#credenciais-e-retomada-da-rotação-de-banco) lista as entradas do cofre e os checkpoints usados.
 
 A [rotação automatizada da RUNTIME](docs/aceite-remoto-v9812.md#rotação-automatizada-da-runtime-de-staging) prepara e valida o Preview sucessor antes da transferência do alias.
+
+A [retomada com Supavisor](docs/aceite-remoto-v9812.md#retomada-quando-o-supavisor-usa-o-nome-padrão-da-sessão) comprova a role do Preview pela requisição observada no PostgreSQL.

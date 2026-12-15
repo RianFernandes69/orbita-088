@@ -26,7 +26,8 @@ from sqlalchemy.exc import ArgumentError
 
 from tools.homologacao_qa_accounts import QAAccounts, QAAccountError
 from tools.homologacao_rotation import (
-    RotationError, drain_pooler_residuals, grant_runtime_successor, provision_runtime_successor,
+    RotationError, drain_pooler_residuals, grant_runtime_successor, probe_inactive_login, prove_runtime_login,
+    provision_runtime_successor,
     retire_runtime, rotate_database_owner, rotate_owner, verify_owner_preview, verify_runtime_preview, verify_runtime_role,
 )
 from tools.supabase_staging import OWNER, RUNTIME, StageError, checked_url, hidden as terminal_secret, open_connection
@@ -105,7 +106,7 @@ def git(*args, cwd=ROOT):
         causes = {
             "espaço insuficiente": "no space|disk full|not enough space",
             "caminho longo": "too long|filename longer",
-            "permissão ou bloqueio": "denied|cannot lock|unable to lock|in use|ownership",
+            "permissão ou bloqueio": "denied|cannot lock|unable to lock|in use|ownership|unable to unlink|failed to delete",
             "diretório residual": "already exists|already registered|not empty",
             "objeto indisponível": "bad object|invalid reference|not a valid",
         }
@@ -158,20 +159,22 @@ def prepare(journal):
     wt = root / "wt"
     added = False
     try:
-        try:
-            git("worktree", "add", "--detach", str(wt), RC)
-            added = True
-            check(git("rev-parse", "HEAD", cwd=wt) == RC, "Checkout divergente.")
-            verify_package(wt, files)
-            folder = wt
-        except (Blocked, OSError) as error:
-            reason = str(error) if isinstance(error, Blocked) else f"Erro local {error.errno}"
-            print(reason + " Usando pacote isolado.")
-            journal.state.setdefault("diagnosticos", []).append(reason)
-            journal.save()
+        folder = root / "rc"
+        if os.name != "nt":
+            try:
+                git("worktree", "add", "--detach", str(wt), RC)
+                added = True
+                check(git("rev-parse", "HEAD", cwd=wt) == RC, "Checkout divergente.")
+                verify_package(wt, files)
+                folder = wt
+            except (Blocked, OSError) as error:
+                reason = str(error) if isinstance(error, Blocked) else f"Erro local {error.errno}"
+                print(reason + " Usando pacote isolado.")
+                journal.state.setdefault("diagnosticos", []).append(reason)
+                journal.save()
+        if folder != wt:
             archive = root / "rc.zip"
             git("archive", "--format=zip", "--output", str(archive), RC)
-            folder = root / "rc"
             with zipfile.ZipFile(archive) as bundle:
                 check(bundle.comment == RC.encode(), "Arquivo de outra revisão.")
                 bundle.extractall(folder)
@@ -1011,11 +1014,11 @@ def runtime_preview_values(alias, certificate, role, password, marker):
     }.items()}
 
 
-def prepare_runtime_successor(journal, attempt, db, certificate, config, alias, credentials):
+def prepare_runtime_successor(journal, attempt, db, certificate, config, alias):
     if attempt.get("deploy_started"):
         return
     role, marker = attempt["role"], attempt["marker"]
-    password = credentials["runtime"] = database_secret(role, "nova")
+    password = database_secret(role, "nova")
     check(len(password) >= 24, "Guarde no cofre a senha exclusiva da sucessora com pelo menos 24 caracteres.")
     try:
         if not attempt.get("grants"):
@@ -1043,34 +1046,44 @@ def prepare_runtime_successor(journal, attempt, db, certificate, config, alias, 
         del password
 
 
-def successor_smoke(journal, attempt, db, url, alias, bypass):
-    accounts = QAAccounts(db, attempt["run"])
-    with accounts.exclusive():
+def prove_successor(journal, attempt, db, certificate, url, alias, bypass, successor_id):
+    proof = {"deployment_id": successor_id, "role": attempt["role"], "metodo": "bloqueio_linha_qa"}
+    if attempt.get("prova_conexao") == proof and not attempt.get("qa_pending"):
+        return
+    can_lock = db.execute(
+        "SELECT has_table_privilege(current_user, 'mission_control.admin_users', 'SELECT') "
+        "AND has_table_privilege(current_user, 'mission_control.admin_users', 'UPDATE')"
+    ).fetchone() == (True,)
+    with ExitStack() as stack:
+        lock_db = db
+        if not can_lock or attempt.get("qa_pending"):
+            lock_db = stack.enter_context(connection(database_secret(attempt["role"], "nova"), certificate, attempt["role"]))
         if attempt.get("qa_pending"):
-            accounts.retire()
-            attempt.pop("qa_pending")
-            journal.save()
-        if attempt.get("smoke"):
-            return
-        payload = {}
-        attempt["qa_pending"] = True
-        journal.save()
+            predecessor = QAAccounts(lock_db, attempt["run"])
+            with predecessor.exclusive():
+                attempt.update(predecessor.retire())
+                attempt.pop("qa_pending", None)
+                journal.save()
+        opener = build_opener(NoRedirect())
+        request = Request(url + "/api/v1/catalog", headers={
+            "x-vercel-protection-bypass": bypass, "Accept": "application/json",
+        })
         try:
-            accounts.provision(payload)
-            for role in ("OWNER", "EMPLOYEE"):
-                email, password = payload[role.lower()]
-                verify_owner_preview(
-                    lambda handler: build_opener(NoRedirect(), handler), url, alias, bypass,
-                    str(accounts.identity(role)[0]), email, password, role=role, smoke=True,
-                )
-        finally:
-            payload.clear()
-            retired = accounts.retire()
-            attempt.pop("qa_pending", None)
-            attempt.update(retired)
-            journal.save()
-        attempt["smoke"] = True
-        journal.save()
+            with opener.open(request, timeout=12) as response:
+                check(response.status == 200 and bool(json.load(response).get("release_id")),
+                      "Catálogo publicado não confirmado no sucessor.")
+        except HTTPError as error:
+            error.close()
+            raise Blocked(f"Catálogo autenticado do sucessor retornou HTTP {error.code}.") from None
+        accounts = QAAccounts(lock_db, journal.state["run"])
+        with accounts.exclusive():
+            prove_runtime_login(
+                db, lock_db, accounts, attempt["role"],
+                lambda email: probe_inactive_login(build_opener(NoRedirect()), url, alias, bypass, email),
+            )
+    attempt["prova_conexao"] = proof
+    attempt["smoke"] = True
+    journal.save()
 
 
 def set_preview_alias(api, alias, deployment_id):
@@ -1090,7 +1103,10 @@ def finish_runtime_cutover(journal, attempt, db, api, url, alias, bypass, succes
     if current == successor_id and not attempt.get("cutover_started"):
         set_preview_alias(api, alias, original_id)
         raise Blocked("A Vercel moveu o alias antes da aprovação. O vínculo anterior foi restabelecido.")
-    check(attempt.get("smoke") is True and not attempt.get("qa_pending"),
+    check(attempt.get("smoke") is True and not attempt.get("qa_pending")
+          and attempt.get("prova_conexao") == {
+              "deployment_id": successor_id, "role": attempt["role"], "metodo": "bloqueio_linha_qa",
+          },
           "Testes e limpeza da sucessora devem estar aprovados antes da transferência.")
     if current == original_id:
         check(not attempt.get("revocation_started"), "Preview anterior requer conferência após a tentativa de revogação.")
@@ -1104,7 +1120,7 @@ def finish_runtime_cutover(journal, attempt, db, api, url, alias, bypass, succes
             set_preview_alias(api, alias, successor_id)
         require_protection(alias, "runtime_alias", journal)
         verify_runtime_preview(lambda: build_opener(NoRedirect()), url, alias, bypass)
-        verify_runtime_role(db, RUNTIME, attempt["role"], attempt["marker"])
+        verify_runtime_role(db, RUNTIME, attempt["role"])
         check(prompt("Após migrar e pausar todos os consumidores antigos, digite REVOGAR RUNTIME: ")
               == "REVOGAR RUNTIME", "Revogação aguarda autorização.")
         drained = drain_pooler_residuals(db, RUNTIME, authorize_pooler_drain)
@@ -1159,7 +1175,6 @@ def rotate_runtime(journal, certificate, api, project, config):
     verify_preview_env_scope(preview_env(api, project), attempt["branch"])
     bypass = hidden("Cofre Órbita 088 / STAGING / Vercel / token de automação do Preview: ")
     check(bool(bypass), "Token de automação ausente.")
-    credentials = {}
     try:
         require_protection(alias, "runtime_alias", journal)
         with connection(database_secret("postgres", "atual"), certificate, "postgres") as db:
@@ -1167,7 +1182,7 @@ def rotate_runtime(journal, certificate, api, project, config):
                 check(deployment_alias(api, alias) == original_id, "O alias mudou antes de preparar o sucessor.")
                 require_protection(state["preview_url"], "runtime_rollback", journal)
                 verify_runtime_preview(lambda: build_opener(NoRedirect()), state["preview_url"], alias, bypass)
-                prepare_runtime_successor(journal, attempt, db, certificate, config, alias, credentials)
+                prepare_runtime_successor(journal, attempt, db, certificate, config, alias)
             candidate = recover_deployment(api, project, attempt["run"], polls=60)
             check(not attempt.get("candidate_url") or candidate == attempt["candidate_url"],
                   "A resposta da CLI e o deployment encontrado divergem.")
@@ -1180,19 +1195,12 @@ def rotate_runtime(journal, certificate, api, project, config):
                 raise Blocked("A Vercel moveu o alias antes da aprovação. O vínculo anterior foi restabelecido.")
             require_protection(url, "runtime_sucessor", journal)
             verify_runtime_preview(lambda: build_opener(NoRedirect()), url, alias, bypass)
-            verify_runtime_role(db, RUNTIME, attempt["role"], attempt["marker"])
-            if not attempt.get("smoke") or attempt.get("qa_pending"):
-                password = credentials.get("runtime") or database_secret(attempt["role"], "nova")
-                try:
-                    with connection(password, certificate, attempt["role"]) as runtime:
-                        successor_smoke(journal, attempt, runtime, url, alias, bypass)
-                finally:
-                    del password
+            verify_runtime_role(db, RUNTIME, attempt["role"])
+            prove_successor(journal, attempt, db, certificate, url, alias, bypass, successor_id)
             finish_runtime_cutover(journal, attempt, db, api, url, alias, bypass, successor_id)
     except (RotationError, StageError, QAAccountError) as error:
         raise Blocked(str(error)) from None
     finally:
-        credentials.clear()
         del bypass
 
 

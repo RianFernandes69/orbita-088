@@ -177,3 +177,39 @@ def test_runtime_successor_reuses_only_owned_role_and_does_not_rotate_on_resume(
     with pytest.raises(rotation.RotationError, match="outro ensaio"):
         rotation.provision_runtime_successor(db, "mission_control_runtime_test", "fixture", "other-marker")
     db.pgconn.encrypt_password.assert_not_called()
+
+
+def test_idle_successor_is_not_enough_to_prove_preview_login():
+    from threading import Event
+
+    lock = MagicMock()
+    released = Event()
+
+    class RowLock:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            released.set()
+
+    lock.transaction.return_value = RowLock()
+    lock.execute.return_value.fetchone.return_value = (123,)
+    accounts = Mock()
+    accounts.existing.return_value = (uuid4(), "qa@orbita.invalid", "QA", "OWNER", False, True)
+    db = MagicMock()
+    db.execute.return_value.fetchone.return_value = (False,)
+
+    def probe(email):
+        assert email == "qa@orbita.invalid"
+        assert released.wait(10)
+
+    # Force a short observation window while keeping the simulated request alive.
+    with pytest.MonkeyPatch.context() as patch:
+        clock = iter([0, 0, 6])
+        patch.setattr(rotation.time, "monotonic", lambda: next(clock))
+        patch.setattr(rotation.time, "sleep", Mock())
+        with pytest.raises(rotation.RotationError, match="não foi observado"):
+            rotation.prove_runtime_login(db, lock, accounts, "mission_control_runtime_test", probe)
+    statement, parameters = db.execute.call_args.args
+    assert "pg_blocking_pids" in statement
+    assert parameters == ("mission_control_runtime_test", 123)

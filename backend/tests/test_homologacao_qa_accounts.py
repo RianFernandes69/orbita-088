@@ -91,3 +91,24 @@ def test_never_adopts_or_disables_unowned_account(qa_database):
         with pytest.raises(QAAccountError, match="sem prova"):
             accounts.retire()
     assert db.execute("SELECT id, active FROM mission_control.admin_users").fetchall() == [(user_id, True)]
+
+
+@pytest.mark.postgres
+def test_runtime_identity_matches_blocking_backend_without_custom_application_name(qa_database):
+    from tools.homologacao_rotation import prove_runtime_login
+
+    db = qa_database
+    accounts = QAAccounts(db, str(uuid4()))
+    accounts.provision({})
+    accounts.retire()
+    url = make_url(os.environ["MISSION_CONTROL_TEST_DATABASE_URL"]).set(drivername="postgresql")
+
+    def probe(email):
+        with psycopg.connect(url.render_as_string(hide_password=False), application_name="Supavisor") as connection:
+            row = connection.execute(
+                "SELECT active FROM mission_control.admin_users WHERE email=%s FOR UPDATE", (email,),
+            ).fetchone()
+            assert row == (False,)
+
+    prove_runtime_login(db, db, accounts, url.username, probe)
+    assert db.execute("SELECT count(*) FROM mission_control.admin_users WHERE active").fetchone() == (0,)

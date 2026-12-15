@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 + V8.12.14 · Prova da sessão RUNTIME
+
+- Correlaciona um login de prova com a role sucessora no PostgreSQL e reutiliza o deployment registrado. No Windows, o pacote da RC sai do arquivo Git verificado.
+
 ## V9.8.12 + V8.12.14 · Sucessora da RUNTIME
 
 - Automatiza a criação da role de privilégios mínimos, o Preview protegido em São Paulo, os testes da sucessora, a transferência do alias e a revogação autorizada da runtime anterior.

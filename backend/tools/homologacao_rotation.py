@@ -2,6 +2,7 @@
 
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request
@@ -75,7 +76,7 @@ def rotate_owner(db, email, current, new):
     return str(user_id), email
 
 
-def verify_runtime_role(db, original, successor, marker):
+def verify_runtime_role(db, original, successor, marker=None):
     row = db.execute(
         """SELECT rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls)
                   AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE member = pg_roles.oid)
@@ -96,11 +97,63 @@ def verify_runtime_role(db, original, successor, marker):
                     CROSS JOIN unnest(ARRAY['USAGE','SELECT','UPDATE']) p(priv)
                     WHERE n.nspname='mission_control' AND c.relkind='S'
                       AND has_sequence_privilege(%s,c.oid,p.priv) <> has_sequence_privilege(%s,c.oid,p.priv))
-                AND EXISTS (SELECT 1 FROM pg_stat_activity WHERE usename=%s AND application_name=%s)""",
-        (successor, successor, successor, original, successor, original, successor, marker),
+                AND (%s::text IS NULL OR EXISTS (
+                    SELECT 1 FROM pg_stat_activity WHERE usename=%s AND application_name=%s))""",
+        (successor, successor, successor, original, successor, original, marker, successor, marker),
     ).fetchone()
     if same != (True,):
-        raise RotationError("Não foi possível provar os privilégios e a sessão da role sucessora no staging.")
+        raise RotationError("Não foi possível provar os privilégios exigidos e, quando solicitado, o marcador da sessão.")
+
+
+def prove_runtime_login(db, lock_db, accounts, successor, probe):
+    """Correlate one Preview request with its PostgreSQL backend via a private QA row."""
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with lock_db.transaction():
+            account = accounts.existing("OWNER")
+            if not account or account[4] is not False:
+                raise RotationError("A conta QA já aposentada precisa estar inativa para a prova de conexão.")
+            locker = lock_db.execute("SELECT pg_backend_pid()").fetchone()[0]
+            request = executor.submit(probe, account[1])
+            deadline = time.monotonic() + 5
+            matched = False
+            while not request.done() and time.monotonic() < deadline:
+                db.execute("SELECT pg_stat_clear_snapshot()")
+                matched = db.execute(
+                    """SELECT EXISTS (
+                           SELECT 1 FROM pg_stat_activity a
+                           WHERE a.usename = %s AND a.datname = current_database()
+                             AND a.backend_type = 'client backend' AND a.wait_event_type = 'Lock'
+                             AND %s = ANY(pg_blocking_pids(a.pid))
+                       )""", (successor, locker),
+                ).fetchone() == (True,)
+                if matched:
+                    break
+                time.sleep(0.15)
+        request.result(timeout=15)
+        if not matched:
+            raise RotationError("O login de prova não foi observado aguardando a linha QA na role sucessora.")
+
+
+def probe_inactive_login(opener, url, alias, bypass, email):
+    request = Request(url + "/api/v1/auth/login", headers={
+        "x-vercel-protection-bypass": bypass, "Accept": "application/json",
+        "Origin": alias, "X-Mission-Control": "1", "Content-Type": "application/json",
+    }, data=json.dumps({"email": email, "password": uuid4().hex}).encode())
+    try:
+        with opener.open(request, timeout=12):
+            raise RotationError("A aplicação deveria recusar o login da conta QA inativa.")
+    except HTTPError as error:
+        with error:
+            if error.code == 401 and error.headers.get_content_type() == "application/json":
+                try:
+                    body = json.loads(error.read(8192))
+                except ValueError:
+                    body = {}
+                if (isinstance(body, dict) and body.get("code") == "http_401"
+                        and isinstance(body.get("request_id"), str)
+                        and body["request_id"] == error.headers.get("X-Request-ID")):
+                    return
+        raise RotationError(f"Login de prova retornou HTTP {error.code} sem a recusa esperada da aplicação.") from None
 
 
 POOLER_RESIDUAL = """datname = current_database() AND backend_type = 'client backend'

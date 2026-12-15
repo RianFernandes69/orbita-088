@@ -307,7 +307,7 @@ def test_isolated_package(tmp_path, monkeypatch, interrupted):
     residual.write_text("evidence")
     try:
         with qa.prepare(journal) as folder:
-            assert folder.name == ("rc" if interrupted else "wt")
+            assert folder.name == ("rc" if interrupted or qa.os.name == "nt" else "wt")
             assert qa.json.loads((folder / "vercel.json").read_text()) == config
         assert residual.read_text() == "evidence"
     finally:
@@ -699,6 +699,7 @@ def test_runtime_cutover_restores_alias_when_draining_fails_before_revocation(tm
     journal = qa.Journal(tmp_path)
     journal.state["deployment_id"] = "old"
     attempt = {"role": "mission_control_runtime_x", "marker": "fixture-marker", "smoke": True}
+    attempt["prova_conexao"] = {"deployment_id": "new", "role": attempt["role"], "metodo": "bloqueio_linha_qa"}
     alias = "https://alias.vercel.app"
     candidate = "https://successor.vercel.app"
     destination = ["old"]
@@ -731,9 +732,9 @@ def test_runtime_cutover_preserves_successor_when_revocation_reply_is_uncertain(
     journal = qa.Journal(tmp_path)
     journal.state["deployment_id"] = "old"
     attempt = {"role": "mission_control_runtime_x", "marker": "fixture-marker", "cutover_started": True, "smoke": True}
+    attempt["prova_conexao"] = {"deployment_id": "new", "role": attempt["role"], "metodo": "bloqueio_linha_qa"}
     monkeypatch.setattr(qa, "deployment_alias", Mock(return_value="new"))
     monkeypatch.setattr(qa, "set_preview_alias", Mock())
-    monkeypatch.setattr(qa, "successor_smoke", Mock())
     monkeypatch.setattr(qa, "require_protection", Mock())
     monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
     monkeypatch.setattr(qa, "verify_runtime_role", Mock())
@@ -758,3 +759,42 @@ def test_runtime_preview_rejects_inherited_or_scoped_admin_configuration(branch)
     qa.verify_preview_env_scope(
         {"MISSION_CONTROL_MIGRATION_DATABASE_URL": [{"gitBranch": qa.BRANCH}]}, "qa/runtime-isolated",
     )
+
+
+def test_resume_reuses_runtime_role_and_deployment_without_preparing_again(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    attempt = {
+        "run": str(qa.uuid4()), "role": "mission_control_runtime_1c21002ca25e",
+        "branch": "qa/runtime-" + "a" * 32, "deploy_started": True, "tls": True,
+        "candidate_url": "https://successor.vercel.app",
+    }
+    journal.state.update(
+        preview_url="https://original.vercel.app", deployment_id="original", alias="https://alias.vercel.app",
+        runtime_preparacao=attempt,
+    )
+    journal.state["steps"]["rotacao_owner"] = {"status": "aprovado"}
+    api = Mock(api=Mock(return_value={"gitBranch": qa.BRANCH, "verified": True}))
+    monkeypatch.setattr(qa, "reconcile_evidence", Mock(return_value=True))
+    monkeypatch.setattr(qa, "verify_deployment", Mock(side_effect=[
+        ("https://original.vercel.app", "original"), ("https://successor.vercel.app", "successor"),
+    ]))
+    monkeypatch.setattr(qa, "deployment_alias", Mock(return_value="original"))
+    monkeypatch.setattr(qa, "preview_env", Mock(return_value={}))
+    monkeypatch.setattr(qa, "require_protection", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_preview", Mock())
+    monkeypatch.setattr(qa, "verify_runtime_role", Mock())
+    monkeypatch.setattr(qa, "hidden", Mock(return_value="fixture"))
+    monkeypatch.setattr(qa, "connection", MagicMock())
+    monkeypatch.setattr(qa, "recover_deployment", Mock(return_value=attempt["candidate_url"]))
+    monkeypatch.setattr(qa, "prepare_runtime_successor", Mock(side_effect=AssertionError("repetiu publicação")))
+    monkeypatch.setattr(qa, "prove_successor", Mock(side_effect=qa.Blocked("prova pendente")))
+    monkeypatch.setattr(qa, "finish_runtime_cutover", Mock())
+    try:
+        with pytest.raises(qa.Blocked, match="prova pendente"):
+            qa.rotate_runtime(journal, tmp_path / "ca", api, "prj", {})
+        qa.prepare_runtime_successor.assert_not_called()
+        qa.finish_runtime_cutover.assert_not_called()
+        qa.recover_deployment.assert_called_once_with(api, "prj", attempt["run"], polls=60)
+        assert journal.state["deployment_id"] == "original"
+    finally:
+        journal.lock.close()
