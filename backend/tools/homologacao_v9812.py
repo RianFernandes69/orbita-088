@@ -1051,8 +1051,10 @@ def prove_successor(journal, attempt, db, certificate, url, alias, bypass, succe
     if attempt.get("prova_conexao") == proof and not attempt.get("qa_pending"):
         return
     can_lock = db.execute(
-        "SELECT has_table_privilege(current_user, 'mission_control.admin_users', 'SELECT') "
-        "AND has_table_privilege(current_user, 'mission_control.admin_users', 'UPDATE')"
+        "SELECT has_schema_privilege(current_user, 'mission_control', 'USAGE') "
+        "AND has_table_privilege(current_user, 'mission_control.admin_users', 'SELECT') "
+        "AND has_table_privilege(current_user, 'mission_control.admin_users', 'UPDATE') "
+        "AND has_table_privilege(current_user, 'mission_control.admin_audit', 'SELECT')"
     ).fetchone() == (True,)
     with ExitStack() as stack:
         lock_db = db
