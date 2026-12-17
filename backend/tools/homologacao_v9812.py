@@ -903,8 +903,9 @@ def recover_qa_accounts(journal, connect):
                 record_qa_retirement(journal, accounts)
 
 
-def suite(journal, url, project_origin, connect, *, isolated_bypass=None, script=None):
+def suite(journal, url, project_origin, connect, *, isolated_bypass=None, alias_bypass=None):
     isolated = isolated_bypass is not None
+    approved_bypass = isolated_bypass if isolated else alias_bypass
     result_path = journal.path / ("suite-isolada.json" if isolated else "suite.json")
     if journal.state.get("suite_started") and not journal.state.get("qa_accounts_managed"):
         check(prompt("Revogue as sessões das contas QA da tentativa anterior e digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
@@ -912,7 +913,7 @@ def suite(journal, url, project_origin, connect, *, isolated_bypass=None, script
     for previous in (result_path, *journal.path.glob("cardapio-*.png")):
         if previous.is_file():
             previous.rename(previous.with_name(uuid4().hex + "-" + previous.name))
-    check(isolated or prompt("Confirme o provisionamento das contas QA no staging e o uso de dados fictícios digitando QA FICTICIO: ") == "QA FICTICIO",
+    check(approved_bypass is not None or prompt("Confirme o provisionamento das contas QA no staging e o uso de dados fictícios digitando QA FICTICIO: ") == "QA FICTICIO",
           "Testes remotos exigem contas e dados fictícios autorizados.")
     payload = {
         "unique": url, "origin": project_origin, "run": journal.state["run"],
@@ -920,7 +921,8 @@ def suite(journal, url, project_origin, connect, *, isolated_bypass=None, script
     }
     try:
         payload["isolated"] = isolated
-        payload["bypass"] = isolated_bypass if isolated else hidden("Token de automação do Preview (entrada oculta): ")
+        payload["verifyCheckout"] = approved_bypass is not None
+        payload["bypass"] = approved_bypass if approved_bypass is not None else hidden("Token de automação do Preview (entrada oculta): ")
         check(payload["bypass"], "Token de automação do Preview ausente.")
         with connect() as db:
             accounts = QAAccounts(db, journal.state["run"])
@@ -931,7 +933,7 @@ def suite(journal, url, project_origin, connect, *, isolated_bypass=None, script
                 journal.step("limpeza", "bloqueado", contas_qa="pendentes")
                 try:
                     accounts.provision(payload)
-                    browser = invoke(["node", script or "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+                    browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
                 finally:
                     payload.clear()
                     retired = record_qa_retirement(journal, accounts)

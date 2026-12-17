@@ -45,7 +45,7 @@ async function capture(label, action) {
         results[label] = 'aprovado';
     } catch (error) {
         results[label] = 'reprovado';
-        if (config.isolated) {
+        if (config.verifyCheckout || config.isolated) {
             const detail = error instanceof CheckFailure ? error.message : error.name;
             report.failures ??= {};
             report.failures[label] = detail;
@@ -241,7 +241,7 @@ async function checkUi(client) {
         });
         try {
             const page = await context.newPage();
-            if (config.isolated) {
+            if (config.verifyCheckout || config.isolated) {
                 page.setDefaultTimeout(12000);
                 await page.clock.setFixedTime(new Date('2026-12-02T22:30:00Z'));
                 await page.addInitScript(() => {
@@ -266,7 +266,7 @@ async function checkUi(client) {
                 if (url.pathname === '/qa-orbita-axe.js')
                     return route.fulfill({ contentType: 'text/javascript', body: axe.source });
                 const method = route.request().method();
-                const quote = config.isolated && method === 'POST' && url.pathname === api + '/catalog/quote';
+                const quote = (config.verifyCheckout || config.isolated) && method === 'POST' && url.pathname === api + '/catalog/quote';
                 if (!quote && !['GET', 'HEAD'].includes(method)) return route.abort();
                 const response = await route.fetch({
                     url: config.isolated ? config.unique + url.pathname + url.search : url.href,
@@ -299,7 +299,7 @@ async function checkUi(client) {
                 );
             });
             assert(simulated, 'Codificação do WhatsApp divergente');
-            if (config.isolated) {
+            if (config.verifyCheckout || config.isolated) {
                 report['checkout_' + width] = 'carrinho';
                 await page.locator('#grid .adicionar-carrinho:visible').first().click();
                 const productOptions = page.locator('dialog.configuracao-publicada[open]');
