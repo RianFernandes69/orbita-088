@@ -301,8 +301,12 @@ async function checkUi(client) {
             assert(simulated, 'Codificação do WhatsApp divergente');
             if (config.isolated) {
                 report['checkout_' + width] = 'carrinho';
-                await page.locator('.card:not([hidden]) .adicionar-carrinho').first().click();
-                if (width <= 1100) await page.locator('#abrir-carrinho').click();
+                await page.locator('#grid .adicionar-carrinho:visible').first().click();
+                if (width <= 1100) {
+                    report['checkout_' + width] = 'gaveta';
+                    const trigger = page.locator('#abrir-carrinho');
+                    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+                }
                 report['checkout_' + width] = 'formulario';
                 await page.locator('#cliente-nome').fill('Cliente QA');
                 await page.getByText('Retirada', { exact: true }).click();
