@@ -1104,13 +1104,19 @@
                 </div>
             </section>
             <section class="reviews wrap" id="avaliacoes" aria-labelledby="titulo-avaliacoes" hidden>
-                <h2 id="titulo-avaliacoes">Avaliações da Órbita</h2>
-                <p data-review-summary role="status"></p>
+                <header class="reviews-heading">
+                    <div class="reviews-orbit" aria-hidden="true"><span></span></div>
+                    <h2 id="titulo-avaliacoes">Avaliações da <span>Órbita</span></h2>
+                    <p class="reviews-empty-stars" data-review-empty aria-hidden="true" hidden>☆ ☆ ☆ ☆ ☆</p>
+                    <p data-review-summary role="status"></p>
+                </header>
                 <div class="review-track" data-review-track tabindex="0" aria-label="Avaliações publicadas"></div>
-                <div class="review-actions">
+                <div class="reviews-controls" aria-label="Navegação das avaliações">
                     <button type="button" class="btn btn-ghost" data-review-prev hidden>Anterior</button>
                     <button type="button" class="btn btn-ghost" data-review-next hidden>Próxima</button>
                     <button type="button" class="btn btn-ghost" data-review-more hidden>Carregar mais</button>
+                </div>
+                <div class="reviews-cta">
                     <button type="button" class="btn" data-review-open>Avaliar minha experiência</button>
                 </div>
             </section>

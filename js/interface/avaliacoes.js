@@ -6,6 +6,7 @@ const dialog = document.querySelector('#form-avaliacao');
 const form = dialog.querySelector('form');
 const track = section.querySelector('[data-review-track]');
 const summary = section.querySelector('[data-review-summary]');
+const emptyStars = section.querySelector('[data-review-empty]');
 const previous = section.querySelector('[data-review-prev]');
 const next = section.querySelector('[data-review-next]');
 const more = section.querySelector('[data-review-more]');
@@ -31,6 +32,7 @@ function stars(rating) {
 }
 
 function updateControls() {
+    previous.hidden = next.hidden = track.scrollWidth <= track.clientWidth + 1;
     previous.disabled = track.scrollLeft <= 1;
     next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
 }
@@ -49,6 +51,7 @@ async function load() {
         );
         if (!ok || !Array.isArray(data?.items)) throw new Error();
         const { items, average, total } = data;
+        emptyStars.hidden = total !== 0;
         summary.replaceChildren();
         if (total) {
             summary.append(
@@ -60,7 +63,7 @@ async function load() {
         }
         for (const item of items) {
             const article = node('article', '');
-            article.append(node('h3', item.name), stars(item.rating));
+            article.append(stars(item.rating), node('h3', item.name));
             if (item.comment) article.append(node('p', item.comment));
             if (item.reply) {
                 const reply = node('blockquote', '');
@@ -71,7 +74,6 @@ async function load() {
         }
         const count = track.childElementCount;
         track.hidden = !count;
-        previous.hidden = next.hidden = count < 2;
         more.hidden = count >= total || !items.length;
         section.hidden = false;
         updateControls();
