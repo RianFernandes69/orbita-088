@@ -247,7 +247,11 @@ async function checkUi(client) {
                 await page.addInitScript(() => {
                     window.qaCheckout = { copied: '', destinations: [] };
                     Object.defineProperty(navigator, 'clipboard', {
-                        value: { writeText: async (message) => { window.qaCheckout.copied = message; } }
+                        value: {
+                            writeText: async (message) => {
+                                window.qaCheckout.copied = message;
+                            }
+                        }
                     });
                     window.open = () => ({
                         closed: false,
@@ -266,7 +270,10 @@ async function checkUi(client) {
                 if (url.pathname === '/qa-orbita-axe.js')
                     return route.fulfill({ contentType: 'text/javascript', body: axe.source });
                 const method = route.request().method();
-                const quote = (config.verifyCheckout || config.isolated) && method === 'POST' && url.pathname === api + '/catalog/quote';
+                const quote =
+                    (config.verifyCheckout || config.isolated) &&
+                    method === 'POST' &&
+                    url.pathname === api + '/catalog/quote';
                 if (!quote && !['GET', 'HEAD'].includes(method)) return route.abort();
                 const response = await route.fetch({
                     url: config.isolated ? config.unique + url.pathname + url.search : url.href,
@@ -301,26 +308,68 @@ async function checkUi(client) {
             assert(simulated, 'Codificação do WhatsApp divergente');
             if (config.verifyCheckout || config.isolated) {
                 report['checkout_' + width] = 'carrinho';
-                await page.locator('#grid .adicionar-carrinho:visible').first().click();
-                const productOptions = page.locator('dialog.configuracao-publicada[open]');
-                if (await productOptions.isVisible()) {
-                    for (const group of await productOptions.locator('fieldset').all()) {
-                        const legend = await group.locator('legend').innerText();
-                        const minimum = Number(legend.match(/\((\d+)–\d+\)$/)?.[1]);
-                        assert(Number.isInteger(minimum), 'Limite de opções do produto ausente');
-                        for (let option = 0; option < minimum; option += 1)
-                            await group.getByRole('checkbox').nth(option).check();
-                    }
-                    await productOptions.getByRole('button', { name: 'Adicionar ao carrinho' }).click();
-                    await productOptions.waitFor({ state: 'hidden' });
+                const product = page.locator('#grid .adicionar-carrinho:visible').first();
+                for (const quantity of [1, 2]) {
+                    await product.click();
+                    assert(!(await page.locator('dialog[open]').count()), 'Adicionar abriu um diálogo');
+                    await page.waitForFunction(
+                        (count) => Number(document.querySelector('#badge')?.textContent) === count,
+                        quantity
+                    );
                 }
-                await page.waitForFunction(() => Number(document.querySelector('#badge')?.textContent) === 1);
                 if (width <= 1100) {
                     report['checkout_' + width] = 'gaveta';
                     const trigger = page.locator('#abrir-carrinho');
                     if ((await trigger.getAttribute('aria-expanded')) !== 'true')
                         await page.locator('#finalizar-mobile').click();
                 }
+                report['checkout_' + width] = 'adicionais';
+                await page.locator('[data-personalizar-unidades]').click();
+                const toggles = page.locator('button[data-alternar-adicionais]');
+                assert((await toggles.count()) === 2, 'Unidades personalizáveis divergentes');
+                await toggles.first().click();
+                const opened = page.locator('[data-alternar-adicionais][aria-expanded="true"] + .painel-adicionais');
+                const first = opened.locator('.adicional-item').first();
+                const addonName = await first.locator('span').nth(1).innerText();
+                const money = (text) => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
+                const surcharge = money(await first.locator('.adicional-preco').innerText());
+                const subtotal = page.locator('#itens .vl').first();
+                const original = money(await subtotal.innerText());
+                const checkbox = first.getByRole('checkbox');
+                await checkbox.check();
+                await page.waitForFunction(
+                    (value) =>
+                        Number(
+                            document
+                                .querySelector('#itens .vl')
+                                .textContent.replace(/[^\d,]/g, '')
+                                .replace(',', '.')
+                        ) === value,
+                    original + surcharge
+                );
+                await checkbox.uncheck();
+                await page.waitForFunction(
+                    (value) =>
+                        Number(
+                            document
+                                .querySelector('#itens .vl')
+                                .textContent.replace(/[^\d,]/g, '')
+                                .replace(',', '.')
+                        ) === value,
+                    original
+                );
+                await checkbox.check();
+                await toggles.last().click();
+                assert(
+                    !(await opened.locator('.adicional-item').first().getByRole('checkbox').isChecked()),
+                    'Adicional copiado indevidamente para a segunda unidade'
+                );
+                await opened.locator('[data-confirmar-adicionais]').click();
+                report['adicionais_' + width] = {
+                    unidades: 2,
+                    adicional_removivel: true,
+                    acrescimo_centavos: Math.round(surcharge * 100)
+                };
                 report['checkout_' + width] = 'formulario';
                 await page.locator('#cliente-nome').fill('Cliente QA');
                 await page.getByText('Retirada', { exact: true }).click();
@@ -329,20 +378,27 @@ async function checkUi(client) {
                 assert(await page.locator('#finalizar').isEnabled(), 'Finalização indisponível para o pedido fictício');
                 await page.locator('#finalizar').click();
                 await page.locator('#pedido-preparado').waitFor();
-                assert(await page.locator('#estado-pedido').evaluate(
-                    (status) => document.activeElement === status
-                ), 'Foco do primeiro aviso divergente');
+                assert(
+                    await page.locator('#estado-pedido').evaluate((status) => document.activeElement === status),
+                    'Foco do primeiro aviso divergente'
+                );
                 await page.keyboard.press('Tab');
-                assert(await page.locator('#whatsapp-preenchido').evaluate(
-                    (button) => document.activeElement === button
-                ), 'Foco inicial do checkout divergente');
+                assert(
+                    await page.locator('#whatsapp-preenchido').evaluate((button) => document.activeElement === button),
+                    'Foco inicial do checkout divergente'
+                );
                 await page.keyboard.press('Tab');
-                assert(await page.locator('#copiar-pedido').evaluate(
-                    (button) => document.activeElement === button
-                ), 'Ordem de foco da cópia divergente');
+                assert(
+                    await page.locator('#copiar-pedido').evaluate((button) => document.activeElement === button),
+                    'Ordem de foco da cópia divergente'
+                );
                 report['checkout_' + width] = 'copia';
                 await page.locator('#copiar-pedido').click();
                 await page.waitForFunction(() => Boolean(window.qaCheckout.copied));
+                assert(
+                    await page.evaluate((name) => window.qaCheckout.copied.includes(name), addonName),
+                    'Adicional ausente no pedido copiado'
+                );
                 assert(await page.evaluate(() => window.qaCheckout.destinations.length === 0), 'Cópia abriu conversa');
                 report['checkout_' + width] = 'envio';
                 await page.locator('#whatsapp-preenchido').click();
@@ -350,11 +406,13 @@ async function checkUi(client) {
                 const validDestination = await page.evaluate(() => {
                     const [destination] = window.qaCheckout.destinations;
                     const url = new URL(destination);
-                    return window.qaCheckout.destinations.length === 1 &&
+                    return (
+                        window.qaCheckout.destinations.length === 1 &&
                         url.origin + url.pathname === 'https://wa.me/5588996344919' &&
                         url.searchParams.get('text')?.split('*ITENS DO PEDIDO*')[1] ===
                             window.qaCheckout.copied.split('*ITENS DO PEDIDO*')[1] &&
-                        url.searchParams.get('text')?.includes('*ITENS DO PEDIDO*');
+                        url.searchParams.get('text')?.includes('*ITENS DO PEDIDO*')
+                    );
                 });
                 assert(validDestination, 'Envio e cópia divergentes');
                 report['checkout_' + width] = 'aprovado';

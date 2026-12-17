@@ -1,4 +1,4 @@
-import { configurarPublicado } from '../catalogo-publicado.js';
+import { configurarPublicado, hamburguerPublicado, selecoesEditaveis } from '../catalogo-publicado.js';
 import { catalogoPublicado } from '../catalogo.js';
 /* IMPORTAÇÕES */
 
@@ -118,7 +118,7 @@ export function criarCarrinhoUI({
     }
 
     function resumoAdicionais(p, item) {
-        return adicionaisSelecionados(p, item.adicionais)
+        return adicionaisSelecionados(p, item.adicionais, item)
             .map((adicional) => adicional.nome)
             .join(', ');
     }
@@ -129,7 +129,7 @@ export function criarCarrinhoUI({
     }
 
     function opcoesAdicionais(p, item, id, expandido, numero) {
-        const adicionais = adicionaisDisponiveis(p);
+        const adicionais = adicionaisDisponiveis(p, item);
         if (!adicionais.length && !numero) return '';
 
         const resumo = resumoAdicionais(p, item);
@@ -187,11 +187,11 @@ export function criarCarrinhoUI({
             </div>`;
     }
     function descreverUnidade(p, item) {
-        const adicionais = adicionaisSelecionados(p, item.adicionais)
+        const adicionais = adicionaisSelecionados(p, item.adicionais, item)
             .map((a) => `${a.nome} (+ ${formatarMoeda(a.preco)})`)
             .join(', ');
         const observacao = item.observacao.trim();
-        const resumo = adicionais || (adicionaisDisponiveis(p).length ? 'Sem adicionais' : '');
+        const resumo = adicionais || (adicionaisDisponiveis(p, item).length ? 'Sem adicionais' : '');
         if (!observacao) return resumo || 'Sem observações';
 
         return resumo ? `${resumo} · Obs.: ${observacao}` : `Obs.: ${observacao}`;
@@ -218,7 +218,7 @@ export function criarCarrinhoUI({
                      alt="" width="72" height="72" loading="lazy" decoding="async">
                 <div class="item-info">
                     <b>${esc(nome)}</b>
-                    ${item.publicado ? '<small>' + esc(item.publicado.label) + '</small>' : opcoesDoItem(p, item, id)}
+                    ${item.publicado ? (item.publicado.label ? '<small>' + esc(item.publicado.label) + '</small>' : '') : opcoesDoItem(p, item, id)}
                     ${varias ? '' : campoObservacao(p, item, id)}
                     <small>Quantidade: ${quantidade}</small>
                     <span id="opcao-pendente-${id}" class="vl ${escolha ? '' : 'pendente'}">${subtotalGrupo(p, registros, escolha)}</span>
@@ -385,7 +385,7 @@ export function criarCarrinhoUI({
     async function adicionarPublicado(produto) {
         const release = catalogoPublicado?.snapshot?.release_id;
         if (!produto?.publicado || !release) return false;
-        return configurarPublicado(produto, release, async (publicado) => {
+        const incluir = async (publicado) => {
             let adicionado = false;
             await alterarCarrinho(() => {
                 const result = adicionarUnidade({
@@ -397,7 +397,16 @@ export function criarCarrinhoUI({
                 adicionado = result !== false;
             });
             return adicionado;
-        });
+        };
+        if (hamburguerPublicado(produto)) {
+            return incluir({
+                release,
+                label: '',
+                editavel: true,
+                line: { kind: 'product', selections: [], expected_unit_cents: Math.round(produto.preco * 100) }
+            });
+        }
+        return configurarPublicado(produto, release, incluir);
     }
 
     function encerrarRemocao() {
@@ -694,12 +703,13 @@ export function criarCarrinhoUI({
             }
 
             const id = Number(campo.dataset.itemAdicional);
-            const adicionalId = Number(campo.value);
+            const valor = campo.value;
             const selecionado = campo.checked;
             alterarCarrinho(() => {
                 const item = carrinho.get(id);
                 if (!item) return conflitoCarrinho();
-                if (!adicionaisDisponiveis(produtoDoItem(item)).some((a) => a.id === adicionalId)) {
+                const adicionalId = item.publicado?.editavel ? valor : Number(valor);
+                if (!adicionaisDisponiveis(produtoDoItem(item), item).some((a) => a.id === adicionalId)) {
                     return recusarAlteracao('Este adicional não está disponível para o produto.');
                 }
 
@@ -707,7 +717,13 @@ export function criarCarrinhoUI({
                 const ids = selecionado
                     ? [...item.adicionais, adicionalId]
                     : item.adicionais.filter((id) => id !== adicionalId);
-                item.adicionais = adicionaisSelecionados(p, ids).map((adicional) => adicional.id);
+                const proximos = adicionaisSelecionados(p, ids, item).map((adicional) => adicional.id);
+                if (
+                    item.publicado?.editavel &&
+                    selecoesEditaveis(p, proximos).some(({ escolhidas, maximum }) => escolhidas.length > maximum)
+                )
+                    return recusarAlteracao('Limite de adicionais atingido.');
+                item.adicionais = proximos;
                 const atual = $(`[data-item-adicional="${id}"][value="${adicionalId}"]`);
                 if (!atual) {
                     atualizarCarrinho();

@@ -1,5 +1,6 @@
 import { LIMITE_ID_CARRINHO, LIMITE_OBSERVACAO } from '../config.js';
-import { aceitaObservacao, adicionaisSelecionados, produtoDoItem } from '../catalogo.js';
+import { aceitaObservacao, adicionaisSelecionados, catalogoPublicado, produtoDoItem } from '../catalogo.js';
+import { migrarHamburguerPublicado } from '../catalogo-publicado.js';
 import { precoValido } from '../monetario.js';
 import { quantidadeValida } from '../carrinho.js';
 
@@ -45,14 +46,20 @@ export function normalizarRegistros(dados) {
         }
 
         if (validPublished) {
+            const migrado = migrarHamburguerPublicado(p, publicado, catalogoPublicado.snapshot?.release_id);
+            const dadosPublicados = migrado?.publicado || publicado;
+            const adicionais =
+                migrado?.adicionais ||
+                adicionaisSelecionados(p, item.adicionais, { publicado: dadosPublicados }).map(({ id }) => id);
+            if (migrado || adicionais.length !== item.adicionais?.length) houveAjustes = true;
             restaurados.set(id, {
                 produtoId: idProduto,
                 quantidade: item.quantidade,
                 opcaoId: idProduto,
                 grupo: '',
-                adicionais: [],
+                adicionais,
                 observacao: typeof item.observacao === 'string' ? item.observacao.slice(0, LIMITE_OBSERVACAO) : '',
-                publicado
+                publicado: dadosPublicados
             });
             seguinte = Math.max(seguinte, id + 1);
             continue;

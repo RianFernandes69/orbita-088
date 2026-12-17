@@ -1,4 +1,4 @@
-import { carregarPublicado, codificarCatalogo, emHomologacao } from './catalogo-publicado.js';
+import { carregarPublicado, codificarCatalogo, emHomologacao, gruposEditaveis } from './catalogo-publicado.js';
 import { emCentavos, precoValido } from './monetario.js';
 import { normalizarBusca } from './util.js';
 
@@ -18,11 +18,19 @@ const produtosCarrinho = new Map([...catalogo, ...(emHomologacao ? [] : ADICIONA
 
 export const porBase = (id) => catalogo.find((p) => p.id === id || p.id === Number(id));
 export const produtoDoItem = (item) => produtosCarrinho.get(item.produtoId);
-export const adicionaisDisponiveis = (p) => (p?.publicado ? [] : ADICIONAIS_POR_CATEGORIA[p?.cat] || []);
-export const adicionaisSelecionados = (p, ids) =>
-    Array.isArray(ids) ? adicionaisDisponiveis(p).filter((a) => ids.includes(a.id) && precoValido(a.preco)) : [];
+export const adicionaisDisponiveis = (p, item) =>
+    p?.publicado
+        ? item?.publicado?.editavel
+            ? gruposEditaveis(p).flatMap(({ options }) => options)
+            : []
+        : ADICIONAIS_POR_CATEGORIA[p?.cat] || [];
+export const adicionaisSelecionados = (p, ids, item) =>
+    Array.isArray(ids) ? adicionaisDisponiveis(p, item).filter((a) => ids.includes(a.id) && precoValido(a.preco)) : [];
 export const adicionaisCentavos = (p, item) =>
-    adicionaisSelecionados(p, item.adicionais).reduce((total, adicional) => total + emCentavos(adicional.preco), 0);
+    adicionaisSelecionados(p, item.adicionais, item).reduce(
+        (total, adicional) => total + emCentavos(adicional.preco),
+        0
+    );
 export function variante(p, item) {
     if (!p) return null;
     if (p.publicado) return item.publicado ? { preco: item.publicado.line.expected_unit_cents / 100 } : null;

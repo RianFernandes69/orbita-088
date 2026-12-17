@@ -123,7 +123,7 @@ export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}
                 );
             }
 
-            const adicionais = adicionaisSelecionados(p, unidade.adicionais);
+            const adicionais = adicionaisSelecionados(p, unidade.adicionais, unidade);
             for (const adicional of adicionais) {
                 msg.push(`+ ${adicional.nome}: ${formatarMoeda(adicional.preco)} por unidade`);
             }

@@ -1,6 +1,7 @@
 import { consultarMesmaOrigem } from './requisicao.js';
 import { registrarFalha } from './diagnostico.js';
 import { formatarMoeda } from './monetario.js';
+import { normalizarBusca } from './util.js';
 
 const ENDPOINT = '/api/v1/catalog';
 const CACHE = 'orbita088-catalogo-homologacao-v1';
@@ -117,13 +118,100 @@ export function codificarCatalogo(snapshot) {
         .filter(({ cat }) => cat);
 }
 
+export const hamburguerPublicado = (produto) =>
+    Boolean(produto?.publicado && !produto.publicado.combo && normalizarBusca(produto.cat) === 'hamburgueres');
+
+export function gruposEditaveis(produto) {
+    if (!hamburguerPublicado(produto)) return [];
+    return Object.entries(produto.publicado.item.groups).flatMap(([source, groups]) =>
+        groups.map((group, index) => ({
+            source,
+            index,
+            nome: group.name,
+            minimum: group.minimum,
+            maximum: group.maximum,
+            options: group.options.map((option, i) => ({
+                id: `${source}-${index}-${i}`,
+                nome: option.name,
+                preco: option.surcharge_cents / 100,
+                centavos: option.surcharge_cents
+            }))
+        }))
+    );
+}
+
+export function selecoesEditaveis(produto, ids) {
+    return gruposEditaveis(produto).map((group) => ({
+        ...group,
+        escolhidas: group.options.filter((option) => ids.includes(option.id))
+    }));
+}
+
+export function migrarHamburguerPublicado(produto, publicado, release) {
+    if (
+        !hamburguerPublicado(produto) ||
+        publicado.release !== release ||
+        publicado.editavel ||
+        publicado.line.kind !== 'product' ||
+        !Array.isArray(publicado.line.selections)
+    )
+        return null;
+    const selecionadas = [];
+    const groups = gruposEditaveis(produto);
+    for (const selection of publicado.line.selections) {
+        const group = groups.find(({ source, index }) => selection?.source === source && selection.group === index);
+        if (!group || !Array.isArray(selection.options)) return null;
+        for (const name of selection.options) {
+            const option = group.options.find(({ nome }) => nome === name);
+            if (!option || selecionadas.includes(option)) return null;
+            selecionadas.push(option);
+        }
+    }
+    const base = publicado.line.expected_unit_cents - selecionadas.reduce((sum, item) => sum + item.centavos, 0);
+    if (base < 0) return null;
+    return {
+        adicionais: selecionadas.map(({ id }) => id),
+        publicado: {
+            release,
+            label: '',
+            editavel: true,
+            line: { kind: 'product', expected_unit_cents: base, selections: [] }
+        }
+    };
+}
+
 export async function cotarPublicado(snapshot, carrinho) {
     if (!snapshot || !carrinho.size) throw new Error('O catálogo ainda não está disponível para pedidos.');
-    const lines = [...carrinho.values()].map(({ produtoId, quantidade, publicado }) => {
+    const categories = new Map(snapshot.categories.map(({ id, name }) => [id, name]));
+    const products = new Map(snapshot.products.map((item) => [item.id, item]));
+    const lines = [...carrinho.values()].map(({ produtoId, quantidade, publicado, adicionais }) => {
         if (!publicado || publicado.release !== snapshot.release_id) {
             throw new Error('O catálogo mudou. Retire os itens antigos e adicione-os novamente.');
         }
-        return { ...publicado.line, catalog_id: produtoId, quantity: quantidade };
+        const line = { ...publicado.line, catalog_id: produtoId, quantity: quantidade };
+        if (!publicado.editavel) return line;
+        const item = products.get(produtoId);
+        const groups = selecoesEditaveis({ cat: categories.get(item?.category_id), publicado: { item } }, adicionais);
+        if (
+            groups.some(
+                ({ escolhidas, minimum, maximum }) => escolhidas.length < minimum || escolhidas.length > maximum
+            ) ||
+            groups.reduce((sum, group) => sum + group.escolhidas.length, 0) !== adicionais.length
+        ) {
+            throw new Error('Confira os adicionais no carrinho antes de finalizar.');
+        }
+        line.selections = groups
+            .filter(({ escolhidas }) => escolhidas.length)
+            .map(({ source, index, escolhidas }) => ({
+                source,
+                group: index,
+                options: escolhidas.map(({ nome }) => nome)
+            }));
+        line.expected_unit_cents += groups.reduce(
+            (sum, { escolhidas }) => sum + escolhidas.reduce((total, item) => total + item.centavos, 0),
+            0
+        );
+        return line;
     });
     let response;
     try {
@@ -171,27 +259,18 @@ function controles(form, groups, preset, nomes) {
             const fieldset = document.createElement('fieldset');
             const legend = document.createElement('legend');
             legend.textContent = spec.name + ' (' + spec.minimum + '–' + spec.maximum + ')';
-            const list = document.createElement('div');
-            list.className = 'adicionais-lista';
-            fieldset.append(legend, list);
+            fieldset.append(legend);
             const options = spec.options.map((option) => {
                 const label = document.createElement('label');
-                label.className = 'adicional-item';
                 const input = document.createElement('input');
                 input.type = 'checkbox';
-                const control = document.createElement('span');
-                control.className = 'adicional-controle';
-                control.setAttribute('aria-hidden', 'true');
-                const name = document.createElement('span');
-                name.textContent = option.name;
-                label.append(input, control, name);
-                if (option.surcharge_cents) {
-                    const price = document.createElement('span');
-                    price.className = 'adicional-preco';
-                    price.textContent = '+ ' + formatarMoeda(option.surcharge_cents / 100);
-                    label.append(price);
-                }
-                list.append(label);
+                label.append(
+                    input,
+                    ' ' +
+                        option.name +
+                        (option.surcharge_cents ? ' +' + formatarMoeda(option.surcharge_cents / 100) : '')
+                );
+                fieldset.append(label);
                 return { input, option };
             });
             form.append(fieldset);
@@ -220,31 +299,24 @@ function controles(form, groups, preset, nomes) {
 export function configurarPublicado(product, release, submit) {
     const { item, combo, products } = product.publicado;
     const dialog = document.createElement('dialog');
-    dialog.className = 'detalhes-modal configuracao-publicada';
+    dialog.className = 'configuracao-publicada';
     const form = document.createElement('form');
     const title = document.createElement('h2');
     title.id = 'titulo-configuracao-publicada';
     title.textContent = item.name;
     dialog.setAttribute('aria-labelledby', title.id);
     const options = document.createElement('div');
-    options.className = 'painel-adicionais-conteudo';
-    const panel = document.createElement('div');
-    panel.className = 'painel-adicionais';
-    panel.append(options);
     const feedback = document.createElement('p');
     feedback.setAttribute('role', 'alert');
     const actions = document.createElement('div');
-    actions.className = 'adicionais-rodape';
     const close = document.createElement('button');
     close.type = 'button';
-    close.className = 'alternar-adicionais';
     close.textContent = 'Cancelar';
     close.addEventListener('click', () => dialog.close());
     const add = document.createElement('button');
-    add.className = 'confirmar-adicionais';
     add.textContent = 'Adicionar ao carrinho';
     actions.append(close, add);
-    form.append(title, panel, feedback, actions);
+    form.append(title, options, feedback, actions);
     dialog.append(form);
     const leitores = [];
     if (combo) {
@@ -271,7 +343,6 @@ export function configurarPublicado(product, release, submit) {
         });
         item.groups.forEach((group, index) => {
             const label = document.createElement('label');
-            label.className = 'campo-pedido';
             label.textContent = group.name;
             const select = document.createElement('select');
             select.append(...group.options.map((spec, i) => new Option(products.get(spec.product_id).name, String(i))));
@@ -307,9 +378,8 @@ export function configurarPublicado(product, release, submit) {
     if (!combo && Object.values(item.groups).every((group) => !group.length)) return submit(config());
 
     const total = document.createElement('p');
-    total.className = 'adicionais-total';
     total.setAttribute('role', 'status');
-    actions.prepend(total);
+    options.after(total);
     function updateTotal() {
         try {
             total.textContent = 'Valor por unidade: ' + formatarMoeda(config().line.expected_unit_cents / 100);

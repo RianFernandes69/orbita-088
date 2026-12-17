@@ -1,4 +1,5 @@
 import { LIMITE_QUANTIDADE } from './config.js';
+import { selecoesEditaveis } from './catalogo-publicado.js';
 import { adicionaisCentavos, adicionaisSelecionados, produtoDoItem, variante } from './catalogo.js';
 import { emCentavos, formatarMoeda, precoValido } from './monetario.js';
 
@@ -23,7 +24,7 @@ export function resumoCarrinho(carrinho) {
             !p ||
             !quantidadeValida(item.quantidade) ||
             !Array.isArray(item.adicionais) ||
-            adicionaisSelecionados(p, item.adicionais).length !== item.adicionais.length
+            adicionaisSelecionados(p, item.adicionais, item).length !== item.adicionais.length
         ) {
             invalido = true;
             continue;
@@ -31,7 +32,15 @@ export function resumoCarrinho(carrinho) {
         const escolha = variante(p, item);
         qtd += item.quantidade;
         totalCentavos += precoUnidade(p, item, escolha) * item.quantidade;
-        if (!escolha || !precoValido(escolha.preco)) pendente = true;
+        if (
+            !escolha ||
+            !precoValido(escolha.preco) ||
+            (item.publicado?.editavel &&
+                selecoesEditaveis(p, item.adicionais).some(
+                    ({ escolhidas, minimum, maximum }) => escolhidas.length < minimum || escolhidas.length > maximum
+                ))
+        )
+            pendente = true;
     }
 
     return { subtotalCentavos: totalCentavos, qtd, pendente, invalido };
