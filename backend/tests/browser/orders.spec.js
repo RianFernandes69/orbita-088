@@ -119,14 +119,14 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     });
     await page.goto(invite);
     await expect(page).toHaveURL(/#avaliacoes$/);
-    const review = page.getByRole('dialog', { name: 'Avaliar minha experiência' });
+    const review = page.getByRole('dialog', { name: 'Como foi sua missão?' });
     await review.getByLabel('Nome público').fill(name);
     await review.getByText('2 estrelas', { exact: true }).locator('..').click();
     await review.getByLabel('Seu comentário (opcional)').fill('<b>Teste de avaliação</b>');
     await review.getByRole('button', { name: 'Enviar avaliação' }).click();
-    await expect(review.getByRole('status')).toContainText('encaminhada para moderação');
+    await expect(review.locator('[data-review-feedback]')).toContainText('encaminhada para moderação');
     expect([...reviewsRequests]).toEqual(['GET', 'POST']);
-    await review.getByRole('button', { name: 'Fechar' }).click();
+    await review.getByRole('button', { name: 'Cancelar' }).click();
     await page.goto('/mission-control/dashboard#avaliacoes');
     const reviews = page.locator('#reviews');
     await reviews.getByRole('searchbox', { name: 'Buscar' }).fill(name);

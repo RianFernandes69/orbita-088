@@ -12,9 +12,27 @@ const next = section.querySelector('[data-review-next]');
 const more = section.querySelector('[data-review-more]');
 const feedback = form.querySelector('[data-review-feedback]');
 const submit = form.querySelector('[type="submit"]');
-const close = form.querySelector('[data-review-close]');
+const open = section.querySelector('[data-review-open]');
+const closeButtons = [...dialog.querySelectorAll('[data-review-close]')];
+const cancel = form.querySelector('[data-review-close]');
+const heading = dialog.querySelector('h2');
+const ratingDescription = form.querySelector('#review-rating-description');
+const fields = [
+    [form.elements.token, 'Use os 43 caracteres do código recebido no convite.'],
+    [form.elements.name, 'Informe o nome ou apelido que deseja exibir.']
+];
+const ratingLabels = [
+    '1 estrela · Muito ruim',
+    '2 estrelas · Ruim',
+    '3 estrelas · Regular',
+    '4 estrelas · Boa',
+    '5 estrelas · Excelente'
+];
+const touched = new Set();
 const endpoint = '/api/v1/reviews';
 let sent = false;
+let sending = false;
+let returnFocus;
 
 function node(tag, text) {
     const element = document.createElement(tag);
@@ -89,17 +107,61 @@ next.addEventListener('click', () => step(1));
 more.addEventListener('click', () => void load());
 track.addEventListener('scroll', updateControls, { passive: true });
 window.addEventListener('resize', updateControls, { passive: true });
-section.querySelector('[data-review-open]').addEventListener('click', () => dialog.showModal());
-close.addEventListener('click', () => dialog.close());
+function updateForm() {
+    const name = form.elements.name;
+    name.setCustomValidity(name.value && !name.value.trim() ? fields[1][1] : '');
+    for (const [field, message] of fields) {
+        const invalid = touched.has(field) && !field.validity.valid;
+        if (invalid) field.setAttribute('aria-invalid', 'true');
+        else field.removeAttribute('aria-invalid');
+        form.querySelector('#' + field.id + '-error').textContent = invalid ? message : '';
+    }
+    const rating = Number(form.elements.rating.value);
+    const description = ratingLabels[rating - 1] || 'Selecione de 1 a 5 estrelas.';
+    if (ratingDescription.textContent !== description) ratingDescription.textContent = description;
+    submit.disabled = sent || sending || !form.checkValidity();
+}
+
+function showReview(opener = open) {
+    returnFocus = opener;
+    touched.clear();
+    updateForm();
+    dialog.showModal();
+    heading.focus();
+}
+
+function reviewFeedback(state, message) {
+    feedback.dataset.state = state;
+    feedback.textContent = message;
+}
+
+open.addEventListener('click', () => showReview(open));
+form.addEventListener('input', updateForm);
+form.addEventListener('focusout', (event) => {
+    if (!fields.some(([field]) => field === event.target)) return;
+    touched.add(event.target);
+    updateForm();
+});
+for (const button of closeButtons)
+    button.addEventListener('click', () => {
+        if (!sending) dialog.close();
+    });
 dialog.addEventListener('cancel', (event) => {
-    if (close.disabled) event.preventDefault();
+    if (sending) event.preventDefault();
+});
+dialog.addEventListener('close', () => {
+    if (returnFocus?.isConnected) returnFocus.focus();
 });
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (submit.disabled) return;
-    submit.disabled = close.disabled = true;
-    feedback.textContent = 'Enviando avaliação…';
+    updateForm();
+    if (submit.disabled || sending) return;
     const input = Object.fromEntries(new FormData(form));
+    sending = true;
+    for (const button of closeButtons) button.disabled = true;
+    submit.textContent = 'Enviando…';
+    updateForm();
+    reviewFeedback('loading', 'Enviando avaliação…');
     try {
         const response = await consultarMesmaOrigem(
             endpoint,
@@ -114,21 +176,26 @@ form.addEventListener('submit', async (event) => {
         if (response.ok) {
             sent = true;
             form.reset();
-            feedback.textContent = 'Avaliação recebida e encaminhada para moderação.';
+            touched.clear();
+            reviewFeedback('success', 'Avaliação recebida e encaminhada para moderação.');
         } else {
-            feedback.textContent =
+            reviewFeedback(
+                'error',
                 response.status === 422
                     ? 'Confira os dados e use um convite válido de um pedido concluído.'
                     : response.status === 429
                       ? 'Muitas tentativas. Aguarde um minuto para tentar novamente.'
-                      : 'Não foi possível enviar a avaliação. Tente novamente.';
+                      : 'Não foi possível enviar a avaliação. Tente novamente.'
+            );
         }
     } catch {
-        feedback.textContent = 'Não foi possível confirmar o envio. Verifique a conexão.';
+        reviewFeedback('error', 'Não foi possível confirmar o envio. Verifique a conexão.');
     } finally {
-        submit.disabled = sent;
-        close.disabled = false;
-        if (sent) close.focus();
+        sending = false;
+        for (const button of closeButtons) button.disabled = false;
+        submit.textContent = 'Enviar avaliação';
+        updateForm();
+        if (sent) cancel.focus();
     }
 });
 
@@ -138,7 +205,7 @@ if (convite && /^[A-Za-z0-9_-]{43}$/.test(convite)) {
     history.replaceState(history.state, '', location.pathname + location.search + '#avaliacoes');
     form.elements.token.value = convite;
     await load();
-    if (!section.hidden) dialog.showModal();
+    if (!section.hidden) showReview();
 } else if (location.pathname.startsWith('/homologacao/')) {
     void load();
 }

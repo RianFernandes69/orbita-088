@@ -2463,68 +2463,246 @@ body.carrinho-aberto #voltar-topo {
 }
 
 .review-dialog {
-    width: min(32rem, calc(100% - 24px));
-    max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
-    padding: clamp(12px, 4vw, 24px);
+    position: fixed;
+    inset: 0;
+    inline-size: min(34rem, calc(100% - 24px));
+    max-block-size: calc(100vh - 24px);
+    max-block-size: calc(100dvh - 24px);
+    padding: clamp(16px, 4vw, 32px);
     margin: auto;
     border: 1px solid var(--line2);
-    border-radius: 12px;
-    background: #171515;
-    color: #fff5e7;
+    border-radius: 18px;
+    background: radial-gradient(ellipse at top, rgb(255 138 36 / 8%), transparent 53%), var(--card);
+    color: var(--text);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 20px 60px #0008;
 }
 
 .review-dialog::backdrop {
-    background: #000b;
+    background: #000c;
+    backdrop-filter: blur(4px);
+}
+
+.review-dialog-heading,
+.review-dialog-emblem,
+.review-dialog .review-close-icon {
+    display: grid;
+    place-items: center;
+}
+
+.review-dialog-heading {
+    gap: 9px;
+    padding-inline: 22px;
+    margin-block-end: 20px;
+    text-align: center;
+}
+
+.review-dialog-heading h2 {
+    margin: 0;
+    font-size: clamp(1.42rem, 5.7vw, 2rem);
+    line-height: 1.15;
+}
+
+.review-dialog-emblem {
+    inline-size: 44px;
+    block-size: 44px;
+    color: var(--orange);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+}
+
+.review-dialog .review-close-icon {
+    position: absolute;
+    inset: 9px 9px auto auto;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.review-dialog .review-close-icon:hover {
+    color: var(--text);
+    background: var(--line2);
+}
+
+.review-dialog .review-close-icon svg,
+.review-dialog .review-privacy svg {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .review-dialog form,
-.review-dialog form > label {
+.review-dialog .review-field {
     display: grid;
-    gap: 8px;
+    min-inline-size: 0;
+    gap: 14px;
+}
+
+.review-dialog .review-field {
+    gap: 5px;
+}
+
+.review-dialog .review-field label,
+.review-dialog .review-rating legend {
+    color: var(--text);
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.review-dialog p,
+.review-dialog .review-field label span {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.79rem;
+    font-weight: 400;
+    line-height: 1.45;
 }
 
 .review-dialog input:not([type='radio']),
 .review-dialog textarea {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid #8a7466;
-    border-radius: 6px;
-    background: #211f1e;
-    color: inherit;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--muted);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--text);
     font: inherit;
+    font-size: 1rem;
 }
 
-.review-rating {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    border: 0;
+.review-dialog textarea {
+    resize: vertical;
 }
 
-.review-rating label {
-    position: relative;
-    display: grid;
-    min-width: 44px;
-    min-height: 44px;
-    place-items: center;
-    cursor: pointer;
-    color: #ad9b88;
-    font-size: 1.65rem;
+.review-dialog :is(input, textarea)[aria-invalid='true'] {
+    border-color: var(--orange);
 }
 
-.review-rating input {
-    position: absolute;
-    opacity: 0;
-}
-
-.review-rating label:has(:checked),
-.review-rating label:has(~ label :checked) {
+.review-dialog .review-field-error,
+.review-dialog [data-review-feedback][data-state='error'] {
     color: var(--gold);
 }
 
-.review-rating label:has(:focus-visible) {
+.review-dialog .review-field-error:empty,
+.review-dialog [data-review-feedback]:empty {
+    display: none;
+}
+
+.review-dialog .review-rating {
+    min-inline-size: 0;
+    padding: 7px 4px 9px;
+    border: 1px solid var(--line2);
+    border-radius: 10px;
+    background: var(--bg);
+    text-align: center;
+}
+
+.review-dialog .review-rating legend {
+    padding-inline: 6px;
+}
+
+.review-dialog .review-rating-options {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-inline-size: 17rem;
+    margin: auto;
+}
+
+.review-dialog .review-rating label {
+    position: relative;
+    display: grid;
+    min-block-size: 46px;
+    place-items: center;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.review-dialog .review-rating input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.review-dialog .review-rating label svg {
+    inline-size: clamp(26px, 8vw, 32px);
+    block-size: clamp(26px, 8vw, 32px);
+    fill: transparent;
+    stroke: currentColor;
+    transition:
+        fill 160ms var(--ease),
+        color 160ms var(--ease),
+        transform 160ms var(--ease);
+}
+
+.review-dialog .review-rating label:has(:checked),
+.review-dialog .review-rating label:has(~ label :checked),
+.review-dialog .review-rating label:hover {
+    color: var(--orange);
+}
+
+.review-dialog .review-rating label:has(:checked) svg,
+.review-dialog .review-rating label:has(~ label :checked) svg {
+    fill: currentColor;
+}
+
+.review-dialog .review-rating label:has(:checked) svg {
+    transform: scale(1.08);
+}
+
+.review-dialog :is(button, input, textarea):focus-visible,
+.review-dialog .review-rating label:has(:focus-visible) {
     outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.review-dialog .review-privacy {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+}
+
+.review-dialog .review-privacy svg {
+    color: var(--gold);
+}
+
+.review-dialog .review-actions {
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0;
+}
+
+.review-dialog .review-actions .btn {
+    min-block-size: 44px;
+    padding-inline: clamp(12px, 4vw, 24px);
+    font-size: 0.85rem;
+}
+
+.review-dialog button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .review-dialog .review-rating label svg {
+        transition: none;
+    }
 }
 
 .missao-modal[data-etapa='3'] {
