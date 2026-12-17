@@ -242,6 +242,7 @@ async function checkUi(client) {
         try {
             const page = await context.newPage();
             if (config.isolated) {
+                page.setDefaultTimeout(12000);
                 await page.clock.setFixedTime(new Date('2026-12-02T22:30:00Z'));
                 await page.addInitScript(() => {
                     window.qaCheckout = { copied: '', destinations: [] };
@@ -272,6 +273,7 @@ async function checkUi(client) {
                     headers: { ...(await route.request().allHeaders()), ...bypass },
                     maxRedirects: 0
                 });
+                if (quote) (report['cotacao_' + width] ??= []).push(response.status());
                 const location = response.headers().location;
                 if (location && new URL(location, url).origin !== config.origin) return route.abort();
                 return route.fulfill({ response });
@@ -298,11 +300,14 @@ async function checkUi(client) {
             });
             assert(simulated, 'Codificação do WhatsApp divergente');
             if (config.isolated) {
+                report['checkout_' + width] = 'carrinho';
                 await page.locator('.card:not([hidden]) .adicionar-carrinho').first().click();
                 if (width <= 1100) await page.locator('#abrir-carrinho').click();
+                report['checkout_' + width] = 'formulario';
                 await page.locator('#cliente-nome').fill('Cliente QA');
                 await page.getByText('Retirada', { exact: true }).click();
                 await page.getByText('Pix', { exact: true }).click();
+                report['checkout_' + width] = 'preparo';
                 assert(await page.locator('#finalizar').isEnabled(), 'Finalização indisponível para o pedido fictício');
                 await page.locator('#finalizar').click();
                 await page.locator('#pedido-preparado').waitFor();
@@ -317,9 +322,11 @@ async function checkUi(client) {
                 assert(await page.locator('#copiar-pedido').evaluate(
                     (button) => document.activeElement === button
                 ), 'Ordem de foco da cópia divergente');
+                report['checkout_' + width] = 'copia';
                 await page.locator('#copiar-pedido').click();
                 await page.waitForFunction(() => Boolean(window.qaCheckout.copied));
                 assert(await page.evaluate(() => window.qaCheckout.destinations.length === 0), 'Cópia abriu conversa');
+                report['checkout_' + width] = 'envio';
                 await page.locator('#whatsapp-preenchido').click();
                 await page.waitForFunction(() => window.qaCheckout.destinations.length > 0);
                 const validDestination = await page.evaluate(() => {
@@ -332,6 +339,7 @@ async function checkUi(client) {
                         url.searchParams.get('text')?.includes('*ITENS DO PEDIDO*');
                 });
                 assert(validDestination, 'Envio e cópia divergentes');
+                report['checkout_' + width] = 'aprovado';
             }
             await page.goto(config.origin + '/mission-control/dashboard', { waitUntil: 'domcontentloaded' });
             await page.getByRole('heading', { name: 'Visão geral', exact: true }).waitFor();
