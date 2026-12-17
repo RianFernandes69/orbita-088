@@ -104,8 +104,6 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await expect(detail.locator('#order-transition')).toBeHidden();
     await expect(detail).toContainText('Concluído');
     await expect(detail).toContainText(/ORB-\d{6}/);
-    await detail.getByRole('button', { name: 'Gerar convite para avaliação' }).click();
-    const invite = await detail.getByLabel('Copie e compartilhe em privado com o cliente').inputValue();
     await page.context().addCookies([{ name: 'preview_access', value: 'qa', url: new URL(page.url()).origin }]);
     await page.addInitScript(() => Object.defineProperty(AbortSignal, 'timeout', { value: undefined }));
     const reviewsRequests = new Set();
@@ -117,11 +115,12 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
         }
         await route.continue();
     });
-    await page.goto(invite);
-    await expect(page).toHaveURL(/#avaliacoes$/);
+    await page.goto('/homologacao/#avaliacoes');
+    await page.getByRole('button', { name: 'Avaliar minha experiência' }).click();
     const review = page.getByRole('dialog', { name: 'Como foi sua missão?' });
     await review.getByLabel('Nome público').fill(name);
-    await review.getByText('2 estrelas', { exact: true }).locator('..').click();
+    await review.getByRole('radio', { name: '2,5 de 5 estrelas', exact: true }).focus();
+    await page.keyboard.press('Space');
     await review.getByLabel('Seu comentário (opcional)').fill('<b>Teste de avaliação</b>');
     await review.getByRole('button', { name: 'Enviar avaliação' }).click();
     await expect(review.locator('[data-review-feedback]')).toContainText('encaminhada para moderação');
@@ -141,6 +140,7 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     const published = page.locator('#avaliacoes article').filter({ hasText: name });
     await expect(published).toContainText('<b>Teste de avaliação</b>');
     await expect(published).toContainText('Obrigado pelo comentário.');
+    await expect(published).toContainText('Sem compra verificada');
     await expect(published.locator('b')).toHaveCount(0);
     await page.goto('/mission-control/dashboard#pedidos');
     await page.getByRole('button', { name: 'Ativar tema claro' }).click();

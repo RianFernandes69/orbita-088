@@ -1436,70 +1436,25 @@
             </header>
             <form>
                 <div class="review-field">
-                    <label for="review-token">Código do convite</label>
-                    <input
-                        id="review-token"
-                        name="token"
-                        required
-                        maxlength="43"
-                        pattern="[A-Za-z0-9_\-]{43}"
-                        autocomplete="off"
-                        autocapitalize="none"
-                        spellcheck="false"
-                        placeholder="Cole o código do convite"
-                        aria-describedby="review-token-hint review-token-error"
-                    />
-                    <p id="review-token-hint">
-                        Use o código de 43 caracteres recebido no convite do seu pedido concluído.
-                    </p>
-                    <p class="review-field-error" id="review-token-error" aria-live="polite"></p>
-                </div>
-                <div class="review-field">
-                    <label for="review-name">Nome público</label>
+                    <label for="review-name">Nome público <span>(opcional)</span></label>
                     <input
                         id="review-name"
                         name="name"
-                        required
                         maxlength="60"
                         autocomplete="off"
-                        placeholder="Como prefere ser identificado?"
-                        aria-describedby="review-name-hint review-name-error"
+                        placeholder="Como deseja ser identificado?"
+                        aria-describedby="review-name-hint"
                     />
-                    <p id="review-name-hint">
-                        Use seu primeiro nome ou apelido. Ele aparecerá com a avaliação publicada.
-                    </p>
-                    <p class="review-field-error" id="review-name-error" aria-live="polite"></p>
+                    <p id="review-name-hint">Se deixar em branco, a avaliação aparecerá como Cliente anônimo.</p>
                 </div>
                 <fieldset class="review-rating">
                     <legend>Sua experiência</legend>
-                    <div class="review-rating-options" aria-describedby="review-rating-description">
-                        <label
-                            ><input type="radio" name="rating" value="1" required /><svg class="ic" aria-hidden="true">
-                                <use href="#i-star" /></svg
-                            ><span class="sr-only">1 estrela</span></label
-                        >
-                        <label
-                            ><input type="radio" name="rating" value="2" /><svg class="ic" aria-hidden="true">
-                                <use href="#i-star" /></svg
-                            ><span class="sr-only">2 estrelas</span></label
-                        >
-                        <label
-                            ><input type="radio" name="rating" value="3" /><svg class="ic" aria-hidden="true">
-                                <use href="#i-star" /></svg
-                            ><span class="sr-only">3 estrelas</span></label
-                        >
-                        <label
-                            ><input type="radio" name="rating" value="4" /><svg class="ic" aria-hidden="true">
-                                <use href="#i-star" /></svg
-                            ><span class="sr-only">4 estrelas</span></label
-                        >
-                        <label
-                            ><input type="radio" name="rating" value="5" /><svg class="ic" aria-hidden="true">
-                                <use href="#i-star" /></svg
-                            ><span class="sr-only">5 estrelas</span></label
-                        >
-                    </div>
-                    <p id="review-rating-description" role="status">Selecione de 1 a 5 estrelas.</p>
+                    <div
+                        class="review-rating-options"
+                        data-review-rating
+                        aria-describedby="review-rating-description"
+                    ></div>
+                    <p id="review-rating-description" role="status">Selecione de 0,5 a 5 estrelas.</p>
                 </fieldset>
                 <div class="review-field">
                     <label for="review-comment">Seu comentário <span>(opcional)</span></label>

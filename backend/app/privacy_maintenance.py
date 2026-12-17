@@ -5,7 +5,7 @@ import json
 from datetime import UTC, date, datetime, time
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -72,11 +72,11 @@ def maintain(
         reviews = select(Review).where(
             Review.privacy_redacted_at.is_(None),
             Review.created_at < cutoff(reviews_before),
-            Review.order_id.not_in(held_orders),
+            or_(Review.order_id.is_(None), Review.order_id.not_in(held_orders)),
         )
         if apply:
             rows = list(db.scalars(
-                reviews.order_by(Review.order_id).limit(batch).with_for_update(skip_locked=True)
+                reviews.order_by(Review.id).limit(batch).with_for_update(skip_locked=True)
             ))
             for review in rows:
                 review.name = "Cliente"

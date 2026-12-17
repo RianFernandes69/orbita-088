@@ -1,11 +1,13 @@
 from datetime import date, timedelta
+from decimal import Decimal
 from secrets import token_urlsafe
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import Field, StringConstraints
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
+from pydantic import Field, StringConstraints, field_validator
 from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
@@ -21,7 +23,7 @@ from app.services.orders import find_order, order_number
 
 Operator = Annotated[User, Depends(require("orders:operate"))]
 Manager = Annotated[User, Depends(require("reviews:manage"))]
-Rating = Annotated[int, Field(ge=1, le=5)]
+Rating = Annotated[Decimal, Field(ge=Decimal("0.5"), le=5, multiple_of=Decimal("0.5"))]
 ReviewText = Annotated[
     str,
     StringConstraints(strip_whitespace=True, max_length=1000, pattern=r"^[^\x00]*$"),
@@ -35,15 +37,22 @@ public = APIRouter(prefix="/reviews", tags=["Avaliações"], route_class=Private
 
 
 class Submission(Input):
-    token: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
-    rating: Annotated[int, Field(strict=True, ge=1, le=5)]
+    token: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")] | None = None
+    rating: Rating
     name: Annotated[
         str,
         StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\x00]*$"
+            strip_whitespace=True, max_length=60, pattern=r"^[^\x00]*$"
         ),
-    ]
+    ] = ""
     comment: ReviewText = ""
+
+    @field_validator("rating", mode="before")
+    @classmethod
+    def numeric_rating(cls, value):
+        if type(value) not in (int, float):
+            raise ValueError("A nota deve ser numérica.")
+        return value
 
 
 class Moderation(Input):
@@ -54,23 +63,24 @@ class Moderation(Input):
 
 def public_fields(review: Review) -> dict:
     return {
-        "name": review.name,
-        "rating": review.rating,
+        "name": review.name or "Cliente anônimo",
+        "rating": float(review.rating),
+        "verified_purchase": review.order_id is not None,
         "comment": review.comment,
         "reply": review.reply,
     }
 
 
 def commercial_review():
-    return Review.order_id.in_(select(Order.id).where(Order.is_test.is_(False)))
+    return or_(Review.order_id.is_(None), Review.order_id.in_(select(Order.id).where(Order.is_test.is_(False))))
 
 
 def indicators(db: Database, filters: list) -> dict:
-    distribution = dict.fromkeys(range(1, 6), 0)
+    distribution = dict.fromkeys((step / 2 if step % 2 else step // 2 for step in range(1, 11)), 0)
     for rating, count in db.execute(
         select(Review.rating, func.count()).where(*filters).group_by(Review.rating)
     ):
-        distribution[rating] = count
+        distribution[float(rating)] = count
     total = sum(distribution.values())
     return {
         "total": total,
@@ -86,7 +96,7 @@ def invite(
     order_id: UUID, actor: Operator, db: Database, request: Request, response: Response
 ):
     order = find_order(db, order_id, lock=True)
-    if order.is_test or order.status != "completed" or db.get(Review, order_id) is not None:
+    if order.is_test or order.status != "completed" or db.scalar(select(Review.id).where(Review.order_id == order_id)):
         raise HTTPException(409)
     token = token_urlsafe(32)
     db.merge(
@@ -109,12 +119,24 @@ def invite(
 
 
 @public.post("", status_code=201)
-def submit(payload: Submission, _: PublicEnabled, db: Database, request: Request):
+def submit(
+    payload: Submission, _: PublicEnabled, db: Database, request: Request,
+    idempotency_key: Annotated[UUID | None, Header()] = None,
+):
     client = request.client.host if request.client else "unknown"
     if not allow_attempt(
-        db, client, namespace="reviews:", global_limit=120, client_limit=8
+        db, client, namespace="reviews:" if payload.token else "reviews-open:",
+        global_limit=120 if payload.token else 30, client_limit=8 if payload.token else 3,
     ):
         raise HTTPException(429, headers={"Retry-After": "60"})
+    if payload.token is None:
+        db.execute(insert(Review).values(
+            id=idempotency_key or uuid4(), order_id=None,
+            name=payload.name, rating=payload.rating, comment=payload.comment,
+            reply="", status="pending", revision=1,
+        ).on_conflict_do_nothing(index_elements=[Review.id]))
+        db.commit()
+        return {"status": "pending"}
     key = digest(payload.token)
     order_id = db.scalar(
         select(ReviewInvitation.order_id).where(ReviewInvitation.digest == key)
@@ -130,11 +152,12 @@ def submit(payload: Submission, _: PublicEnabled, db: Database, request: Request
         or invitation is None
         or invitation.digest != key
         or invitation.expires_at <= now()
-        or db.get(Review, order_id) is not None
+        or db.scalar(select(Review.id).where(Review.order_id == order_id)) is not None
     ):
         raise HTTPException(422)
     db.add(
         Review(
+            id=order_id,
             order_id=order_id,
             name=payload.name,
             rating=payload.rating,
@@ -161,7 +184,7 @@ def published(
     records = db.scalars(
         select(Review)
         .where(*filters)
-        .order_by(Review.created_at.desc(), Review.order_id)
+        .order_by(Review.created_at.desc(), Review.id)
         .offset(offset)
         .limit(20)
     )
@@ -205,9 +228,9 @@ def list_reviews(
         )
     records = db.execute(
         select(Review, Order.number)
-        .join(Order)
+        .outerjoin(Order)
         .where(*filters)
-        .order_by(Review.created_at.desc(), Review.order_id)
+        .order_by(Review.created_at.desc(), Review.id)
         .offset(offset)
         .limit(20)
     )
@@ -228,8 +251,9 @@ def list_reviews(
         "items": [
             {
                 **public_fields(review),
+                "id": review.id,
                 "order_id": review.order_id,
-                "code": format_order_code(number),
+                "code": format_order_code(number) if number is not None else None,
                 "status": review.status,
                 "revision": review.revision,
                 "created_at": review.created_at,
@@ -239,13 +263,17 @@ def list_reviews(
     }
 
 
-@admin.patch("/{order_id}")
+@admin.patch("/{review_id}")
 def moderate(
-    order_id: UUID, payload: Moderation, actor: Manager, db: Database, request: Request
+    review_id: UUID, payload: Moderation, actor: Manager, db: Database, request: Request
 ):
-    if find_order(db, order_id, lock=True).is_test:
+    order_id = db.execute(select(Review.order_id).where(Review.id == review_id)).one_or_none()
+    if order_id is None:
         raise HTTPException(404)
-    review = db.get(Review, order_id, with_for_update=True)
+    order_id = order_id[0]
+    if order_id is not None and find_order(db, order_id, lock=True).is_test:
+        raise HTTPException(404)
+    review = db.get(Review, review_id, with_for_update=True)
     if not review:
         raise HTTPException(404)
     if review.revision != payload.revision:
@@ -258,6 +286,7 @@ def moderate(
         "review_" + payload.status,
         request.state.request_id,
         actor=actor.id,
+        resource=review_id,
         review_order=order_id,
     )
     db.commit()

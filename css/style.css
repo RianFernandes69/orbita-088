@@ -2620,53 +2620,66 @@ body.carrinho-aberto #voltar-topo {
     margin: auto;
 }
 
-.review-dialog .review-rating label {
+#avaliacoes .review-stars > span,
+.review-dialog .review-star-glyph {
+    position: relative;
+    display: inline-block;
+}
+
+#avaliacoes .review-stars > span[data-fill]:not([data-fill='empty'])::after,
+.review-dialog .review-star-choice:not([data-fill='empty']) .review-star-glyph::after {
+    position: absolute;
+    inset: 0;
+    content: '★';
+}
+
+#avaliacoes .review-stars > span[data-fill='half']::after,
+.review-dialog .review-star-choice[data-fill='half'] .review-star-glyph::after {
+    clip-path: inset(0 50% 0 0);
+}
+
+.review-dialog .review-star-choice {
     position: relative;
     display: grid;
-    min-block-size: 46px;
+    min-block-size: 48px;
     place-items: center;
     color: var(--muted);
-    cursor: pointer;
     border-radius: 8px;
 }
 
-.review-dialog .review-rating input {
+.review-dialog .review-star-glyph {
+    font:
+        2rem/1.2 system-ui,
+        sans-serif;
+    transition:
+        color 160ms var(--ease),
+        transform 160ms var(--ease);
+    pointer-events: none;
+}
+
+.review-dialog .review-star-choice:not([data-fill='empty']) .review-star-glyph::after {
+    color: var(--orange);
+}
+
+.review-dialog .review-star-choice:has(:checked) .review-star-glyph {
+    transform: scale(1.08);
+}
+
+.review-dialog .review-star-choice input {
     position: absolute;
-    inset: 0;
-    inline-size: 100%;
+    inset: 0 auto 0 0;
+    inline-size: 50%;
     block-size: 100%;
     opacity: 0;
     cursor: pointer;
 }
 
-.review-dialog .review-rating label svg {
-    inline-size: clamp(26px, 8vw, 32px);
-    block-size: clamp(26px, 8vw, 32px);
-    fill: transparent;
-    stroke: currentColor;
-    transition:
-        fill 160ms var(--ease),
-        color 160ms var(--ease),
-        transform 160ms var(--ease);
-}
-
-.review-dialog .review-rating label:has(:checked),
-.review-dialog .review-rating label:has(~ label :checked),
-.review-dialog .review-rating label:hover {
-    color: var(--orange);
-}
-
-.review-dialog .review-rating label:has(:checked) svg,
-.review-dialog .review-rating label:has(~ label :checked) svg {
-    fill: currentColor;
-}
-
-.review-dialog .review-rating label:has(:checked) svg {
-    transform: scale(1.08);
+.review-dialog .review-star-choice input:last-child {
+    inset-inline: auto 0;
 }
 
 .review-dialog :is(button, input, textarea):focus-visible,
-.review-dialog .review-rating label:has(:focus-visible) {
+.review-dialog .review-star-choice:has(input:focus-visible) {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
 }
@@ -2700,7 +2713,7 @@ body.carrinho-aberto #voltar-topo {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .review-dialog .review-rating label svg {
+    .review-dialog .review-star-glyph {
         transition: none;
     }
 }

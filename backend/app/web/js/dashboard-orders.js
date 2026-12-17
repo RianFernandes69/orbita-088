@@ -206,35 +206,6 @@ export function setupOrders({ onExpired, isOwner }) {
         );
         managementActions.replaceChildren();
         if (isOwner()) managementActions.append(testOrderAction(order));
-        if (order.status === 'completed' && !order.is_test) {
-            const invitation = action('Gerar convite para avaliação', async () => {
-                invitation.disabled = true;
-                showFeedback('', { target: detailError });
-                try {
-                    const { token } = await api.post('/admin/reviews/invitations/' + order.id);
-                    if (!detail.open || currentOrder?.id !== order.id) return;
-                    const link = new URL('/homologacao/', location.origin);
-                    link.hash = new URLSearchParams({ convite: token }).toString();
-                    const label = element('label', 'Copie e compartilhe em privado com o cliente');
-                    const input = element('input');
-                    input.readOnly = true;
-                    input.value = link.href;
-                    label.append(input);
-                    invitation.after(label);
-                    invitation.remove();
-                    input.focus();
-                    input.select();
-                } catch (error) {
-                    invitation.disabled = false;
-                    if (detail.open && currentOrder?.id === order.id) {
-                        if (error.status === 409) {
-                            showFeedback('Este pedido já tem uma avaliação.', { target: detailError });
-                        } else showError(error, detailError);
-                    }
-                }
-            });
-            managementActions.append(invitation);
-        }
         transition.reset();
         const status = transition.elements.status;
         status.replaceChildren(...order.next_statuses.map((value) => new Option(STATUS[value], value)));

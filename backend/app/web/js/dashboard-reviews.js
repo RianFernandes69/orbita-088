@@ -11,7 +11,8 @@ const labels = {
     rejected: 'Rejeitada',
     hidden: 'Oculta'
 };
-const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const ratings = Array.from({ length: 10 }, (_, index) => (10 - index) / 2);
 
 export function setupReviews(onExpired) {
     const filters = byId('review-filters');
@@ -31,7 +32,7 @@ export function setupReviews(onExpired) {
 
     function reviewForm(review) {
         const article = element('article', undefined, 'panel form-stack review-admin-card');
-        article.dataset.order = review.order_id;
+        article.dataset.review = review.id;
         const form = element('form', undefined, 'form-stack');
         const state = element('select');
         for (const [value, label] of Object.entries(labels)) state.add(new Option(label, value));
@@ -52,14 +53,19 @@ export function setupReviews(onExpired) {
         const heading = element('header', undefined, 'review-history-heading');
         const identity = element('div');
         identity.append(
-            element('h3', `${review.name} · ${review.rating}/5`),
+            element('h3', `${review.name} · ${number.format(review.rating)}/5`),
             element(
                 'p',
-                `${review.code} · ${dateTime.format(new Date(review.created_at))} · ${labels[review.status]}`,
+                `${review.code || 'Sem compra verificada'} · ${dateTime.format(new Date(review.created_at))} · ${labels[review.status]}`,
                 'muted'
             )
         );
-        const score = element('span', '★'.repeat(review.rating) + '☆'.repeat(5 - review.rating), 'review-stars');
+        const score = element('span', undefined, 'review-stars');
+        for (let index = 1; index <= 5; index += 1) {
+            const star = element('span', '☆');
+            star.dataset.fill = review.rating >= index ? 'full' : review.rating > index - 1 ? 'half' : 'empty';
+            score.append(star);
+        }
         score.setAttribute('aria-hidden', 'true');
         heading.append(identity, score);
         article.append(heading, element('p', review.comment || 'Sem comentário.'), form);
@@ -68,12 +74,12 @@ export function setupReviews(onExpired) {
             const moderation = { revision: review.revision, status: state.value, reply: reply.value };
             submit.disabled = state.disabled = reply.disabled = true;
             try {
-                const { revision } = await api.patch(endpoint + '/' + review.order_id, moderation);
+                const { revision } = await api.patch(endpoint + '/' + review.id, moderation);
                 review.revision = revision;
                 if (!article.isConnected) return;
                 if (!(await load())) return;
                 showFeedback('Moderação registrada.', { target: feedback, success: true });
-                const updated = [...results.children].find((card) => card.dataset.order === String(review.order_id));
+                const updated = [...results.children].find((card) => card.dataset.review === String(review.id));
                 if (document.activeElement === document.body) updated?.querySelector('button[type="submit"]')?.focus();
             } catch (error) {
                 if (article.isConnected) errorFeedback(error);
@@ -96,7 +102,8 @@ export function setupReviews(onExpired) {
             );
         }
         trend.append(element('summary', 'Evolução diária dos últimos 90 dias com avaliações'), daily);
-        const positive = distribution[4] + distribution[5];
+        const positive = ratings.filter((rating) => rating >= 4).reduce((sum, rating) => sum + distribution[rating], 0);
+        const negative = ratings.filter((rating) => rating < 3).reduce((sum, rating) => sum + distribution[rating], 0);
         const cards = element('dl', undefined, 'review-scorecards');
         for (const [label, value] of [
             ['Nota média', average === null ? '—' : number.format(average) + '/5'],
@@ -135,8 +142,8 @@ export function setupReviews(onExpired) {
         distributionPanel.append(
             element('h2', 'Distribuição por nota'),
             bars(
-                [5, 4, 3, 2, 1].map((rating) => [
-                    rating + (rating === 1 ? ' estrela' : ' estrelas'),
+                ratings.map((rating) => [
+                    number.format(rating) + (rating === 1 ? ' estrela' : ' estrelas'),
                     distribution[rating]
                 ])
             )
@@ -144,8 +151,8 @@ export function setupReviews(onExpired) {
         const sentiment = element('dl', undefined, 'review-sentiment');
         for (const [tone, label, value] of [
             ['positive', 'Positivas', positive],
-            ['neutral', 'Neutras', distribution[3]],
-            ['negative', 'Negativas', distribution[1] + distribution[2]]
+            ['neutral', 'Neutras', total - positive - negative],
+            ['negative', 'Negativas', negative]
         ]) {
             const item = element('div');
             item.dataset.tone = tone;
@@ -156,7 +163,7 @@ export function setupReviews(onExpired) {
         summary.append(
             element('h2', 'Satisfação'),
             sentiment,
-            element('small', 'Notas 4 e 5 contam como positivas.', 'muted')
+            element('small', 'Notas de 4 a 5 contam como positivas.', 'muted')
         );
         const breakdown = element('div', undefined, 'review-breakdown');
         breakdown.append(distributionPanel, summary);

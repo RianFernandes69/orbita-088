@@ -52,6 +52,7 @@ async def test_privacy_dry_run_and_redaction_keep_financial_snapshot(access, api
             ))
             db.add(ReviewInvitation(order_id=key, digest="e" * 64, expires_at=expired_at))
             db.add(Review(
+                id=key,
                 order_id=key, name="Nome fictício", rating=5, comment="Comentário fictício",
                 reply="", status="published", revision=1,
             ))
