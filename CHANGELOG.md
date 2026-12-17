@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 · Retomada da homologação
+
+- Documenta a reconciliação do checkpoint e os critérios de liberação no [relatório técnico](docs/retomada-v9812.md).
+
 ## V9.8.12 + V8.12.14 · Prova da sessão RUNTIME
 
 - Correlaciona um login de prova com a role sucessora no PostgreSQL e reutiliza o deployment registrado. No Windows, o pacote da RC sai do arquivo Git verificado.

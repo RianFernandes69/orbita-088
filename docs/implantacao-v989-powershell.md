@@ -1,5 +1,7 @@
 # V9.8.9 · Homologação e implantação no Windows
 
+V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.
+
 O roteiro é para execução futura pelo proprietário, com aprovação separada para cada mudança remota. A branch de integração fica com deployments automáticos desabilitados. Use os endpoints exibidos pelo projeto e valores no gerenciador de segredos. Mantenha a proteção adicional da Vercel até aprovação expressa após testar autenticação, permissões e cookies.
 
 ## 1. Preparar homologação

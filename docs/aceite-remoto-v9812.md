@@ -1,5 +1,7 @@
 # Evidências e próximos aceites · V9.8.12 / V8.12.14
 
+V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
+
 Artefato `4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc`. A rodada altera apenas documentação. Nenhum backup, restore, provisionamento, grant, migration, rotação de senha ou deployment foi repetido.
 
 | Etapa                                          | Resultado                                                                                                                                                                                                                                                                                                                          |

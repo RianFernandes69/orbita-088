@@ -1,5 +1,7 @@
 # Fechamento técnico V9.8.12 e V8.12.14
 
+V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
+
 WA-01 entrou por avanço direto a partir de `83e85d21e65bcb88bc5336f9fddcbfea8f84bd23`. O código WEB continua no resumo e na cópia integral. Nome, endereço, ponto de referência e observações são omitidos do parâmetro `text`. Valores e escolhas publicadas permanecem no resumo. Os produtos publicados devem conter somente informações comerciais. Um pedido extenso usa cópia integral quando a URL ultrapassa o limite do projeto.
 
 Avaliações e catálogo compartilham a implementação de requisição na mesma origem, com rejeição de redirecionamentos e timeout por AbortController. A regressão de Avaliações usa cookie sintético de Preview e verifica leitura e envio com API real, inclusive sem `AbortSignal.timeout`. A CI verifica Python, PostgreSQL, Alembic, empacotamento e a matriz Playwright administrativa e pública. A CSP e os bloqueios Vercel do repositório permanecem vigentes.
