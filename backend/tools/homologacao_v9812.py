@@ -691,6 +691,7 @@ def deploy_output(value):
         "confirmacao": r"confirmation required|non.interactive|confirm.*deploy",
         "build_ignorado": r"ignore(d)? build step|build was (ignored|skipped)",
         "timeout": r"timed? out|ETIMEDOUT",
+        "skip_domain_em_preview": r"--skip-domain.+only be used with production",
         "argumento": r"unknown option|invalid argument|invalid environment",
         "build_falhou": r"build failed|exited with code",
     }.items():
@@ -747,6 +748,8 @@ def publish(journal, project_data, scope, cli, overrides=None, *, attempt=None):
     diagnostic.update(codigo=deploy.returncode, stdout=stdout, stderr=stderr)
     urls = stdout["urls"]
     journal.save()
+    check("skip_domain_em_preview" not in stderr.get("diagnosticos", []),
+          "A CLI rejeitou --skip-domain em Preview. A opção é exclusiva de produção.")
     check(deploy.returncode == 0 and len(urls) == 1,
           f"Vercel CLI terminou com código {deploy.returncode} e {len(urls)} URL(s) no stdout. "
           "Confira deploy_cli no checkpoint e reconcilie pela API.")

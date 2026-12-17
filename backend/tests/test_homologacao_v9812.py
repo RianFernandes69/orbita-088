@@ -61,6 +61,28 @@ def test_nonzero_deploy_records_error_before_blocking(tmp_path, monkeypatch):
         journal.lock.close()
 
 
+def test_preview_skip_domain_rejection_is_actionable(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.checkout = tmp_path / "checkout"
+    journal.checkout.mkdir()
+    journal.files = {}
+
+    def cli(args, **_):
+        assert "--environment=preview" in args
+        assert "--skip-domain" not in args
+        return subprocess.CompletedProcess(args, 1, "", (
+            "Error: The `--skip-domain` option can only be used with production deployments."
+        ))
+
+    monkeypatch.setattr(qa, "invoke", cli)
+    try:
+        with pytest.raises(qa.Blocked, match="rejeitou --skip-domain em Preview"):
+            qa.publish(journal, {"accountId": "team_x", "id": "prj_x", "name": "stage"}, "team", ["vercel"])
+        assert journal.state["deploy_cli"]["stderr"]["diagnosticos"] == ["skip_domain_em_preview"]
+    finally:
+        journal.lock.close()
+
+
 @pytest.mark.parametrize("value", [
     "http://orbita.vercel.app", "https://orbita.vercel.app.evil.test",
     "https://orbita.vercel.app/api", "https://user@orbita.vercel.app",
