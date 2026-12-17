@@ -28,6 +28,8 @@ for (const largura of [390, 1440]) {
             await page.keyboard.press('Enter');
             await expect(page.locator('#estado-pedido')).toBeFocused();
             await page.keyboard.press('Tab');
+            await expect(page.locator('#whatsapp-preenchido')).toBeFocused();
+            await page.keyboard.press('Tab');
             await expect(page.locator('#copiar-pedido')).toBeFocused();
             await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
             const result = await page.evaluate(() =>
