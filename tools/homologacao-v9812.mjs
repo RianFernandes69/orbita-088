@@ -24,13 +24,14 @@ const report = {
     results,
     cleanup: false
 };
+class CheckFailure extends Error {}
 const sessions = new Set();
 const ordersFile = join(config.directory, 'pedidos-sinteticos.json');
 let owner;
 let browser;
 
 function assert(condition, label) {
-    if (!condition) throw new Error(label);
+    if (!condition) throw new CheckFailure(label);
 }
 
 async function save(path, data) {
@@ -42,8 +43,13 @@ async function capture(label, action) {
     try {
         await action();
         results[label] = 'aprovado';
-    } catch {
+    } catch (error) {
         results[label] = 'reprovado';
+        if (config.isolated) {
+            const detail = error instanceof CheckFailure ? error.message : error.name;
+            report.failures ??= {};
+            report.failures[label] = detail;
+        }
     }
 }
 
@@ -236,6 +242,7 @@ async function checkUi(client) {
         try {
             const page = await context.newPage();
             if (config.isolated) {
+                await page.clock.setFixedTime(new Date('2026-12-02T22:30:00Z'));
                 await page.addInitScript(() => {
                     window.qaCheckout = { copied: '', destinations: [] };
                     Object.defineProperty(navigator, 'clipboard', {
@@ -296,6 +303,7 @@ async function checkUi(client) {
                 await page.locator('#cliente-nome').fill('Cliente QA');
                 await page.getByText('Retirada', { exact: true }).click();
                 await page.getByText('Pix', { exact: true }).click();
+                assert(await page.locator('#finalizar').isEnabled(), 'Finalização indisponível para o pedido fictício');
                 await page.locator('#finalizar').click();
                 await page.locator('#pedido-preparado').waitFor();
                 assert(await page.locator('#estado-pedido').evaluate(

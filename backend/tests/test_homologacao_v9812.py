@@ -532,6 +532,7 @@ def test_protection_failure_preserves_candidate_for_next_attempt(tmp_path, monke
         assert journal.state["candidate_url"] == url
         assert journal.state["deployment_id"] == "dpl_x"
         assert journal.state["steps"]["preview"]["status"] == "bloqueado"
+        qa.deployment_alias.assert_not_called()
         assert journal.state["protecao_preview"]["deployment"]["status"] == 302
         qa.publish.assert_not_called()
     finally:
