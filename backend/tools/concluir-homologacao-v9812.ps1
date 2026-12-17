@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string] $PreviewUrl,
+    [switch] $ResumeDeploy,
     [string] $RollbackUrl,
     [switch] $RotationAlreadyDone,
     [switch] $RotateOwner,
@@ -20,6 +21,7 @@ $EvidenceDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPa
 $arguments = @('--evidence', $EvidenceDirectory)
 if ($InspectPrevious) { $arguments += '--inspect-previous' }
 if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
+if ($ResumeDeploy) { $arguments += '--resume-deploy' }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
 if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }
 if ($RotateOwner) { $arguments += '--rotate-owner' }

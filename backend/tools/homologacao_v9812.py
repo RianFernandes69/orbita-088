@@ -607,12 +607,14 @@ def deployment_alias(api, url):
     return data.get("deploymentId") or (data.get("deployment") or {}).get("id")
 
 
-def recover_deployment(api, project, run_id, *, allow_empty=False, polls=0):
+def recover_deployment(api, project, run_id, *, allow_empty=False, polls=0, on_identified=None):
     payload = api.api("/v7/deployments", projectId=project, limit=10, **{"meta-orbitaRun": run_id})
     items = payload.get("deployments")
     check(isinstance(items, list), "Listagem de deployments incompleta.")
-    if allow_empty and not items and not (payload.get("pagination") or {}).get("next"):
-        return None
+    if not items and not (payload.get("pagination") or {}).get("next"):
+        if allow_empty:
+            return None
+        raise Blocked("Nenhum deployment encontrado para o identificador do ensaio. Confira deploy_cli no checkpoint.")
     matches = [
         item for item in items
         if (item.get("meta") or {}).get("orbitaRun") == run_id
@@ -620,19 +622,38 @@ def recover_deployment(api, project, run_id, *, allow_empty=False, polls=0):
     check(len(matches) == len(items) == 1 and not (payload.get("pagination") or {}).get("next"),
           "Publicação sem candidato único. Confira o painel antes de retomar.")
     match = matches[0]
-    if polls and match.get("readyState") in ("BUILDING", "QUEUED", "INITIALIZING"):
+    status = match.get("readyState") or match.get("state")
+    if on_identified:
+        on_identified(match)
+    if polls and status in ("BUILDING", "QUEUED", "INITIALIZING"):
         time.sleep(5)
-        return recover_deployment(api, project, run_id, polls=polls - 1)
-    check(match.get("readyState") == "READY" and match.get("url"),
-          "Deployment do ensaio ainda indisponível. Confira o build; retome após ficar READY.")
+        return recover_deployment(api, project, run_id, polls=polls - 1, on_identified=on_identified)
+    status_label = status if status in {"READY", "BUILDING", "QUEUED", "INITIALIZING", "ERROR", "CANCELED", "BLOCKED"} else "desconhecido"
+    check(status == "READY" and match.get("url"),
+          f"Deployment do ensaio em estado {status_label}. Consulte os logs antes de retomar.")
     return origin("https://" + match["url"])
 
 
-def reconcile(api, project, state, explicit):
+def reconcile(api, project, state, explicit, *, save=None):
     recorded = state["steps"].get("preview", {}).get("url")
     candidates = {origin(url) for url in (explicit, recorded, state.get("candidate_url"), state.get("preview_url")) if url}
     check(len(candidates) <= 1, "URLs divergentes no checkpoint.")
-    remote = recover_deployment(api, project, state["run"], polls=60,
+    def record(match):
+        deployment_id = match.get("uid") or match.get("id")
+        if not isinstance(deployment_id, str) or not re.fullmatch(r"dpl_[A-Za-z0-9]+", deployment_id):
+            return
+        meta = match.get("meta") or {}
+        check((meta.get("githubCommitSha") or meta.get("gitCommitSha")) == RC
+              and (meta.get("githubCommitRef") or meta.get("gitCommitRef")) == BRANCH
+              and match.get("target") in (None, "preview")
+              and (not state.get("pinned_env") or meta.get("orbitaEnv") == "pinned-preview-v1"),
+              "Deployment recuperado diverge da identidade aprovada do ensaio.")
+        check(state.get("deployment_id", deployment_id) == deployment_id, "ID de deployment divergente.")
+        if save and state.get("deployment_id") != deployment_id:
+            state["deployment_id"] = deployment_id
+            save()
+
+    remote = recover_deployment(api, project, state["run"], polls=60, on_identified=record if save else None,
                                 allow_empty=bool(candidates) or not state.get("deploy_started"))
     check(not remote or not candidates or remote in candidates, "Deployment remoto divergente.")
     candidate = remote or next(iter(candidates), None)
@@ -640,6 +661,42 @@ def reconcile(api, project, state, explicit):
                             any(k in state["steps"] for k in ("preview", "suite", "limpeza"))),
           "Checkpoint de publicação incompleto. Confira a Vercel.")
     return candidate
+
+
+def deploy_output(value):
+    """Extrai apenas campos públicos conhecidos, sem persistir texto arbitrário da CLI."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    clean = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", value or "")
+    try:
+        payload = json.loads(clean)
+    except ValueError:
+        payload = {}
+    payload = payload if isinstance(payload, dict) else {}
+    deployment = payload.get("deployment")
+    deployment = deployment if isinstance(deployment, dict) else payload
+    urls = set(re.findall(r"(?m)^\s*(https://[a-z0-9-]+\.vercel\.app)/?\s*$", clean))
+    url = deployment.get("url")
+    if isinstance(url, str):
+        url = url if url.startswith("https://") else "https://" + url
+        if re.fullmatch(r"https://[a-z0-9-]+\.vercel\.app/?", url):
+            urls.add(url.rstrip("/"))
+    result = {"bytes_reportados": len(clean.encode("utf-8")), "urls": sorted(urls)}
+    deployment_id = deployment.get("id")
+    if isinstance(deployment_id, str) and re.fullmatch(r"dpl_[A-Za-z0-9]+", deployment_id):
+        result["deployment_id"] = deployment_id
+    for label, pattern in {
+        "dns": r"hostname could not be resolved|ENOTFOUND|getaddrinfo",
+        "autenticacao": r"unauthorized|not logged in|invalid token",
+        "confirmacao": r"confirmation required|non.interactive|confirm.*deploy",
+        "build_ignorado": r"ignore(d)? build step|build was (ignored|skipped)",
+        "timeout": r"timed? out|ETIMEDOUT",
+        "argumento": r"unknown option|invalid argument|invalid environment",
+        "build_falhou": r"build failed|exited with code",
+    }.items():
+        if re.search(pattern, clean, re.I):
+            result.setdefault("diagnosticos", []).append(label)
+    return result
 
 
 def publish(journal, project_data, scope, cli, overrides=None, *, attempt=None):
@@ -661,25 +718,38 @@ def publish(journal, project_data, scope, cli, overrides=None, *, attempt=None):
         for key in sorted(overrides):
             flags.extend(("--env", key))
         state["pinned_env"] = True
+    command = [
+        *cli, "deploy", "--environment=preview", "--scope", scope,
+        "--non-interactive", "--no-wait", "--json",
+        "--meta", "githubDeployment=1",
+        "--meta", f"githubCommitRef={state.get('branch', BRANCH)}",
+        "--meta", f"githubCommitSha={RC}",
+        "--meta", f"orbitaRun={state['run']}",
+        *flags,
+    ]
     state["deploy_started"] = True
+    diagnostic = state["deploy_cli"] = {"comando": command, "timeout_segundos": 600}
     journal.save()
     try:
-        deploy = invoke([
-            *cli, "deploy", "--environment=preview", "--scope", scope,
-            "--meta", "githubDeployment=1",
-            "--meta", f"githubCommitRef={state.get('branch', BRANCH)}",
-            "--meta", f"githubCommitSha={RC}",
-            "--meta", f"orbitaRun={state['run']}",
-            *flags,
-        ], cwd=checkout, env=env, timeout=600)
+        deploy = invoke(command, cwd=checkout, env=env, data="", timeout=600)
+    except subprocess.TimeoutExpired as error:
+        diagnostic.update(resultado="timeout", stdout=deploy_output(error.stdout), stderr=deploy_output(error.stderr))
+        journal.save()
+        raise Blocked("A CLI excedeu 600 segundos. Confira deploy_cli no checkpoint e reconcilie pela API.") from None
+    except OSError as error:
+        diagnostic.update(resultado="falha_local", errno=error.errno, winerror=getattr(error, "winerror", None))
+        journal.save()
+        raise Blocked("Falha ao iniciar a CLI. Confira deploy_cli no checkpoint.") from None
     finally:
         if env is not None:
             env.clear()
-    urls = [line.strip() for line in deploy.stdout.splitlines() if re.fullmatch(
-        r"https://[a-z0-9-]+\.vercel\.app", line.strip(),
-    )]
-    check(deploy.returncode == 0 and len(set(urls)) == 1,
-          "Deploy sem resultado confirmado. Localize o deployment no painel e retome com -PreviewUrl.")
+    stdout, stderr = deploy_output(deploy.stdout), deploy_output(deploy.stderr)
+    diagnostic.update(codigo=deploy.returncode, stdout=stdout, stderr=stderr)
+    urls = stdout["urls"]
+    journal.save()
+    check(deploy.returncode == 0 and len(urls) == 1,
+          f"Vercel CLI terminou com código {deploy.returncode} e {len(urls)} URL(s) no stdout. "
+          "Confira deploy_cli no checkpoint e reconcilie pela API.")
     state["candidate_url"] = urls[0]
     journal.save()
     return urls[0]
@@ -905,6 +975,43 @@ def cli_for_vercel():
     return [entry]
 
 
+def resume_deploy(journal):
+    """Reconcilia um upload anterior pela sessão autenticada da CLI."""
+    state = journal.state
+    check(state.get("deploy_started"), "O checkpoint ainda não registrou uma tentativa de deploy.")
+    scope = state.get("scope", "")
+    check(re.fullmatch(r"[A-Za-z0-9_-]+", scope), "Slug Vercel ausente no checkpoint.")
+    project = state.get("vercel_project", "")
+    check(re.fullmatch(r"prj_[A-Za-z0-9]+", project), "Projeto Vercel ausente no checkpoint.")
+    cli = cli_for_vercel()
+
+    class ReadOnlyVercel:
+        team = state.get("vercel_team")
+
+        def api(self, path, **params):
+            command = [*cli, "api", path, "--scope", scope, "--method", "GET", "--raw"]
+            for key, value in params.items():
+                command.extend(("--query", f"{key}={value}"))
+            result = invoke(command, data="")
+            check(result.returncode == 0, f"Falha na consulta Vercel. Código da CLI {result.returncode}.")
+            try:
+                payload = json.loads(result.stdout)
+            except ValueError:
+                raise Blocked("Resposta da consulta Vercel inválida.") from None
+            check(isinstance(payload, dict), "Resposta da consulta Vercel inválida.")
+            return payload
+
+    api = ReadOnlyVercel()
+    project_config(api, project)
+    url = reconcile(api, project, state, None, save=journal.save)
+    check(url, "Nenhuma URL de Preview reconciliada.")
+    url, deployment_id = verify_deployment(api, url, project, pinned_run=state["run"] if state.get("pinned_env") else None)
+    check(deployment_id and state.get("deployment_id", deployment_id) == deployment_id, "ID de deployment divergente.")
+    state.update(candidate_url=url, deployment_id=deployment_id)
+    journal.save()
+    print(f"Preview READY reconciliado. {deployment_id} {url}")
+
+
 def run(journal, args):
     check(git("branch", "--show-current") == BRANCH and not git("status", "--porcelain"),
           "Use a branch homologação atualizada e limpa.")
@@ -981,7 +1088,7 @@ def run_preview(journal, args, path, api):
     candidate = None
     if not args.rollback:
         check(not state.get("rollback_url"), "Ensaio revertido. Use outro diretório para novo aceite.")
-        candidate = reconcile(api, project, state, args.preview)
+        candidate = reconcile(api, project, state, args.preview, save=journal.save)
     alias, overrides, runtime_url = verify_env(api, project, path, not args.rollback, previously_pinned=bool(state.get("pinned_env")))
 
     def connect():
@@ -1375,9 +1482,10 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
                   "Configuração exclusiva do deployment aguarda confirmação.")
             state["publish_authorized"] = sorted(overrides)
         journal.save()
-        candidate = reconcile(api, project, state, None)
+        candidate = reconcile(api, project, state, None, save=journal.save)
         if not candidate:
             candidate = publish(journal, config, scope, journal.cli, overrides)
+            candidate = reconcile(api, project, state, candidate, save=journal.save)
     url, deployment_id = verify_deployment(api, candidate, project, pinned_run=state["run"] if overrides else None)
     check(not state.get("deployment_id") or state["deployment_id"] == deployment_id, "ID de deployment divergente.")
     if state.get("preview_url") and state["preview_url"] != url:
@@ -1437,6 +1545,7 @@ def main():
     parser.add_argument("--evidence", required=True, type=Path)
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--inspect-previous", action="store_true")
+    action.add_argument("--resume-deploy", action="store_true")
     action.add_argument("--preview")
     action.add_argument("--rollback")
     parser.add_argument("--rotation-already-done", action="store_true")
@@ -1457,6 +1566,10 @@ def main():
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         journal = Journal(path)
         journal.save()
+        if args.resume_deploy:
+            journal.phase = "deploy"
+            resume_deploy(journal)
+            return 0
         run(journal, args)
         journal.save()
     except (Exception, KeyboardInterrupt) as error:
@@ -1476,8 +1589,9 @@ def main():
     finally:
         if journal:
             try:
-                verdict = journal.report()
-                print(f"{verdict}. Consulte relatorio.md no diretório de evidências.")
+                if not args.resume_deploy or failed:
+                    verdict = journal.report()
+                    print(f"{verdict}. Consulte relatorio.md no diretório de evidências.")
             except (OSError, Blocked):
                 failed = True
                 print("Relatório indisponível. Confira espaço e permissões.", file=sys.stderr)

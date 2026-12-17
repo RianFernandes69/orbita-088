@@ -1,9 +1,64 @@
+import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, Mock
 
 import pytest
 
 from tools import homologacao_v9812 as qa
+
+
+def test_deploy_json_with_id_and_sanitized_diagnostics():
+    stdout = qa.deploy_output(
+        '{"deployment":{"id":"dpl_abc123","url":"unique-preview.vercel.app"},'
+        '"private":"never-logged"}'
+    )
+    assert stdout["urls"] == ["https://unique-preview.vercel.app"]
+    assert stdout["deployment_id"] == "dpl_abc123"
+    assert "never-logged" not in repr(stdout)
+    stderr = qa.deploy_output("getaddrinfo ENOTFOUND api.vercel.com\nprivate=never-logged")
+    assert stderr["diagnosticos"] == ["dns"]
+    assert "never-logged" not in repr(stderr)
+
+
+def test_reconcile_records_id_before_build_finishes(monkeypatch):
+    run = "test-run"
+    item = {
+        "uid": "dpl_example", "url": "preview.vercel.app", "state": "BUILDING",
+        "meta": {"orbitaRun": run, "orbitaEnv": "pinned-preview-v1",
+                 "githubCommitSha": qa.RC, "githubCommitRef": qa.BRANCH},
+    }
+    api = Mock()
+    api.api.side_effect = [{"deployments": [item]}, {"deployments": [dict(item, state="READY")]}]
+    state = {"run": run, "steps": {}, "deploy_started": True, "pinned_env": True}
+    save = Mock()
+
+    def before_poll(_):
+        assert state["deployment_id"] == "dpl_example"
+        save.assert_called_once()
+
+    monkeypatch.setattr(qa.time, "sleep", before_poll)
+    assert qa.reconcile(api, "prj_example", state, None, save=save) == "https://preview.vercel.app"
+
+
+def test_nonzero_deploy_records_error_before_blocking(tmp_path, monkeypatch):
+    journal = qa.Journal(tmp_path)
+    journal.checkout = tmp_path / "checkout"
+    journal.checkout.mkdir()
+    journal.files = {}
+    monkeypatch.setattr(qa, "invoke", Mock(return_value=subprocess.CompletedProcess(
+        [], 1, stdout='{"reason":"network_error"}', stderr="getaddrinfo ENOTFOUND api.vercel.com\nsecret",
+    )))
+    config = {"accountId": "team_x", "id": "prj_x", "name": "stage"}
+    try:
+        with pytest.raises(qa.Blocked, match="código 1"):
+            qa.publish(journal, config, "team", ["vercel"])
+        record = journal.state["deploy_cli"]
+        assert record["codigo"] == 1
+        assert record["stderr"]["diagnosticos"] == ["dns"]
+        assert {"--no-wait", "--json", "--non-interactive"} <= set(record["comando"])
+        assert "secret" not in (tmp_path / "estado.json").read_text()
+    finally:
+        journal.lock.close()
 
 
 @pytest.mark.parametrize("value", [
@@ -45,12 +100,12 @@ def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch, pinned):
             assert kwargs["env"][key] == "fixture-omitida"
             assert args[args.index("--env") + 1] == key
         assert "fixture-omitida" not in " ".join(args)
-        raise TimeoutError
+        raise subprocess.TimeoutExpired(args, 600, output=b"https://pending.vercel.app\n", stderr=b"private-value")
     runner = Mock(side_effect=fail)
     monkeypatch.setattr(qa, "invoke", runner)
     project = {"accountId": "team_x", "id": "prj_x", "name": "adm"}
     try:
-        with pytest.raises(TimeoutError):
+        with pytest.raises(qa.Blocked, match="excedeu 600 segundos"):
             qa.publish(journal, project, "team", ["vercel"], overrides)
     finally:
         journal.lock.close()
@@ -59,6 +114,8 @@ def test_failed_deploy_is_not_sent_twice(tmp_path, monkeypatch, pinned):
         with pytest.raises(qa.Blocked, match="já iniciado"):
             qa.publish(resumed, project, "team", ["vercel"])
         runner.assert_called_once()
+        assert resumed.state["deploy_cli"]["stdout"]["urls"] == ["https://pending.vercel.app"]
+        assert "private-value" not in (tmp_path / "estado.json").read_text()
         if pinned:
             assert resumed.state["pinned_env"] is True
             assert runner.call_args.kwargs["env"] == {}
@@ -139,7 +196,7 @@ def test_recovery_refuses_incomplete_upload():
     api = Mock(api=Mock(return_value={"deployments": [
         {"url": None, "readyState": "BUILDING", "meta": {"orbitaRun": "qa-checkpoint"}}
     ]}))
-    with pytest.raises(qa.Blocked, match="indisponível"):
+    with pytest.raises(qa.Blocked, match="BUILDING"):
         qa.recover_deployment(api, "prj_x", "qa-checkpoint")
 
 
@@ -681,7 +738,7 @@ def test_runtime_successor_deploy_has_distinct_checkpoint_and_git_ref(tmp_path, 
     def deploy(args, **kwargs):
         seen["args"] = args
         seen["env"] = dict(kwargs["env"])
-        return Mock(returncode=0, stdout="https://successor.vercel.app\n")
+        return Mock(returncode=0, stdout="https://successor.vercel.app\n", stderr="")
 
     monkeypatch.setattr(qa, "invoke", deploy)
     try:
