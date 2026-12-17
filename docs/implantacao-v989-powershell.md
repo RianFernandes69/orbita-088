@@ -1,5 +1,7 @@
 # V9.8.9 · Homologação e implantação no Windows
 
+[Operação final V9.8.12](operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 > [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
 
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.

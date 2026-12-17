@@ -213,3 +213,12 @@ def test_idle_successor_is_not_enough_to_prove_preview_login():
     statement, parameters = db.execute.call_args.args
     assert "pg_blocking_pids" in statement
     assert parameters == ("mission_control_runtime_test", 123)
+
+
+def test_blocks_third_runtime_before_password_generation():
+    db = MagicMock()
+    db.execute.return_value.fetchone.side_effect = [None, (1,)]
+    with pytest.raises(rotation.RotationError, match="Já existe sucessora"):
+        rotation.provision_runtime_successor(db, "mission_control_runtime_new", "fixture", "new")
+    db.pgconn.encrypt_password.assert_not_called()
+    assert db.execute.call_count == 3

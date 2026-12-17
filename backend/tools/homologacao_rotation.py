@@ -25,6 +25,10 @@ def provision_runtime_successor(db, role, password, marker):
             if row != (marker,):
                 raise RotationError("A role sucessora existente pertence a outro ensaio.")
             return
+        if db.execute(
+            "SELECT 1 FROM pg_roles WHERE starts_with(rolname, 'mission_control_runtime_') AND rolcanlogin LIMIT 1"
+        ).fetchone() is not None:
+            raise RotationError("Já existe sucessora com LOGIN. Reconcilie o checkpoint anterior antes de prosseguir.")
         verifier = db.pgconn.encrypt_password(password.encode(), role.encode(), b"scram-sha-256").decode()
         db.execute(sql.SQL("CREATE ROLE {} " + ROLE_POLICY + " PASSWORD {}").format(
             sql.Identifier(role), sql.Literal(verifier),

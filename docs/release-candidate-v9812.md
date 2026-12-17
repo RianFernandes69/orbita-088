@@ -1,5 +1,7 @@
 # Release Candidate V9.8.12 e V8.12.14
 
+[Operação final V9.8.12](operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 **Artefato de aplicação** `b3229e293d77187c309153bebb19ef8259b28b77` na branch de homologação. Esquema `0012_test_orders`. **NO-GO** até validar o Preview protegido desta revisão, a [matriz WhatsApp](checkout-whatsapp.md), as rotações e os demais aceites.
 
 Preserve o checkpoint de 4ac4b40 para reconciliar consumidores, alias e roles antes de qualquer rotação. Não edite o SHA no estado. Para a nova RC, passe `-EvidenceDirectory (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812-b3229e2')` em todas as chamadas. Revalide a suíte e a limpeza no novo Preview. O restore continua como evidência histórica. Não repita operações de banco já comprovadas.

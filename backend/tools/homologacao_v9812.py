@@ -18,7 +18,8 @@ from contextlib import ExitStack, contextmanager
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from uuid import uuid4
+from types import SimpleNamespace
+from uuid import UUID, uuid4
 
 import psycopg
 from sqlalchemy.engine import URL, make_url
@@ -258,7 +259,9 @@ class Journal:
         self.save()
 
     def report(self):
-        steps = self.state["steps"]
+        steps = self.state["steps"].copy()
+        if steps.get("whatsapp_real", {}).get("rc") != RC:
+            steps.pop("whatsapp_real", None)
         required = ("inventario", "rotacao", "vercel", "preview", "suite", "limpeza", "rotacao_owner", "rotacao_runtime", "neon", "lgpd", "whatsapp_real")
         verdict = "GO" if all(steps.get(name, {}).get("status") == "aprovado" for name in required) else "NO-GO"
         if self.state.get("rollback_url") or self.state.get("interrupcao"):
@@ -760,7 +763,8 @@ def finish_acceptances(journal):
 
 
 def attest(journal, name):
-    if journal.state["steps"].get(name, {}).get("status") == "aprovado":
+    previous = journal.state["steps"].get(name, {})
+    if previous.get("status") == "aprovado" and (name != "whatsapp_real" or previous.get("rc") == RC):
         return
     path = prompt(f"Caminho do JSON sanitizado de {name} (Enter para manter bloqueado): ").strip().strip('"')
     if not path:
@@ -770,7 +774,12 @@ def attest(journal, name):
     check(path.is_file() and path.stat().st_size <= 4096, f"Evidência {name} inválida.")
     raw = path.read_bytes()
     record = json.loads(raw)
-    check(isinstance(record, dict) and set(record) == {"referencia", "verificacoes"}
+    fields = {"referencia", "verificacoes"}
+    if name == "whatsapp_real":
+        fields.add("rc")
+        check(isinstance(record, dict) and record.get("rc") == RC,
+              "Aceite WhatsApp ausente ou de outra RC.")
+    check(isinstance(record, dict) and set(record) == fields
           and isinstance(record["referencia"], str) and re.fullmatch(r"[A-Za-z0-9_-]{3,64}", record["referencia"])
           and isinstance(record["verificacoes"], dict)
           and set(record["verificacoes"]) == ACCEPTANCE_ITEMS[name]
@@ -778,7 +787,7 @@ def attest(journal, name):
           f"Checklist {name} incompleto.")
     check(prompt(f"Após verificar os registros de {name}, digite ACEITE CONFERIDO: ") == "ACEITE CONFERIDO",
           f"Conferência humana de {name} pendente.")
-    journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True)
+    journal.step(name, "aprovado", evidencia_sha256=hashlib.sha256(raw).hexdigest(), atestacao_operador=True, rc=RC)
 
 
 def attest_neon(journal):
@@ -1397,10 +1406,37 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
     finish_acceptances(journal)
 
 
+def inspect_previous(path):
+    """Somente leitura. Não abre Journal, não cria snapshots nem importa aceites."""
+    file = path / "estado.json"
+    raw = file.read_bytes()
+    state = json.loads(raw)
+    check(state["rc"] == "4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc", "RC anterior inesperada.")
+    attempt = state.get("runtime_preparacao") or {}
+    identifier = UUID(attempt["run"]).hex
+    check(attempt.get("role") == "mission_control_runtime_" + identifier[:12]
+          and attempt.get("branch") == "qa/runtime-" + identifier
+          and attempt.get("marker") == "orbita-qa-" + identifier,
+          "Identidade da sucessora inconsistente.")
+    check(not state.get("rollback_url") and not attempt.get("qa_pending"),
+          "Reconcilie rollback ou conta de prova pendente.")
+    check(reconcile_evidence(SimpleNamespace(path=path, state=state, save=lambda: None)),
+          "Suíte anterior não reconciliada.")
+    check(file.read_bytes() == raw, "Checkpoint alterado durante a leitura.")
+    print("Conferência offline da RC anterior. Nenhum aceite transferido.")
+    print("Sufixo da sucessora:", identifier[:12])
+    for key in ("inventario", "rotacao", "rotacao_owner", "rotacao_runtime"):
+        print(key, "registrado" if state["steps"].get(key, {}).get("status") == "aprovado" else "pendente")
+    for key in ("deploy_started", "smoke", "cutover_started"):
+        print(key, bool(attempt.get(key)))
+    print("Confronte o alias e o deployment no painel antes de qualquer operação.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", required=True, type=Path)
     action = parser.add_mutually_exclusive_group()
+    action.add_argument("--inspect-previous", action="store_true")
     action.add_argument("--preview")
     action.add_argument("--rollback")
     parser.add_argument("--rotation-already-done", action="store_true")
@@ -1415,6 +1451,9 @@ def main():
     try:
         path = args.evidence.expanduser().resolve()
         check(path != ROOT and ROOT not in path.parents, "Use diretório privado fora do checkout.")
+        if args.inspect_previous:
+            inspect_previous(path)
+            return 0
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         journal = Journal(path)
         journal.save()

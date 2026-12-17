@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 · Segurança da retomada
+
+- [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 ## V9.8.12 · Checkout WhatsApp
 
 - Prioriza o rascunho comercial, preserva instruções reconhecidas e impede links vazios ou extensos. A RC b3229e2 exige novo aceite do Preview e dos quatro clientes WhatsApp.

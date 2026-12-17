@@ -1,5 +1,7 @@
 # Relatório técnico final da retomada V9.8.12
 
+[Operação final V9.8.12](operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 > [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
 
 **NO-GO para liberação.** Falta comprovar o fechamento do staging. Produção permaneceu intacta.

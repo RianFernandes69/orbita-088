@@ -798,3 +798,50 @@ def test_resume_reuses_runtime_role_and_deployment_without_preparing_again(tmp_p
         assert journal.state["deployment_id"] == "original"
     finally:
         journal.lock.close()
+
+
+def test_previous_checkpoint_is_read_only(tmp_path, capsys):
+    journal = qa.Journal(tmp_path)
+    try:
+        legacy_acceptance(journal)
+        run = qa.uuid4()
+        journal.state.update(
+            rc="4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc",
+            runtime_preparacao=dict(run=str(run), marker="orbita-qa-" + run.hex,
+                                    branch="qa/runtime-" + run.hex, role="mission_control_runtime_" + run.hex[:12]),
+        )
+        journal.save()
+    finally:
+        journal.lock.close()
+    before = {p: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()}
+    qa.inspect_previous(tmp_path)
+    output = capsys.readouterr().out
+    assert run.hex[:12] in output and run.hex not in output and "vercel.app" not in output
+    assert before == {p: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()}
+    (tmp_path / "suite.json").write_text("{}")
+    with pytest.raises(qa.Blocked):
+        qa.inspect_previous(tmp_path)
+
+
+def test_whatsapp_requires_current_rc_and_human_attestation(tmp_path, monkeypatch):
+    evidence = tmp_path / "whatsapp.json"
+    journal = qa.Journal(tmp_path)
+    try:
+        journal.state["steps"]["whatsapp_real"] = {"status": "aprovado"}
+        record = {"referencia": "teste", "verificacoes": dict.fromkeys(qa.ACCEPTANCE_ITEMS["whatsapp_real"], True)}
+        for rc in (None, "0" * 40, qa.RC):
+            if rc:
+                record["rc"] = rc
+            evidence.write_text(qa.json.dumps(record))
+            prompts = Mock(side_effect=[str(evidence), "ACEITE CONFERIDO"])
+            monkeypatch.setattr(qa, "prompt", prompts)
+            if rc != qa.RC:
+                with pytest.raises(qa.Blocked):
+                    qa.attest(journal, "whatsapp_real")
+                assert prompts.call_count == 1
+            else:
+                qa.attest(journal, "whatsapp_real")
+                assert prompts.call_count == 2
+                assert journal.state["steps"]["whatsapp_real"]["rc"] == qa.RC
+    finally:
+        journal.lock.close()

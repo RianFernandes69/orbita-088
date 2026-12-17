@@ -1,5 +1,7 @@
 # Checkout e validação do WhatsApp
 
+[Operação final V9.8.12](operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 ## Causa raiz e correção
 
 O commit `d0ef6716` (#11) implementou a decisão anterior de privacidade de abrir `wa.me` somente com o número comercial. O corpo ficava no clipboard ou na caixa de cópia manual. O redirecionamento chegava à conversa sem parâmetro `text`. Nenhuma falha de codificação ou do clipboard era necessária para reproduzir o campo vazio.

@@ -7,6 +7,7 @@ param(
     [switch] $RotateDatabaseOwner,
     [string] $RetireRuntime,
     [switch] $RotateRuntime,
+    [switch] $InspectPrevious,
     [string] $EvidenceDirectory = (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812')
 )
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,7 @@ if (-not (Test-Path -LiteralPath $python)) {
 }
 $EvidenceDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EvidenceDirectory)
 $arguments = @('--evidence', $EvidenceDirectory)
+if ($InspectPrevious) { $arguments += '--inspect-previous' }
 if ($PreviewUrl) { $arguments += @('--preview', $PreviewUrl) }
 if ($RollbackUrl) { $arguments += @('--rollback', $RollbackUrl) }
 if ($RotationAlreadyDone) { $arguments += '--rotation-already-done' }

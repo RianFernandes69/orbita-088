@@ -1,5 +1,7 @@
 # Evidências e próximos aceites · V9.8.12 / V8.12.14
 
+[Operação final V9.8.12](operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+
 > [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
 
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
@@ -117,7 +119,7 @@ Mantenha o Preview existente operacional durante o ensaio, salvo contenção ime
 
 Na estação Windows, use o comando de retomada da seção anterior com o diretório original. A aprovação informada do ensaio `d319d41` é evidência do operador. Na execução, o orquestrador confronta os seis grupos de `suite.json`, proteção, readiness, acessibilidade, limpeza e as duas contas QA inativas com o checkpoint. Se a evidência conferir, registra seu SHA-256, remove a interrupção superada de contas distintas e segue diretamente para os aceites. Divergências exigem recuperar a evidência original. A revisão do checkpoint permite identificar um relatório antigo se o Windows impedir sua substituição. Na retomada ou próxima gravação, o relatório é regenerado.
 
-Enter nos caminhos opcionais mantém o respectivo aceite pendente. Para Neon, confira a revogação e a migração dos consumidores no provedor e use o JSON sanitizado da seção do orquestrador. Para LGPD e WhatsApp real, use arquivos locais com `referencia` (identificador sanitizado) e `verificacoes` (todas as chaves abaixo com valor JSON `true` apenas depois da conferência). O orquestrador solicita confirmação pelo responsável e registra somente o hash do arquivo.
+Enter nos caminhos opcionais mantém o respectivo aceite pendente. Para Neon, confira a revogação e a migração dos consumidores no provedor e use o JSON sanitizado da seção do orquestrador. Para WhatsApp real, inclua também o campo `rc` com o SHA completo da RC. Para LGPD e WhatsApp real, use arquivos locais com `referencia` (identificador sanitizado) e `verificacoes` (todas as chaves abaixo com valor JSON `true` apenas depois da conferência). O orquestrador solicita confirmação pelo responsável e registra somente o hash do arquivo.
 
 | Aceite        | Chaves exigidas em `verificacoes`                                                                  |
 | ------------- | -------------------------------------------------------------------------------------------------- |
