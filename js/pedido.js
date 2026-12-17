@@ -40,6 +40,17 @@ function mensagemPagamento(d) {
 
     return linhas;
 }
+// Somente instruções de preparo reconhecidas podem sair na URL.
+function observacaoComercial(texto) {
+    return texto
+        .split(/[,;\n]+/)
+        .every((parte) =>
+            /^(?:(?:sem|com|pouco|extra de) (?:cebola|tomate|alface|queijo|bacon|molho|maionese|pimenta|picles|ketchup|mostarda|gelo|açúcar|sal)|ao ponto|bem passad[oa]|mal passad[oa]|molho à parte)$/iu.test(
+                parte.trim()
+            )
+        );
+}
+
 export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}) {
     const { subtotalCentavos, qtd, pendente, invalido } = resumoCarrinho(carrinho);
 
@@ -117,7 +128,12 @@ export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}
                 msg.push(`+ ${adicional.nome}: ${formatarMoeda(adicional.preco)} por unidade`);
             }
             if (aceitaObservacao(p) && unidade.observacao.trim()) {
-                msg.push(paraLink ? 'Observação: a informar na conversa.' : `Observação: ${unidade.observacao.trim()}`);
+                const texto = unidade.observacao.trim();
+                msg.push(
+                    paraLink && !observacaoComercial(texto)
+                        ? 'Observação: a informar na conversa.'
+                        : `Observação: ${texto}`
+                );
                 possuiObservacoes = true;
             } else if (porPersonalizacao.size > 1 && !adicionais.length) {
                 msg.push('Sem personalizações');
@@ -173,10 +189,10 @@ export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}
 export const whatsappConfigurado = () =>
     typeof WHATSAPP === 'string' && /^55[1-9][0-9]{9,10}$/.test(WHATSAPP) && WHATSAPP === WHATSAPP.trim();
 export function criarUrlWhatsApp(mensagem = '') {
-    if (!whatsappConfigurado()) return null;
+    if (!whatsappConfigurado() || typeof mensagem !== 'string' || !mensagem.trim()) return null;
 
     const url = new URL('https://wa.me/');
     url.pathname = WHATSAPP;
-    if (mensagem) url.searchParams.set('text', mensagem);
+    url.searchParams.set('text', mensagem);
     return url.href;
 }

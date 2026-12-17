@@ -267,7 +267,11 @@ async function checkUi(client) {
                 const { criarUrlWhatsApp } = await import('/homologacao/js/pedido.js');
                 const text = 'WEB-TESTE\nÓrbita fictícia 🍔 & café';
                 const url = new URL(criarUrlWhatsApp(text));
-                return url?.hostname === 'wa.me' && url.searchParams.get('text') === text;
+                return (
+                    criarUrlWhatsApp() === null &&
+                    url.origin + url.pathname === 'https://wa.me/5588996344919' &&
+                    url.searchParams.get('text') === text
+                );
             });
             assert(simulated, 'Codificação do WhatsApp divergente');
             await page.goto(config.origin + '/mission-control/dashboard', { waitUntil: 'domcontentloaded' });

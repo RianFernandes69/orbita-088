@@ -691,16 +691,25 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                     const textoLink = prepararMensagemPedido({ paraLink: true });
                     const url = criarUrlWhatsApp(textoLink ? mensagemParaCompartilhar(textoLink) : '');
                     const extensa = url && url.length > limiteUrlWhatsApp;
-                    const abriu = abrirWhatsApp(extensa ? criarUrlWhatsApp() : url, janela);
+                    if (!url || extensa) {
+                        janela?.close?.();
+                        definirTexto(
+                            '#estado-pedido',
+                            extensa
+                                ? 'Pedido extenso demais para o link. Use Copiar pedido para obter a mensagem completa.'
+                                : 'Resumo indisponível. Use Copiar pedido.'
+                        );
+                        exibirCopiaManual(mensagem);
+                        return;
+                    }
+                    const abriu = abrirWhatsApp(url, janela);
                     definirTexto(
                         '#estado-pedido',
                         !abriu
                             ? 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
-                            : extensa
-                              ? 'Pedido extenso. Copie a mensagem completa e cole na conversa aberta.'
-                              : 'Confira o resumo e complete os dados na conversa. Para enviar o texto integral, use Copiar pedido e substitua o rascunho.'
+                            : 'Confira o resumo e complete os dados na conversa. Para enviar o texto integral, use Copiar pedido e substitua o rascunho.'
                     );
-                    if (!abriu || extensa) exibirCopiaManual(mensagem);
+                    if (!abriu) exibirCopiaManual(mensagem);
                 },
                 { popup: true, preparado: true }
             )

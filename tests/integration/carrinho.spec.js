@@ -225,3 +225,61 @@ test('preserva observações extensas na cópia e omite texto livre da URL', asy
     expect(mensagem).toContain('Unidade 4: ' + '🍔&'.repeat(145));
     expect(mensagem).toContain('Obrigado por escolher a Órbita 088!');
 });
+
+test('duas ações, cópia sem navegação e resumo comercial com dois produtos', async ({ page, pedidos }) => {
+    await page.addInitScript(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: async (texto) => {
+                    window.copiaTeste = texto;
+                }
+            }
+        })
+    );
+    await abrirSite(page);
+    await adicionar(page);
+    await page.locator('.card:not([hidden]) .adicionar-carrinho').nth(1).click();
+    await abrirCarrinho(page);
+    await page.locator('[data-alternar-adicionais]').first().click();
+    await page.locator('[data-item-adicional]').first().check();
+    await page.locator('[data-obs-item]').first().fill('Sem cebola, molho à parte');
+    await selecionarRetirada(page);
+    await page.getByText('Pix', { exact: true }).click();
+    await page.locator('#finalizar').click();
+    const botoes = page.locator('#pedido-preparado button');
+    await expect(botoes).toHaveText(['Enviar pedido pelo WhatsApp', 'Copiar pedido']);
+    const origem = page.url();
+    await botoes.last().click();
+    await expect(page.locator('#estado-copia')).toHaveText('Pedido copiado.');
+    expect(page.url()).toBe(origem);
+    expect(pedidos).toHaveLength(0);
+    const copia = await page.evaluate(() => window.copiaTeste);
+    await botoes.first().click();
+    await expect.poll(() => pedidos.length).toBe(1);
+    const resumo = pedidos[0].searchParams.get('text');
+    expect(resumo).toContain('Sem cebola, molho à parte');
+    expect(resumo).toContain('*2. ');
+    expect(resumo.split('*ITENS DO PEDIDO*')[1]).toBe(copia.split('*ITENS DO PEDIDO*')[1]);
+});
+
+test('link extenso mantém a cópia integral sem abrir conversa vazia', async ({ page, pedidos }) => {
+    await abrirSite(page);
+    await adicionar(page, 16);
+    await abrirCarrinho(page);
+    await page.locator('[data-personalizar-unidades]').click();
+    for (let i = 0; i < 16; i++) {
+        await page.locator('[data-alternar-adicionais]').nth(i).click();
+        await page
+            .locator('[data-obs-item]')
+            .nth(i)
+            .fill('sem açúcar,'.repeat(24 + i) + 'sem gelo');
+    }
+    await selecionarRetirada(page);
+    await page.getByText('Pix', { exact: true }).click();
+    await page.locator('#finalizar').click();
+    await page.locator('#whatsapp-preenchido').click();
+    await expect(page.locator('#estado-pedido')).toContainText('Pedido extenso');
+    await expect(page.locator('#texto-pedido')).toHaveValue(/Obrigado por escolher a Órbita 088!$/);
+    await expect(page.locator('#copiar-pedido')).toBeEnabled();
+    expect(pedidos).toHaveLength(0);
+});
