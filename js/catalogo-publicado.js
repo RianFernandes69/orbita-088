@@ -171,18 +171,27 @@ function controles(form, groups, preset, nomes) {
             const fieldset = document.createElement('fieldset');
             const legend = document.createElement('legend');
             legend.textContent = spec.name + ' (' + spec.minimum + '–' + spec.maximum + ')';
-            fieldset.append(legend);
+            const list = document.createElement('div');
+            list.className = 'adicionais-lista';
+            fieldset.append(legend, list);
             const options = spec.options.map((option) => {
                 const label = document.createElement('label');
+                label.className = 'adicional-item';
                 const input = document.createElement('input');
                 input.type = 'checkbox';
-                label.append(
-                    input,
-                    ' ' +
-                        option.name +
-                        (option.surcharge_cents ? ' +' + formatarMoeda(option.surcharge_cents / 100) : '')
-                );
-                fieldset.append(label);
+                const control = document.createElement('span');
+                control.className = 'adicional-controle';
+                control.setAttribute('aria-hidden', 'true');
+                const name = document.createElement('span');
+                name.textContent = option.name;
+                label.append(input, control, name);
+                if (option.surcharge_cents) {
+                    const price = document.createElement('span');
+                    price.className = 'adicional-preco';
+                    price.textContent = '+ ' + formatarMoeda(option.surcharge_cents / 100);
+                    label.append(price);
+                }
+                list.append(label);
                 return { input, option };
             });
             form.append(fieldset);
@@ -211,24 +220,31 @@ function controles(form, groups, preset, nomes) {
 export function configurarPublicado(product, release, submit) {
     const { item, combo, products } = product.publicado;
     const dialog = document.createElement('dialog');
-    dialog.className = 'configuracao-publicada';
+    dialog.className = 'detalhes-modal configuracao-publicada';
     const form = document.createElement('form');
     const title = document.createElement('h2');
     title.id = 'titulo-configuracao-publicada';
     title.textContent = item.name;
     dialog.setAttribute('aria-labelledby', title.id);
     const options = document.createElement('div');
+    options.className = 'painel-adicionais-conteudo';
+    const panel = document.createElement('div');
+    panel.className = 'painel-adicionais';
+    panel.append(options);
     const feedback = document.createElement('p');
     feedback.setAttribute('role', 'alert');
     const actions = document.createElement('div');
+    actions.className = 'adicionais-rodape';
     const close = document.createElement('button');
     close.type = 'button';
+    close.className = 'alternar-adicionais';
     close.textContent = 'Cancelar';
     close.addEventListener('click', () => dialog.close());
     const add = document.createElement('button');
+    add.className = 'confirmar-adicionais';
     add.textContent = 'Adicionar ao carrinho';
     actions.append(close, add);
-    form.append(title, options, feedback, actions);
+    form.append(title, panel, feedback, actions);
     dialog.append(form);
     const leitores = [];
     if (combo) {
@@ -255,6 +271,7 @@ export function configurarPublicado(product, release, submit) {
         });
         item.groups.forEach((group, index) => {
             const label = document.createElement('label');
+            label.className = 'campo-pedido';
             label.textContent = group.name;
             const select = document.createElement('select');
             select.append(...group.options.map((spec, i) => new Option(products.get(spec.product_id).name, String(i))));
@@ -290,8 +307,9 @@ export function configurarPublicado(product, release, submit) {
     if (!combo && Object.values(item.groups).every((group) => !group.length)) return submit(config());
 
     const total = document.createElement('p');
+    total.className = 'adicionais-total';
     total.setAttribute('role', 'status');
-    options.after(total);
+    actions.prepend(total);
     function updateTotal() {
         try {
             total.textContent = 'Valor por unidade: ' + formatarMoeda(config().line.expected_unit_cents / 100);
