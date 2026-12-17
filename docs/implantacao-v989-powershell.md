@@ -1,5 +1,7 @@
 # V9.8.9 · Homologação e implantação no Windows
 
+> [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
+
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.
 
 O roteiro é para execução futura pelo proprietário, com aprovação separada para cada mudança remota. A branch de integração fica com deployments automáticos desabilitados. Use os endpoints exibidos pelo projeto e valores no gerenciador de segredos. Mantenha a proteção adicional da Vercel até aprovação expressa após testar autenticação, permissões e cookies.

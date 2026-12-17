@@ -1,5 +1,7 @@
 # Fechamento técnico V9.8.12 e V8.12.14
 
+> [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
+
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
 
 WA-01 entrou por avanço direto a partir de `83e85d21e65bcb88bc5336f9fddcbfea8f84bd23`. O código WEB continua no resumo e na cópia integral. Nome, endereço, ponto de referência e observações são omitidos do parâmetro `text`. Valores e escolhas publicadas permanecem no resumo. Os produtos publicados devem conter somente informações comerciais. Um pedido extenso usa cópia integral quando a URL ultrapassa o limite do projeto.

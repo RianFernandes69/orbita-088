@@ -153,7 +153,7 @@ Os relatórios Pytest e os diagnósticos do Alembic preservam tipos de exceção
 O Mission Control armazena pedidos com dados pessoais. O [guia de segurança e privacidade](docs/seguranca-privacidade.md) descreve acesso, retenção, atendimento e backups.
 
 - **API.** CORS usa origens HTTP(S) explícitas. Com autenticação habilitada, apenas a origem administrativa pode enviar cookies. Mutações exigem origem autorizada e o cabeçalho de proteção CSRF. Cada requisição recebe `X-Request-ID`. Os logs JSON registram método, rota declarada, status, duração e referência da falha, sem incluir corpos ou mensagens internas de exceção. Erros retornam código, mensagem genérica e ID de correlação.
-- **Site.** O checkout valida entradas no navegador. Nome, endereço e pagamento do formulário permanecem em memória. O carrinho e as observações podem persistir localmente e ser limpos pela interface. O fluxo por cópia permite abrir o WhatsApp sem incluir o pedido na URL. A configuração de hospedagem inclui CSP, controle de enquadramento, HSTS e diretiva `noindex` para homologação. [Aviso de privacidade](privacidade.html) · [Cabeçalhos](vercel.json)
+- **Site.** O checkout valida entradas no navegador. Nome, endereço e pagamento do formulário permanecem em memória. O carrinho e as observações podem persistir localmente e ser limpos pela interface. Enviar pedido pelo WhatsApp preenche o resumo comercial. Copiar pedido mantém os dados completos sem redirecionar. A configuração de hospedagem inclui CSP, controle de enquadramento, HSTS e diretiva `noindex` para homologação. [Aviso de privacidade](privacidade.html) · [Cabeçalhos](vercel.json)
 - **Antes da operação comercial.** A hamburgueria precisa homologar o atendimento e definir finalidade, base legal, acesso, retenção e atendimento a titulares antes de armazenar dados pessoais. A futura integração deve validar preços e pedidos no servidor. As medidas atuais são a base técnica da homologação.
 
 ## Hotfix do site público
@@ -228,7 +228,7 @@ A [validação de variáveis protegidas](docs/aceite-remoto-v9812.md#variáveis-
 
 A [verificação de retomada no Cloud](docs/aceite-remoto-v9812.md#verificação-de-retomada-no-cloud) registra o pacote conferido e os bloqueios da execução remota.
 
-A [retomada do Preview no Windows](docs/aceite-remoto-v9812.md#retomada-do-preview-no-windows) verifica a RC `4ac4b40` antes das credenciais e reconcilia o deployment com o checkpoint original.
+A [retomada do Preview no Windows](docs/aceite-remoto-v9812.md#retomada-do-preview-no-windows) exige a RC `b3229e2` e um diretório de evidências separado da RC anterior.
 
 A [verificação de proteção do Preview](docs/aceite-remoto-v9812.md#proteção-efetiva-do-preview-no-readiness) identifica o SSO da Vercel e registra o status do readiness sem expor o callback.
 

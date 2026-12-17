@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## V9.8.12 · Checkout WhatsApp
+
+- Prioriza o rascunho comercial, preserva instruções reconhecidas e impede links vazios ou extensos. A RC b3229e2 exige novo aceite do Preview e dos quatro clientes WhatsApp.
+
 ## V9.8.12 · Retomada da homologação
 
 - Documenta a reconciliação do checkpoint e os critérios de liberação no [relatório técnico](docs/retomada-v9812.md).

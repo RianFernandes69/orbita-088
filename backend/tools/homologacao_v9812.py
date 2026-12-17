@@ -34,7 +34,7 @@ from tools.supabase_staging import OWNER, RUNTIME, StageError, checked_url, hidd
 
 ROOT = Path(__file__).resolve().parents[2]
 BRANCH = "feature/mission-control-v9.8.9-homologacao"
-RC = "4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc"
+RC = "b3229e293d77187c309153bebb19ef8259b28b77"
 STAGING = "lebnkrxdcnuxotcpesvk"
 POOL = "aws-0-sa-east-1.pooler.supabase.com"
 REPO = "rianfernandes69/orbita-088"

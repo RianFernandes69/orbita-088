@@ -1,5 +1,7 @@
 # Evidências e próximos aceites · V9.8.12 / V8.12.14
 
+> [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
+
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
 
 Artefato `4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc`. A rodada altera apenas documentação. Nenhum backup, restore, provisionamento, grant, migration, rotação de senha ou deployment foi repetido.
@@ -159,7 +161,7 @@ Com a rotação do OWNER aprovada, execute `-RotateRuntime` na branch atualizada
 | `Órbita 088 / STAGING / PostgreSQL / mission_control_runtime_<sufixo> / senha nova` | Senha exclusiva de pelo menos 24 caracteres. O prompt apresenta o nome completo da role. |
 | `Órbita 088 / STAGING / Vercel / token de automação do Preview`                     | Requisições autenticadas ao Preview protegido                                            |
 
-A autenticação da CLI é reaproveitada para publicar a RC `4ac4b40` em `gru1`, com metadados de uma branch QA exclusiva e variáveis restritas ao deployment. Se a resposta da publicação for interrompida, a retomada procura o deployment pelo identificador do ensaio antes de prosseguir. A URL única do sucessor passa pela recusa anônima, readiness autenticado, catálogo e prova da conexão RUNTIME. A suíte já aprovada permanece como evidência das verificações de login e permissões.
+A autenticação da CLI é reaproveitada para publicar a RC `b3229e2` em `gru1`, com metadados de uma branch QA exclusiva e variáveis restritas ao deployment. Se a resposta da publicação for interrompida, a retomada procura o deployment pelo identificador do ensaio antes de prosseguir. A URL única do sucessor passa pela recusa anônima, readiness autenticado, catálogo e prova da conexão RUNTIME. A suíte já aprovada permanece como evidência das verificações de login e permissões.
 
 Autorize a transferência com `TRANSFERIR ALIAS` após os testes. Após conferir o alias e pausar os consumidores antigos, autorize `REVOGAR RUNTIME` e confira os PIDs se surgir `DRENAR SUPAVISOR`. Até o início da revogação, uma falha na transferência ou drenagem devolve o alias ao Preview aprovado quando o vínculo atual puder ser confirmado. Após registrar a tentativa de `NOLOGIN`, o checkpoint mantém o sucessor e exige reconciliação da revogação. Um rollback nessa fase precisa de um deployment com credencial válida. A suíte, a limpeza e os aceites anteriores continuam registrados no checkpoint original.
 

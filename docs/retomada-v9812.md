@@ -1,5 +1,7 @@
 # Relatório técnico final da retomada V9.8.12
 
+> [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
+
 **NO-GO para liberação.** Falta comprovar o fechamento do staging. Produção permaneceu intacta.
 
 ## Estado inicial e histórico
@@ -21,3 +23,11 @@ O wrapper PowerShell encaminha -RotateRuntime como --rotate-runtime. O Cloud Lin
 1. Na estação original, preservar %LOCALAPPDATA%/Orbita088/Homologacao-v9812 ou o diretório personalizado. Conferir a revisão do relatório e os passos inventario, rotacao, vercel, preview, suite, limpeza e rotacao_owner. Reconciliar os arquivos originais conforme o [guia](aceite-remoto-v9812.md#finalização-do-ensaio-aprovado). Se houver rollback, resolver antes de continuar.
 2. Se rotacao_runtime já estiver aprovado, pular a troca. Se pendente e com pré-requisitos aprovados, usar o [procedimento de retomada](aceite-remoto-v9812.md#retomada-quando-o-supavisor-usa-o-nome-padrão-da-sessão). Conferir runtime_preparacao e reaproveitar a sucessora. Validar proteção, TLS verify-full, grants, sessão, readiness e alias. Transferência, drenagem e revogação dependem das confirmações do operador. Comprovar bloqueio do login antigo.
 3. Conferir os aceites neon, lgpd e whatsapp_real e fornecer apenas os faltantes. Gerar o relatório atualizado sem opções de rotação. Exigir os onze passos aprovados, sem interrupção ou rollback. Até lá, manter produção bloqueada.
+
+## Adendo obrigatório · RC b3229e2
+
+O limite de 8.192 caracteres acionava uma URL sem mensagem. Agora o checkout oferece cópia integral sem navegar nesse caso. A função comum mensagemPedido mantém produtos, adicionais e totais nas duas opções. O link aceita instruções de preparo reconhecidas e substitui texto livre por um aviso. Nenhum cálculo do backend mudou.
+
+Em desenvolvimento, 13 testes unitários e 37 cenários Chromium distintos passaram, incluindo larguras de 320 a 1440 px no checkout, cópia automática e manual, dois produtos com adicional, 16 unidades e referência estável. Três cenários precisaram de nova execução isolada após colisão de arquivos de trace entre processos Playwright. As rotas externas foram interceptadas. Nenhuma mensagem foi enviada.
+
+Em staging, consulta somente de leitura encontrou a role RUNTIME original e outra RUNTIME com LOGIN, sem superusuário ou BYPASSRLS, zero conexões observadas e zero tabelas mission_control em publicações. A ausência momentânea de conexões não identifica o consumidor ativo. Não revogar nem criar outra role sem reconciliar o checkpoint anterior e o alias. Acesso ao Preview protegido indisponível nesta sessão. Android, iOS, Desktop e Web reais seguem pendentes. Produção intacta. **NO-GO**.

@@ -1,8 +1,8 @@
 # Release Candidate V9.8.12 e V8.12.14
 
-**Artefato de aplicação** `4ac4b40cb8bbeb392845cb4a9a91bc7a5b1ea9bc` da branch `feature/mission-control-v9.8.9-homologacao`. Esta rodada altera somente documentação. Use o SHA do artefato quando conferir a execução na Vercel. O esquema continua em `0012_test_orders`.
+**Artefato de aplicação** `b3229e293d77187c309153bebb19ef8259b28b77` na branch de homologação. Esquema `0012_test_orders`. **NO-GO** até validar o Preview protegido desta revisão, a [matriz WhatsApp](checkout-whatsapp.md), as rotações e os demais aceites.
 
-**Parecer:** candidata pronta para o ensaio autorizado, **NO-GO para produção** até registrar as evidências remotas abaixo. A CI do artefato já estava verde. Nenhuma instalação, alteração de credencial remota ou publicação Vercel foi efetuada nesta rodada. [Mission Control](https://github.com/RianFernandes69/orbita-088/actions/runs/49190124212) · [Validação](https://github.com/RianFernandes69/orbita-088/actions/runs/49190124201)
+Preserve o checkpoint de 4ac4b40 para reconciliar consumidores, alias e roles antes de qualquer rotação. Não edite o SHA no estado. Para a nova RC, passe `-EvidenceDirectory (Join-Path $env:LOCALAPPDATA 'Orbita088/Homologacao-v9812-b3229e2')` em todas as chamadas. Revalide a suíte e a limpeza no novo Preview. O restore continua como evidência histórica. Não repita operações de banco já comprovadas.
 
 ## Passos que dependem do proprietário
 
@@ -22,7 +22,7 @@
 
 ## Evidência desta rodada
 
-A revisão direcionada com valores fictícios confirmou que o parâmetro `text` conserva referência WEB, itens e totais, e omite nome, rua, número, bairro, ponto de referência e observações. A cópia integral conserva todos os campos. O link ainda é compartilhado com o WhatsApp após ação explícita. Use apenas nomes e opções comerciais no catálogo.
+A revisão direcionada com valores fictícios confirmou que o parâmetro `text` conserva referência WEB, itens e totais, e omite nome, rua, número, bairro, ponto de referência e observações livres. A cópia integral conserva todos os campos. O link ainda é compartilhado com o WhatsApp após ação explícita. Use apenas nomes e opções comerciais no catálogo.
 
 O [Cardápio do Cloud protegido](https://c3ee6a46f53081919a30db2b5dfba636--3000--preview.chatgpt.site/homologacao/) é uma referência local acessível pelo portal do proprietário enquanto o ambiente estiver ativo. O painel foi encerrado para as contas temporárias. Esse endereço não é a Vercel nem comprova Supabase ou WhatsApp real. O endereço Vercel deve ser registrado pelo proprietário após o deploy protegido.
 
