@@ -302,6 +302,19 @@ async function checkUi(client) {
             if (config.isolated) {
                 report['checkout_' + width] = 'carrinho';
                 await page.locator('#grid .adicionar-carrinho:visible').first().click();
+                const productOptions = page.locator('dialog.configuracao-publicada[open]');
+                if (await productOptions.isVisible()) {
+                    for (const group of await productOptions.locator('fieldset').all()) {
+                        const legend = await group.locator('legend').innerText();
+                        const minimum = Number(legend.match(/\((\d+)–\d+\)$/)?.[1]);
+                        assert(Number.isInteger(minimum), 'Limite de opções do produto ausente');
+                        for (let option = 0; option < minimum; option += 1)
+                            await group.getByRole('checkbox').nth(option).check();
+                    }
+                    await productOptions.getByRole('button', { name: 'Adicionar ao carrinho' }).click();
+                    await productOptions.waitFor({ state: 'hidden' });
+                }
+                await page.waitForFunction(() => Number(document.querySelector('#badge')?.textContent) === 1);
                 if (width <= 1100) {
                     report['checkout_' + width] = 'gaveta';
                     const trigger = page.locator('#abrir-carrinho');
