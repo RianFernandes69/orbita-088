@@ -305,7 +305,8 @@ async function checkUi(client) {
                 if (width <= 1100) {
                     report['checkout_' + width] = 'gaveta';
                     const trigger = page.locator('#abrir-carrinho');
-                    if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+                    if ((await trigger.getAttribute('aria-expanded')) !== 'true')
+                        await page.locator('#finalizar-mobile').click();
                 }
                 report['checkout_' + width] = 'formulario';
                 await page.locator('#cliente-nome').fill('Cliente QA');
