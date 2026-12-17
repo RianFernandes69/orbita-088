@@ -293,9 +293,11 @@ def test_isolated_package(tmp_path, monkeypatch, interrupted):
         return git(*args, **kwargs)
 
     local("init")
+    local("config", "core.autocrlf", "true")
     config = {"git": {"deploymentEnabled": {qa.BRANCH: False}}, "regions": ["gru1"]}
     for file in ("vercel.json", "backend/vercel.json"):
         (repo / file).write_text(qa.json.dumps(config))
+    (repo / "lf.txt").write_bytes(b"first\nsecond\n")
     local("add", ".")
     local("-c", "user.name=QA", "-c", "user.email=qa@example.invalid", "commit", "-m", "rc")
     monkeypatch.setattr(qa, "RC", local("rev-parse", "HEAD"))
@@ -309,6 +311,7 @@ def test_isolated_package(tmp_path, monkeypatch, interrupted):
         with qa.prepare(journal) as folder:
             assert folder.name == ("rc" if interrupted or qa.os.name == "nt" else "wt")
             assert qa.json.loads((folder / "vercel.json").read_text()) == config
+            assert (folder / "lf.txt").read_bytes() == b"first\nsecond\n"
         assert residual.read_text() == "evidence"
     finally:
         journal.lock.close()

@@ -94,7 +94,7 @@ def git(*args, cwd=ROOT):
     if args[:2] in (("worktree", "add"), ("worktree", "remove")):
         op = " ".join(args[:2])
     options = ["-c", "core.longpaths=true"]
-    if op == "worktree add":
+    if op in ("worktree add", "archive"):
         options.extend(["-c", "core.autocrlf=false"])
     try:
         result = invoke(["git", *options, *args],
@@ -129,7 +129,7 @@ def verify_package(folder, files):
         check(name in files, "Arquivo inesperado no pacote.")
         data = path.read_bytes()
         digest = hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False)
-        check(digest.hexdigest() == files[name], "Conteúdo divergente da RC.")
+        check(digest.hexdigest() == files[name], f"Conteúdo divergente da RC: {name} (esperado {files[name]}, obtido {digest.hexdigest()}).")
         actual.add(name)
     check(actual == files.keys(), "Pacote incompleto.")
 
