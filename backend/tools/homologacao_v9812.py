@@ -81,14 +81,14 @@ def origin(value):
     return value.rstrip("/")
 
 
-def invoke(args, *, cwd=ROOT, env=None, data=None, timeout=35):
+def invoke(args, *, cwd=None, env=None, data=None, timeout=35):
     return subprocess.run(
-        args, cwd=cwd, env=env, input=data, capture_output=True,
+        args, cwd=ROOT if cwd is None else cwd, env=env, input=data, capture_output=True,
         encoding="utf-8", errors="replace", timeout=timeout, check=False,
     )
 
 
-def git(*args, cwd=ROOT):
+def git(*args, cwd=None):
     operations = {"branch", "status", "merge-base", "rev-parse", "ls-tree", "archive"}
     op = args[0] if args[0] in operations else "operação"
     if args[:2] in (("worktree", "add"), ("worktree", "remove")):
@@ -625,10 +625,10 @@ def recover_deployment(api, project, run_id, *, allow_empty=False, polls=0, on_i
     status = match.get("readyState") or match.get("state")
     if on_identified:
         on_identified(match)
-    if polls and status in ("BUILDING", "QUEUED", "INITIALIZING"):
+    if polls and status in ("BUILDING", "QUEUED", "INITIALIZING", "ANALYZING", "DEPLOYING"):
         time.sleep(5)
         return recover_deployment(api, project, run_id, polls=polls - 1, on_identified=on_identified)
-    status_label = status if status in {"READY", "BUILDING", "QUEUED", "INITIALIZING", "ERROR", "CANCELED", "BLOCKED"} else "desconhecido"
+    status_label = status if status in {"READY", "BUILDING", "QUEUED", "INITIALIZING", "ANALYZING", "DEPLOYING", "ERROR", "CANCELED", "BLOCKED"} else "desconhecido"
     check(status == "READY" and match.get("url"),
           f"Deployment do ensaio em estado {status_label}. Consulte os logs antes de retomar.")
     return origin("https://" + match["url"])
@@ -644,7 +644,7 @@ def reconcile(api, project, state, explicit, *, save=None):
             return
         meta = match.get("meta") or {}
         check((meta.get("githubCommitSha") or meta.get("gitCommitSha")) == RC
-              and (meta.get("githubCommitRef") or meta.get("gitCommitRef")) == BRANCH
+              and (meta.get("githubCommitRef") or meta.get("gitCommitRef")) == state.get("branch", BRANCH)
               and match.get("target") in (None, "preview")
               and (not state.get("pinned_env") or meta.get("orbitaEnv") == "pinned-preview-v1"),
               "Deployment recuperado diverge da identidade aprovada do ensaio.")
@@ -903,22 +903,24 @@ def recover_qa_accounts(journal, connect):
                 record_qa_retirement(journal, accounts)
 
 
-def suite(journal, url, project_origin, connect):
-    result_path = journal.path / "suite.json"
+def suite(journal, url, project_origin, connect, *, isolated_bypass=None, script=None):
+    isolated = isolated_bypass is not None
+    result_path = journal.path / ("suite-isolada.json" if isolated else "suite.json")
     if journal.state.get("suite_started") and not journal.state.get("qa_accounts_managed"):
         check(prompt("Revogue as sessões das contas QA da tentativa anterior e digite SESSOES REVOGADAS: ") == "SESSOES REVOGADAS",
               "Sessões legadas pendentes.")
     for previous in (result_path, *journal.path.glob("cardapio-*.png")):
         if previous.is_file():
             previous.rename(previous.with_name(uuid4().hex + "-" + previous.name))
-    check(prompt("Confirme o provisionamento das contas QA no staging e o uso de dados fictícios digitando QA FICTICIO: ") == "QA FICTICIO",
+    check(isolated or prompt("Confirme o provisionamento das contas QA no staging e o uso de dados fictícios digitando QA FICTICIO: ") == "QA FICTICIO",
           "Testes remotos exigem contas e dados fictícios autorizados.")
     payload = {
         "unique": url, "origin": project_origin, "run": journal.state["run"],
         "directory": str(journal.path),
     }
     try:
-        payload["bypass"] = hidden("Token de automação do Preview (entrada oculta): ")
+        payload["isolated"] = isolated
+        payload["bypass"] = isolated_bypass if isolated else hidden("Token de automação do Preview (entrada oculta): ")
         check(payload["bypass"], "Token de automação do Preview ausente.")
         with connect() as db:
             accounts = QAAccounts(db, journal.state["run"])
@@ -929,7 +931,7 @@ def suite(journal, url, project_origin, connect):
                 journal.step("limpeza", "bloqueado", contas_qa="pendentes")
                 try:
                     accounts.provision(payload)
-                    browser = invoke(["node", "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
+                    browser = invoke(["node", script or "tools/homologacao-v9812.mjs"], data=json.dumps(payload), timeout=300)
                 finally:
                     payload.clear()
                     retired = record_qa_retirement(journal, accounts)
@@ -937,6 +939,17 @@ def suite(journal, url, project_origin, connect):
         payload.clear()
     check(result_path.exists(), "Suíte sem relatório. Confira Node, npm ci, Chromium e sessões temporárias.")
     evidence = json.loads(result_path.read_text(encoding="utf-8"))
+    if isolated:
+        journal.state["suite_isolada"] = {
+            "url": url, "status": "aprovado" if browser.returncode == 0 else "reprovado",
+            "limpeza": evidence.get("cleanup") is True, "arquivo": result_path.name,
+            "sha256": hashlib.sha256(result_path.read_bytes()).hexdigest(),
+        }
+        if evidence.get("cleanup") is True:
+            journal.state.pop("suite_started", None)
+        journal.save()
+        check(browser.returncode == 0, "Suíte isolada reprovada. Confira suite-isolada.json.")
+        return
     journal.step("suite", "aprovado" if browser.returncode == 0 else "reprovado", arquivo="suite.json")
     if evidence.get("cleanup") is True:
         journal.state.pop("suite_started", None)
@@ -1008,7 +1021,8 @@ def resume_deploy(journal):
     project_config(api, project)
     url = reconcile(api, project, state, None, save=journal.save)
     check(url, "Nenhuma URL de Preview reconciliada.")
-    url, deployment_id = verify_deployment(api, url, project, pinned_run=state["run"] if state.get("pinned_env") else None)
+    url, deployment_id = verify_deployment(api, url, project, pinned_run=state["run"] if state.get("pinned_env") else None,
+                                           branch=state.get("branch", BRANCH))
     check(deployment_id and state.get("deployment_id", deployment_id) == deployment_id, "ID de deployment divergente.")
     state.update(candidate_url=url, deployment_id=deployment_id)
     journal.save()
@@ -1462,6 +1476,18 @@ def rotate_verified_owner(journal, url, alias, connect):
         del email, current, new, bypass
 
 
+def validate_candidate(journal, api, project, candidate, *, pinned):
+    state = journal.state
+    url, deployment_id = verify_deployment(api, candidate, project, pinned_run=state["run"] if pinned else None,
+                                           branch=state.get("branch", BRANCH))
+    check(deployment_id and state.get("deployment_id", deployment_id) == deployment_id, "ID de deployment divergente.")
+    check(not state.get("preview_url") or state["preview_url"] == url, "O checkpoint já está vinculado a outro deployment.")
+    state.update(candidate_url=url, deployment_id=deployment_id)
+    journal.step("preview", "bloqueado", url=url, sha=RC, regioes=["gru1"])
+    require_protection(url, "deployment", journal)
+    return url, deployment_id
+
+
 def run_validated_preview(journal, args, api, project, config, alias, overrides, candidate, connect=None):
     state = journal.state
     check(not state.get("alias") or state["alias"] == alias, "Origem mudou desde o início do ensaio.")
@@ -1489,15 +1515,9 @@ def run_validated_preview(journal, args, api, project, config, alias, overrides,
         if not candidate:
             candidate = publish(journal, config, scope, journal.cli, overrides)
             candidate = reconcile(api, project, state, candidate, save=journal.save)
-    url, deployment_id = verify_deployment(api, candidate, project, pinned_run=state["run"] if overrides else None)
-    check(not state.get("deployment_id") or state["deployment_id"] == deployment_id, "ID de deployment divergente.")
-    if state.get("preview_url") and state["preview_url"] != url:
-        raise Blocked("O checkpoint já está vinculado a outro deployment.")
+    url, deployment_id = validate_candidate(journal, api, project, candidate, pinned=bool(overrides) or state.get("pinned_env"))
     check(deployment_id and deployment_alias(api, alias) == deployment_id,
           "O alias da branch não aponta para este deployment.")
-    state.update(candidate_url=url, deployment_id=deployment_id)
-    journal.step("preview", "bloqueado", url=url, sha=RC, regioes=["gru1"])
-    require_protection(url, "deployment", journal)
     require_protection(alias, "alias", journal)
     check(deployment_alias(api, alias) == deployment_id, "O alias mudou durante a verificação de proteção.")
     state["preview_url"] = url

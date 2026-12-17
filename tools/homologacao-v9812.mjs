@@ -235,6 +235,19 @@ async function checkUi(client) {
         });
         try {
             const page = await context.newPage();
+            if (config.isolated) {
+                await page.addInitScript(() => {
+                    window.qaCheckout = { copied: '', destinations: [] };
+                    Object.defineProperty(navigator, 'clipboard', {
+                        value: { writeText: async (message) => { window.qaCheckout.copied = message; } }
+                    });
+                    window.open = () => ({
+                        closed: false,
+                        location: { replace: (destination) => window.qaCheckout.destinations.push(destination) },
+                        close: () => {}
+                    });
+                });
+            }
             let errors = 0;
             page.on('pageerror', () => {
                 errors += 1;
@@ -244,8 +257,11 @@ async function checkUi(client) {
                 if (url.origin !== config.origin) return route.abort();
                 if (url.pathname === '/qa-orbita-axe.js')
                     return route.fulfill({ contentType: 'text/javascript', body: axe.source });
-                if (!['GET', 'HEAD'].includes(route.request().method())) return route.abort();
+                const method = route.request().method();
+                const quote = config.isolated && method === 'POST' && url.pathname === api + '/catalog/quote';
+                if (!quote && !['GET', 'HEAD'].includes(method)) return route.abort();
                 const response = await route.fetch({
+                    url: config.isolated ? config.unique + url.pathname + url.search : url.href,
                     headers: { ...(await route.request().allHeaders()), ...bypass },
                     maxRedirects: 0
                 });
@@ -274,6 +290,41 @@ async function checkUi(client) {
                 );
             });
             assert(simulated, 'Codificação do WhatsApp divergente');
+            if (config.isolated) {
+                await page.locator('.card:not([hidden]) .adicionar-carrinho').first().click();
+                if (width <= 1100) await page.locator('#abrir-carrinho').click();
+                await page.locator('#cliente-nome').fill('Cliente QA');
+                await page.getByText('Retirada', { exact: true }).click();
+                await page.getByText('Pix', { exact: true }).click();
+                await page.locator('#finalizar').click();
+                await page.locator('#pedido-preparado').waitFor();
+                assert(await page.locator('#estado-pedido').evaluate(
+                    (status) => document.activeElement === status
+                ), 'Foco do primeiro aviso divergente');
+                await page.keyboard.press('Tab');
+                assert(await page.locator('#whatsapp-preenchido').evaluate(
+                    (button) => document.activeElement === button
+                ), 'Foco inicial do checkout divergente');
+                await page.keyboard.press('Tab');
+                assert(await page.locator('#copiar-pedido').evaluate(
+                    (button) => document.activeElement === button
+                ), 'Ordem de foco da cópia divergente');
+                await page.locator('#copiar-pedido').click();
+                await page.waitForFunction(() => Boolean(window.qaCheckout.copied));
+                assert(await page.evaluate(() => window.qaCheckout.destinations.length === 0), 'Cópia abriu conversa');
+                await page.locator('#whatsapp-preenchido').click();
+                await page.waitForFunction(() => window.qaCheckout.destinations.length > 0);
+                const validDestination = await page.evaluate(() => {
+                    const [destination] = window.qaCheckout.destinations;
+                    const url = new URL(destination);
+                    return window.qaCheckout.destinations.length === 1 &&
+                        url.origin + url.pathname === 'https://wa.me/5588996344919' &&
+                        url.searchParams.get('text')?.split('*ITENS DO PEDIDO*')[1] ===
+                            window.qaCheckout.copied.split('*ITENS DO PEDIDO*')[1] &&
+                        url.searchParams.get('text')?.includes('*ITENS DO PEDIDO*');
+                });
+                assert(validDestination, 'Envio e cópia divergentes');
+            }
             await page.goto(config.origin + '/mission-control/dashboard', { waitUntil: 'domcontentloaded' });
             await page.getByRole('heading', { name: 'Visão geral', exact: true }).waitFor();
             let violations = 0;
@@ -343,10 +394,8 @@ async function protectedReadiness(client, label, base) {
 }
 
 async function healthAndLatency() {
-    const targets = [
-        ['deployment', config.unique],
-        ['alias', config.origin]
-    ];
+    const targets = [['deployment', config.unique]];
+    if (!config.isolated) targets.push(['alias', config.origin]);
     for (const [label, base] of targets) {
         const anonymous = await request.newContext();
         try {
@@ -432,7 +481,7 @@ try {
     const closed = await Promise.all([...sessions].map(closeSession));
     report.cleanup = cleaned && closed.every(Boolean);
     await browser?.close();
-    await save(join(config.directory, 'suite.json'), report);
+    await save(join(config.directory, config.isolated ? 'suite-isolada.json' : 'suite.json'), report);
 }
 process.exitCode =
     report.cleanup &&
