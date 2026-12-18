@@ -11,18 +11,33 @@
 
 No preparo, funcionários veem o primeiro nome e observações operacionais dos pedidos em aberto. Em entregas prontas ou em despacho, veem endereço e telefone. Nos encerrados, o código identifica o pedido e os campos pessoais ficam mascarados. A busca do funcionário usa código e primeiro nome de pedidos abertos. O proprietário tem acesso à identificação completa quando necessário.
 
+## Registro administrativo pendente
+
+Os prazos de retenção permanecem provisórios. A liberação comercial depende de validação documentada pelo controlador e pelos responsáveis pelas obrigações fiscais, contábeis, jurídicas e operacionais.
+
+| Campo                                                            | Situação a completar                                      |
+| ---------------------------------------------------------------- | --------------------------------------------------------- |
+| Identificação legal do controlador e CNPJ, se aplicável          | Pendente                                                  |
+| Responsável pelo atendimento aos titulares                       | Pendente                                                  |
+| Número comercial oficial e monitoramento do canal                | Pendente de confirmação                                   |
+| Bases, prazos, preservações e procedimento de descarte           | Pendente de aprovação administrativa, contábil e jurídica |
+| Evidência, responsável e validade de cada autorização específica | A registrar por lote                                      |
+
+A rotina permanece manual e em simulação por padrão. A aprovação técnica de ensaios com dados fictícios permite seguir a homologacão e auditoria. O aceite administrativo de LGPD continua pendente.
+
 ## Retenção e atendimento
 
 A revisão `0011_privacy_redaction` cria marcadores sem executar minimização. Não há agendamento ou prazo padrão. Aplique somente após aprovar política, base legal, escopo, data de corte e registros sujeitos a preservação. Em ambiente autorizado, com o PostgreSQL já configurado e a partir de `backend/`:
 
 ```sh
 python -m app.privacy_maintenance --orders-before AAAA-MM-DD --hold-order UUID
-python -m app.privacy_maintenance --reviews-before AAAA-MM-DD --purge-expired
+python -m app.privacy_maintenance --reviews-before AAAA-MM-DD --hold-review UUID --purge-expired
+python -m app.privacy_maintenance --published-before AAAA-MM-DD --audit-before AAAA-MM-DD
 ```
 
-Por padrão os comandos mostram só contagens. Depois de conferir as exclusões da seleção e aprovar a execução, acrescente `--apply`. Reaplique a análise entre lotes. Pedidos concluídos ou cancelados antes da data de corte têm identificação, notas e motivos livres minimizados, preservando código, valores, itens, status e trilha de operações. Avaliações selecionadas são ocultadas e perdem nome, comentário e resposta. A opção de expiração remove sessões e convites vencidos. O UUID informado em `--hold-order` protege o pedido e sua avaliação em todos os lotes. Códigos e vínculos remanescentes podem permitir associação por dados externos.
+Por padrão os comandos mostram só contagens. Nesta versão de ensaio, a aplicação exige PostgreSQL local isolado e confirmação explícita com `--apply --confirm-database NOME --confirm-manifest SHA256 --authorization-reference REFERENCIA --batch 500`. A referência deve identificar a autorização administrativa específica registrada fora do sistema, com responsável, finalidade e validade. A referência e o hash não concedem permissão nem substituem controle de acesso ao banco, preservações e bloqueios de linha. O hash da simulação identifica a seleção limitada, revisões e escopo. Use o mesmo corte, preservações e limite. Divergência desfaz a transação. As contagens de simulação incluem todos os registros elegíveis, e o campo `selected` informa a quantidade efetivamente incluída no manifesto. O limite é por categoria. Reaplique a análise entre lotes. Pedidos concluídos ou cancelados antes da data de corte têm identificação, notas e motivos livres minimizados, preservando código, valores, itens, status e trilha de operações. Avaliações rejeitadas ou ocultadas com data de transição conhecida anterior ao corte são minimizadas. Legados sem data confiável e avaliações pendentes exigem análise manual. Publicadas são apenas contadas para revisão anual, inclusive em modo de aplicação. O UUID em `--hold-review` protege uma avaliação específica. A auditoria antiga é apenas contabilizada para avaliação de retenção. A revisão 0014 adiciona a data de mudança de status sem preencher datas antigas. A opção de expiração remove sessões e convites vencidos. O UUID informado em `--hold-order` protege o pedido e sua avaliação em todos os lotes. Códigos e vínculos remanescentes podem permitir associação por dados externos.
 
-Para atender titulares, confirme identidade pelo canal aprovado, localize registros com acesso de proprietário e confira WhatsApp, pedidos, avaliações e backups. Registre escopo, decisão, preservações necessárias e evidência de conclusão com acesso restrito. O comando por data não substitui tratamento individual. Proteja backups com criptografia e controle de acesso, valide restauração isolada e reaplique as minimizações antes de devolver um backup restaurado ao uso. Rotação, retenção e descarte dos backups dependem da política aprovada.
+Para atender titulares, confirme identidade pelo canal aprovado, localize registros com acesso de proprietário e confira WhatsApp, pedidos, avaliações e backups. Registre escopo, decisão, preservações necessárias e evidência de conclusão com acesso restrito. O comando por data não substitui tratamento individual. Proteja backups com criptografia e controle de acesso, valide restauração isolada e reaplique as minimizações antes de devolver um backup restaurado ao uso. Backups da revisão 0013 exigem restauração na versão compatível, seguida de migration local para 0014, nova simulação e autorização específica no destino. Rotação, retenção e descarte dos backups dependem da política aprovada.
 
 ## Ambientes e acesso administrativo
 

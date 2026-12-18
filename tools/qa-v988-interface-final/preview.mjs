@@ -8,7 +8,7 @@ const sessions = new Map();
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
 const csp =
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
-const server = createServer(async (request, response) => {
+export const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const { pathname } = url;
     response.setHeader('Cache-Control', 'no-store');
@@ -54,4 +54,6 @@ const server = createServer(async (request, response) => {
         response.writeHead(400).end();
     }
 });
-server.listen(Number(process.env.QA_V988_PORT || 8766), process.env.QA_V988_HOST || '127.0.0.1');
+if (import.meta.main) {
+    server.listen(Number(process.env.QA_V988_PORT || 8766), process.env.QA_V988_HOST || '127.0.0.1');
+}

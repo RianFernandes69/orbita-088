@@ -1,5 +1,7 @@
 # Órbita 088 · Mission Control
 
+Manutenção de privacidade · revisão de esquema `0014_review_status_changed`, retenção manual e restauração isolada. [Controles e pendências administrativas](docs/seguranca-privacidade.md).
+
 [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
 
 V9.8.12 · [Relatório da retomada](docs/retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.

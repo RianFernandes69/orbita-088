@@ -133,7 +133,7 @@ def submit(
         db.execute(insert(Review).values(
             id=idempotency_key or uuid4(), order_id=None,
             name=payload.name, rating=payload.rating, comment=payload.comment,
-            reply="", status="pending", revision=1,
+            reply="", status="pending", revision=1, status_changed_at=now(),
         ).on_conflict_do_nothing(index_elements=[Review.id]))
         db.commit()
         return {"status": "pending"}
@@ -164,6 +164,7 @@ def submit(
             comment=payload.comment,
             reply="",
             status="pending",
+            status_changed_at=now(),
             revision=1,
         )
     )
@@ -278,6 +279,8 @@ def moderate(
         raise HTTPException(404)
     if review.revision != payload.revision:
         raise HTTPException(409)
+    if review.status != payload.status:
+        review.status_changed_at = now()
     review.status = payload.status
     review.reply = payload.reply
     review.revision += 1

@@ -1,10 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect as assertion, test } from '@playwright/test';
 
+// The real animation depends on the page being visible and frame scheduling.
+const expect = assertion.configure({ timeout: 15_000 });
+test.describe.configure({ timeout: 60_000 });
 test.use({ reducedMotion: 'no-preference' });
 
 test('move a luz pela órbita da Hero no celular e respeita movimento reduzido', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await page.bringToFront();
+    await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
     const orbit = page.locator('.orbit-fx');
     const feixe = orbit.locator('.orbit-filamento').first();
     const camada = orbit.locator('.orbit-light');
@@ -23,6 +28,8 @@ test('move a luz pela órbita da Hero no celular e respeita movimento reduzido',
 test('pausa a órbita ao sair da tela em 390 px e retoma ao voltar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await page.bringToFront();
+    await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
     const feixe = page.locator('.orbit-filamento').first();
     await expect(feixe).toHaveAttribute('d', /^M/);
     await page.locator('#contato').scrollIntoViewIfNeeded();

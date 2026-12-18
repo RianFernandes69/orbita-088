@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -7,10 +8,12 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.core.config import Settings
 from app.db.session import build_engine
+from app.privacy_maintenance import maintain
 from tools.transfer_database import TABLES, TransferError, backup, inspect_backup, prepare_target, transfer
 
 
@@ -91,8 +94,8 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
             )
             conn.execute(
                 text(f"""
-                INSERT INTO {source}.order_reviews (order_id, rating, name, comment, reply, status, revision)
-                VALUES (:order, 4, 'QA', 'Fixture', '', 'hidden', 1)
+                INSERT INTO {source}.order_reviews (order_id, rating, name, comment, reply, status, revision, status_changed_at)
+                VALUES (:order, 4, 'QA', 'Fixture', '', 'hidden', 1, now() - interval '100 days')
             """),
                 {"order": order},
             )
@@ -248,6 +251,28 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
                 conn.scalar(text(f"SELECT nextval('{target}.admin_orders_number_seq')"))
                 == 25
             )
+        # A copia precede a minimizacao. Antes de liberar o destino restaurado,
+        # reaplique o escopo aprovado e compare o resultado e o financeiro.
+        cutoff = datetime.now(UTC).date() + timedelta(days=2)
+        options = dict(orders_before=cutoff, reviews_before=cutoff, purge_expired=False,
+                       held_orders=set())
+        for endpoint, schema in ((url, source), (destination, target)):
+            scoped = build_engine(Settings(_env_file=None, database_url=endpoint, database_schema=schema))
+            try:
+                with Session(scoped) as db:
+                    assert db.scalar(text("SELECT customer FROM admin_orders")) == "Demonstração"
+                    assert db.scalar(text("SELECT comment FROM order_reviews")) == "Fixture"
+                    assert maintain(db, **options, apply=False) == {"orders": 1, "reviews": 1}
+                    assert maintain(db, **options, apply=True) == {"orders": 1, "reviews": 1}
+                    db.commit()
+                    assert maintain(db, **options, apply=True) == {"orders": 0, "reviews": 0}
+                    assert db.execute(text(
+                        "SELECT customer, note, subtotal_cents, delivery_cents, discount_cents, total_cents "
+                        "FROM admin_orders"
+                    )).one() == ("Cliente", "", 2300, 500, 300, 2500)
+                    assert db.execute(text("SELECT comment, rating FROM order_reviews")).one() == ("", 4)
+            finally:
+                scoped.dispose()
         # Simula uma escrita no destino ativo antes de retornar para um schema novo.
         with target_engine.begin() as conn:
             conn.execute(text(f"UPDATE {target}.catalog_products SET price_cents = 5500"))

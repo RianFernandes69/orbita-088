@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## Manutenção local de privacidade
+
+- Registro de transição de status das avaliações e seleção conservadora para retenção.
+- Revisão somente de leitura das publicadas e da auditoria antiga, preservação individual e limites de lotes.
+- Confirmação do manifesto, referência administrativa independente e aplicação restrita a banco local nesta etapa.
+- Ensaio de restauração com reaplicação das minimizações e verificação de valores financeiros.
+- Encerramento determinístico dos servidores Playwright e estabilização dos testes de animação e comparação visual.
+
 ## V9.8.12 · Segurança da retomada
 
 - [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.

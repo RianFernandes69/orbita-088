@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:8766';
@@ -17,10 +16,5 @@ export default defineConfig({
             ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } }
             : {})
     },
-    webServer: {
-        command: 'node preview.mjs',
-        cwd: fileURLToPath(new URL('.', import.meta.url)),
-        url: origin + '/mission-control/dashboard',
-        reuseExistingServer: false
-    }
+    globalSetup: './setup.mjs'
 });

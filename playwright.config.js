@@ -22,15 +22,10 @@ export default defineConfig({
             ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } }
             : {})
     },
-    webServer: {
-        command: 'npm run dev',
-        url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 15_000
-    },
+    globalSetup: './tools/playwright-servidor.mjs',
     projects: [
         { name: 'integracao', testMatch: '**/integration/*.spec.js' },
         { name: 'e2e', testMatch: '**/e2e/*.spec.js' },
-        { name: 'visual', testMatch: '**/visual/*.spec.js' }
+        { name: 'visual', testMatch: '**/visual/*.spec.js', timeout: 90_000 }
     ]
 });
