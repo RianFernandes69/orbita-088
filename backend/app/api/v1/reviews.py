@@ -286,7 +286,7 @@ def moderate(
         "review_" + payload.status,
         request.state.request_id,
         actor=actor.id,
-        resource=review_id,
+        review=review_id,
         review_order=order_id,
     )
     db.commit()

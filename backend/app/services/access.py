@@ -30,6 +30,7 @@ def audit(
     resource: UUID | None = None,
     catalog_resource: UUID | None = None,
     review_order: UUID | None = None,
+    review: UUID | None = None,
     order: UUID | None = None,
     success: bool = True,
 ) -> None:
@@ -41,6 +42,7 @@ def audit(
             resource_id=resource,
             catalog_resource_id=catalog_resource,
             review_order_id=review_order,
+            review_id=review,
             order_id=order,
             success=success,
         )

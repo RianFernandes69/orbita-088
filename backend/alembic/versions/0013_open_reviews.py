@@ -10,6 +10,7 @@ depends_on = None
 
 
 def upgrade():
+    op.add_column("admin_audit", sa.Column("review_id", sa.Uuid(), nullable=True))
     op.add_column("order_reviews", sa.Column("id", sa.Uuid(), nullable=True))
     op.execute("UPDATE order_reviews SET id = order_id")
     op.alter_column("order_reviews", "id", nullable=False, server_default=sa.text("gen_random_uuid()"))
@@ -38,3 +39,4 @@ def downgrade():
     op.drop_constraint("order_reviews_pkey", "order_reviews", type_="primary")
     op.create_primary_key("order_reviews_pkey", "order_reviews", ["order_id"])
     op.drop_column("order_reviews", "id")
+    op.drop_column("admin_audit", "review_id")

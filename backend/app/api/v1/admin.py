@@ -198,7 +198,7 @@ def audit_events(
             AuditEvent.request_id.icontains(term, autoescape=True),
             *(cast(column, String).icontains(term, autoescape=True) for column in (
                 AuditEvent.id, AuditEvent.actor_id, AuditEvent.resource_id,
-                AuditEvent.catalog_resource_id, AuditEvent.review_order_id, AuditEvent.order_id,
+                AuditEvent.catalog_resource_id, AuditEvent.review_order_id, AuditEvent.review_id, AuditEvent.order_id,
             )),
             Order.number.is_not(None) & order_code.icontains(term, autoescape=True),
         ))

@@ -164,10 +164,10 @@ async def test_verified_review_workflow(access, api_client, monkeypatch):
 async def test_open_review_half_stars_and_moderation(access, api_client, monkeypatch):
     app, engine = access
     app.state.settings = app.state.settings.model_copy(update={"public_catalog_enabled": True})
-    clock = [datetime(2026, 12, 17, tzinfo=UTC)]
-    monkeypatch.setattr("app.services.access.now", lambda: clock[0])
     async with api_client(app) as owner, api_client(app) as visitor:
         await sign_in(owner, create_account(engine, "OWNER"))
+        clock = [datetime.now(UTC)]
+        monkeypatch.setattr("app.services.access.now", lambda: clock[0])
         assert (await visitor.post(PUBLIC, json={"rating": 0.5})).status_code == 403
         for invalid in (0, 5.5, 0.25, 1.2, "2.5", True, None):
             assert (await visitor.post(PUBLIC, headers=ORIGIN, json={"rating": invalid})).status_code == 422
@@ -200,4 +200,4 @@ async def test_open_review_half_stars_and_moderation(access, api_client, monkeyp
                                   json={"revision": 2, "status": "rejected"})).status_code == 200
         assert (await visitor.get(PUBLIC)).json()["total"] == 0
         events = (await owner.get("/api/v1/admin/audit")).json()
-        assert any(event["action"] == "review_published" and event["resource_id"] == key for event in events)
+    assert any(event["action"] == "review_published" and event["review_id"] == key for event in events)

@@ -128,7 +128,7 @@ function auditRow(event) {
     for (const [label, value] of [
         ['Evento', event.id],
         ['Responsável', event.actor_id],
-        ['Recurso', event.order_id || event.review_order_id || event.catalog_resource_id || event.resource_id],
+        ['Recurso', event.review_id || event.order_id || event.review_order_id || event.catalog_resource_id || event.resource_id],
         ['Requisição', event.request_id]
     ]) {
         if (!value) continue;
