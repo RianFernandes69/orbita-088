@@ -198,14 +198,18 @@ function reviews(query, moderation) {
     const empty = query.get('q') || (query.has('rating') && query.get('rating') !== '5');
     const nominal = [
         {
+            id: 'demo-review-1',
             order_id: 'demo-review-1',
+            verified_purchase: true,
             code: 'ORB-0887',
             name: 'Cliente Demo',
             rating: 5,
             comment: 'A entrega foi pontual e o pedido chegou bem embalado.'
         },
         {
+            id: 'demo-review-2',
             order_id: 'demo-review-2',
+            verified_purchase: true,
             code: 'ORB-0873',
             name: 'Operação Demo',
             rating: 3,
@@ -222,7 +226,10 @@ function reviews(query, moderation) {
         pending: moderation.status === 'pending' ? items.length : 0,
         evolution: [],
         distribution: Object.fromEntries(
-            [1, 2, 3, 4, 5].map((rating) => [rating, items.filter((item) => item.rating === rating).length])
+            Array.from({ length: 10 }, (_, index) => {
+                const rating = (index + 1) / 2;
+                return [rating, items.filter((item) => item.rating === rating).length];
+            })
         )
     };
 }
