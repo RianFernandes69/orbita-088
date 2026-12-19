@@ -489,7 +489,9 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                         ? `${icone('clock')} Pedidos indisponíveis`
                         : estado === 'cidade-invalida'
                           ? `${icone('alert')} Entrega indisponível`
-                          : `${icone('wa')} Finalizar pedido no WhatsApp`;
+                          : emHomologacao
+                            ? `${icone('wa')} Preparar pedido de teste`
+                            : `${icone('wa')} Finalizar pedido no WhatsApp`;
 
                 finalizar.dataset.estado = estado;
             }
@@ -575,11 +577,12 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         definirOculto('#pedido-preparado', true);
     }
 
-    function abrirWhatsApp(destino, janela) {
+    function abrirWhatsApp(destino) {
+        let janela;
         try {
-            if (!destino) return false;
+            if (emHomologacao || !destino) return false;
 
-            janela ??= window.open('about:blank', '_blank');
+            janela = window.open('about:blank', '_blank');
             if (!janela || janela.closed) return false;
 
             // Desvincula a janela antes de navegar para o serviço externo.
@@ -628,7 +631,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
     let validando = false;
 
-    function validarAntes(acao, { popup = false, preparado = false } = {}) {
+    function validarAntes(acao, { preparado = false } = {}) {
         if (!emHomologacao) return () => acao();
         return async () => {
             if (validando) return;
@@ -637,16 +640,13 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             if (!inicial) return;
             const estado = () => JSON.stringify([...carrinho]);
             const original = estado();
-            const janela = popup ? window.open('about:blank', '_blank') : null;
-            if (janela) janela.opener = null;
             validando = true;
             try {
                 await cotarPublicado(catalogoPublicado.snapshot, carrinho);
                 if (obterMensagem() !== inicial || estado() !== original)
                     throw new Error('O carrinho mudou. Valide novamente.');
-                await acao(popup ? (janela ?? false) : undefined);
+                await acao();
             } catch (error) {
-                janela?.close();
                 limparPedidoPreparado();
                 aviso(error.message);
             } finally {
@@ -656,6 +656,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     }
 
     function iniciarWhatsApp() {
+        if (emHomologacao) definirTexto('#whatsapp-preenchido', 'Ver resumo de teste');
         $('#finalizar')?.addEventListener(
             'click',
             validarAntes(() => {
@@ -673,7 +674,9 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                 definirOculto('#pedido-preparado', false);
                 definirTexto(
                     '#estado-pedido',
-                    'Pedido preparado. Abra o WhatsApp, revise a mensagem e envie na conversa.'
+                    emHomologacao
+                        ? 'Pedido de homologação preparado. Confira o resumo ou copie o pedido.'
+                        : 'Pedido preparado. Abra o WhatsApp, revise a mensagem e envie na conversa.'
                 );
                 $('#estado-pedido').focus();
             })
@@ -681,18 +684,19 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         $('#whatsapp-preenchido')?.addEventListener(
             'click',
             validarAntes(
-                (janela) => {
+                () => {
                     const base = pedidoPreparadoAtual();
-                    if (!base) {
-                        janela?.close?.();
-                        return;
-                    }
+                    if (!base) return;
                     const mensagem = mensagemParaCompartilhar(base);
                     const textoLink = prepararMensagemPedido({ paraLink: true });
+                    if (emHomologacao) {
+                        definirTexto('#estado-pedido', 'Resumo de teste. Nenhuma mensagem foi enviada.');
+                        exibirCopiaManual(textoLink ? mensagemParaCompartilhar(textoLink) : mensagem);
+                        return;
+                    }
                     const url = criarUrlWhatsApp(textoLink ? mensagemParaCompartilhar(textoLink) : '');
                     const extensa = url && url.length > limiteUrlWhatsApp;
                     if (!url || extensa) {
-                        janela?.close?.();
                         definirTexto(
                             '#estado-pedido',
                             extensa
@@ -702,7 +706,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                         exibirCopiaManual(mensagem);
                         return;
                     }
-                    const abriu = abrirWhatsApp(url, janela);
+                    const abriu = abrirWhatsApp(url);
                     definirTexto(
                         '#estado-pedido',
                         !abriu
@@ -711,7 +715,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                     );
                     if (!abriu) exibirCopiaManual(mensagem);
                 },
-                { popup: true, preparado: true }
+                { preparado: true }
             )
         );
 

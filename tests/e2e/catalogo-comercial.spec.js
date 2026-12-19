@@ -12,15 +12,18 @@ const snapshot = {
 };
 
 async function openCatalog(page, catalog = snapshot) {
-    await page.route((url) => url.pathname.startsWith('/homologacao/'), async (route) => {
-        const url = new URL(route.request().url());
-        if (url.pathname === '/homologacao/') {
-            await route.fulfill({ path: 'index.html', contentType: 'text/html' });
-            return;
+    await page.route(
+        (url) => url.pathname.startsWith('/homologacao/'),
+        async (route) => {
+            const url = new URL(route.request().url());
+            if (url.pathname === '/homologacao/') {
+                await route.fulfill({ path: 'index.html', contentType: 'text/html' });
+                return;
+            }
+            url.pathname = url.pathname.slice('/homologacao'.length);
+            await route.fulfill({ response: await route.fetch({ url: url.href }) });
         }
-        url.pathname = url.pathname.slice('/homologacao'.length);
-        await route.fulfill({ response: await route.fetch({ url: url.href }) });
-    });
+    );
     await page.route('**/api/v1/catalog', (route) => route.fulfill({ json: catalog }));
     await page.route('**/api/v1/catalog/images/**', (route) =>
         route.fulfill({ path: 'images/' + route.request().url().split('/images/')[1] })
@@ -70,6 +73,72 @@ test('a candidata com fixture de QA é reprovada pelo contrato comercial', async
     await expect(page.locator('#grid .card')).toHaveCount(1);
     await expect(page.locator('#grid .card h3')).toHaveText('Hambúrguer QA Privacidade');
     await expect(checkCommercial(page)).rejects.toThrow();
+});
+
+test('homologação prepara e copia pedido sem abrir WhatsApp ou outro destino', async ({ page, context }) => {
+    const external = [];
+    const popups = [];
+    await context.route('**/*', (route) => {
+        if (
+            new URL(route.request().url()).origin === new URL(page.url()).origin ||
+            new URL(route.request().url()).hostname === '127.0.0.1'
+        )
+            return route.continue();
+        external.push(new URL(route.request().url()).origin);
+        return route.abort();
+    });
+    context.on('page', (popup) => popups.push(popup));
+    await page.addInitScript(() => {
+        window.qaPopupAttempts = 0;
+        window.open = () => {
+            window.qaPopupAttempts++;
+            return null;
+        };
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                writeText: async () => {
+                    throw new Error('Cópia manual no teste');
+                }
+            }
+        });
+    });
+    await page.clock.setFixedTime(new Date('2026-12-02T22:30:00Z'));
+    let quoteCount = 0;
+    await page.route('**/api/v1/catalog/quote', async (route) => {
+        quoteCount++;
+        const { release_id, lines } = route.request().postDataJSON();
+        const items = lines.map((line) => ({
+            catalog_id: line.catalog_id,
+            quantity: line.quantity,
+            unit_cents: line.expected_unit_cents,
+            line_cents: line.expected_unit_cents * line.quantity
+        }));
+        await route.fulfill({
+            json: { release_id, items, subtotal_cents: items.reduce((sum, item) => sum + item.line_cents, 0) }
+        });
+    });
+    await openCatalog(page);
+    await page.locator('#grid .card .adicionar-carrinho').first().click();
+    if (await page.evaluate(() => innerWidth <= 1100)) await page.locator('#abrir-carrinho').click();
+    await page.locator('#cliente-nome').fill('Cliente Sintético');
+    await page.getByText('Retirada', { exact: true }).click();
+    await page.getByText('Pix', { exact: true }).click();
+    await page.locator('#finalizar').click();
+    await expect(page.locator('#estado-pedido')).toContainText('homologação');
+    await expect(page.locator('#whatsapp-preenchido')).toHaveText('Ver resumo de teste');
+    await page.locator('#whatsapp-preenchido').click();
+    await expect(page.locator('#estado-pedido')).toHaveText('Resumo de teste. Nenhuma mensagem foi enviada.');
+    await expect(page.locator('#texto-pedido')).toHaveValue(/WEB-[a-f0-9]{24}/);
+    await expect(page.locator('#texto-pedido')).not.toHaveValue(/Cliente Sintético/);
+    await page.locator('#copiar-pedido').click();
+    await expect(page.locator('#texto-pedido')).toHaveValue(/Cliente Sintético/);
+    expect(quoteCount).toBe(3);
+    expect(await page.evaluate(() => window.qaPopupAttempts)).toBe(0);
+    expect(popups).toEqual([]);
+    await page.goto('/homologacao/privacidade.html');
+    await expect(page.locator('a[href*="wa.me"], a[href*="whatsapp"]')).toHaveCount(0);
+    expect(external).toEqual([]);
 });
 
 const remoteOrigin = process.env.ORB_CATALOG_PREVIEW_ORIGIN;
