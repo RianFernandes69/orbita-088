@@ -1,5 +1,6 @@
 """Cardápio de homologação na mesma origem da API."""
 
+import re
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -89,11 +90,15 @@ class StorefrontStaticFiles(StaticFiles):
         if self.legacy_images and path in {"alien.jpg", "eclipse.jpg", "gravidade-zero.jpg"} and response.status_code == 200:
             response.headers["content-type"] = "image/png"
         if response.status_code in {200, 206, 304}:
-            response.headers["cache-control"] = (
-                "private, max-age=31536000, immutable"
-                if self.versioned and Path(path).parts[:1] == ("v811",)
-                else "private, no-cache"
-            )
+            if self.versioned and Path(path).parts[:1] == ("v811",):
+                response.headers["cache-control"] = "private, max-age=31536000, immutable"
+            elif Path(path).suffix == ".css" and re.fullmatch(
+                rb"v=\d+\.\d+\.\d+", scope.get("query_string", b"")
+            ):
+                # The immutable Preview URL and versioned stylesheet query identify this CSS.
+                response.headers["cache-control"] = "private, max-age=300"
+            else:
+                response.headers["cache-control"] = "private, no-cache"
         return response
 
 

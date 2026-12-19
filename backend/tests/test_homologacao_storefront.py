@@ -39,6 +39,23 @@ async def test_homologacao_compression_cache_and_content(api_client):
             assert "content-encoding" not in rejected.headers
         css = await client.get("/homologacao/css/style.css")
         assert css.headers["cache-control"] == "private, no-cache"
+        versioned_css = await client.get("/homologacao/css/style.css?v=8.12.14")
+        assert versioned_css.headers["cache-control"] == "private, max-age=300"
+        assert versioned_css.content == css.content
+        versioned_cached = await client.get(
+            "/homologacao/css/style.css?v=8.12.14",
+            headers={"If-None-Match": versioned_css.headers["etag"]},
+        )
+        assert versioned_cached.status_code == 304
+        assert versioned_cached.headers["cache-control"] == "private, max-age=300"
+        javascript = await client.get("/homologacao/js/script.js?v=8.12.14")
+        assert javascript.headers["cache-control"] == "private, no-cache"
+        assert "content-encoding" in (await client.get(
+            "/homologacao/css/style.css", headers={"Accept-Encoding": "*;q=1"}
+        )).headers
+        head = await client.head("/homologacao/css/style.css", headers={"Accept-Encoding": "gzip"})
+        assert head.status_code == 200 and head.content == b""
+        assert "accept-encoding" in head.headers["vary"].lower()
         cached = await client.get("/homologacao/css/style.css", headers={"If-None-Match": css.headers["etag"]})
         assert cached.status_code == 304
         assert cached.headers["cache-control"] == "private, no-cache"
