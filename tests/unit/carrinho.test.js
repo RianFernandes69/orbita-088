@@ -8,7 +8,7 @@ import {
     quantidadeValida,
     resumoCarrinho
 } from '../../js/carrinho.js';
-import { serializarCarrinho, normalizarRegistros } from '../../js/dados/registros.js';
+import { serializarCarrinho, normalizarRegistros, LIMITE_RESTAURACAO } from '../../js/dados/registros.js';
 import { criarUrlWhatsApp, mensagemPedido } from '../../js/pedido.js';
 import { calcularFinanceiro, calcularPagamento } from '../../js/regras.js';
 
@@ -101,4 +101,17 @@ test('mensagem de retirada preserva itens e pagamento sem dados de endereço', (
     assert.equal(link.searchParams.get('text'), especial);
     assert.deepEqual([...link.searchParams.keys()], ['text']);
     assert.equal(mensagemPedido(c, { ...pedido, nome: '' }, pagamento), null);
+});
+
+test('restauração limita registros e expansão de unidades adulteradas', () => {
+    const registros = Array.from({ length: 2000 }, (_, i) => [i + 1, { ...item, quantidade: 99 }]);
+    const dados = normalizarRegistros({ itens: registros });
+    assert.equal(dados.itens.size, LIMITE_RESTAURACAO);
+    assert.equal(dados.houveAjustes, true);
+    assert.equal(dados.itens.get(1).quantidade, 1);
+});
+
+test('WhatsApp converte Unicode isolado sem lançar exceção', () => {
+    const url = new URL(criarUrlWhatsApp('Pedido \ud800 🍔'));
+    assert.equal(url.searchParams.get('text'), 'Pedido \ufffd 🍔');
 });

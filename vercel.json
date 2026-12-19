@@ -93,6 +93,33 @@
                     "value": "no-cache"
                 }
             ]
+        },
+        {
+            "source": "/images/alien.jpg",
+            "headers": [
+                {
+                    "key": "Content-Type",
+                    "value": "image/png"
+                }
+            ]
+        },
+        {
+            "source": "/images/eclipse.jpg",
+            "headers": [
+                {
+                    "key": "Content-Type",
+                    "value": "image/png"
+                }
+            ]
+        },
+        {
+            "source": "/images/gravidade-zero.jpg",
+            "headers": [
+                {
+                    "key": "Content-Type",
+                    "value": "image/png"
+                }
+            ]
         }
     ]
 }

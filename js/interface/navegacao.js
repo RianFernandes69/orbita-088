@@ -399,25 +399,6 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         hero.addEventListener('pointerleave', () => hero.style.setProperty('--px', '0'));
     }
 
-    /* 37. JANELA DE DETALHES */
-
-    /* DETALHES DO CARDÁPIO */
-
-    function iniciarDetalhes() {
-        const dialog = $('#detalhes-dialog');
-        if (!dialog) return;
-
-        $('#fechar-detalhes')?.addEventListener('click', () => dialog.close());
-
-        dialog.addEventListener('click', (e) => {
-            if (e.target !== dialog) return;
-
-            const a = dialog.getBoundingClientRect();
-
-            if (e.clientX < a.left || e.clientX > a.right || e.clientY < a.top || e.clientY > a.bottom) dialog.close();
-        });
-    }
-
     return {
         atualizarFinalizacaoMobile,
         abrirCarrinho,
@@ -425,7 +406,6 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         iniciarFinalizacaoMobile,
         iniciarMenu,
         iniciarBotaoTopo,
-        iniciarDetalhes,
         iniciarAnimacoes,
         iniciarAlturaCabecalho,
         atualizarAlturaCabecalho,

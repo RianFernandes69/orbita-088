@@ -502,6 +502,7 @@
                     <div class="grid" id="grid"></div>
 
                     <p class="nada" id="nada" hidden>Nenhum produto encontrado.</p>
+                    <p class="sr-only" id="status-busca" role="status"></p>
                     <p class="nada" id="erro-cardapio" role="alert" hidden>
                         Não foi possível carregar o cardápio. Atualize a página e tente novamente.
                     </p>
@@ -1229,14 +1230,6 @@
             <img src="images/mascote-orbi.svg" alt="" width="38" height="42" />
             <span id="toast-txt"></span>
         </div>
-
-        <!-- 10. JANELA DE DETALHES -->
-
-        <dialog class="detalhes-modal" id="detalhes-dialog" aria-labelledby="detalhes-titulo">
-            <button type="button" class="fechar-detalhes" id="fechar-detalhes" aria-label="Fechar detalhes">✕</button>
-            <h2 id="detalhes-titulo"></h2>
-            <p id="detalhes-texto"></p>
-        </dialog>
 
         <dialog class="detalhes-modal missao-modal" id="missao-dialog" aria-labelledby="missao-titulo" data-etapa="0">
             <button type="button" class="fechar-detalhes missao-fechar" data-missao-fechar aria-label="Fechar missão">

@@ -71,7 +71,6 @@ function iniciarSistema() {
     navegacao.iniciarFinalizacaoMobile();
     navegacao.iniciarMenu();
     navegacao.iniciarBotaoTopo();
-    navegacao.iniciarDetalhes();
     if (catalogo.length) {
         iniciarMissao({
             adicionarProdutos: interfaceCarrinho.adicionarProdutos,

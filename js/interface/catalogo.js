@@ -94,6 +94,16 @@ export function renderizarCardapio() {
             </article>`;
         })
         .join('');
+    for (const imagem of grid.querySelectorAll('img')) {
+        imagem.addEventListener(
+            'error',
+            () => {
+                imagem.removeAttribute('srcset');
+                imagem.src = IMG_PADRAO;
+            },
+            { once: true }
+        );
+    }
     [...grid.children].forEach((card, i) => card.style.setProperty('--d', `${(i % 4) * 0.08}s`));
 }
 
@@ -134,7 +144,10 @@ export function aplicarFiltro() {
         if (chip.getAttribute('aria-pressed') !== pressionado) chip.setAttribute('aria-pressed', pressionado);
     }
 
-    definirOculto('#nada', quantidade > 0 || !catalogo.length);
+    const semResultados = quantidade === 0 && catalogo.length > 0;
+    definirOculto('#nada', !semResultados);
+    const status = $('#status-busca');
+    if (status) status.textContent = semResultados ? 'Nenhum produto encontrado.' : '';
 }
 
 export function rolarParaCardapio() {

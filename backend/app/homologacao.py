@@ -9,6 +9,14 @@ from fastapi.staticfiles import StaticFiles
 from app.web_routes import PAGE_HEADERS
 
 
+class StorefrontStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if path in {"alien.jpg", "eclipse.jpg", "gravidade-zero.jpg"} and response.status_code == 200:
+            response.headers["content-type"] = "image/png"
+        return response
+
+
 def mount_homologacao(app: FastAPI) -> None:
     if not app.state.settings.public_catalog_enabled:
         return
@@ -32,6 +40,6 @@ def mount_homologacao(app: FastAPI) -> None:
     for directory in ("css", "fonts", "images", "js"):
         app.mount(
             f"/homologacao/{directory}",
-            StaticFiles(directory=root / directory),
+            StorefrontStaticFiles(directory=root / directory) if directory == "images" else StaticFiles(directory=root / directory),
             name=f"homologacao-{directory}",
         )

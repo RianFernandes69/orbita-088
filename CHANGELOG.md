@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Correções pós-auditoria
+
+- Revisão 0015: search_path restrito e cobertura das cinco chaves estrangeiras.
+- Contrato comercial da homologação, limite de restauração do carrinho, anúncio de pesquisa vazia e fallback de imagens.
+- Compatibilidade do tipo MIME das imagens legadas e remoção do diálogo sem caminho de abertura.
+
 ## Manutenção local de privacidade
 
 - Registro de transição de status das avaliações e seleção conservadora para retenção.

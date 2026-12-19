@@ -4,16 +4,18 @@ import { migrarHamburguerPublicado } from '../catalogo-publicado.js';
 import { precoValido } from '../monetario.js';
 import { quantidadeValida } from '../carrinho.js';
 
+export const LIMITE_RESTAURACAO = 1000;
+
 /** Migra as unidades legadas, preservando IDs e somente os campos permitidos. */
 export function normalizarRegistros(dados) {
     if (!Array.isArray(dados?.itens)) return null;
     const restaurados = new Map();
-    let houveAjustes = false;
+    let houveAjustes = dados.itens.length > LIMITE_RESTAURACAO;
     let seguinte =
         Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 && dados.proximoId < LIMITE_ID_CARRINHO
             ? dados.proximoId
             : 1;
-    for (const registro of dados.itens) {
+    for (const registro of dados.itens.slice(0, LIMITE_RESTAURACAO)) {
         if (!Array.isArray(registro)) {
             houveAjustes = true;
             continue;
@@ -91,6 +93,10 @@ export function normalizarRegistros(dados) {
     const carrinho = new Map();
     let proximoId = seguinte;
     for (const [id, item] of restaurados) {
+        if (carrinho.size >= LIMITE_RESTAURACAO) {
+            houveAjustes = true;
+            break;
+        }
         carrinho.set(id, item);
         if (!aceitaObservacao(produtoDoItem(item))) continue;
 
@@ -98,6 +104,10 @@ export function normalizarRegistros(dados) {
         const quantidade = item.quantidade;
         item.quantidade = 1;
         for (let i = 1; i < quantidade; i++) {
+            if (carrinho.size >= LIMITE_RESTAURACAO || proximoId >= LIMITE_ID_CARRINHO) {
+                houveAjustes = true;
+                break;
+            }
             carrinho.set(proximoId++, { ...item, adicionais: [...item.adicionais] });
         }
     }

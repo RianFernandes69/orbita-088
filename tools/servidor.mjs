@@ -48,7 +48,10 @@ export async function criarServidor(diretorio = '.') {
                     for (const { key, value } of regra.headers) res.setHeader(key, value);
                 }
             }
-            res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': corpo.length });
+            res.writeHead(200, {
+                'Content-Type': res.getHeader('Content-Type') || tipo,
+                'Content-Length': corpo.length
+            });
             res.end(req.method === 'HEAD' ? undefined : corpo);
         } catch (erro) {
             res.writeHead(erro.code === 'ENOENT' ? 404 : 400).end();
