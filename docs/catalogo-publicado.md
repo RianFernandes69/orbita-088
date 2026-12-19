@@ -114,3 +114,9 @@ Durante a integração da V9.8.8, os dois arquivos `vercel.json` desabilitam dep
 A mudança de banco para a V9.8.9 segue um procedimento separado. Confira região das Functions, conexão runtime, TLS, filtros de deployment e rollback no [guia Supabase](migracao-supabase.md).
 
 O [roteiro Windows da V9.8.9](implantacao-v989-powershell.md) documenta o aceite da homologação e a promoção autorizada do painel com separação do cardápio.
+
+## Contrato comercial da homologação
+
+A referência revisada está em `backend/tests/commercial_catalog_reference.json`. Os testes de backend e navegador dos dois workflows conferem os 45 produtos, seis categorias, IDs, ordem, preços, descrições, imagens e opções. Uma fixture de QA não satisfaz esse contrato. Para uma alteração comercial autorizada, exporte a nova publicação exclusivamente comercial, revise as diferenças com o proprietário, atualize a referência e seu SHA-256 no mesmo commit e repita a validação.
+
+A validação remota usa `ORB_CATALOG_PREVIEW_ORIGIN` e `ORB_EXISTING_AUTOMATION` no ambiente do processo ao executar `npx playwright test tests/e2e/catalogo-comercial.spec.js`. O cenário remoto deve passar antes do aceite. A publicação protegida só é permitida após verificar que o alias aprovado permanece vinculado ao deployment original e que o novo deployment usa projeto isolado, sem associação Git ou alias histórico.
