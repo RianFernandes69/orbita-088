@@ -63,7 +63,7 @@ class Order(Base):
     fingerprint: Mapped[str] = mapped_column(String(64))
     external_reference: Mapped[str | None] = mapped_column(String(120), unique=True)
     created_by: Mapped[UUID] = mapped_column(
-        ForeignKey("admin_users.id", ondelete="RESTRICT")
+        ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True
     )
     customer: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(24))
@@ -104,7 +104,7 @@ class OrderEvent(Base):
         ForeignKey("admin_orders.id", ondelete="RESTRICT")
     )
     actor_id: Mapped[UUID] = mapped_column(
-        ForeignKey("admin_users.id", ondelete="RESTRICT")
+        ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True
     )
     action: Mapped[str | None] = mapped_column(String(24))
     previous: Mapped[str | None] = mapped_column(String(24))

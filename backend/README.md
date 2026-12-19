@@ -1,6 +1,6 @@
 # Mission Control V9.8.12
 
-Manutenção de privacidade · revisão de esquema `0014_review_status_changed`, retenção manual e restauração isolada. [Controles e pendências administrativas](../docs/seguranca-privacidade.md).
+Manutenção de privacidade · revisão de esquema `0015_fk_indexes_search_path`, retenção manual e restauração isolada. [Controles e pendências administrativas](../docs/seguranca-privacidade.md).
 
 [Operação final V9.8.12](../docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
 

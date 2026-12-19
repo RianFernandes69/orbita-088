@@ -26,7 +26,7 @@ async def test_postgres_readiness_after_migration(api_client):
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0014_review_status_changed"
+            ).scalar_one() == "0015_fk_indexes_search_path"
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200
@@ -131,7 +131,7 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
             ).scalar_one() == 0
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0014_review_status_changed"
+            ).scalar_one() == "0015_fk_indexes_search_path"
         with scoped.begin() as connection:
             connection.execute(
                 text("UPDATE admin_orders SET is_test = true WHERE id = :id"),
@@ -142,7 +142,7 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
         with scoped.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0014_review_status_changed"
+            ).scalar_one() == "0015_fk_indexes_search_path"
             assert connection.execute(
                 text("SELECT is_test FROM admin_orders WHERE id = :id"), {"id": older}
             ).scalar_one() is True
