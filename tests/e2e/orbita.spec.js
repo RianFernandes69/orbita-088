@@ -81,10 +81,14 @@ test('a órbita padrão mantém os sete feixes, a oclusão e o ciclo de 5 s', as
 
     const amostras = await page.locator('#orbit-track').evaluate((trilho) => {
         const recorte = trilho.ownerSVGElement.querySelector('#burger-occlusion path');
-        recorte.setAttribute('fill-rule', recorte.getAttribute('clip-rule'));
-        return Array.from({ length: 64 }, (_, i) =>
-            recorte.isPointInFill(trilho.getPointAtLength((trilho.getTotalLength() * i) / 64))
-        );
+        const contexto = document.createElement('canvas').getContext('2d');
+        const caminho = new Path2D(recorte.getAttribute('d'));
+        const regra = recorte.getAttribute('clip-rule');
+        const comprimento = trilho.getTotalLength();
+        return Array.from({ length: 64 }, (_, i) => {
+            const { x, y } = trilho.getPointAtLength((comprimento * i) / 64);
+            return contexto.isPointInPath(caminho, x, y, regra);
+        });
     });
     expect(amostras).toContain(true);
     expect(amostras).toContain(false);

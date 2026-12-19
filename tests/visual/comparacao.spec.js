@@ -38,6 +38,8 @@ test.afterAll(async () => {
 
 async function capturar(page, url) {
     await abrirSite(page, undefined, url);
+    // A segunda navegação pode herdar a posição do ponteiro usada no checkout da primeira.
+    await page.mouse.move(0, 0);
     await page.evaluate(() => document.fonts.ready);
     await page.locator('#inicio, #beneficios').evaluateAll((elementos) => elementos.forEach((el) => el.remove()));
     const telas = new Map();
