@@ -283,3 +283,54 @@ test('link extenso mantém a cópia integral sem abrir conversa vazia', async ({
     await expect(page.locator('#copiar-pedido')).toBeEnabled();
     expect(pedidos).toHaveLength(0);
 });
+
+test('dados de entrega não são gravados e limpar carrinho remove observações dos dois armazenamentos', async ({
+    page
+}) => {
+    await abrirSite(page);
+    await adicionar(page);
+    await abrirCarrinho(page);
+    await page.locator('#cliente-nome').fill('Cliente Fictício Privacidade');
+    await page.locator('#cliente-cidade').selectOption('tiangua');
+    await page.locator('#regiao-entrega').selectOption('centro');
+    await page.locator('#cliente-rua').fill('Rua Fictícia Privacidade');
+    await page.locator('#cliente-numero').fill('123');
+    await page.locator('#cliente-bairro').fill('Bairro Fictício Privacidade');
+    await page.locator('#cliente-referencia').fill('Referência Fictícia Privacidade');
+    await page.locator('[data-obs-item]').first().fill('Observação fictícia temporária');
+    const armazenamento = () =>
+        page.evaluate(
+            (key) =>
+                new Promise((resolve, reject) => {
+                    const open = indexedDB.open(key);
+                    open.onerror = reject;
+                    open.onsuccess = () => {
+                        const db = open.result;
+                        const request = db.transaction('estado').objectStore('estado').get(key);
+                        request.onsuccess = () => {
+                            resolve([localStorage.getItem(key), request.result]);
+                            db.close();
+                        };
+                        request.onerror = reject;
+                    };
+                }),
+            chave
+        );
+    await expect
+        .poll(async () => (await armazenamento()).every((v) => v?.includes('Observação fictícia temporária')))
+        .toBe(true);
+    for (const raw of await armazenamento()) {
+        for (const field of [
+            'Cliente Fictício Privacidade',
+            'Rua Fictícia Privacidade',
+            'Bairro Fictício Privacidade',
+            'Referência Fictícia Privacidade'
+        ])
+            expect(raw).not.toContain(field);
+    }
+    await page.locator('#limpar').click();
+    await expect.poll(async () => (await armazenamento()).every((v) => JSON.parse(v).itens.length === 0)).toBe(true);
+    await page.reload();
+    await expect(page.locator('#cliente-nome')).toHaveValue('');
+    await expect(page.locator('#badge')).toHaveText('0');
+});
