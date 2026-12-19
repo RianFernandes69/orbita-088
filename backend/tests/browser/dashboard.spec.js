@@ -158,9 +158,24 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByRole('button', { name: 'Aplicar' }).click();
         await expect(page.locator('#period-status')).toContainText('04/12/2026');
         await page.getByRole('button', { name: 'Ativar tema claro' }).click();
+        const refreshedMetrics = page.waitForResponse(
+            (response) => response.url().includes('/api/v1/admin/orders/metrics?') && response.status() === 200
+        );
         await page.reload();
         await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', 'light');
+        await refreshedMetrics;
+        await expect(operations).not.toHaveAttribute('aria-busy', 'true');
+        await expect(page.locator('#metrics .metric')).toHaveCount(4);
+        for (const width of [1440, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await violations()).toEqual([]);
+        }
+        await page.getByRole('button', { name: 'Ativar tema escuro' }).click();
+        await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', 'dark');
         expect(await violations()).toEqual([]);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        expect(await violations()).toEqual([]);
+        await page.getByRole('button', { name: 'Ativar tema claro' }).click();
         await page.getByRole('button', { name: 'Recolher menu' }).click();
         await expect(page.locator('#console')).toHaveAttribute('data-collapsed', '');
         await expect(page.locator('#sidebar #toggle-nav')).toBeFocused();
@@ -168,6 +183,57 @@ test.describe('dashboard com API e banco reais', () => {
         await nav.getByRole('link', { name: 'Pedidos' }).focus();
         await expect(page.locator('#nav-tooltip')).toHaveText('Pedidos');
         await expect(page.locator('#nav-tooltip')).toBeVisible();
+    });
+
+    test('contraste do dashboard em recarregamentos com indicadores pendentes e preenchidos', async ({ page }) => {
+        await login(page, owner);
+        const operations = page.locator('#overview-operational');
+        const contrast = async () =>
+            page.evaluate(async (source) => {
+                new Function(source)();
+                return (await window.axe.run()).violations.map(({ id, nodes }) => ({
+                    id,
+                    targets: nodes.map(({ target }) => target)
+                }));
+            }, axe.source);
+        for (const theme of ['light', 'dark']) {
+            for (const width of [390, 1440]) {
+                await page.setViewportSize({ width, height: 900 });
+                await page.evaluate((value) => localStorage.setItem('orbita-mission-control-theme', value), theme);
+                const gate = Promise.withResolvers();
+                await page.route(
+                    '**/api/v1/admin/orders/metrics?**',
+                    async (route) => {
+                        const response = await route.fetch();
+                        const data = await response.json();
+                        await gate.promise;
+                        await route.fulfill({
+                            response,
+                            json: {
+                                ...data,
+                                top_products: [
+                                    { name: 'Produto fictício de contraste', quantity: 3, revenue_cents: 4500 }
+                                ]
+                            }
+                        });
+                    },
+                    { times: 1 }
+                );
+                try {
+                    await page.reload();
+                    await expect(page.locator('body.dashboard')).toHaveAttribute('data-theme', theme);
+                    await expect(operations).toHaveAttribute('aria-busy', 'true');
+                    await expect(page.locator('#metrics .metric')).toHaveCount(4);
+                    expect(await contrast()).toEqual([]);
+                } finally {
+                    gate.resolve();
+                }
+                await expect(operations).not.toHaveAttribute('aria-busy', 'true');
+                await expect(page.locator('.ranking-product')).toHaveText('Produto fictício de contraste');
+                await expect(page.locator('.ranking-units')).toHaveText('3 un.');
+                expect(await contrast()).toEqual([]);
+            }
+        }
     });
 
     test('resume registros por data e mostra o período vazio sem repetir relatórios', async ({ page }) => {

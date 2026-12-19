@@ -410,6 +410,7 @@ body:has(.drawer[open], .modal[open]) {
 }
 
 .metric strong {
+    color: var(--color-text);
     font-size: 28px;
     line-height: 1.1;
 }

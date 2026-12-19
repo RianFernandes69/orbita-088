@@ -58,6 +58,11 @@
     font-weight: 700;
 }
 
+.overview-ranked .ranking-product,
+.overview-ranked .ranking-units {
+    color: var(--color-text);
+}
+
 .overview-ranked .ranking-units {
     text-align: end;
     font-variant-numeric: tabular-nums;
