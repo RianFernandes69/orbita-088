@@ -3,6 +3,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 
 /* ARQUIVOS E ROTAS PÚBLICAS */
 
@@ -18,6 +20,21 @@ const tipos = {
     '.woff2': 'font/woff2'
 };
 const publico = /^\/(?:index\.html|privacidade\.html|robots\.txt|(?:js|css|images|fonts)\/.+)$/;
+const extensoesCompactaveis = new Set(['.html', '.js', '.css', '.txt', '.svg']);
+const compactar = promisify(gzip);
+
+function aceitaGzip(acceptEncoding = '') {
+    const codificacoes = acceptEncoding
+        .toLowerCase()
+        .split(',')
+        .map((item) => {
+            const [nome, ...parametros] = item.trim().split(';');
+            const qualidade = parametros.map((p) => p.trim()).find((p) => p.startsWith('q='));
+            return [nome.trim(), qualidade ? Number(qualidade.slice(2)) : 1];
+        });
+    const ofertas = new Map(codificacoes);
+    return (ofertas.get('gzip') ?? ofertas.get('*') ?? 0) > 0;
+}
 
 /* SERVIDOR DE DESENVOLVIMENTO */
 
@@ -35,17 +52,25 @@ export async function criarServidor(diretorio = '.') {
             const caminho = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
             const arquivo = caminho === '/' ? '/index.html' : caminho;
             const destino = resolve(raiz, '.' + arquivo);
-            const tipo = tipos[extname(destino)];
+            const extensao = extname(destino);
+            const tipo = tipos[extensao];
             if (!publico.test(arquivo) || !destino.startsWith(raiz + sep) || !tipo) {
                 res.writeHead(404).end();
                 return;
             }
 
-            const corpo = await readFile(destino);
+            let corpo = await readFile(destino);
             for (const regra of regras) {
                 const { source } = regra;
                 if (source === caminho || (source.endsWith('(.*)') && caminho.startsWith(source.slice(0, -4)))) {
                     for (const { key, value } of regra.headers) res.setHeader(key, value);
+                }
+            }
+            if (extensoesCompactaveis.has(extensao)) {
+                res.setHeader('Vary', 'Accept-Encoding');
+                if (aceitaGzip(req.headers['accept-encoding'])) {
+                    corpo = await compactar(corpo);
+                    res.setHeader('Content-Encoding', 'gzip');
                 }
             }
             res.writeHead(200, {

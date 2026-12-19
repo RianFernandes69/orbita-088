@@ -4,6 +4,7 @@
 
 - Demarcação das linhas de observação no texto do pedido para proteger a leitura dos campos comerciais.
 - Correções de foco no carrinho e na Missão, com regressões de avaliações e catálogo em Firefox e WebKit.
+- Compressão negociada de HTML, CSS, JavaScript e SVG no servidor local de desenvolvimento e testes.
 
 - Revisão 0015: search_path restrito e cobertura das cinco chaves estrangeiras.
 - Contrato comercial da homologação, limite de restauração do carrinho, anúncio de pesquisa vazia e fallback de imagens.
