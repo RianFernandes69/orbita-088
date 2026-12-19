@@ -31,3 +31,33 @@ test('preflight de Preview rejeita projeto, alias ou associação Git compartilh
     }
     assert.throws(() => requireIsolatedPreview({ ...evidence, actualApprovedDeploymentId: 'other-deployment' }));
 });
+
+test('preflight rejeita aliases equivalentes e metadados malformados', () => {
+    for (const aliases of [
+        ['APPROVED.EXAMPLE.TEST'],
+        ['approved.example.test.'],
+        [{ alias: 'approved.example.test' }],
+        ['https://isolated.example.test'],
+        ['isolated..example.test'],
+        [' isolated.example.test'],
+        ['isolated.example.test:443'],
+        ['%69solated.example.test']
+    ]) {
+        assert.throws(() => requireIsolatedPreview({ ...evidence, candidate: { ...evidence.candidate, aliases } }));
+    }
+    assert.throws(() =>
+        requireIsolatedPreview({
+            ...evidence,
+            approved: { ...evidence.approved, aliases: ['other.example.test'] },
+            candidate: { ...evidence.candidate, aliases: ['OTHER.EXAMPLE.TEST.'] }
+        })
+    );
+    assert.throws(() => requireIsolatedPreview({ ...evidence, approved: { ...evidence.approved, aliases: 'bad' } }));
+    assert.doesNotThrow(() =>
+        requireIsolatedPreview({
+            ...evidence,
+            approved: { ...evidence.approved, aliases: ['other.example.test'] },
+            candidate: { ...evidence.candidate, aliases: ['isolated.example.test'] }
+        })
+    );
+});
