@@ -12,10 +12,15 @@ const snapshot = {
 };
 
 async function openCatalog(page, catalog = snapshot) {
-    await page.route('**/homologacao/', (route) => route.fulfill({ path: 'index.html', contentType: 'text/html' }));
-    await page.route('**/homologacao/**', (route) =>
-        route.continue({ url: route.request().url().replace('/homologacao/', '/') })
-    );
+    await page.route((url) => url.pathname.startsWith('/homologacao/'), async (route) => {
+        const url = new URL(route.request().url());
+        if (url.pathname === '/homologacao/') {
+            await route.fulfill({ path: 'index.html', contentType: 'text/html' });
+            return;
+        }
+        url.pathname = url.pathname.slice('/homologacao'.length);
+        await route.fulfill({ response: await route.fetch({ url: url.href }) });
+    });
     await page.route('**/api/v1/catalog', (route) => route.fulfill({ json: catalog }));
     await page.route('**/api/v1/catalog/images/**', (route) =>
         route.fulfill({ path: 'images/' + route.request().url().split('/images/')[1] })

@@ -159,6 +159,7 @@ export function iniciarMissao({ adicionarProdutos, adicionarPublicado, abrirCarr
 
     abrir.disabled = false;
     abrir.addEventListener('click', () => {
+        abrir.focus({ preventScroll: true });
         dialogo.showModal();
         reiniciar(0);
     });
