@@ -146,7 +146,7 @@ test('prepara pedido e oferece cópia manual se a área de transferência falhar
     await expect(page.locator('#texto-pedido')).toHaveValue(/Cliente Teste/);
     await page.locator('#whatsapp-preenchido').click();
     const mensagem = await page.locator('#texto-pedido').inputValue();
-    expect(mensagem).toContain(observacao);
+    expect(mensagem).toContain(observacao.replace('\n', '\n> '));
     expect(mensagem).toContain('Quantidade: 2x');
     expect(mensagem).toMatch(/\+ .+: R\$.* por unidade/);
     expect(mensagem).toContain('TOTAL DO PEDIDO');

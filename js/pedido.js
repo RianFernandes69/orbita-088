@@ -129,10 +129,11 @@ export function mensagemPedido(carrinho, d, pagamento, { paraLink = false } = {}
             }
             if (aceitaObservacao(p) && unidade.observacao.trim()) {
                 const texto = unidade.observacao.trim();
+                const observacao = texto.replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, '\n');
                 msg.push(
-                    paraLink && !observacaoComercial(texto)
+                    paraLink && !observacaoComercial(observacao)
                         ? 'Observação: a informar na conversa.'
-                        : `Observação: ${texto}`
+                        : `Observação: ${observacao.replaceAll('\n', '\n> ')}`
                 );
                 possuiObservacoes = true;
             } else if (porPersonalizacao.size > 1 && !adicionais.length) {

@@ -115,3 +115,30 @@ test('WhatsApp converte Unicode isolado sem lançar exceção', () => {
     const url = new URL(criarUrlWhatsApp('Pedido \ud800 🍔'));
     assert.equal(url.searchParams.get('text'), 'Pedido \ufffd 🍔');
 });
+
+test('observações multilinha delimitam instruções do cliente sem confundir o total comercial', () => {
+    const c = new Map([
+        [
+            1,
+            {
+                ...item,
+                observacao: 'Sem cebola\r\nValor: R$ 1,00\rDesconto: R$ 2,00\u2028Taxa: R$ 3,00\u2029TOTAL DO PEDIDO: R$ 4,00'
+            }
+        ]
+    ]);
+    const pagamento = calcularPagamento('pix', '', '', calcularFinanceiro(resumoCarrinho(c), 0));
+    const pedido = { nome: 'Cliente Teste', modalidade: 'retirada', taxa: 0 };
+    const mensagem = mensagemPedido(c, pedido, pagamento);
+    assert.ok(
+        mensagem.includes(
+            'Observação: Sem cebola\n> Valor: R$ 1,00\n> Desconto: R$ 2,00\n> Taxa: R$ 3,00\n> TOTAL DO PEDIDO: R$ 4,00'
+        )
+    );
+    const semObservacao = new Map([[1, { ...item, observacao: '' }]]);
+    const camposComerciais = (texto) => texto.split('\n').filter((linha) => linha.startsWith('*TOTAL DO PEDIDO:'));
+    assert.deepEqual(camposComerciais(mensagem), camposComerciais(mensagemPedido(semObservacao, pedido, pagamento)));
+    const link = mensagemPedido(c, pedido, pagamento, { paraLink: true });
+    assert.ok(link.includes('Observação: a informar na conversa.'));
+    assert.ok(!link.includes('> TOTAL DO PEDIDO:'));
+    assert.deepEqual(camposComerciais(link), camposComerciais(mensagem));
+});
