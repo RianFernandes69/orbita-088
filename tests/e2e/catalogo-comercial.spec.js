@@ -59,6 +59,8 @@ async function checkCommercial(page) {
 
 for (const width of [390, 1440]) {
     test(`catálogo comercial completo em ${width}px`, async ({ page }) => {
+        // Cada combinação percorre os 45 cards e aguarda as imagens carregadas sob demanda.
+        test.slow();
         await page.setViewportSize({ width, height: 900 });
         await openCatalog(page);
         await checkCommercial(page);
@@ -145,6 +147,7 @@ const remoteOrigin = process.env.ORB_CATALOG_PREVIEW_ORIGIN;
 
 test('publicação protegida: API e interface comercial correspondem à referência', async ({ page }) => {
     test.skip(!remoteOrigin, 'Execute no Preview protegido após comprovar o isolamento.');
+    test.slow();
     const origin = new URL(remoteOrigin);
     expect(origin.protocol).toBe('https:');
     const bypass = process.env.ORB_EXISTING_AUTOMATION;

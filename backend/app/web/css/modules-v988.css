@@ -320,7 +320,8 @@
         grid-column: span 6;
     }
 
-    #report-charts .report-comparison-card {
+    #report-charts :is(.report-period-empty, .report-status-card),
+    #report-charts:has(.report-period-empty) .report-comparison-card {
         grid-column: 1 / -1;
     }
 
@@ -343,10 +344,6 @@
     #report-charts :is(.report-status-card, .report-distribution-card) {
         grid-column: span 4;
     }
-
-    #report-charts:not(:has(.report-period-empty)) .report-comparison-card {
-        grid-column: span 6;
-    }
 }
 
 .report-indicators {
@@ -361,6 +358,8 @@
 
 .report-indicators > div {
     min-inline-size: 0;
+    display: grid;
+    align-content: space-between;
     padding: var(--module-padding);
     overflow-wrap: anywhere;
 }
@@ -530,17 +529,75 @@
 
 /* Avaliações */
 
+#reviews {
+    container-type: inline-size;
+    gap: var(--module-gap);
+}
+
+#review-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: var(--module-gap);
+    margin: 0;
+}
+
+#review-filters label {
+    min-inline-size: 0;
+}
+
+#review-filters :is(input, select) {
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+#review-filters button {
+    justify-self: stretch;
+}
+
+#reviews > .pagination {
+    justify-content: end;
+    margin: 0;
+}
+
+#reviews > .pagination:not(:has(button:not([hidden]))) {
+    display: none;
+}
+
+@container (min-width: 340px) {
+    #review-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 540px) {
+    #review-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #reviews .review-scorecards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 810px) {
+    #review-filters {
+        grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr)) auto;
+    }
+}
+
 #reviews .review-breakdown {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--module-gap);
 }
 
 #reviews :is(.review-distribution, .review-sentiment-panel) {
     display: grid;
     align-content: start;
     gap: 9px;
-    padding: 12px;
+    min-inline-size: 0;
+    padding: var(--module-padding);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
 }
@@ -553,19 +610,53 @@
 }
 
 #reviews .review-scorecard {
+    display: grid;
+    align-content: space-between;
     min-inline-size: 0;
+    padding: var(--module-padding);
     border: 0;
     border-radius: 0;
     overflow-wrap: anywhere;
+}
+
+#reviews .review-scorecard:nth-child(even) {
+    border-inline-start: 1px solid var(--color-border);
+}
+
+#reviews .review-scorecard:nth-child(n + 3) {
+    border-block-start: 1px solid var(--color-border);
+}
+
+@container (min-width: 540px) {
+    #reviews .review-scorecard:nth-child(n + 2) {
+        border-block-start: 0;
+        border-inline-start: 1px solid var(--color-border);
+    }
+}
+
+@container (min-width: 620px) {
+    #reviews .review-breakdown {
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+
+    #reviews .review-admin-card form {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        align-items: start;
+    }
+
+    #reviews .review-admin-card button {
+        grid-column: 2;
+        justify-self: end;
+    }
 }
 
 #reviews .review-scorecard:first-child {
     background: var(--selected-surface);
 }
 
-#reviews .review-scorecard:first-child dd {
-    font-size: clamp(1.45rem, 3vw, 2.1rem);
-    line-height: 1.12;
+#reviews .review-scorecard dd {
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
 }
 
 .review-sentiment {
@@ -603,9 +694,14 @@
 }
 
 #reviews .review-admin-card form {
-    margin-block-start: 4px;
-    padding-block-start: 10px;
+    margin: 0;
+    padding-block-start: var(--module-gap);
     border-block-start: 1px solid var(--color-border);
+}
+
+.review-comment {
+    margin: 0;
+    white-space: pre-wrap;
 }
 
 .review-history-heading {
@@ -731,11 +827,7 @@
     }
 }
 
-@media (max-width: 620px) {
-    #reviews .review-breakdown {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
+@container (width < 620px) {
     .report-indicators {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -751,7 +843,9 @@
     .report-indicators dt svg {
         display: none;
     }
+}
 
+@media (max-width: 620px) {
     #order-management-actions > * {
         max-inline-size: 100%;
     }

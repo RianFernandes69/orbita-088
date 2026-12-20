@@ -457,7 +457,9 @@ export function renderReports(container, data, status, payment, fulfillment) {
     hourChart.classList.add('report-hour-card');
     const ranking = barsPanel(
         'Produtos e combos mais vendidos',
-        data.top_products.map(({ name, quantity }) => [name, quantity])
+        data.top_products.map(({ name, quantity }) => [name, quantity]),
+        String,
+        'Unidades dos pedidos concluídos.'
     );
     ranking.id = 'report-product-ranking';
     ranking.querySelector('h2').tabIndex = -1;

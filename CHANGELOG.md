@@ -2,6 +2,8 @@
 
 ## Correções pós-auditoria
 
+- Alinhamento responsivo de filtros, indicadores e painéis de Visão geral, Relatórios e Avaliações no Mission Control.
+
 - Demarcação das linhas de observação no texto do pedido para proteger a leitura dos campos comerciais.
 - Correções de foco no carrinho e na Missão, com regressões de avaliações e catálogo em Firefox e WebKit.
 - Compressão negociada de HTML, CSS, JavaScript e SVG no servidor local de desenvolvimento e testes.

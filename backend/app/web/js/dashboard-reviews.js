@@ -68,7 +68,7 @@ export function setupReviews(onExpired) {
         }
         score.setAttribute('aria-hidden', 'true');
         heading.append(identity, score);
-        article.append(heading, element('p', review.comment || 'Sem comentário.'), form);
+        article.append(heading, element('p', review.comment || 'Sem comentário.', 'review-comment'), form);
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const moderation = { revision: review.revision, status: state.value, reply: reply.value };

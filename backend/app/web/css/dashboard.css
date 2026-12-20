@@ -1118,8 +1118,8 @@ body:has(.drawer[open], .modal[open]) {
 
 .review-scorecards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
 }
 
 .review-scorecard {
@@ -1427,10 +1427,6 @@ body:has(.drawer[open], .modal[open]) {
 
 .operational-grid .panel {
     padding: var(--module-padding);
-}
-
-.operational-recent:has(.overview-empty) {
-    align-self: start;
 }
 
 .operational-grid h2 {
