@@ -21,7 +21,7 @@ class MenuRelease(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     actor_id: Mapped[UUID] = mapped_column(
-        ForeignKey("admin_users.id", ondelete="RESTRICT")
+        ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True
     )
     active: Mapped[bool]
     digest: Mapped[str] = mapped_column(String(64))

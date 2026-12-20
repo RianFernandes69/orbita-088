@@ -26,7 +26,7 @@ async def test_postgres_readiness_after_migration(api_client):
         with engine.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0013_open_reviews"
+            ).scalar_one() == "0015_fk_indexes_search_path"
         async with api_client(create_app(settings)) as client:
             response = await client.get("/api/v1/health/ready")
         assert response.status_code == 200
@@ -124,14 +124,14 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
             assert connection.execute(text(order_history)).scalars().all() == original_orders
             assert connection.execute(text(event_history)).scalars().all() == original_events
             assert connection.execute(text(
-                "SELECT id, order_id, name, rating, status, revision FROM order_reviews"
-            )).one() == (older, older, "Cliente histórico", 4, "published", 3)
+                "SELECT id, order_id, name, rating, status, revision, status_changed_at FROM order_reviews"
+            )).one() == (older, older, "Cliente histórico", 4, "published", 3, None)
             assert connection.execute(
                 text("SELECT count(*) FROM admin_orders WHERE is_test OR deleted_at IS NOT NULL")
             ).scalar_one() == 0
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0013_open_reviews"
+            ).scalar_one() == "0015_fk_indexes_search_path"
         with scoped.begin() as connection:
             connection.execute(
                 text("UPDATE admin_orders SET is_test = true WHERE id = :id"),
@@ -142,7 +142,7 @@ def test_legacy_orders_and_financial_history_survive_upgrade(monkeypatch):
         with scoped.connect() as connection:
             assert connection.execute(
                 text("SELECT version_num FROM alembic_version")
-            ).scalar_one() == "0013_open_reviews"
+            ).scalar_one() == "0015_fk_indexes_search_path"
             assert connection.execute(
                 text("SELECT is_test FROM admin_orders WHERE id = :id"), {"id": older}
             ).scalar_one() is True

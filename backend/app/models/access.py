@@ -56,8 +56,8 @@ class AuditEvent(Base):
     __table_args__ = (Index("ix_admin_audit_time", "created_at", "id"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"))
-    resource_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"))
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"), index=True)
+    resource_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"), index=True)
     catalog_resource_id: Mapped[UUID | None]
     review_order_id: Mapped[UUID | None]
     review_id: Mapped[UUID | None]

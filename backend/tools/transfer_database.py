@@ -14,7 +14,7 @@ import psycopg
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
-REVISION = "0013_open_reviews"
+REVISION = "0015_fk_indexes_search_path"
 TARGET_SCHEMA = "mission_control"
 # Ordem das dependências. alembic_version é verificada e mantida pelo Alembic.
 TABLES = (

@@ -446,7 +446,7 @@ def verify_rotation(journal, certificate, *, already_done=False):
         journal.step("rotacao", "bloqueado", autorizacao_registrada=True, troca_atestada=True)
     with connection(hidden("Nova senha administrativa (entrada oculta): "), certificate, "postgres") as db:
         revision = db.execute("SELECT version_num FROM mission_control.alembic_version").fetchone()
-        check(revision in {("0012_test_orders",), ("0013_open_reviews",)}, "Revisão inesperada após a conexão nova.")
+        check(revision in {("0012_test_orders",), ("0013_open_reviews",), ("0014_review_status_changed",), ("0015_fk_indexes_search_path",)}, "Revisão inesperada após a conexão nova.")
     journal.step("rotacao", "aprovado", tls_verify_full=True, atestacao_operador=True, troca_atestada=True)
 
 

@@ -1,13 +1,15 @@
 import asyncio
 from datetime import UTC, datetime
 from datetime import timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access import digest
 from app.models.access import LoginBucket
+from app.models.reviews import Review
 
 from tests.test_catalog import ORIGIN, category, create_account, sign_in
 from tests.test_orders import ORDERS, catalog_product, line, order_payload, preview
@@ -77,10 +79,14 @@ async def test_verified_review_workflow(access, api_client, monkeypatch):
         assert (
             await visitor.post(PUBLIC, headers=ORIGIN, json={**payload, "rating": 6})
         ).status_code == 422
+        submitted_at = datetime(2026, 12, 1, 12, tzinfo=UTC)
+        monkeypatch.setattr("app.api.v1.reviews.now", lambda: submitted_at)
         concurrent = await asyncio.gather(
             *(visitor.post(PUBLIC, headers=ORIGIN, json=payload) for _ in range(2))
         )
         assert sorted(response.status_code for response in concurrent) == [201, 422]
+        with Session(engine) as db:
+            assert db.scalar(select(Review.status_changed_at)) == submitted_at
         assert (await employee.post(invitation, headers=ORIGIN)).status_code == 409
         assert (await employee.get(ADMIN)).status_code == 403
         assert (await visitor.get(PUBLIC)).json()["total"] == 0
@@ -168,6 +174,8 @@ async def test_open_review_half_stars_and_moderation(access, api_client, monkeyp
         await sign_in(owner, create_account(engine, "OWNER"))
         clock = [datetime.now(UTC)]
         monkeypatch.setattr("app.services.access.now", lambda: clock[0])
+        monkeypatch.setattr("app.api.v1.reviews.now", lambda: clock[0])
+        submitted_at = clock[0]
         assert (await visitor.post(PUBLIC, json={"rating": 0.5})).status_code == 403
         for invalid in (0, 5.5, 0.25, 1.2, "2.5", True, None):
             assert (await visitor.post(PUBLIC, headers=ORIGIN, json={"rating": invalid})).status_code == 422
@@ -191,13 +199,29 @@ async def test_open_review_half_stars_and_moderation(access, api_client, monkeyp
                    and item["order_id"] is None and item["comment"] == "" for item in pending["items"])
         half = (await owner.get(ADMIN, params={"rating": "0.5"})).json()["items"][0]
         assert half["id"] == key
+        with Session(engine) as db:
+            assert db.get(Review, UUID(key)).status_changed_at == submitted_at
+        clock[0] += timedelta(minutes=1)
+        published_at = clock[0]
         assert (await owner.patch(ADMIN + "/" + key, headers=ORIGIN,
                                   json={"revision": 1, "status": "published"})).status_code == 200
         assert (await visitor.get(PUBLIC)).json()["items"] == [
             {"name": "Cliente anônimo", "rating": 0.5, "verified_purchase": False, "comment": "", "reply": ""}
         ]
-        assert (await owner.patch(ADMIN + "/" + key, headers=ORIGIN,
-                                  json={"revision": 2, "status": "rejected"})).status_code == 200
+        clock[0] += timedelta(minutes=1)
+        url = ADMIN + "/" + key
+        with Session(engine) as db:
+            assert db.get(Review, UUID(key)).status_changed_at == published_at
+        reply = await owner.patch(url, headers=ORIGIN, json={
+            "revision": 2, "status": "published", "reply": "Obrigado"
+        })
+        assert reply.status_code == 200
+        with Session(engine) as db:
+            assert db.get(Review, UUID(key)).status_changed_at == published_at
+        rejected = await owner.patch(url, headers=ORIGIN, json={"revision": 3, "status": "rejected"})
+        assert rejected.status_code == 200
+        with Session(engine) as db:
+            assert db.get(Review, UUID(key)).status_changed_at == clock[0]
         assert (await visitor.get(PUBLIC)).json()["total"] == 0
         events = (await owner.get("/api/v1/admin/audit")).json()
     assert any(event["action"] == "review_published" and event["review_id"] == key for event in events)
