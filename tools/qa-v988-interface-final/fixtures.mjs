@@ -43,7 +43,7 @@ export function session(role = 'OWNER') {
             }
         ]
     };
-    return { role, order, archived: false, moderation: { revision: 2, status: 'pending', reply: '' } };
+    return { role, order, archived: false, moderation: new Map() };
 }
 
 const products = [
@@ -194,10 +194,14 @@ export function metrics(period) {
     };
 }
 
+const reviewIds = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
+const initialModeration = { revision: 2, status: 'pending', reply: '' };
+
 function reviews(query, moderation) {
     const empty = query.get('q') || (query.has('rating') && query.get('rating') !== '5');
     const nominal = [
         {
+            id: reviewIds[0],
             order_id: 'demo-review-1',
             code: 'ORB-0887',
             name: 'Cliente Demo',
@@ -205,6 +209,7 @@ function reviews(query, moderation) {
             comment: 'A entrega foi pontual e o pedido chegou bem embalado.'
         },
         {
+            id: reviewIds[1],
             order_id: 'demo-review-2',
             code: 'ORB-0873',
             name: 'Operação Demo',
@@ -215,14 +220,22 @@ function reviews(query, moderation) {
     const items = empty
         ? []
         : nominal.filter((item) => !query.has('rating') || item.rating === Number(query.get('rating')));
+    const entries = items.map((item) => ({
+        ...item,
+        ...(moderation.get(item.id) ?? initialModeration),
+        created_at: created
+    }));
     return {
-        items: items.map((item) => ({ ...item, ...moderation, created_at: created })),
+        items: entries,
         total: items.length,
         average: items.length ? items.reduce((sum, item) => sum + item.rating, 0) / items.length : null,
-        pending: moderation.status === 'pending' ? items.length : 0,
+        pending: entries.filter((item) => item.status === 'pending').length,
         evolution: [],
         distribution: Object.fromEntries(
-            [1, 2, 3, 4, 5].map((rating) => [rating, items.filter((item) => item.rating === rating).length])
+            Array.from({ length: 10 }, (_, index) => {
+                const rating = (index + 1) / 2;
+                return [rating, items.filter((item) => item.rating === rating).length];
+            })
         )
     };
 }
@@ -298,9 +311,13 @@ export function demoResponse(state, method, url, body) {
     }
     if (state.role !== 'OWNER') return [403, {}];
     if (method === 'PATCH' && path.startsWith('/admin/reviews/')) {
-        if (body.revision !== state.moderation.revision) return [409, {}];
-        state.moderation = { revision: body.revision + 1, status: body.status, reply: body.reply };
-        return [200, state.moderation];
+        const id = path.slice('/admin/reviews/'.length);
+        if (!reviewIds.includes(id)) return [404, {}];
+        const current = state.moderation.get(id) ?? initialModeration;
+        if (body.revision !== current.revision) return [409, {}];
+        const revision = current.revision + 1;
+        state.moderation.set(id, { revision, status: body.status, reply: body.reply });
+        return [200, { revision }];
     }
     const classify = method === 'PATCH' && path === '/admin/orders/demo-order/test';
     const archive = method === 'POST' && path === '/admin/orders/demo-order/test/delete';
