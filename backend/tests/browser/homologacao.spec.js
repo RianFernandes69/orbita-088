@@ -6,7 +6,7 @@ const owner = process.env.MC_TEST_OWNER;
 const password = process.env.MC_TEST_PASSWORD;
 test.skip(!executar || !owner || !password, 'Ative o catálogo público e configure uma conta OWNER descartável.');
 
-test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede', async ({
+test('valida a cotação real e mantém o checkout sem navegação externa na homologação', async ({
     page,
     pedidos,
     context,
@@ -117,11 +117,10 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     await page.locator('#copiar-pedido').click();
     await expect(page.locator('#texto-pedido')).toHaveValue(/Grande/);
     await page.locator('#whatsapp-preenchido').click();
-    await expect.poll(() => pedidos.length).toBe(1);
-    const resumo = pedidos[0].searchParams.get('text');
-    expect(resumo).toContain((await page.locator('#texto-pedido').inputValue()).split('\n')[0]);
-    expect(resumo).toContain('Grande');
-    expect(resumo).not.toContain('Cliente Teste');
+    await expect(page.locator('#estado-pedido')).toHaveText('Resumo de teste. Nenhuma mensagem foi enviada.');
+    await expect(page.locator('#texto-pedido')).toHaveValue(/Grande/);
+    expect(await page.locator('#texto-pedido').inputValue()).not.toContain('Cliente Teste');
+    expect(pedidos).toHaveLength(0);
 
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', async (route) => {
@@ -131,7 +130,7 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     });
     await page.locator('#whatsapp-preenchido').click();
     await expect(page.getByText('Preços, opções ou disponibilidade mudaram.', { exact: false })).toBeVisible();
-    expect(pedidos).toHaveLength(1);
+    expect(pedidos).toHaveLength(0);
 
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', async (route) => {
@@ -141,12 +140,12 @@ test('usa a cotação real e bloqueia o WhatsApp após conflito e falha de rede'
     });
     await page.locator('#finalizar').click();
     await expect(page.getByText('Preços, opções ou disponibilidade mudaram.', { exact: false })).toBeVisible();
-    expect(pedidos).toHaveLength(1);
+    expect(pedidos).toHaveLength(0);
     await page.unroute('**/api/v1/catalog/quote');
     await page.route('**/api/v1/catalog/quote', (route) => route.abort());
     await page.locator('#finalizar').click();
     await expect(page.getByText('Não foi possível validar o carrinho.', { exact: false })).toBeVisible();
-    expect(pedidos).toHaveLength(1);
+    expect(pedidos).toHaveLength(0);
 
     await page.route('**/api/v1/catalog', (route) => route.abort());
     await page.reload();
