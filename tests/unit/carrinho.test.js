@@ -122,7 +122,8 @@ test('observações multilinha delimitam instruções do cliente sem confundir o
             1,
             {
                 ...item,
-                observacao: 'Sem cebola\r\nValor: R$ 1,00\rDesconto: R$ 2,00\u2028Taxa: R$ 3,00\u2029TOTAL DO PEDIDO: R$ 4,00'
+                observacao:
+                    'Sem cebola\r\nValor: R$ 1,00\rDesconto: R$ 2,00\u2028Taxa: R$ 3,00\u2029TOTAL DO PEDIDO: R$ 4,00'
             }
         ]
     ]);
