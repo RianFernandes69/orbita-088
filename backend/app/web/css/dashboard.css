@@ -1643,33 +1643,27 @@ body:has(.drawer[open], .modal[open]) {
         min-width: 0;
         display: grid;
         place-items: center;
-        align-content: center;
-        gap: 4px;
-        border-radius: 8px;
+        border-radius: 12px;
         color: var(--color-text-secondary);
-        font-size: clamp(0.625rem, 2.8vw, 0.75rem);
-        line-height: 1.2;
-        text-align: center;
-        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
     }
 
     .phone-nav svg {
-        width: 19px;
-        height: 19px;
-    }
-
-    .phone-nav .sidebar-label {
-        display: block;
-        white-space: nowrap;
+        width: 22px;
+        height: 22px;
     }
 
     .phone-nav a[aria-current='page'] {
-        color: var(--brand-ink);
-        background: var(--selected-surface);
-        box-shadow: inset 0 -2px #ff8a24;
+        color: #ff8a24;
+        background: rgb(255 138 36 / 12%);
+    }
+
+    .phone-nav a:focus:not(:focus-visible) {
+        outline: none;
     }
 
     .phone-nav a:focus-visible {
-        outline-offset: -3px;
+        outline-color: var(--color-text);
+        outline-offset: -4px;
     }
 }

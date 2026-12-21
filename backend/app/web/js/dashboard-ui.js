@@ -17,6 +17,7 @@ const ICONS = Object.freeze({
     drink: 'M5 9h14l-2 12H7L5 9zm-1 0h16m-8 0 2-5 4-2',
     fries: 'M5 10h14l-2 11H7L5 10zm2 0V4h3v6m1 0V2h3v8m1 0V5h3v5',
     dessert: 'M7 12h10l-5 10-5-10zm0 0a5 5 0 1 1 10 0M9 16l5 2',
+    home: 'M3.5 10.5 12 3l8.5 7.5M5.5 9v11a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9',
     dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
     bag: 'M4 7h16l1 14H3L4 7zm4 2V6a4 4 0 0 1 8 0v3',
     package: 'M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4m-9 4v10M7.5 5l9 4',

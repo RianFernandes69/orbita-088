@@ -436,8 +436,9 @@ for (const width of [320, 375, 390, 430]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(dashboard);
         const bar = page.locator('#phone-nav');
-        await expect(bar.getByRole('link', { name: 'Configurações', exact: true })).toHaveText('Ajustes');
-        await expect(bar.getByRole('link', { name: 'Avaliações', exact: true })).toHaveText('Notas');
+        await expect(bar.getByRole('link', { name: 'Configurações', exact: true })).toBeVisible();
+        await expect(bar.getByRole('link', { name: 'Avaliações', exact: true })).toBeVisible();
+        await expect(bar.getByRole('link').nth(3)).toHaveAccessibleName('Visão geral');
         await expect(bar.getByRole('link')).toHaveCount(7);
         await expect.poll(() => bar.evaluate((nav) => {
             const rect = nav.getBoundingClientRect();
@@ -446,12 +447,10 @@ for (const width of [320, 375, 390, 430]) {
             const centersAligned = [...nav.children].every((link, index) => {
                 const column = columns[index];
                 const icon = link.querySelector('svg').getBoundingClientRect();
-                const label = link.querySelector('.sidebar-label').getBoundingClientRect();
                 const center = column.left + column.width / 2;
-                return Math.abs(icon.left + icon.width / 2 - center) < 1
-                    && Math.abs(label.left + label.width / 2 - center) < 1
-                    && Math.abs((icon.top + label.bottom) / 2 - (column.top + column.height / 2)) < 1
-                    && label.left >= column.left && label.right <= column.right;
+                return !link.textContent.trim()
+                    && Math.abs(icon.left + icon.width / 2 - center) < 1
+                    && Math.abs(icon.top + icon.height / 2 - (column.top + column.height / 2)) < 1;
             });
             return equalColumns && centersAligned && nav.scrollWidth === nav.clientWidth
                 && columns[0].left >= rect.left && columns.at(-1).right <= rect.right
@@ -461,3 +460,27 @@ for (const width of [320, 375, 390, 430]) {
         await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', '#configuracoes');
     });
 }
+
+test.describe('Mission Control · foco da barra inferior por tipo de entrada', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('toque destaca a seleção sem contorno e teclado mantém foco visível', async ({ page }) => {
+        await page.goto(dashboard);
+        const bar = page.locator('#phone-nav');
+        const review = bar.getByRole('link', { name: 'Avaliações' });
+        await review.tap();
+        await expect(review).toHaveAttribute('aria-current', 'page');
+        await expect(review).toHaveCSS('color', 'rgb(255, 138, 36)');
+        await expect(review).toHaveCSS('outline-style', 'none');
+        await expect(page.locator('#title')).not.toBeFocused();
+
+        await review.focus();
+        await page.keyboard.press('Tab');
+        const settings = bar.getByRole('link', { name: 'Configurações' });
+        await expect(settings).toBeFocused();
+        await expect(settings).toHaveCSS('outline-style', 'solid');
+        await settings.press('Enter');
+        await expect(settings).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('#title')).toBeFocused();
+    });
+});

@@ -5,7 +5,7 @@ import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { setupTeam } from './dashboard-team.js';
-import { byId, dateTime, element, icon, message, renderDashboardIcons, showFeedback } from './dashboard-ui.js';
+import { byId, dateTime, element, icon, message, renderDashboardIcons, showFeedback } from './dashboard-ui.js?v=9.8.12-mobile.3';
 
 // NAVEGAÇÃO E PERMISSÕES
 
@@ -19,7 +19,7 @@ const sections = {
     configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
 };
 
-const phoneLabels = { 'visao-geral': 'Início', produtos: 'Itens', relatorios: 'Relat.', avaliacoes: 'Notas', configuracoes: 'Ajustes' };
+const phoneRoutes = ['pedidos', 'produtos', 'relatorios', 'visao-geral', 'equipe', 'avaliacoes', 'configuracoes'];
 
 const shell = byId('console');
 const gate = byId('session-gate');
@@ -33,6 +33,7 @@ const phoneNav = byId('phone-nav');
 const navTooltip = byId('nav-tooltip');
 let currentUser;
 let activeRoute;
+let phonePointerRoute;
 let lastRefresh = Date.now();
 let lastActivity = Date.now();
 let sessionCheck;
@@ -131,11 +132,14 @@ function buildNavigation() {
                 return link;
             })
     );
-    phoneNav.replaceChildren(...Array.from(nav.children, (link) => {
-        const shortcut = link.cloneNode(true);
-        const label = phoneLabels[link.hash.slice(1)];
-        if (label) shortcut.querySelector('.sidebar-label').textContent = label;
-        return shortcut;
+    phoneNav.replaceChildren(...phoneRoutes.filter(allowed).map((route) => {
+        const [label, , iconName] = sections[route];
+        const link = element('a');
+        link.href = '#' + route;
+        link.setAttribute('aria-label', label);
+        link.title = label;
+        link.append(icon(route === 'visao-geral' ? 'home' : iconName));
+        return link;
     }));
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
@@ -189,7 +193,12 @@ function renderRoute({ focus = true } = {}) {
 
 phoneNav.addEventListener('click', (event) => {
     const link = event.target.closest('a');
-    if (link?.hash === '#' + activeRoute) byId('title').focus();
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.hash === '#' + activeRoute) {
+        if (event.detail === 0) byId('title').focus();
+    } else if (event.detail > 0) {
+        phonePointerRoute = link.hash;
+    }
 });
 
 function updateNavButton() {
@@ -419,7 +428,11 @@ async function initialize() {
         renderRoute({ focus: false });
         void checkReadiness();
 
-        window.addEventListener('hashchange', () => renderRoute());
+        window.addEventListener('hashchange', () => {
+            const focus = window.location.hash !== phonePointerRoute;
+            phonePointerRoute = undefined;
+            renderRoute({ focus });
+        });
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 void maintainSession();
