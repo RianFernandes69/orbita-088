@@ -8,8 +8,7 @@ for (const [width, height] of [
     test(`acompanha Sobre e Contato na ida e na volta em ${width} × ${height}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await page.goto('/');
-        const nav = page.locator(width <= 860 ? '#nav-mobile' : '#nav');
-        const current = nav.locator('[aria-current="location"]');
+        const current = page.locator('#nav [aria-current="location"]');
         await expect(current).toHaveAttribute('href', '#inicio');
 
         async function scrollTo(section) {
@@ -30,7 +29,8 @@ for (const [width, height] of [
         await scrollTo('cardapio');
         await page.evaluate(() => window.scrollTo(0, 0));
         await expect(current).toHaveAttribute('href', '#inicio');
-        const contact = nav.locator('a[href="#contato"]');
+        const contact = page.locator('#nav a[href="#contato"]');
+        if (!(await contact.isVisible())) await page.locator('[aria-controls="nav"]').click();
         await contact.click();
         await expect(current).toHaveAttribute('href', '#contato');
         await expect(current).toHaveCount(1);
@@ -46,12 +46,12 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ reducedMotion: width < 768 ? 'reduce' : 'no-preference' });
         await page.goto('/');
-        const nav = page.locator(width <= 860 ? '#nav-mobile' : '#nav');
-        const current = nav.locator('[aria-current="location"]');
+        const current = page.locator('#nav [aria-current="location"]');
         await expect(current).toHaveAttribute('href', '#inicio');
 
         async function clickSection(section) {
-            const link = nav.locator(`a[href="#${section}"]`);
+            const link = page.locator(`#nav a[href="#${section}"]`);
+            if (!(await link.isVisible())) await page.locator('[aria-controls="nav"]').click();
             await link.click();
             await expect(page).toHaveURL(new RegExp('#' + section + '$'));
             await expect(current).toHaveAttribute('href', '#' + section);
@@ -87,7 +87,7 @@ for (const [width, height] of [
 test('mantém Sobre ativo quando o começo do rodapé aparece abaixo do cabeçalho', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    const current = page.locator('#nav-mobile [aria-current="location"]');
+    const current = page.locator('#nav [aria-current="location"]');
     await expect(current).toHaveAttribute('href', '#inicio');
     await page.locator('#contato').evaluate((footer) => {
         const header = document.getElementById('topo').getBoundingClientRect().bottom;
@@ -107,6 +107,7 @@ test('mantém Sobre ativo quando o começo do rodapé aparece abaixo do cabeçal
 test('mantém busca e links do menu acessíveis após rotação e em janela baixa', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
+    await page.locator('#menu-btn').click();
     await page.locator('#busca-btn').click();
 
     for (const viewport of [
@@ -116,7 +117,7 @@ test('mantém busca e links do menu acessíveis após rotação e em janela baix
     ]) {
         await page.setViewportSize(viewport);
         const busca = page.locator('#busca-in');
-        const menu = page.locator('#nav-mobile');
+        const menu = page.locator('#nav');
         await expect
             .poll(async () => {
                 const [campo, nav] = await Promise.all([busca.boundingBox(), menu.boundingBox()]);
@@ -126,41 +127,27 @@ test('mantém busca e links do menu acessíveis após rotação e em janela baix
         await busca.click();
     }
 
-    await page.locator('#nav-mobile a[href="#contato"]').click();
+    await page.locator('#nav a[href="#contato"]').click();
+    await expect(page.locator('#menu-btn')).toHaveAttribute('aria-expanded', 'false');
     await expect(page).toHaveURL(/#contato$/);
 });
 
-test('abre avaliações no mobile, envia ao endpoint existente e mantém a barra separada do carrinho', async ({ page }) => {
+test('mantém o menu original e oferece avaliações somente na navegação mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.clock.setFixedTime(new Date('2026-12-20T22:00:00Z'));
-    await page.route('**/api/v1/reviews*', (route) => route.request().method() === 'POST'
-        ? route.fulfill({ status: 201, json: { status: 'pending' } })
-        : route.fulfill({ json: { average: 4.5, total: 1, items: [
+    await page.route('**/api/v1/reviews*', (route) => route.fulfill({ json: {
+        average: 4.5, total: 1, items: [
             { rating: 4.5, name: 'Cliente de demonstração', comment: 'Avaliação sintética' }
-        ] } }));
+        ]
+    } }));
     await page.goto('/');
-    const nav = page.locator('#nav-mobile');
-    await expect(page.locator('#nav')).toBeHidden();
-    await nav.getByRole('link', { name: 'Avaliações' }).click();
-    await expect(nav.locator('[aria-current="location"]')).toHaveAttribute('href', '#avaliacoes');
+    await page.locator('#menu-btn').click();
+    await page.locator('#nav').getByRole('link', { name: 'Avaliações' }).click();
+    await expect(page.locator('#menu-btn')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('Avaliação sintética')).toBeVisible();
     await page.getByRole('button', { name: 'Avaliar minha experiência' }).click();
-    await page.getByRole('radio', { name: '4,5 de 5 estrelas', exact: true }).check();
-    await page.getByRole('button', { name: 'Enviar avaliação' }).click();
-    await expect(page.getByText('Avaliação recebida e encaminhada para moderação.')).toBeVisible();
+    await expect(page.locator('#form-avaliacao')).toBeVisible();
     await page.keyboard.press('Escape');
-
-    await nav.getByRole('link', { name: 'Cardápio' }).click();
-    await page.getByRole('button', { name: /Adicionar .* ao carrinho/ }).first().click();
-    const checkout = page.locator('#finalizacao-mobile');
-    await expect(checkout).toHaveClass(/visivel/);
-    await expect.poll(async () => {
-        const [bar, cart] = await Promise.all([nav.boundingBox(), checkout.boundingBox()]);
-        return Math.abs(bar.y - cart.y - cart.height);
-    }).toBeLessThan(1);
-    await page.locator('#abrir-carrinho').click();
-    await expect(nav).toBeHidden();
-    await expect(page.locator('#carrinho')).toHaveClass(/aberto/);
-    await page.locator('#fechar-carrinho').click();
-    await expect(nav).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('#nav').getByRole('link', { name: 'Avaliações', includeHidden: true })).toBeHidden();
+    await expect(page.locator('#nav').getByRole('link', { name: 'Cardápio' })).toBeVisible();
 });

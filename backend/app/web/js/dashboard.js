@@ -27,6 +27,7 @@ const toggle = byId('toggle-nav');
 const openNav = byId('open-nav');
 const mobile = window.matchMedia('(max-width: 860px)');
 const nav = byId('nav');
+const phoneNav = byId('phone-nav');
 const navTooltip = byId('nav-tooltip');
 let currentUser;
 let activeRoute;
@@ -128,6 +129,7 @@ function buildNavigation() {
                 return link;
             })
     );
+    phoneNav.replaceChildren(...Array.from(nav.children, (link) => link.cloneNode(true)));
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
@@ -150,9 +152,17 @@ function renderRoute({ focus = true } = {}) {
     byId('description').textContent = description;
     document.title = `${label} | Mission Control`;
     showFeedback('');
-    for (const link of nav.querySelectorAll('a')) {
+    for (const link of [...nav.children, ...phoneNav.children]) {
         if (link.hash === '#' + route) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
+    }
+
+    const activePhoneLink = phoneNav.querySelector('[aria-current="page"]');
+    if (activePhoneLink && phoneNav.clientWidth) {
+        const linkBounds = activePhoneLink.getBoundingClientRect();
+        const navBounds = phoneNav.getBoundingClientRect();
+        if (linkBounds.left < navBounds.left) phoneNav.scrollLeft += linkBounds.left - navBounds.left;
+        if (linkBounds.right > navBounds.right) phoneNav.scrollLeft += linkBounds.right - navBounds.right;
     }
 
     const metricsVisible = route === 'visao-geral' || route === 'relatorios';
@@ -177,6 +187,11 @@ function renderRoute({ focus = true } = {}) {
     if (route === 'produtos') void loadCatalog();
     if (focus) title.focus();
 }
+
+phoneNav.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (link?.hash === '#' + activeRoute) byId('title').focus();
+});
 
 function updateNavButton() {
     navTooltip.hidden = true;

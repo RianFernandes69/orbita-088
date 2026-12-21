@@ -238,7 +238,7 @@ function revealMobileReviews() {
     void load();
 }
 
-document.querySelector('#nav-mobile a[href="#avaliacoes"]')?.addEventListener('click', revealMobileReviews);
+document.querySelector('#nav a[href="#avaliacoes"]')?.addEventListener('click', revealMobileReviews);
 window.addEventListener('hashchange', () => {
     if (location.hash === '#avaliacoes') revealMobileReviews();
 });

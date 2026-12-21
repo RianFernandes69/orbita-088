@@ -727,6 +727,10 @@ body.carrinho-aberto #voltar-topo {
     }
 }
 
+.nav a.nav-avaliacoes {
+    display: none;
+}
+
 /* 58. RESPONSIVIDADE — ATÉ 860PX */
 
 @media (max-width: 860px) {
@@ -763,6 +767,9 @@ body.carrinho-aberto #voltar-topo {
         width: 23px;
         height: 23px;
     }
+    .menu-btn {
+        display: block;
+    }
 
     /* Funcionamento */
 
@@ -787,7 +794,38 @@ body.carrinho-aberto #voltar-topo {
     /* Navegação */
 
     .nav {
+        position: fixed;
+        inset: var(--altura-cabecalho-total) 0 auto;
+        margin: 0;
+        translate: none;
+        flex-direction: column;
+        gap: 0;
+        background: rgba(9, 9, 9, 0.97);
+        border-bottom: 1px solid var(--line);
+        max-height: 0;
+        overflow: hidden;
+        visibility: hidden;
+        transition:
+            max-height 0.4s var(--ease),
+            visibility 0.4s;
+    }
+
+    .nav.aberto {
+        max-height: min(320px, calc(100vh - var(--altura-cabecalho-total)));
+        max-height: min(320px, calc(100dvh - var(--altura-cabecalho-total)));
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        visibility: visible;
+    }
+    .nav a {
+        padding: 16px 24px;
+        font-size: 0.95rem;
+    }
+    .nav a::after {
         display: none;
+    }
+    .nav a.nav-avaliacoes {
+        display: block;
     }
 
     /* Hero */
@@ -1554,74 +1592,17 @@ body.carrinho-aberto #voltar-topo {
     border-color: var(--orange);
 }
 
-.nav-mobile,
 .finalizacao-mobile {
     display: none;
 }
 
 @media (max-width: 860px) {
-    :root {
-        --altura-nav-mobile: calc(4rem + env(safe-area-inset-bottom, 0px));
-        scroll-padding-bottom: var(--altura-nav-mobile);
-    }
-
-    body {
-        padding-bottom: var(--altura-nav-mobile);
-    }
-
-    .nav-mobile {
-        position: fixed;
-        z-index: 51;
-        inset: auto 0 0;
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        height: var(--altura-nav-mobile);
-        padding: 5px max(4px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom))
-            max(4px, env(safe-area-inset-left));
-        border-top: 1px solid var(--line);
-        background: var(--bg);
-        box-shadow: 0 -6px 24px rgb(0 0 0 / 32%);
-    }
-
-    .nav-mobile a {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        border-radius: 9px;
-        color: var(--muted);
-        font-size: clamp(0.6rem, 2.55vw, 0.78rem);
-        line-height: 1.2;
-        transition: color 0.25s, background 0.25s;
-    }
-
-    .nav-mobile .ic {
-        width: 20px;
-        height: 20px;
-    }
-
-    .nav-mobile a.ativo {
-        color: var(--orange);
-        background: rgb(255 138 36 / 12%);
-        box-shadow: inset 0 -2px var(--orange);
-    }
-
-    body.carrinho-aberto .nav-mobile {
-        visibility: hidden;
-    }
-
-    #voltar-topo,
-    .toast {
-        bottom: calc(16px + var(--altura-nav-mobile));
-    }
-
     .finalizacao-mobile {
         position: fixed;
         z-index: 52;
-        inset: auto 0 var(--altura-nav-mobile);
+        inset: auto 0 0;
         display: block;
-        padding: 10px max(14px, env(safe-area-inset-right)) 10px
+        padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
             max(14px, env(safe-area-inset-left));
         border-top: 1px solid var(--line);
         background: var(--bg);
@@ -1705,12 +1686,12 @@ body.carrinho-aberto #voltar-topo {
     }
 
     body.com-finalizacao-mobile {
-        padding-bottom: calc(var(--altura-nav-mobile) + var(--altura-finalizacao, 64px));
+        padding-bottom: var(--altura-finalizacao, 64px);
     }
 
     body.com-finalizacao-mobile #voltar-topo,
     body.com-finalizacao-mobile .toast {
-        bottom: calc(16px + var(--altura-nav-mobile) + var(--altura-finalizacao, 64px));
+        bottom: calc(16px + var(--altura-finalizacao, 64px));
     }
 
     #voltar-topo {

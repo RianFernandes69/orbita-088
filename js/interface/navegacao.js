@@ -146,6 +146,7 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
                 retornoFocoCarrinho = origem;
                 el.scrollTop = 0;
             }
+            menu(false);
             $('#fechar-carrinho')?.focus({ preventScroll: true });
         } else if (estavaAberto) {
             const retorno =
@@ -213,12 +214,20 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
 
     /* MENU E CABEÇALHO */
 
+    function menu(abrir) {
+        $('#nav')?.classList.toggle('aberto', abrir);
+        $('#menu-btn')?.setAttribute('aria-expanded', String(abrir));
+    }
+
     function iniciarMenu() {
-        $$('#nav a, #nav-mobile a').forEach((link) =>
+        $('#menu-btn')?.addEventListener('click', () => menu(!$('#nav')?.classList.contains('aberto')));
+
+        $$('#nav a').forEach((link) =>
             link.addEventListener('click', (e) => {
                 if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 destinoMenu = link.hash;
                 posicaoAposMenu = undefined;
+                menu(false);
                 atualizarNavegacao();
             })
         );
@@ -226,7 +235,6 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         // A âncora nativa pode alcançar o fim da página tanto para Sobre como para Contato.
         window.addEventListener('wheel', liberarDestinoMenu, { passive: true });
         window.addEventListener('touchmove', liberarDestinoMenu, { passive: true });
-        mediaFinalizacao.addEventListener('change', liberarDestinoMenu);
         document.addEventListener('scrollend', () => {
             if (destinoMenu && posicaoAposMenu === undefined) posicaoAposMenu = window.scrollY;
         });
@@ -245,6 +253,10 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
             if ($('#carrinho')?.classList.contains('aberto')) gaveta(false);
+            else if ($('#nav')?.classList.contains('aberto')) {
+                menu(false);
+                $('#menu-btn')?.focus();
+            }
         });
     }
 
@@ -336,9 +348,8 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
         let atual = 'inicio';
         const alturaCabecalho = topo?.getBoundingClientRect().bottom ?? INTERFACE.alturaCabecalho;
         const limite = alturaCabecalho + (window.innerHeight - alturaCabecalho) / 2;
-        const nav = mediaFinalizacao.matches ? '#nav-mobile' : '#nav';
-        for (const [link, secao] of secoesNavegacao) {
-            if (!link.closest(nav) || secao?.hidden) continue;
+        for (const [, secao] of secoesNavegacao) {
+            if (secao?.id === 'avaliacoes' && (!mediaFinalizacao.matches || secao.hidden)) continue;
             const entrada = secao?.id === 'contato' ? alturaCabecalho + 4 : limite;
             if (secao && secao.getBoundingClientRect().top <= entrada) atual = secao.id;
         }
@@ -346,7 +357,7 @@ export function criarNavegacao({ carrinho, atualizarFuncionamento }) {
     }
 
     function atualizarNavegacao() {
-        secoesNavegacao ??= $$('#nav a, #nav-mobile a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
+        secoesNavegacao ??= $$('#nav a').map((link) => [link, document.getElementById(link.hash.slice(1))]);
         const atual = destinoMenu ? destinoMenu.slice(1) : secaoNaRolagem();
         if (secaoAtiva === atual) return;
 

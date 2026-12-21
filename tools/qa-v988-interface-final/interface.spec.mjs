@@ -407,3 +407,26 @@ test('confirmação expirada exige novo login e descarta a operação pendente',
     await expect(confirm.getByRole('checkbox')).not.toBeChecked();
     expect(attempts).toBe(1);
 });
+
+test('Mission Control · barra inferior apenas no celular com os módulos da lateral', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(dashboard);
+    const bar = page.locator('#phone-nav');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('link')).toHaveCount(7);
+    for (const item of await bar.getByRole('link').all()) await expect(item.locator('svg')).toHaveCount(1);
+    await bar.getByRole('link', { name: 'Avaliações' }).click();
+    await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', '#avaliacoes');
+    await expect(page.getByRole('heading', { name: 'Distribuição por nota' })).toBeVisible();
+    await expect.poll(() => bar.evaluate((nav) => {
+        const { bottom, height } = nav.getBoundingClientRect();
+        return Math.ceil(bottom) === innerHeight && parseFloat(getComputedStyle(nav.closest('.console')).paddingBottom) >= height;
+    })).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await bar.getByRole('link', { name: 'Configurações' }).click();
+    await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', '#configuracoes');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(bar).toBeHidden();
+    await expect(page.locator('#sidebar-host #nav [aria-current="page"]')).toHaveAttribute('href', '#configuracoes');
+});
