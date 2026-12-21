@@ -15,5 +15,6 @@ def check_database(session: Session) -> None:
             FROM admin_orders, admin_order_events, admin_audit
             LIMIT 0
         """))
+        session.execute(text("SELECT expires_at FROM admin_employee_invitations LIMIT 0"))
     except SQLAlchemyError as exc:
         raise DatabaseUnavailable from exc

@@ -260,6 +260,8 @@ export function demoResponse(state, method, url, body) {
                 return state.archived ? [404, {}] : [200, state.order];
             case '/admin/reviews':
                 return [200, reviews(query, state.moderation)];
+            case '/admin/employee-invitations':
+                return [200, []];
             case '/admin/users':
                 return [
                     200,

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Convite | Órbita 088 — Mission Control</title>
+    <link rel="icon" href="/mission-control/assets/images/mission-control.svg" />
+    <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
+    <link rel="stylesheet" href="/mission-control/assets/css/login.css" />
+    <script type="module" src="/mission-control/assets/js/invitation.js"></script>
+</head>
+<body class="login-page"><div class="invitation-layout">
+    <main class="auth-panel" aria-labelledby="invitation-title">
+        <div class="auth-card">
+            <h1 id="invitation-title">Entre para a equipe Órbita 088</h1>
+            <p>Crie sua conta de funcionário com o e-mail informado pelo gerente.</p>
+            <form id="invitation-form" class="login-form" method="post">
+                <div class="form-group"><label for="invite-name">Nome</label><input id="invite-name" name="name" autocomplete="name" maxlength="120" required /></div>
+                <div class="form-group"><label for="invite-email">E-mail</label><input id="invite-email" name="email" type="email" autocomplete="email" maxlength="254" required /></div>
+                <div class="form-group"><label for="invite-password">Senha</label><input id="invite-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></div>
+                <p>Mínimo de 12 caracteres.</p>
+                <button class="login-button" type="submit" disabled>Aceitar convite</button>
+            </form>
+            <p id="invitation-feedback" role="status" aria-live="polite"></p>
+            <p><a href="/mission-control/login">Ir para o login</a></p>
+        </div>
+    </main>
+</div></body>
+</html>

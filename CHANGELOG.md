@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Candidata QA · Convites de funcionários
+
+- Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.
+
 ## V9.8.12 · Segurança da retomada
 
 - [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.

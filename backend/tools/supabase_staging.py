@@ -19,10 +19,10 @@ from sqlalchemy.engine import make_url
 SCHEMA = "mission_control"
 OWNER = "mission_control_owner"
 RUNTIME = "mission_control_runtime"
-REVISION = "0015_fk_indexes_search_path"
+REVISION = "0016_employee_invitations"
 EXTERNAL = ("anon", "authenticated", "service_role")
 READ = (
-    "admin_users", "admin_sessions", "admin_audit", "admin_login_limits", "catalog_categories",
+    "admin_users", "admin_sessions", "admin_audit", "admin_login_limits", "admin_employee_invitations", "catalog_categories",
     "catalog_products", "catalog_images", "catalog_offers", "catalog_offer_targets",
     "catalog_menu_releases", "admin_orders", "admin_order_events", "order_review_invitations",
     "order_reviews", "establishment_settings",
@@ -31,7 +31,7 @@ GRANTS = {
     "SELECT": READ,
     "INSERT": tuple(table for table in READ if table != "establishment_settings"),
     "UPDATE": (
-        "admin_users", "admin_login_limits", "catalog_categories", "catalog_products", "catalog_offers",
+        "admin_users", "admin_login_limits", "admin_employee_invitations", "catalog_categories", "catalog_products", "catalog_offers",
         "catalog_menu_releases", "admin_orders", "order_review_invitations", "order_reviews",
         "establishment_settings",
     ),
@@ -193,7 +193,7 @@ def check_inventory(db):
     if set(rows) != expected:
         raise StageError("O inventário ou a propriedade dos objetos diverge do baseline 0012.")
     if db.execute(sql.SQL("SELECT version_num FROM {}").format(qualified("alembic_version"))).fetchall() != [(REVISION,)]:
-        raise StageError("A revisão do banco difere de 0015_fk_indexes_search_path.")
+        raise StageError("A revisão do banco difere de 0016_employee_invitations.")
     if db.execute(
         "SELECT 1 FROM pg_publication WHERE puballtables UNION ALL "
         "SELECT 1 FROM pg_publication_tables WHERE schemaname = %s", (SCHEMA,),

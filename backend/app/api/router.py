@@ -5,6 +5,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.catalog import router as catalog_router
 from app.api.v1.catalog_images import router as images_router
 from app.api.v1.catalog_images import upload_router
+from app.api.v1.employee_invitations import admin as admin_invites, public as public_invites
 from app.api.v1.establishment import router as establishment_router
 from app.api.v1.health import liveness
 from app.api.v1.health import router as health_router
@@ -33,3 +34,6 @@ router.include_router(publication_router, prefix="/api/v1")
 router.include_router(public_catalog_router, prefix="/api/v1")
 router.include_router(admin_reviews, prefix="/api/v1")
 router.include_router(public_reviews, prefix="/api/v1")
+
+router.include_router(admin_invites, prefix="/api/v1")
+router.include_router(public_invites, prefix="/api/v1")

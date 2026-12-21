@@ -60,6 +60,11 @@ def login_page() -> HTMLResponse:
     return HTMLResponse(template.replace("{{VERSION}}", VERSION), headers=PAGE_HEADERS)
 
 
+@router.get("/convite")
+async def invitation_page() -> FileResponse:
+    return FileResponse(WEB_DIRECTORY / "invitation.html", media_type="text/html", headers=PAGE_HEADERS)
+
+
 @router.get("/dashboard")
 async def dashboard_page() -> FileResponse:
     """Disponibiliza a interface administrativa."""

@@ -63,6 +63,14 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
             )
             conn.execute(
                 text(f"""
+                INSERT INTO {source}.admin_employee_invitations
+                    (id, token_digest, email, issuer_id, expires_at)
+                VALUES (:invite, :digest, 'convite@example.test', :owner, now() + interval '1 day')
+            """),
+                {"invite": uuid4(), "digest": "a" * 64, "owner": owner},
+            )
+            conn.execute(
+                text(f"""
                 INSERT INTO {source}.catalog_images (id, name, digest, width, height, content)
                 VALUES (:id, 'Amostra', 'digest-qa', 1, 1, decode('000aff', 'hex'))
             """),
@@ -141,7 +149,7 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
         inspect_backup(path)
         prepare_target(identity)
         prepare_target(identity)
-        assert len(TABLES) + 1 == 16
+        assert len(TABLES) + 1 == 17
         assert not (path / "managed_fixture.csv").exists()
         with pytest.raises(TransferError, match="identidade"):
             transfer(path, "wrong:5432/other", 500_000_000, restore=True)

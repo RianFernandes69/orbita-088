@@ -84,3 +84,29 @@ class AuditView(BaseModel):
     success: bool
     request_id: str | None
     created_at: datetime
+
+
+class InvitationCreate(Input):
+    email: Email
+    # O sistema possui apenas OWNER e EMPLOYEE; convites nunca criam OWNER.
+    role: Literal["EMPLOYEE"] = "EMPLOYEE"
+
+
+class InvitationAccept(Input):
+    token: Annotated[str, StringConstraints(min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$")]
+    email: Email
+    name: Name
+    password: Password
+
+
+class InvitationView(BaseModel):
+    id: UUID
+    email: str
+    role: Literal["EMPLOYEE"] = "EMPLOYEE"
+    created_at: datetime
+    expires_at: datetime
+    status: Literal["pending", "accepted", "expired", "revoked"]
+
+
+class InvitationIssued(InvitationView):
+    token: str

@@ -285,6 +285,25 @@
                                 ><button class="button" id="team-next" type="button" disabled>Próxima</button>
                             </div>
                         </article>
+                        <article class="panel" aria-labelledby="employee-invite-title">
+                            <div class="panel-heading"><h2 id="employee-invite-title">Convites de funcionários</h2></div>
+                            <form id="employee-invite-form" class="form-stack">
+                                <label>E-mail <input name="email" type="email" maxlength="254" required /></label>
+                                <p class="muted">Função: Funcionário · válido por 48 horas.</p>
+                                <button class="button primary" type="submit">Gerar convite</button>
+                            </form>
+                            <p id="employee-invite-status" class="muted" role="status"></p>
+                            <div id="employee-invite-link-box" class="form-stack" hidden>
+                                <label>Link individual <input id="employee-invite-link" type="text" readonly /></label>
+                                <button class="button" type="button" id="employee-invite-copy">Copiar link</button>
+                                <p class="muted">Compartilhe somente com o destinatário. O link não será exibido novamente.</p>
+                            </div>
+                            <ul class="data-list" id="employee-invite-list"></ul>
+                            <div class="pagination">
+                                <button class="button" type="button" id="employee-invite-prev" disabled>Anterior</button>
+                                <button class="button" type="button" id="employee-invite-next" disabled>Próxima</button>
+                            </div>
+                        </article>
                         <article class="panel audit-panel">
                             <div class="panel-heading">
                                 <h2>Registro de atividades</h2>

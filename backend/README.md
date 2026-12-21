@@ -1,6 +1,6 @@
 # Mission Control V9.8.12
 
-Manutenção de privacidade · revisão de esquema `0015_fk_indexes_search_path`, retenção manual e restauração isolada. [Controles e pendências administrativas](../docs/seguranca-privacidade.md).
+Manutenção de privacidade · revisão de esquema `0016_employee_invitations`, retenção manual e restauração isolada. [Controles e pendências administrativas](../docs/seguranca-privacidade.md).
 
 [Operação final V9.8.12](../docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
 
@@ -288,3 +288,7 @@ O [roteiro de retomada da rotação](../docs/aceite-remoto-v9812.md#credenciais-
 A [rotação automatizada da RUNTIME](../docs/aceite-remoto-v9812.md#rotação-automatizada-da-runtime-de-staging) prepara e valida o Preview sucessor antes da transferência do alias.
 
 A [retomada com Supavisor](../docs/aceite-remoto-v9812.md#retomada-quando-o-supavisor-usa-o-nome-padrão-da-sessão) comprova a role do Preview pela requisição observada no PostgreSQL.
+
+### Convites de funcionários
+
+A área Equipe permite ao OWNER emitir links individuais de função EMPLOYEE, válidos por 48 horas, de uso único e revogáveis. O convidado informa o e-mail vinculado, nome e senha, e entra pela página de login após aceitar. O link contém o token apenas no fragmento da URL, apagado da barra após abrir; o banco guarda somente o digest. A emissão é a única resposta que contém o token. A migration `0016_employee_invitations` adiciona a tabela; atualize grants e valide a restauração antes de publicar, sem aplicar em produção antecipadamente. O convite não amplia os privilégios existentes de EMPLOYEE. Backups antigos devem ser restaurados com a revisão e o utilitário correspondentes antes de avançar as migrations.

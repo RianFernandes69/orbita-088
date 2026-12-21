@@ -1,3 +1,4 @@
+import { setupInvitations } from './dashboard-invitations.js';
 import { moduleLoading, moduleState } from './module-states.js';
 import { openDialog, requestDialogClose } from './modal.js';
 import { api } from './api.js';
@@ -35,6 +36,9 @@ const actions = {
     catalog_image_uploaded: 'Imagem enviada',
     catalog_image_deleted: 'Imagem removida',
     user_created: 'Conta criada',
+    employee_invite_created: 'Convite de funcionário emitido',
+    employee_invite_revoked: 'Convite de funcionário revogado',
+    employee_invite_accepted: 'Convite de funcionário aceito',
     user_edited: 'Conta editada',
     establishment_updated: 'Dados do estabelecimento atualizados',
     user_activated: 'Conta ativada',
@@ -344,5 +348,6 @@ export function setupTeam({ onExpired, onAccountChanged }) {
         }
     });
 
-    return () => loadUsers();
+    const loadInvitations = setupInvitations(onExpired);
+    return () => Promise.all([loadUsers(), loadInvitations()]);
 }

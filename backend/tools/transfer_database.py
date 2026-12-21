@@ -14,7 +14,7 @@ import psycopg
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
-REVISION = "0015_fk_indexes_search_path"
+REVISION = "0016_employee_invitations"
 TARGET_SCHEMA = "mission_control"
 # Ordem das dependências. alembic_version é verificada e mantida pelo Alembic.
 TABLES = (
@@ -22,6 +22,7 @@ TABLES = (
     "admin_sessions",
     "admin_audit",
     "admin_login_limits",
+    "admin_employee_invitations",
     "catalog_categories",
     "catalog_images",
     "catalog_products",

@@ -957,3 +957,15 @@
         display: none;
     }
 }
+
+/* Página individual de convite; não altera o login existente. */
+.invitation-layout > .auth-panel {
+    min-height: 100dvh;
+    padding: clamp(16px, 4vw, 48px);
+}
+.invitation-layout .auth-card h1 {
+    margin-block: 0 12px;
+}
+.invitation-layout .auth-card p {
+    margin-block: 12px;
+}

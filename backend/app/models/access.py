@@ -78,3 +78,26 @@ class LoginBucket(Base):
     attempts: Mapped[int] = mapped_column(
         CheckConstraint("attempts > 0", name="ck_login_attempts")
     )
+
+
+class EmployeeInvitation(Base):
+    __tablename__ = "admin_employee_invitations"
+    __table_args__ = (
+        CheckConstraint("email = lower(btrim(email))", name="ck_employee_invite_email"),
+        CheckConstraint("expires_at > created_at", name="ck_employee_invite_expiry"),
+        CheckConstraint(
+            "NOT (accepted_at IS NOT NULL AND revoked_at IS NOT NULL) "
+            "AND ((accepted_at IS NULL) = (accepted_user_id IS NULL))",
+            name="ck_employee_invite_state",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    token_digest: Mapped[str] = mapped_column(String(64), unique=True)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    issuer_id: Mapped[UUID] = mapped_column(ForeignKey("admin_users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    accepted_user_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id"), index=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
