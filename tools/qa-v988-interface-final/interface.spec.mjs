@@ -430,3 +430,34 @@ test('Mission Control · barra inferior apenas no celular com os módulos da lat
     await expect(bar).toBeHidden();
     await expect(page.locator('#sidebar-host #nav [aria-current="page"]')).toHaveAttribute('href', '#configuracoes');
 });
+
+for (const width of [320, 375, 390, 430]) {
+    test(`Mission Control · sete colunas iguais e sem cortes em ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(dashboard);
+        const bar = page.locator('#phone-nav');
+        await expect(bar.getByRole('link', { name: 'Configurações', exact: true })).toHaveText('Ajustes');
+        await expect(bar.getByRole('link', { name: 'Avaliações', exact: true })).toHaveText('Notas');
+        await expect(bar.getByRole('link')).toHaveCount(7);
+        await expect.poll(() => bar.evaluate((nav) => {
+            const rect = nav.getBoundingClientRect();
+            const columns = [...nav.children].map((link) => link.getBoundingClientRect());
+            const equalColumns = columns.every((column) => Math.abs(column.width - columns[0].width) < 0.05);
+            const centersAligned = [...nav.children].every((link, index) => {
+                const column = columns[index];
+                const icon = link.querySelector('svg').getBoundingClientRect();
+                const label = link.querySelector('.sidebar-label').getBoundingClientRect();
+                const center = column.left + column.width / 2;
+                return Math.abs(icon.left + icon.width / 2 - center) < 1
+                    && Math.abs(label.left + label.width / 2 - center) < 1
+                    && Math.abs((icon.top + label.bottom) / 2 - (column.top + column.height / 2)) < 1
+                    && label.left >= column.left && label.right <= column.right;
+            });
+            return equalColumns && centersAligned && nav.scrollWidth === nav.clientWidth
+                && columns[0].left >= rect.left && columns.at(-1).right <= rect.right
+                && Math.abs(rect.bottom - innerHeight) < 1;
+        })).toBe(true);
+        await bar.getByRole('link', { name: 'Configurações', exact: true }).click();
+        await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', '#configuracoes');
+    });
+}

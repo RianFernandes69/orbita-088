@@ -19,6 +19,8 @@ const sections = {
     configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
 };
 
+const phoneLabels = { 'visao-geral': 'Início', produtos: 'Itens', relatorios: 'Relat.', avaliacoes: 'Notas', configuracoes: 'Ajustes' };
+
 const shell = byId('console');
 const gate = byId('session-gate');
 const sidebar = byId('sidebar');
@@ -129,7 +131,12 @@ function buildNavigation() {
                 return link;
             })
     );
-    phoneNav.replaceChildren(...Array.from(nav.children, (link) => link.cloneNode(true)));
+    phoneNav.replaceChildren(...Array.from(nav.children, (link) => {
+        const shortcut = link.cloneNode(true);
+        const label = phoneLabels[link.hash.slice(1)];
+        if (label) shortcut.querySelector('.sidebar-label').textContent = label;
+        return shortcut;
+    }));
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
@@ -155,14 +162,6 @@ function renderRoute({ focus = true } = {}) {
     for (const link of [...nav.children, ...phoneNav.children]) {
         if (link.hash === '#' + route) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
-    }
-
-    const activePhoneLink = phoneNav.querySelector('[aria-current="page"]');
-    if (activePhoneLink && phoneNav.clientWidth) {
-        const linkBounds = activePhoneLink.getBoundingClientRect();
-        const navBounds = phoneNav.getBoundingClientRect();
-        if (linkBounds.left < navBounds.left) phoneNav.scrollLeft += linkBounds.left - navBounds.left;
-        if (linkBounds.right > navBounds.right) phoneNav.scrollLeft += linkBounds.right - navBounds.right;
     }
 
     const metricsVisible = route === 'visao-geral' || route === 'relatorios';
