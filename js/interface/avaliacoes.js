@@ -21,6 +21,7 @@ const picker = form.querySelector('[data-review-rating]');
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 const ratingLabels = ['Muito ruim', 'Ruim', 'Regular', 'Boa', 'Excelente'];
 const endpoint = '/api/v1/reviews';
+const mobile = matchMedia('(max-width: 860px)');
 let sent = false;
 let sending = false;
 let returnFocus;
@@ -81,6 +82,7 @@ function step(direction) {
 }
 
 async function load() {
+    if (more.disabled) return;
     more.disabled = true;
     try {
         const { ok, data } = await consultarMesmaOrigem(
@@ -119,9 +121,12 @@ async function load() {
         track.hidden = !count;
         more.hidden = count >= total || !items.length;
         section.hidden = false;
+        open.disabled = false;
         updateControls();
     } catch {
-        if (!section.hidden) summary.textContent = 'Não foi possível carregar mais avaliações. Tente novamente.';
+        if (!section.hidden) summary.textContent = track.childElementCount
+            ? 'Não foi possível carregar mais avaliações. Tente novamente.'
+            : 'As avaliações estão indisponíveis. Toque em Avaliações para tentar novamente.';
     } finally {
         more.disabled = false;
     }
@@ -224,12 +229,29 @@ form.addEventListener('submit', async (event) => {
     }
 });
 
+function revealMobileReviews() {
+    if (!mobile.matches || (!section.hidden && !open.disabled)) return;
+    section.hidden = false;
+    track.hidden = true;
+    open.disabled = true;
+    summary.textContent = 'Carregando avaliações…';
+    void load();
+}
+
+document.querySelector('#nav-mobile a[href="#avaliacoes"]')?.addEventListener('click', revealMobileReviews);
+window.addEventListener('hashchange', () => {
+    if (location.hash === '#avaliacoes') revealMobileReviews();
+});
+
 const fragment = new URLSearchParams(location.hash.slice(1));
 const convite = fragment.get('convite');
 if (convite && /^[A-Za-z0-9_-]{43}$/.test(convite)) {
     history.replaceState(history.state, '', location.pathname + location.search + '#avaliacoes');
     await load();
     if (!section.hidden) showReview();
+} else if (mobile.matches && location.hash === '#avaliacoes') {
+    revealMobileReviews();
+    requestAnimationFrame(() => section.scrollIntoView());
 } else if (location.pathname.startsWith('/homologacao/')) {
     void load();
 }

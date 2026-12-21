@@ -17,7 +17,7 @@ import { criarEstadoCarrinho } from './carrinho.js';
 import { iniciarOrbita } from './interface/orbita.js?v=8.12.14';
 import { iniciarMissao } from './interface/missao.js?v=8.12.14';
 import { iniciarOrbi } from './interface/orbi.js';
-import { criarNavegacao } from './interface/navegacao.js?v=8.12.9';
+import { criarNavegacao } from './interface/navegacao.js?v=8.12.14-mobile.1';
 import { criarPersistencia } from './dados/persistencia.js?v=8.12.9';
 import { registrarFalha } from './diagnostico.js';
 
