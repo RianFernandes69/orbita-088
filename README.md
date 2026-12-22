@@ -1,21 +1,15 @@
 # Órbita 088 · Mission Control
 
-[Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+Cardápio digital para a hamburgueria Órbita 088, em Tianguá, Ceará, e painel Mission Control para gerenciar pedidos, catálogo, equipe e avaliações.
 
-V9.8.12 · [Relatório da retomada](docs/retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.
+**Status** · Homologação técnica concluída em `ec8be8d`. A versão está pronta para apresentação e aguarda o aceite do proprietário. A entrada em produção depende de autorização.
+
+- [Cardápio em homologação](https://orbita088-homologacao.vercel.app/homologacao/)
+- [Mission Control em homologação](https://orbita088-homologacao.vercel.app/mission-control/login)
+- [Auditoria final, roteiro de apresentação e próximos passos](docs/homologacao-final.md)
 
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
-
-Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A V9.8.8 do Mission Control apresenta relatórios operacionais com dados do PostgreSQL, avaliações, auditoria e gestão de pedidos de teste. Consulte o [backend](backend/README.md) e os [contratos de pedidos e relatórios](docs/pedidos.md).
-
-A V9.8.9 reduz consultas no domínio administrativo e o custo de inicialização da API. Veja as medições locais e as pendências de homologação no [diagnóstico de desempenho](docs/desempenho-mission-control.md). O [ensaio avançado](docs/desempenho-avancado-mission-control.md) compara latência simulada, concorrência e observabilidade para a próxima homologação.
-
-O **Mission Control V9.8.7** inclui relatórios por período e cadastro administrativo do estabelecimento. Também protege os códigos ORB já emitidos e permite busca exata pelo código completo. Os valores continuam calculados pelo servidor. A homologação usa a base do cardápio público **V8.12.12**. A homologação comercial segue pendente. A hamburgueria ainda precisa validar catálogo, imagens, preços, taxas, horários, canal de atendimento e recebimento de pedidos. [Site da Órbita 088](https://orbita088.vercel.app/)
-
-A **V9.2** adiciona autenticação administrativa, sessões persistentes e controle de acesso. Consulte o [guia de autenticação](docs/autenticacao.md) para preparar a origem local, criar o primeiro proprietário e testar os endpoints.
-
-**Status da V8.12.12** · A operação comercial permanece em homologação. Antes da operação comercial, a hamburgueria precisa validar catálogo, imagens, preços, taxas, horários e número de atendimento, além de homologar o recebimento de pedidos pelo WhatsApp. [Site público](https://orbita088.vercel.app/)
 
 ## O que está implementado
 
@@ -45,10 +39,10 @@ O Mission Control usa Python 3.13, FastAPI, Pydantic Settings, SQLAlchemy, Psyco
 
 ```mermaid
 flowchart LR
-    cliente["Cliente"] --> site["Cardápio V8.12.12"]
+    cliente["Cliente"] --> site["Cardápio V8.12.14"]
     site --> navegador["Carrinho no navegador"]
     site --> whatsapp["WhatsApp · confirmação pelo atendimento"]
-    admin["Painel administrativo V9.8.7"] --> api["API Mission Control V9.8.7"]
+    admin["Painel Mission Control V9.8.12"] --> api["API Mission Control"]
     site -.->|Catálogo e avaliações em homologação| api
     api -->|Readiness via SQLAlchemy| db[("PostgreSQL 17")]
     alembic["Alembic"] -->|Migrações| db
@@ -173,16 +167,16 @@ A seção Sobre preserva a arte do Orbi e acrescenta flutuação, pulsos na ante
 - **V9.1** — Fundação do back-end implementada e validada localmente.
 - **V9.2** — API de autenticação, sessões e controle de acesso.
 - **V9.2.1** — Interface de login e estrutura do painel com equipe, auditoria e configurações da conta.
-- **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. A publicação no cardápio público segue pendente. [Operação e API do catálogo](docs/catalogo.md)
+- **V9.3** — Catálogo administrativo, categorias, variações, adicionais e importação local. [Operação e API do catálogo](docs/catalogo.md)
 - **V9.3.1** — Controles de formulário padronizados, com incremento inteiro e switches acessíveis. [Design System](docs/design-system.md)
 - **V9.4** — Promoções, combos e biblioteca de imagens no catálogo administrativo. [Operação e API](docs/catalogo.md)
 - **V9.5** — Pedidos manuais, snapshots comerciais, histórico e indicadores operacionais. [Guia de pedidos](docs/pedidos.md)
 - **V9.5.1** — Modais protegidos contra descarte, favicon administrativo, login com uma requisição a menos e importação idempotente do cardápio oficial.
 - **V9.6** — Publicação versionada e integração do catálogo com o site de homologação. [Estado e reparo do catálogo](docs/catalogo-publicado.md)
 - **V9.7** — Relatórios, indicadores financeiros e custos operacionais.
-- **V9.8** — [Avaliações integradas](docs/avaliacoes.md) implementadas. Equipe e configurações comerciais continuam no roadmap.
+- **V9.8** — [Avaliações integradas](docs/avaliacoes.md), equipe e configurações do estabelecimento.
 - **V9.9** — Revisão de segurança, privacidade, desempenho e homologação.
-- **V10.0** — Versão comercial.
+- **V10.0** — Operação comercial após aceite e autorização do proprietário.
 
 O [histórico de versões](CHANGELOG.md) registra as entregas e suas referências Git. A [documentação do back-end](backend/README.md) reúne a configuração, os testes de integração e os procedimentos de diagnóstico.
 
@@ -220,7 +214,7 @@ A [Release Candidate V9.8.12 e V8.12.14](docs/release-candidate-v9812.md) reúne
 
 [Evidências do ensaio aprovado e pendências remotas](docs/aceite-remoto-v9812.md)
 
-A RC V9.8.12 / V8.12.14 tem restauração aprovada. O [relatório consolidado e a retomada do Preview](docs/aceite-remoto-v9812.md#fechamento-técnico-e-retomada) registram a CI, a rotação, os testes remotos e os aceites operacionais pendentes.
+Os [registros históricos da RC V9.8.12 / V8.12.14](docs/aceite-remoto-v9812.md#fechamento-técnico-e-retomada) documentam a restauração, a rotação e a retomada do Preview. Consulte a [auditoria final](docs/homologacao-final.md) para o estado atual.
 
 O [orquestrador da homologação](docs/aceite-remoto-v9812.md#orquestrador-de-homologação) reúne inventário, validação TLS, Preview protegido, testes remotos e retomada com evidências sanitizadas.
 
@@ -248,7 +242,7 @@ A [retomada com Supavisor](docs/aceite-remoto-v9812.md#retomada-quando-o-supavis
 
 ### Convites da equipe
 
-O proprietário pode gerar, copiar e revogar um convite individual para funcionário na área Equipe. O convidado cria a própria conta pelo link válido por 48 horas. Esta funcionalidade requer a revisão `0016_employee_invitations` no ambiente de homologação, sem mudança no Cardápio. Veja [o backend](backend/README.md#convites-de-funcionários).
+O proprietário pode gerar, copiar e revogar um convite individual para funcionário na área Equipe. O convidado cria a própria conta pelo link válido por 48 horas. A revisão `0016_employee_invitations` introduziu os convites. A homologação usa `0017_employee_deletion`, que permite excluir contas de funcionários e proprietários inativos, revogar sessões e preservar os vínculos do histórico. Veja [o backend](backend/README.md#convites-de-funcionários).
 
 ### Recuperação em homologação
 

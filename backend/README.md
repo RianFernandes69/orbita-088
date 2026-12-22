@@ -1,14 +1,13 @@
 # Mission Control V9.8.12
 
-Manutenção de privacidade · revisão de esquema `0016_employee_invitations`, retenção manual e restauração isolada. [Controles e pendências administrativas](../docs/seguranca-privacidade.md).
+API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. O Mission Control gerencia pedidos, catálogo, equipe e avaliações. O Cardápio em homologação lê o catálogo e as avaliações públicas na mesma origem e usa a API para cotar o carrinho.
 
-[Operação final V9.8.12](../docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
+**Homologação técnica concluída** no commit `ec8be8d`, com o staging na revisão `0017_employee_deletion`. Consulte o [registro da auditoria e da apresentação](../docs/homologacao-final.md).
 
-V9.8.12 · [Relatório da retomada](../docs/retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.
+- **OWNER** gerencia catálogo, equipe, relatórios, auditoria, configurações do estabelecimento e moderação de avaliações.
+- **EMPLOYEE** acompanha e registra pedidos, consulta avaliações e gerencia suas próprias preferências. A API reserva respostas e moderação ao proprietário.
 
-Fundação da API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. A versão oferece sondas operacionais e uma base de migrations. A API administrativa oferece autenticação, sessões revogáveis e controle de acesso e gestão de catálogo. A interface administrativa usa HTML, CSS e JavaScript modular. A integração com o cardápio público permanece no roadmap. Veja o [roadmap](../README.md#roadmap) e a [arquitetura do repositório](../docs/arquitetura.md).
-
-[Autenticação, bootstrap e permissões](../docs/autenticacao.md) · [Catálogo, importação e API](../docs/catalogo.md) · [Design System dos formulários](../docs/design-system.md)
+[Autenticação e permissões](../docs/autenticacao.md) · [Catálogo e API](../docs/catalogo.md) · [Design System](../docs/design-system.md) · [Arquitetura](../docs/arquitetura.md)
 
 ## Desempenho
 
@@ -259,7 +258,7 @@ A integração com o cardápio V8.12.14 opera em `/homologacao/`, na mesma orige
 
 O checkout preenche o resumo comercial no WhatsApp após a cotação. Nome, endereço e observações ficam disponíveis somente na cópia integral. Use o código `WEB-…` recebido na conversa como referência comercial no registro manual. O pedido criado no Mission Control recebe seu próprio código ORB. [Checklist do WhatsApp](../docs/checkout-whatsapp.md)
 
-A [entrega de fechamento V9.8.12](../docs/fechamento-v9812.md) registra a cobertura de CI e os aceites pendentes de infraestrutura.
+O [fechamento inicial V9.8.12](../docs/fechamento-v9812.md) registra a cobertura de CI e as verificações da candidata anterior.
 
 A [Release Candidate V9.8.12 e V8.12.14](../docs/release-candidate-v9812.md) fixa o SHA do runtime e o roteiro de TLS, grants, restauração e desativação das contas temporárias.
 
@@ -295,7 +294,7 @@ A [retomada com Supavisor](../docs/aceite-remoto-v9812.md#retomada-quando-o-supa
 
 ### Convites de funcionários
 
-A área Equipe permite ao OWNER emitir links individuais de função EMPLOYEE, válidos por 48 horas, de uso único e revogáveis. O convidado informa o e-mail vinculado, nome e senha, e entra pela página de login após aceitar. O link contém o token apenas no fragmento da URL, apagado da barra após abrir; o banco guarda somente o digest. A emissão é a única resposta que contém o token. A migration `0016_employee_invitations` adiciona a tabela; atualize grants e valide a restauração antes de publicar, sem aplicar em produção antecipadamente. O convite não amplia os privilégios existentes de EMPLOYEE. Backups antigos devem ser restaurados com a revisão e o utilitário correspondentes antes de avançar as migrations.
+A área Equipe permite ao OWNER emitir links individuais de função EMPLOYEE, válidos por 48 horas, de uso único e revogáveis. O convidado informa o e-mail vinculado, nome e senha, e entra pela página de login após aceitar. O link contém o token apenas no fragmento da URL, apagado da barra após abrir; o banco guarda somente o digest. A emissão é a única resposta que contém o token. A migration `0016_employee_invitations` adiciona a tabela; atualize grants e valide a restauração antes de publicar, sem aplicar em produção antecipadamente. Ao aceitar, o funcionário recebe as permissões do perfil EMPLOYEE, incluindo consulta de avaliações e operação de pedidos. Backups antigos devem ser restaurados com a revisão e o utilitário correspondentes antes de avançar as migrations.
 
 ### Ensaio local de recuperação 0013 → 0016 (Windows)
 

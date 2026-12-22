@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Homologação técnica · Cardápio V8.12.14 e Mission Control V9.8.12
+
+- Registra a validação do commit `ec8be8d` em homologação, com a revisão `0017_employee_deletion` no staging.
+- Consolida o [roteiro de apresentação e as evidências](docs/homologacao-final.md). O aceite comercial e a entrada em produção aguardam o proprietário.
+
 - Libera a consulta de Avaliações para funcionários e mantém respostas e moderação exclusivas dos proprietários.
 
 - Exibe a ação de limpar em Avaliações apenas quando há busca, filtros ou uma data para remover.

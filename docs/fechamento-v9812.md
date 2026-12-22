@@ -1,5 +1,7 @@
 # Fechamento técnico V9.8.12 e V8.12.14
 
+> Este documento preserva os checkpoints iniciais. Veja a [auditoria final de homologação](homologacao-final.md) para o estado publicado em `ec8be8d` e o aceite comercial pendente.
+
 > [RC vigente b3229e2](release-candidate-v9812.md) · As instruções de retomada do checkpoint de 4ac4b40 são históricas. Reconcilie o estado anterior antes de iniciar a nova RC em diretório separado. Não transfira o aceite do WhatsApp.
 
 V9.8.12 · [Relatório da retomada](retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original. Os registros iniciais abaixo são históricos. A suíte foi informada como aprovada pelo operador e requer reconciliação local.
