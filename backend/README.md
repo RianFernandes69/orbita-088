@@ -323,6 +323,8 @@ e solicita somente a senha postgres em prompt oculto. Após confirmar a suspens�
 externos com `MIGRAR STAGING`, pausa as roles operacionais, mantém a leitora em NOLOGIN e compara
 estrutura, hashes, contagens, totais e sequência ORB com o manifesto sob bloqueio das tabelas.
 A comparação, upgrade Alembic, `alembic check` e grants mínimos da tabela de convites ocorrem
-na mesma transação. Divergências causam rollback. O procedimento registra o resultado privado
+na mesma transação. No Supabase, se a membership de postgres possuir ADMIN/INHERIT mas não SET,
+a opção SET da concessão específica é habilitada apenas nesta transação, restaurada e conferida
+antes do commit e novamente após o commit. Divergências causam rollback. O procedimento registra o resultado privado
 `migracao-0016.json` e restaura as roles; não publica Preview nem altera produção.
 Se houver falha, confira a revisão e as roles antes de repetir.

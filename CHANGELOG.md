@@ -7,6 +7,8 @@
 
 - Adiciona migração transacional exclusiva do staging: confere o manifesto aprovado sob bloqueio, aplica Alembic até `0016`, valida grants da runtime sucessora e preserva NOLOGIN da leitora.
 
+- Corrige o `SET ROLE` do staging Supabase mediante alteração exclusivamente transacional da membership, restaurada antes do commit e conferida novamente ao concluir.
+
 ## Candidata QA · Convites de funcionários
 
 - Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.

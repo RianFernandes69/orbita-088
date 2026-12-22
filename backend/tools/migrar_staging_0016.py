@@ -29,13 +29,56 @@ def approved_manifest(directory):
     return transfer.manifest_from(backup)
 
 
+def owner_memberships(db, admin):
+    return db.execute(
+        "SELECT grantor::regrole::text, admin_option, inherit_option, set_option "
+        "FROM pg_auth_members WHERE roleid = %s::regrole AND member = %s::regrole ORDER BY grantor",
+        (ensayo.OWNER, admin),
+    ).fetchall()
+
+
+def enter_owner(db, admin):
+    # Supabase grants ADMIN and INHERIT but intentionally disables SET.
+    # Modify only the existing self-granted SET bit in this uncommitted transaction.
+    original = owner_memberships(db, admin)
+    if not db.execute("SELECT pg_has_role(%s, %s, 'SET')", (admin, ensayo.OWNER)).fetchone()[0]:
+        own = [row for row in original if row[0] == admin]
+        ensayo.require(own == [(admin, False, True, False)] and any(row[1] for row in original),
+                       'Membership de OWNER não corresponde ao estado esperado.')
+        db.execute(sql.SQL('GRANT {} TO {} WITH SET TRUE GRANTED BY {}').format(
+            sql.Identifier(ensayo.OWNER), sql.Identifier(admin), sql.Identifier(admin)))
+        expected = [(g, a, i, True if g == admin else v) for g, a, i, v in original]
+        ensayo.require(owner_memberships(db, admin) == expected, 'Membership temporária divergente.')
+        ensayo.require(db.execute("SELECT pg_has_role(%s, %s, 'SET')", (admin, ensayo.OWNER)).fetchone()[0],
+                       'SET ROLE temporário não confirmado.')
+        changed = True
+    else:
+        changed = False
+    db.execute(sql.SQL('SET LOCAL ROLE {}').format(sql.Identifier(ensayo.OWNER)))
+    return original, changed
+
+
+def leave_owner(db, admin, state):
+    original, changed = state
+    db.execute('RESET ROLE')
+    if changed:
+        db.execute(sql.SQL('GRANT {} TO {} WITH SET FALSE GRANTED BY {}').format(
+            sql.Identifier(ensayo.OWNER), sql.Identifier(admin), sql.Identifier(admin)))
+    ensayo.require(owner_memberships(db, admin) == original, 'Membership original não restaurada.')
+    if changed:
+        ensayo.require(not db.execute("SELECT pg_has_role(%s, %s, 'SET')", (admin, ensayo.OWNER)).fetchone()[0],
+                       'SET ROLE temporário ainda habilitado.')
+
+
 def upgrade_transaction(connection, manifest):
     db = connection.connection.driver_connection
     ensayo.require(db.execute('SELECT current_user, current_database()').fetchone() == ('postgres', 'postgres'),
                     'Identidade administrativa divergente.')
     db.execute("SET LOCAL lock_timeout = '5s'")
     db.execute("SET LOCAL statement_timeout = '120s'")
-    db.execute(sql.SQL('SET LOCAL ROLE {}').format(sql.Identifier(ensayo.OWNER)))
+    print('ETAPA: conferindo autorização de OWNER na transação.', flush=True)
+    membership = enter_owner(db, 'postgres')
+    print('ETAPA: comparando backup e banco sob bloqueio.', flush=True)
     db.execute(sql.SQL('SET LOCAL search_path TO {}, pg_temp').format(sql.Identifier(ensayo.SCHEMA)))
     connection.dialect.default_schema_name = ensayo.SCHEMA
     # Lock all restored tables, including migration state, before comparing data.
@@ -68,6 +111,8 @@ def upgrade_transaction(connection, manifest):
                     'Revisão final divergente.')
     ensayo.require(db.execute("SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'mission_control.admin_employee_invitations'::regclass").fetchone() == (ensayo.OWNER,),
                     'Proprietário da tabela de convites divergente.')
+    leave_owner(db, 'postgres', membership)
+    print('MEMBERSHIP_RESTAURADA=SIM', flush=True)
 
 
 def run(directory, ca):
@@ -83,6 +128,8 @@ def run(directory, ca):
         ensayo.require(admin.execute('SELECT version_num FROM mission_control.alembic_version').fetchone() == (ensayo.BASE,), 'Staging não está em 0013.')
         ensayo.require(ensayo.role_states(admin) == ensayo.EXPECTED and ensayo.writer_sessions(admin) == 0,
                         'Roles ou sessões divergentes.')
+        original_memberships = owner_memberships(admin, 'postgres')
+        original_set = admin.execute("SELECT pg_has_role('postgres', %s, 'SET')", (ensayo.OWNER,)).fetchone()[0]
         print('Confirme que processos administrativos externos continuam suspensos e staging não atende clientes reais.')
         ensayo.require(input('Digite MIGRAR STAGING para autorizar: ').strip() == 'MIGRAR STAGING', 'Cancelado.')
         with ensayo.pause_writers(admin, enable_reader=False):
@@ -96,6 +143,10 @@ def run(directory, ca):
             finally:
                 engine.dispose()
         ensayo.require(admin.execute('SELECT version_num FROM mission_control.alembic_version').fetchone() == (ensayo.FINAL,), 'Revisão final não confirmada.')
+        ensayo.require(owner_memberships(admin, 'postgres') == original_memberships and
+                       admin.execute("SELECT pg_has_role('postgres', %s, 'SET')", (ensayo.OWNER,)).fetchone()[0] == original_set,
+                       'Membership pós-transação divergente.')
+        print('MEMBERSHIP_POS_COMMIT=OK', flush=True)
     with (directory / 'migracao-0016.json').open('x', encoding='utf-8') as stream:
         json.dump({'revision': ensayo.FINAL, 'backup_atual': True, 'roles_restored': True,
                    'utc': datetime.now(UTC).isoformat()}, stream)
