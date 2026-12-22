@@ -160,7 +160,7 @@ function buildOffers(kind, open, showError) {
     return load;
 }
 
-export function setupMerchandising({ onExpired }) {
+export function setupMerchandising({ onExpired, canPublish }) {
     function showError(error, target) {
         if (error instanceof ApiError && error.status === 401) {
             onExpired(error);
@@ -184,10 +184,14 @@ export function setupMerchandising({ onExpired }) {
     reloads.promotions = buildOffers('promotions', open, showError);
     reloads.combos = buildOffers('combos', open, showError);
 
+    const visibleTabs = () => tabs.filter((tab) => tab.dataset.catalogTab !== 'publication' || canPublish());
+
     function activate(name, focus = false) {
-        const active = tabs.find((tab) => tab.dataset.catalogTab === name) ?? tabs[0];
+        const visible = visibleTabs();
+        const active = visible.find((tab) => tab.dataset.catalogTab === name) ?? visible[0];
         selected = active.dataset.catalogTab;
         for (const tab of tabs) {
+            tab.hidden = !visible.includes(tab);
             tab.setAttribute('aria-selected', String(tab === active));
             tab.tabIndex = tab === active ? 0 : -1;
             byId(tab.getAttribute('aria-controls')).hidden = tab !== active;
@@ -202,18 +206,20 @@ export function setupMerchandising({ onExpired }) {
         void reloads[selected]?.();
     }
 
-    for (const [index, tab] of tabs.entries()) {
+    for (const tab of tabs) {
         tab.addEventListener('click', () => activate(tab.dataset.catalogTab));
         tab.addEventListener('keydown', (event) => {
+            const visible = visibleTabs();
+            const index = visible.indexOf(tab);
             const destination = {
-                ArrowLeft: (index + tabs.length - 1) % tabs.length,
-                ArrowRight: (index + 1) % tabs.length,
+                ArrowLeft: (index + visible.length - 1) % visible.length,
+                ArrowRight: (index + 1) % visible.length,
                 Home: 0,
-                End: tabs.length - 1
+                End: visible.length - 1
             }[event.key];
             if (destination === undefined) return;
             event.preventDefault();
-            activate(tabs[destination].dataset.catalogTab, true);
+            activate(visible[destination].dataset.catalogTab, true);
         });
     }
 

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 
 from app.api.access_dependencies import Database
-from app.api.v1.admin import Limit, MUTATION, Offset, Reader, Writer
+from app.api.v1.admin import Limit, MUTATION, Offset, Reader, Writer, require_team_scope
 from app.api.v1.auth import PrivateRoute
 from app.core.access import digest, hash_password
 from app.models.access import EmployeeInvitation, User
@@ -26,14 +26,17 @@ def view(invite: EmployeeInvitation) -> InvitationView:
         "expired" if invite.expires_at <= now() else "pending"
     )
     return InvitationView(
-        id=invite.id, email=invite.email, created_at=invite.created_at,
+        id=invite.id, email=invite.email, name=invite.name, role=invite.role, created_at=invite.created_at,
         expires_at=invite.expires_at, status=status,
     )
 
 
 @admin.get("", response_model=list[InvitationView])
-def list_invitations(_: Reader, db: Database, limit: Limit = 25, offset: Offset = 0):
-    records = db.scalars(select(EmployeeInvitation).order_by(
+def list_invitations(actor: Reader, db: Database, limit: Limit = 25, offset: Offset = 0):
+    query = select(EmployeeInvitation)
+    if actor.role != "OWNER":
+        query = query.where(EmployeeInvitation.role == "EMPLOYEE")
+    records = db.scalars(query.order_by(
         EmployeeInvitation.created_at.desc(), EmployeeInvitation.id.desc()
     ).limit(limit).offset(offset)).all()
     return [view(record) for record in records]
@@ -41,6 +44,7 @@ def list_invitations(_: Reader, db: Database, limit: Limit = 25, offset: Offset 
 
 @admin.post("", response_model=InvitationIssued, status_code=201, dependencies=MUTATION)
 def create_invitation(payload: InvitationCreate, actor: Writer, db: Database, request: Request):
+    require_team_scope(actor, payload.role)
     if db.scalar(select(User.id).where(User.email == payload.email)):
         raise HTTPException(409)
     current = now()
@@ -55,6 +59,7 @@ def create_invitation(payload: InvitationCreate, actor: Writer, db: Database, re
     token = token_urlsafe(32)
     invite = EmployeeInvitation(
         token_digest=digest(token), email=payload.email, issuer_id=actor.id,
+        name=payload.name, role=payload.role,
         created_at=current, expires_at=current + LIFETIME,
     )
     db.add(invite)
@@ -70,6 +75,7 @@ def revoke_invitation(invitation_id: UUID, actor: Writer, db: Database, request:
     invite = db.get(EmployeeInvitation, invitation_id, with_for_update=True)
     if invite is None:
         raise HTTPException(404)
+    require_team_scope(actor, invite.role)
     if view(invite).status != "pending":
         raise HTTPException(409)
     invite.revoked_at = now()
@@ -93,11 +99,13 @@ def accept_invitation(payload: InvitationAccept, db: Database, request: Request)
     if invite is None or view(invite).status != "pending" or invite.email != payload.email:
         raise HTTPException(409)
     issuer = db.get(User, invite.issuer_id, with_for_update=True)
-    if issuer is None or not issuer.active or issuer.role != "OWNER":
+    if issuer is None or not issuer.active or issuer.role not in {"OWNER", "MANAGER"}:
+        raise HTTPException(409)
+    if invite.role == "MANAGER" and issuer.role != "OWNER":
         raise HTTPException(409)
     if db.scalar(select(User.id).where(User.email == invite.email)):
         raise HTTPException(409)
-    user = User(name=payload.name, email=invite.email, role="EMPLOYEE",
+    user = User(name=payload.name, email=invite.email, role=invite.role,
                 password_hash=hash_password(payload.password))
     db.add(user)
     db.flush()

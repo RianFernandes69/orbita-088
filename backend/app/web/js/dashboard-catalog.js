@@ -266,7 +266,7 @@ function openEditor(kind, record) {
     fields.name.focus();
 }
 
-export function setupCatalog(onExpired) {
+export function setupCatalog(onExpired, canPublish) {
     function showError(error, target) {
         if (error.status === 401) return onExpired();
         const text =
@@ -476,7 +476,7 @@ export function setupCatalog(onExpired) {
         }
     });
 
-    const merchandising = setupMerchandising({ onExpired });
+    const merchandising = setupMerchandising({ onExpired, canPublish });
     byId('catalog-pick-image').addEventListener('click', () =>
         merchandising.pickImage((asset) => {
             form.elements.image.value = asset;

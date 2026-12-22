@@ -12,7 +12,7 @@ from app.db.base import Base
 class User(Base):
     __tablename__ = "admin_users"
     __table_args__ = (
-        CheckConstraint("role IN ('OWNER', 'EMPLOYEE')", name="ck_admin_role"),
+        CheckConstraint("role IN ('OWNER', 'MANAGER', 'EMPLOYEE')", name="ck_admin_role"),
         CheckConstraint("email = lower(btrim(email))", name="ck_admin_email"),
     )
 
@@ -85,6 +85,7 @@ class EmployeeInvitation(Base):
     __tablename__ = "admin_employee_invitations"
     __table_args__ = (
         CheckConstraint("email = lower(btrim(email))", name="ck_employee_invite_email"),
+        CheckConstraint("role IN ('MANAGER', 'EMPLOYEE')", name="ck_employee_invite_role"),
         CheckConstraint("expires_at > created_at", name="ck_employee_invite_expiry"),
         CheckConstraint(
             "NOT (accepted_at IS NOT NULL AND revoked_at IS NOT NULL) "
@@ -96,6 +97,8 @@ class EmployeeInvitation(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     token_digest: Mapped[str] = mapped_column(String(64), unique=True)
     email: Mapped[str] = mapped_column(String(254), index=True)
+    name: Mapped[str | None] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(12), default="EMPLOYEE", server_default="EMPLOYEE")
     issuer_id: Mapped[UUID] = mapped_column(ForeignKey("admin_users.id"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

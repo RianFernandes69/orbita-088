@@ -9,7 +9,8 @@ from sqlalchemy import select, text, update
 
 from app.api.access_dependencies import Database
 from app.api.v1.auth import PrivateRoute
-from app.api.v1.catalog import Owner
+from app.api.access_dependencies import require
+from app.models.access import User
 from app.models.public_menu import MenuRelease
 from app.schemas.access import Input
 from app.schemas.catalog import Asset
@@ -29,6 +30,9 @@ class Publish(Input):
     digest: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 
 
+Publisher = Annotated[User, Depends(require("catalog:publish"))]
+
+
 def lock_publication(db: Database):
     db.execute(text("LOCK TABLE catalog_menu_releases IN SHARE ROW EXCLUSIVE MODE"))
 
@@ -42,7 +46,7 @@ def metadata(release: MenuRelease) -> dict:
 
 
 @admin.get("/preview")
-def preview(_: Owner, db: Database):
+def preview(_: Publisher, db: Database):
     catalog = compile_catalog(db)
     return {
         "digest": signature(catalog),
@@ -51,7 +55,7 @@ def preview(_: Owner, db: Database):
 
 
 @admin.get("")
-def history(_: Owner, db: Database):
+def history(_: Publisher, db: Database):
     return [
         metadata(release)
         for release in db.scalars(
@@ -63,7 +67,7 @@ def history(_: Owner, db: Database):
 
 
 @admin.post("", status_code=201)
-def publish(payload: Publish, actor: Owner, db: Database, request: Request):
+def publish(payload: Publish, actor: Publisher, db: Database, request: Request):
     lock_publication(db)
     db.execute(
         text(
@@ -108,7 +112,7 @@ def publish(payload: Publish, actor: Owner, db: Database, request: Request):
 
 
 @admin.post("/{release_id}/restore")
-def restore(release_id: UUID, actor: Owner, db: Database, request: Request):
+def restore(release_id: UUID, actor: Publisher, db: Database, request: Request):
     lock_publication(db)
     release = db.get(MenuRelease, release_id)
     if not release:

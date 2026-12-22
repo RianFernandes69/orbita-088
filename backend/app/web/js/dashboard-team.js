@@ -64,7 +64,7 @@ function rowButton(label, handler) {
     return button;
 }
 
-function userRow(user) {
+function userRow(user, actor) {
     const row = element('li', undefined, 'team-person');
     const initials = user.name
         .trim()
@@ -77,6 +77,17 @@ function userRow(user) {
     avatar.setAttribute('aria-hidden', 'true');
     const info = element('div', undefined, 'team-identity');
     info.append(element('strong', user.name), element('small', user.email));
+    info.append(
+        element(
+            'small',
+            user.last_login_at
+                ? 'Último acesso · ' +
+                      auditTime.format(new Date(user.last_login_at)) +
+                      ', ' +
+                      auditDate.format(new Date(user.last_login_at))
+                : 'Sem acesso registrado'
+        )
+    );
     const role = element('span', auth.getRoleLabel(user), 'team-role');
     const status = element('span', user.active ? 'Ativa' : 'Inativa', 'team-account-state');
     status.dataset.active = String(user.active);
@@ -86,11 +97,11 @@ function userRow(user) {
     controls.setAttribute('role', 'group');
     controls.setAttribute('aria-label', 'Ações de ' + user.name);
     controls.append(
-        rowButton('Editar', () => openUserDialog('edit', user)),
-        rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user))
+        rowButton('Editar', () => openUserDialog('edit', user, actor)),
+        rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user, actor))
     );
-    if (user.role === 'EMPLOYEE' || (user.role === 'OWNER' && !user.active)) {
-        const remove = rowButton('Excluir', () => openUserDialog('delete', user));
+    if (actor.role === 'OWNER' && user.id !== actor.id && (user.role !== 'OWNER' || !user.active)) {
+        const remove = rowButton('Excluir', () => openUserDialog('delete', user, actor));
         remove.classList.add('team-delete');
         controls.append(remove);
     }
@@ -138,7 +149,10 @@ function auditRow(event) {
     for (const [label, value] of [
         ['Evento', event.id],
         ['Responsável', event.actor_id],
-        ['Recurso', event.review_id || event.order_id || event.review_order_id || event.catalog_resource_id || event.resource_id],
+        [
+            'Recurso',
+            event.review_id || event.order_id || event.review_order_id || event.catalog_resource_id || event.resource_id
+        ],
         ['Requisição', event.request_id]
     ]) {
         if (!value) continue;
@@ -219,7 +233,7 @@ async function loadPage(page, render, onExpired, offset = page.offset, filters) 
 
 let selected;
 
-function openUserDialog(mode, user) {
+function openUserDialog(mode, user, actor) {
     const form = byId('user-form');
     form.reset();
     selected = { mode, user };
@@ -236,6 +250,10 @@ function openUserDialog(mode, user) {
     byId('new-user-password').hidden = !creating;
     fields.password.disabled = !creating;
     fields.password.required = creating;
+    for (const option of fields.role.options) {
+        option.disabled = actor.role !== 'OWNER' && option.value !== 'EMPLOYEE';
+    }
+    fields.role.disabled = confirming || user?.id === actor.id;
     if (mode === 'edit') {
         fields.name.value = user.name;
         fields.email.value = user.email;
@@ -249,29 +267,37 @@ function openUserDialog(mode, user) {
           ? 'Nova conta'
           : 'Editar conta';
     if (deleting) {
-        byId('dialog-title').textContent = user.role === 'OWNER' ? 'Excluir proprietário inativo' : 'Excluir funcionário';
+        byId('dialog-title').textContent =
+            user.role === 'OWNER' ? 'Excluir proprietário inativo' : 'Excluir funcionário';
     }
     const detail = byId('dialog-detail');
     detail.hidden = !confirming;
     detail.textContent = deleting
         ? user.name + ' perderá o acesso e a conta não poderá ser reativada. O histórico será preservado.'
-        : confirming ? 'Conta de ' + user.name + '.' : '';
+        : confirming
+          ? 'Conta de ' + user.name + '.'
+          : '';
     showFeedback('', { target: byId('dialog-error') });
     openDialog(byId('user-dialog'));
     (confirming ? byId('cancel-user') : fields.name).focus();
 }
 
-export function setupTeam({ onExpired, onAccountChanged }) {
+export function setupTeam({ onExpired, onAccountChanged, getUser }) {
     const teamForm = byId('team-filters');
     const teamSubmit = teamForm.querySelector('button');
-    const selectedFilters = () =>
-        new URLSearchParams([...new FormData(teamForm)].filter(([, value]) => value.trim()));
+    const selectedFilters = () => new URLSearchParams([...new FormData(teamForm)].filter(([, value]) => value.trim()));
     let teamFilters = selectedFilters();
     const loadUsers = async (offset) => {
         if (users.busy) return;
         teamSubmit.disabled = true;
         try {
-            const count = await loadPage(users, (entries) => entries.map(userRow), onExpired, offset, teamFilters);
+            const count = await loadPage(
+                users,
+                (entries) => entries.map((entry) => userRow(entry, getUser())),
+                onExpired,
+                offset,
+                teamFilters
+            );
             const paging = !byId('team-prev').disabled || !byId('team-next').disabled;
             byId('team-pagination').hidden = !paging;
             if (count === 0) byId('team-status').textContent = 'Nenhuma conta encontrada para estes filtros.';
@@ -337,7 +363,7 @@ export function setupTeam({ onExpired, onAccountChanged }) {
     const confirm = form.querySelector('button[type="submit"]');
     const cancel = byId('cancel-user');
     const errorTarget = byId('dialog-error');
-    byId('create-user').addEventListener('click', () => openUserDialog('create'));
+    byId('create-user').addEventListener('click', () => openUserDialog('create', undefined, getUser()));
     cancel.addEventListener('click', () => requestDialogClose(dialog));
     dialog.addEventListener('cancel', (event) => {
         if (confirm.disabled) event.preventDefault();
@@ -387,6 +413,11 @@ export function setupTeam({ onExpired, onAccountChanged }) {
         }
     });
 
-    const loadInvitations = setupInvitations(onExpired);
-    return () => Promise.all([loadUsers(), loadInvitations()]);
+    const loadInvitations = setupInvitations(onExpired, getUser);
+    return () => {
+        const manager = getUser().role === 'MANAGER';
+        teamForm.elements.role.options.namedItem('filter-owner').disabled = manager;
+        teamForm.elements.role.options.namedItem('filter-manager').disabled = manager;
+        return Promise.all([loadUsers(), loadInvitations()]);
+    };
 }

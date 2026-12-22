@@ -15,7 +15,7 @@ from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.models.orders import Order, format_order_code
 from app.schemas.merchandising import FORTALEZA
-from app.schemas.access import AuditView, UserCreate, UserEdit, UserView
+from app.schemas.access import AuditView, Role, UserCreate, UserEdit, UserView
 from app.services.access import (
     audit,
     is_last_owner,
@@ -47,6 +47,11 @@ def get_user(db: Database, user_id: UUID, lock: bool = False) -> User:
     return user
 
 
+def require_team_scope(actor: User, role: str) -> None:
+    if actor.role != "OWNER" and role != "EMPLOYEE":
+        raise HTTPException(403)
+
+
 def commit_user(db: Database) -> None:
     try:
         db.commit()
@@ -62,10 +67,14 @@ def commit_user(db: Database) -> None:
 
 @router.get("/users", response_model=list[UserView])
 def users(
-    _: Reader, db: Database, limit: Limit = 25, offset: Offset = 0,
-    q: Annotated[str, Query(max_length=254)] = "", active: bool | None = None,
+    actor: Reader, db: Database, limit: Limit = 25, offset: Offset = 0,
+    q: Annotated[str, Query(max_length=254)] = "", active: bool | None = None, role: Role | None = None,
 ):
     query = select(User).where(User.deleted_at.is_(None))
+    if actor.role != "OWNER":
+        query = query.where(User.role == "EMPLOYEE")
+    if role is not None:
+        query = query.where(User.role == role)
     if active is not None:
         query = query.where(User.active.is_(active))
     term = q.strip()
@@ -76,12 +85,15 @@ def users(
 
 
 @router.get("/users/{user_id}", response_model=UserView)
-def user_details(user_id: UUID, _: Reader, db: Database):
-    return get_user(db, user_id)
+def user_details(user_id: UUID, actor: Reader, db: Database):
+    user = get_user(db, user_id)
+    require_team_scope(actor, user.role)
+    return user
 
 
 @router.post("/users", response_model=UserView, status_code=201, dependencies=MUTATION)
 def create_user(payload: UserCreate, actor: Writer, db: Database, request: Request):
+    require_team_scope(actor, payload.role)
     user = User(
         name=payload.name,
         email=payload.email,
@@ -114,6 +126,11 @@ def edit_user(
         and is_last_owner(db, user)
     ):
         raise HTTPException(409)
+    require_team_scope(actor, user.role)
+    if payload.role is not None and payload.role != user.role:
+        require_team_scope(actor, payload.role)
+        if actor.id == user.id:
+            raise HTTPException(403)
     restricted = (
         payload.email is not None
         and payload.email != user.email
@@ -143,6 +160,7 @@ def set_active(
     user_id: UUID, active: bool, actor: User, db: Database, request: Request
 ) -> User:
     user = get_user(db, user_id, lock=True)
+    require_team_scope(actor, user.role)
     if not active and is_last_owner(db, user):
         raise HTTPException(409)
     if user.active != active:
@@ -176,7 +194,7 @@ def activate(user_id: UUID, actor: Writer, db: Database, request: Request):
 @router.delete("/users/{user_id}", status_code=204, dependencies=MUTATION)
 def delete_user(user_id: UUID, actor: Writer, db: Database, request: Request):
     user = get_user(db, user_id, lock=True)
-    if user.id == actor.id or (user.role == "OWNER" and user.active):
+    if actor.role != "OWNER" or user.id == actor.id or (user.role == "OWNER" and user.active):
         raise HTTPException(403)
     revoke_sessions(db, user)
     user.active = False

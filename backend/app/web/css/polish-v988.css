@@ -465,7 +465,7 @@
 
 #team-filters {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) auto;
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(8rem, 11rem)) auto;
     align-items: end;
     gap: 10px;
     margin-block-end: 12px;
@@ -551,10 +551,10 @@
 
 @media (max-width: 720px) {
     #team-filters {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    #team-filters label:first-child {
+    #team-filters :is(label:first-child, button[type='submit']) {
         grid-column: 1 / -1;
     }
 

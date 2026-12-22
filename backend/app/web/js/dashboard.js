@@ -5,7 +5,15 @@ import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { setupTeam } from './dashboard-team.js';
-import { byId, dateTime, element, icon, message, renderDashboardIcons, showFeedback } from './dashboard-ui.js?v=9.8.12-mobile.3';
+import {
+    byId,
+    dateTime,
+    element,
+    icon,
+    message,
+    renderDashboardIcons,
+    showFeedback
+} from './dashboard-ui.js?v=9.8.12-mobile.3';
 
 // NAVEGAÇÃO E PERMISSÕES
 
@@ -52,7 +60,12 @@ window.addEventListener('pageshow', (event) => {
 });
 
 function allowed(route) {
-    return Object.hasOwn(sections, route) && (!sections[route][4] || auth.isOwner(currentUser));
+    return (
+        Object.hasOwn(sections, route) &&
+        (!sections[route][4] ||
+            auth.isOwner(currentUser) ||
+            (currentUser?.role === 'MANAGER' && ['produtos', 'equipe'].includes(route)))
+    );
 }
 
 function goToLogin() {
@@ -66,6 +79,7 @@ function goToLogin() {
 
 const loadTeam = setupTeam({
     onExpired: goToLogin,
+    getUser: () => currentUser,
     async onAccountChanged(id) {
         if (id !== currentUser.id) return true;
         const user = await auth.getCurrentUser();
@@ -132,21 +146,26 @@ function buildNavigation() {
                 return link;
             })
     );
-    phoneNav.replaceChildren(...phoneRoutes.filter(allowed).map((route) => {
-        const [label, , iconName] = sections[route];
-        const link = element('a');
-        link.href = '#' + route;
-        link.setAttribute('aria-label', label);
-        link.title = label;
-        link.append(icon(route === 'visao-geral' ? 'home' : iconName));
-        return link;
-    }));
+    phoneNav.replaceChildren(
+        ...phoneRoutes.filter(allowed).map((route) => {
+            const [label, , iconName] = sections[route];
+            const link = element('a');
+            link.href = '#' + route;
+            link.setAttribute('aria-label', label);
+            link.title = label;
+            link.append(icon(route === 'visao-geral' ? 'home' : iconName));
+            return link;
+        })
+    );
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
 const isOwner = () => auth.isOwner(currentUser);
-const loadReviews = setupReviews({ onExpired: goToLogin, canModerate: isOwner });
-const loadCatalog = setupCatalog(goToLogin);
+const loadReviews = setupReviews({
+    onExpired: goToLogin,
+    canModerate: () => isOwner() || currentUser?.role === 'MANAGER'
+});
+const loadCatalog = setupCatalog(goToLogin, isOwner);
 const orders = setupOrders({ onExpired: goToLogin, isOwner });
 const loadOverview = setupOverview({ onExpired: goToLogin, isOwner });
 

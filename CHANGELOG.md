@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Gerenciamento de equipe
+
+- Perfil Gerente para catálogo, promoções, moderação e contas operacionais, com publicação, finanças e configurações críticas reservadas ao proprietário.
+- Convites com nome e nível de acesso, preservação dos convites existentes, filtros por perfil e opção de compartilhar o link.
+
 ## Homologação técnica · Cardápio V8.12.14 e Mission Control V9.8.12
 
 - Registra a validação do commit `ec8be8d` em homologação, com a revisão `0017_employee_deletion` no staging.
@@ -24,7 +29,6 @@
 - Compacta a distribuição de notas e mostra a proporção de avaliações por resultado.
 - Destaca a confirmação do convite e o botão de entrada no Mission Control.
 - Adiciona exclusão de funcionários por proprietários, com encerramento das sessões e preservação dos vínculos históricos.
-
 
 ## QA · Mission Control · Avaliações
 

@@ -22,7 +22,8 @@ Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
 Password = Annotated[str, StringConstraints(min_length=12, max_length=256)]
-Role = Literal["OWNER", "EMPLOYEE"]
+Role = Literal["OWNER", "MANAGER", "EMPLOYEE"]
+InvitationRole = Literal["MANAGER", "EMPLOYEE"]
 
 
 class Input(BaseModel):
@@ -88,8 +89,8 @@ class AuditView(BaseModel):
 
 class InvitationCreate(Input):
     email: Email
-    # O sistema possui apenas OWNER e EMPLOYEE; convites nunca criam OWNER.
-    role: Literal["EMPLOYEE"] = "EMPLOYEE"
+    name: Name | None = None
+    role: InvitationRole = "EMPLOYEE"
 
 
 class InvitationAccept(Input):
@@ -102,7 +103,8 @@ class InvitationAccept(Input):
 class InvitationView(BaseModel):
     id: UUID
     email: str
-    role: Literal["EMPLOYEE"] = "EMPLOYEE"
+    name: str | None = None
+    role: InvitationRole = "EMPLOYEE"
     created_at: datetime
     expires_at: datetime
     status: Literal["pending", "accepted", "expired", "revoked"]

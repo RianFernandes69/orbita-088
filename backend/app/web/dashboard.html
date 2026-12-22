@@ -216,18 +216,34 @@
                                     <label for="review-start">Data inicial</label>
                                     <div class="review-date-control">
                                         <input type="date" id="review-start" name="start" />
-                                        <button class="button" type="button" data-review-date="review-start"
-                                            aria-label="Abrir calendário da data inicial" aria-haspopup="dialog"
-                                            aria-controls="review-calendar" hidden>Calendário</button>
+                                        <button
+                                            class="button"
+                                            type="button"
+                                            data-review-date="review-start"
+                                            aria-label="Abrir calendário da data inicial"
+                                            aria-haspopup="dialog"
+                                            aria-controls="review-calendar"
+                                            hidden
+                                        >
+                                            Calendário
+                                        </button>
                                     </div>
                                 </div>
                                 <div class="review-date-field">
                                     <label for="review-end">Data final</label>
                                     <div class="review-date-control">
                                         <input type="date" id="review-end" name="end" />
-                                        <button class="button" type="button" data-review-date="review-end"
-                                            aria-label="Abrir calendário da data final" aria-haspopup="dialog"
-                                            aria-controls="review-calendar" hidden>Calendário</button>
+                                        <button
+                                            class="button"
+                                            type="button"
+                                            data-review-date="review-end"
+                                            aria-label="Abrir calendário da data final"
+                                            aria-haspopup="dialog"
+                                            aria-controls="review-calendar"
+                                            hidden
+                                        >
+                                            Calendário
+                                        </button>
                                     </div>
                                 </div>
                                 <label
@@ -326,16 +342,34 @@
                                 <h2>Contas administrativas</h2>
                                 <button class="button primary" id="create-user" type="button">Nova conta</button>
                             </div>
-                            <form id="team-filters" class="team-filters" role="search" aria-label="Contas administrativas">
-                                <label>Buscar conta
+                            <form
+                                id="team-filters"
+                                class="team-filters"
+                                role="search"
+                                aria-label="Contas administrativas"
+                            >
+                                <label
+                                    >Buscar conta
                                     <input type="search" name="q" maxlength="254" placeholder="Nome ou e-mail" />
                                 </label>
-                                <label>Situação
+                                <label
+                                    >Situação
                                     <span class="select-field">
                                         <select name="active">
                                             <option value="true">Ativas</option>
                                             <option value="false">Inativas</option>
                                             <option value="">Todas</option>
+                                        </select>
+                                    </span>
+                                </label>
+                                <label
+                                    >Nível de acesso
+                                    <span class="select-field">
+                                        <select name="role">
+                                            <option value="">Todos</option>
+                                            <option value="OWNER" id="filter-owner">Proprietário</option>
+                                            <option value="MANAGER" id="filter-manager">Gerente</option>
+                                            <option value="EMPLOYEE">Funcionário</option>
                                         </select>
                                     </span>
                                 </label>
@@ -349,11 +383,33 @@
                             </div>
                         </article>
                         <article class="panel" aria-labelledby="employee-invite-title">
-                            <div class="panel-heading"><h2 id="employee-invite-title">Convites de funcionários</h2></div>
+                            <div class="panel-heading">
+                                <h2 id="employee-invite-title">Convites de funcionários</h2>
+                            </div>
                             <form id="employee-invite-form" class="team-inline-form">
-                                <label>E-mail do funcionário
-                                    <input name="email" type="email" autocomplete="off" maxlength="254"
-                                        aria-describedby="employee-invite-help" required />
+                                <label
+                                    >Nome completo
+                                    <input name="name" autocomplete="off" maxlength="120" required />
+                                </label>
+                                <label
+                                    >E-mail do funcionário
+                                    <input
+                                        name="email"
+                                        type="email"
+                                        autocomplete="off"
+                                        maxlength="254"
+                                        aria-describedby="employee-invite-help"
+                                        required
+                                    />
+                                </label>
+                                <label
+                                    >Nível de acesso
+                                    <span class="select-field">
+                                        <select name="role">
+                                            <option value="EMPLOYEE">Funcionário</option>
+                                            <option value="MANAGER" id="invite-manager">Gerente</option>
+                                        </select>
+                                    </span>
                                 </label>
                                 <button class="button primary" type="submit">Gerar convite</button>
                             </form>
@@ -362,16 +418,23 @@
                             <div id="employee-invite-link-box" class="form-stack" hidden>
                                 <label>Link individual <input id="employee-invite-link" type="text" readonly /></label>
                                 <button class="button" type="button" id="employee-invite-copy">Copiar link</button>
-                                <p class="muted">Compartilhe somente com o destinatário. O link não será exibido novamente.</p>
+                                <a class="button" id="employee-invite-share" target="_blank" rel="noopener noreferrer"
+                                    >Compartilhar pelo WhatsApp</a
+                                >
+                                <p class="muted">
+                                    Compartilhe somente com o destinatário. O link não será exibido novamente.
+                                </p>
                             </div>
                             <ul class="data-list" id="employee-invite-list" aria-label="Convites enviados"></ul>
                             <p id="employee-invite-empty" class="muted" hidden>Nenhum convite enviado.</p>
                             <div class="pagination" id="employee-invite-pagination" hidden>
-                                <button class="button" type="button" id="employee-invite-prev" disabled>Anterior</button>
+                                <button class="button" type="button" id="employee-invite-prev" disabled>
+                                    Anterior
+                                </button>
                                 <button class="button" type="button" id="employee-invite-next" disabled>Próxima</button>
                             </div>
                         </article>
-                        <article class="panel audit-panel">
+                        <article class="panel audit-panel" data-owner hidden>
                             <div class="panel-heading">
                                 <h2>Registro de atividades</h2>
                             </div>
@@ -1130,7 +1193,8 @@
                     <button class="button" type="button" id="review-calendar-next" aria-label="Próximo mês">›</button>
                 </div>
                 <div class="review-calendar-weekdays" aria-hidden="true">
-                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span
+                    ><span>Sáb</span>
                 </div>
                 <div id="review-calendar-days" role="group" aria-labelledby="review-calendar-month"></div>
                 <div class="dialog-actions">
@@ -1152,6 +1216,7 @@
                             <span class="select-field"
                                 ><select id="user-role" name="role">
                                     <option value="EMPLOYEE">Funcionário</option>
+                                    <option value="MANAGER">Gerente</option>
                                     <option value="OWNER">Proprietário</option>
                                 </select></span
                             ></label

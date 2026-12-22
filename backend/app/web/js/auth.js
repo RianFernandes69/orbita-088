@@ -119,6 +119,7 @@ function getRoleLabel(user) {
     const labels = {
         OWNER: 'Proprietário',
 
+        MANAGER: 'Gerente',
         EMPLOYEE: 'Funcionário'
     };
 

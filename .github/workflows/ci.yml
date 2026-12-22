@@ -2,7 +2,7 @@ name: Validação
 
 on:
     push:
-        branches: [main, 'feature/**']
+        branches: [main, 'feature/**', 'qa/orbita-088-candidata-final']
     pull_request:
         branches: [main, 'feature/**']
 

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 const owner = process.env.MC_TEST_OWNER;
 const password = process.env.MC_TEST_PASSWORD;
 
-test('gerente convida e funcionário aceita no celular', async ({ page, browser }) => {
+test('proprietário convida e funcionário aceita no celular', async ({ page, browser }) => {
     test.skip(!owner || !password, 'Configure uma conta OWNER descartável.');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/mission-control/login');
@@ -15,6 +15,7 @@ test('gerente convida e funcionário aceita no celular', async ({ page, browser 
     await page.goto('/mission-control/dashboard#equipe');
 
     const email = 'invite-' + randomUUID() + '@example.test';
+    await page.locator('#employee-invite-form input[name="name"]').fill('Funcionário teste');
     await page.locator('#employee-invite-form input[name="email"]').fill(email);
     await page.getByRole('button', { name: 'Gerar convite' }).click();
     const link = page.locator('#employee-invite-link');

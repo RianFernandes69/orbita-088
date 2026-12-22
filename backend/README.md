@@ -1,5 +1,7 @@
 # Mission Control V9.8.12
 
+A revisão `0018_management_roles` inclui Gerente (`MANAGER`) e o perfil dos convites. Contas `OWNER` e `EMPLOYEE` existentes mantêm seus níveis de acesso. Gerentes administram apenas atendentes, podem emitir convites de atendente e têm acesso a catálogo, ofertas e moderação. Publicação do cardápio, auditoria completa, configurações críticas e relatórios financeiros exigem proprietário.
+
 API administrativa da Órbita 088 em Python 3.13, FastAPI e PostgreSQL 17. O Mission Control gerencia pedidos, catálogo, equipe e avaliações. O Cardápio em homologação lê o catálogo e as avaliações públicas na mesma origem e usa a API para cotar o carrinho.
 
 **Homologação técnica concluída** no commit `ec8be8d`, com o staging na revisão `0017_employee_deletion`. Consulte o [registro da auditoria e da apresentação](../docs/homologacao-final.md).

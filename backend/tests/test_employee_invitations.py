@@ -126,3 +126,44 @@ async def test_concurrent_acceptance_is_single_use(access, api_client):
         assert sorted(r.status_code for r in responses) == [204, 409]
         with Session(engine) as db:
             assert db.scalar(select(func.count()).select_from(User).where(User.email == email)) == 1
+
+
+@pytest.mark.postgres
+@pytest.mark.anyio
+async def test_manager_invitation_and_team_scope(access, api_client):
+    app, engine = access
+    owner_id = owner(engine)
+    manager_email = "manager@example.test"
+    staff_email = "attendant@example.test"
+    users = API + "/admin/users"
+    async with api_client(app) as admin, api_client(app) as manager, api_client(app) as staff:
+        assert (await login(admin)).status_code == 200
+        issued = await admin.post(PATH, headers=HEADERS, json={
+            "email": manager_email, "name": "Gerente teste", "role": "MANAGER"
+        })
+        assert issued.status_code == 201
+        assert (await manager.post(ACCEPT, headers=HEADERS, json={
+            "token": issued.json()["token"], "email": manager_email,
+            "name": "Gerente teste", "password": PASSWORD
+        })).status_code == 204
+        assert (await login(manager, email=manager_email)).json()["role"] == "MANAGER"
+        blocked_invite = await manager.post(PATH, headers=HEADERS, json={
+            "email": "other-manager@example.test", "role": "MANAGER"
+        })
+        assert blocked_invite.status_code == 403
+        assert (await manager.get(f"{users}/{owner_id}")).status_code == 403
+        assert (await manager.post(f"{users}/{owner_id}/deactivate", headers=HEADERS)).status_code == 403
+        assert (await manager.get(API + "/admin/catalog/publication/preview")).status_code == 403
+        assert (await manager.get(API + "/admin/catalog/categories")).status_code == 200
+        invitation = await manager.post(PATH, headers=HEADERS, json={"email": staff_email})
+        assert invitation.status_code == 201
+        assert (await staff.post(ACCEPT, headers=HEADERS, json={
+            "token": invitation.json()["token"], "email": staff_email,
+            "name": "Atendente teste", "password": PASSWORD
+        })).status_code == 204
+        staff_id = (await login(staff, email=staff_email)).json()["id"]
+        assert [user["id"] for user in (await manager.get(users)).json()] == [staff_id]
+        assert (await manager.patch(f"{users}/{staff_id}", headers=HEADERS, json={"role": "MANAGER"})).status_code == 403
+        assert (await manager.delete(f"{users}/{staff_id}", headers=HEADERS)).status_code == 403
+        assert (await manager.post(f"{users}/{staff_id}/deactivate", headers=HEADERS)).status_code == 200
+        assert (await staff.get(API + "/auth/me")).status_code == 401

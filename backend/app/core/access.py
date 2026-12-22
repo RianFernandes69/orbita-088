@@ -25,6 +25,7 @@ PERMISSIONS = {
             "establishment:manage",
             "audit:read",
             "catalog:write",
+            "catalog:publish",
             "orders:operate",
             "orders:read_pii",
             "orders:discount",
@@ -34,6 +35,7 @@ PERMISSIONS = {
             "reviews:manage",
         }
     ),
+    "MANAGER": frozenset({"users:read", "users:write", "catalog:write", "orders:operate", "reviews:read", "reviews:manage"}),
     "EMPLOYEE": frozenset({"orders:operate", "reviews:read"}),
 }
 
