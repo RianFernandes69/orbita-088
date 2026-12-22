@@ -248,6 +248,7 @@ test.describe('dashboard com API e banco reais', () => {
         await page.getByRole('button', { name: 'Consultar atividades' }).click();
         const audit = page.locator('#audit-list');
         await expect(audit).toContainText('Conta desativada');
+        await page.getByText('Filtros avançados', { exact: true }).click();
         await page.getByLabel('Ação', { exact: true }).selectOption('user_deactivated');
         await page.getByRole('button', { name: 'Consultar atividades' }).click();
         const event = audit.locator('.audit-event').filter({ hasText: 'Conta editada' }).first();

@@ -360,6 +360,37 @@ test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }
     await expect(list.locator('li')).toHaveCount(0);
 });
 
+test('equipe · convites compactos e filtros avançados de atividades', async ({ page }) => {
+    const invitations = ['pending', 'accepted', 'revoked'].map((status, index) => ({
+        id: String(index),
+        email: 'funcionario-de-homologacao-com-email-longo@example.invalid',
+        status,
+        created_at: '2026-12-22T12:00:00Z',
+        expires_at: '2026-12-24T12:00:00Z'
+    }));
+    await page.route('**/admin/employee-invitations?*', (route) => route.fulfill({ json: invitations }));
+    for (const width of [320, 1440]) {
+        await page.setViewportSize({ width, height: 850 });
+        await page.goto(dashboard + '#equipe');
+        const list = page.locator('#employee-invite-list');
+        const rows = list.locator('li');
+        await expect(rows).toHaveCount(3);
+        await expect(rows.first()).toContainText('Vence em');
+        await expect(rows.nth(1)).toContainText('Criado em');
+        await expect(list.getByRole('button', { name: 'Revogar' })).toHaveCount(1);
+        await expect(page.locator('#employee-invite-pagination')).toBeHidden();
+        const filters = page.locator('#audit-filters');
+        await expect(filters.getByLabel('Responsável')).toBeHidden();
+        await filters.getByText('Filtros avançados', { exact: true }).click();
+        await filters.getByLabel('Responsável').fill('Operação');
+        const request = page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/admin/audit'));
+        await filters.getByRole('button', { name: 'Consultar atividades' }).click();
+        expect(new URL((await request).url()).searchParams.get('actor')).toBe('Operação');
+        await geometry(page, '.team-inline-form :is(input, select, button), .employee-invite-row > *');
+        await filters.getByText('Filtros avançados', { exact: true }).click();
+    }
+});
+
 test('auditoria · erro real, retry, referências e select compartilhado', async ({ page }) => {
     await page.route(
         '**/admin/audit?*',

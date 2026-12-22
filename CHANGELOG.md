@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Compacta o histórico de convites e recolhe os filtros avançados do registro de atividades.
+
 - Adiciona busca por nome ou e-mail e filtro de situação nas contas administrativas. A tela abre com as contas ativas.
 
 ## QA · Avaliações e Equipe

@@ -858,15 +858,117 @@
 
 /* Auditoria e categorias */
 
-#audit-filters {
+.team-inline-form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-    gap: 8px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
+    gap: 10px;
 }
 
-#audit-filters > label {
+.team-inline-form label {
+    display: grid;
+    gap: 5px;
     min-inline-size: 0;
+    font-size: var(--font-sm);
+}
+
+.team-inline-form input {
+    min-inline-size: 0;
+}
+
+#employee-invite-help {
+    margin-block: 6px 12px;
+    font-size: var(--font-sm);
+}
+
+#employee-invite-status:empty,
+#audit-status:empty,
+#employee-invite-pagination[hidden] {
+    display: none;
+}
+
+#employee-invite-list > .employee-invite-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 6rem);
+    align-items: center;
+    gap: 10px;
+    padding-block: 10px;
+}
+
+.employee-invite-identity {
+    display: grid;
+    gap: 3px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.employee-invite-identity time {
+    color: var(--color-text-secondary);
+    font-size: var(--font-xs);
+}
+
+.employee-invite-state {
+    justify-self: start;
+    padding: 3px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    font-size: var(--font-xs);
+}
+
+.employee-invite-state[data-status='accepted'] {
+    color: var(--color-success);
+}
+
+.employee-invite-state[data-status='pending'] {
+    color: var(--color-warning);
+}
+
+.employee-invite-row > button {
+    justify-self: end;
+}
+
+.audit-advanced {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+}
+
+.audit-advanced > summary {
+    width: fit-content;
+    min-block-size: 44px;
+    padding-block: 10px;
+    cursor: pointer;
+}
+
+.audit-advanced:not([open]) .audit-advanced-fields {
+    display: none;
+}
+
+.audit-advanced-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    align-items: end;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+@media (max-width: 540px) {
+    .team-inline-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .team-inline-form > button {
+        justify-self: start;
+    }
+
+    #employee-invite-list > .employee-invite-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .employee-invite-identity {
+        grid-column: 1 / -1;
+    }
 }
 
 #audit-state:empty {

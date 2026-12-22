@@ -4,6 +4,9 @@ import { byId, element, message } from './dashboard-ui.js';
 const endpoint = '/admin/employee-invitations';
 const statuses = { pending: 'Pendente', accepted: 'Aceito', expired: 'Expirado', revoked: 'Revogado' };
 const pageSize = 20;
+const timeFormat = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Fortaleza', dateStyle: 'short', timeStyle: 'short'
+});
 
 export function setupInvitations(onExpired) {
     const form = byId('employee-invite-form');
@@ -12,6 +15,8 @@ export function setupInvitations(onExpired) {
     const submit = form.querySelector('button');
     const previous = byId('employee-invite-prev');
     const next = byId('employee-invite-next');
+    const pagination = byId('employee-invite-pagination');
+    const empty = byId('employee-invite-empty');
     const link = byId('employee-invite-link');
     const box = byId('employee-invite-link-box');
     let offset = 0;
@@ -28,15 +33,22 @@ export function setupInvitations(onExpired) {
         if (busy) return;
         busy = true;
         previous.disabled = next.disabled = true;
+        list.setAttribute('aria-busy', 'true');
+        empty.hidden = true;
         try {
             const records = await api.get(endpoint + '?limit=21&offset=' + position);
             list.replaceChildren(...records.slice(0, pageSize).map((record) => {
-                const row = element('li');
-                const info = element('div', undefined, 'form-stack');
-                info.append(element('strong', record.email),
-                    element('small', statuses[record.status]),
-                    element('small', 'Validade: ' + new Date(record.expires_at).toLocaleString('pt-BR')));
-                if (record.status === 'pending') {
+                const row = element('li', undefined, 'employee-invite-row');
+                const info = element('div', undefined, 'employee-invite-identity');
+                const pending = record.status === 'pending';
+                const timestamp = pending ? record.expires_at : record.created_at;
+                const time = element('time', (pending ? 'Vence em ' : 'Criado em ') + timeFormat.format(new Date(timestamp)));
+                time.dateTime = timestamp;
+                info.append(element('strong', record.email), time);
+                const badge = element('span', statuses[record.status], 'employee-invite-state');
+                badge.dataset.status = record.status;
+                row.append(info, badge);
+                if (pending) {
                     const revoke = element('button', 'Revogar', 'button');
                     revoke.type = 'button';
                     revoke.addEventListener('click', async () => {
@@ -52,11 +64,11 @@ export function setupInvitations(onExpired) {
                             revoke.disabled = false;
                         }
                     });
-                    info.append(revoke);
+                    row.append(revoke);
                 }
-                row.append(info);
                 return row;
             }));
+            empty.hidden = records.length > 0 || position > 0;
             offset = position;
             previous.disabled = offset === 0;
             next.disabled = records.length <= pageSize || offset + pageSize > 100000;
@@ -64,6 +76,8 @@ export function setupInvitations(onExpired) {
             list.replaceChildren();
             fail(error);
         } finally {
+            pagination.hidden = previous.disabled && next.disabled;
+            list.removeAttribute('aria-busy');
             busy = false;
         }
     }
