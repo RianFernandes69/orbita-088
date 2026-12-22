@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Redesenha Avaliações com um estado vazio compacto e gráficos de distribuição e composição mais claros quando há dados.
+
 - Compacta o histórico de convites e recolhe os filtros avançados do registro de atividades.
 
 - Adiciona busca por nome ou e-mail e filtro de situação nas contas administrativas. A tela abre com as contas ativas.

@@ -1,7 +1,7 @@
 import { bars } from './dashboard-reports.js';
 import { moduleLoading, moduleState } from './module-states.js';
 import { api } from './api.js';
-import { dateTime, byId, element, message, showFeedback } from './dashboard-ui.js';
+import { dateTime, byId, element, icon, message, showFeedback } from './dashboard-ui.js';
 
 const endpoint = '/admin/reviews';
 const pageSize = 20;
@@ -128,7 +128,11 @@ export function setupReviews(onExpired) {
     }
 
     function renderIndicators({ total, average, distribution, evolution, pending }) {
-        const trend = element('details');
+        if (!total) {
+            statistics.replaceChildren();
+            return;
+        }
+        const trend = element('details', undefined, 'review-trend');
         const daily = element('ul', undefined, 'data-list');
         for (const { date, total, average } of evolution) {
             daily.append(
@@ -141,14 +145,16 @@ export function setupReviews(onExpired) {
         trend.append(element('summary', 'Evolução diária dos últimos 90 dias com avaliações'), daily);
         const { positive, neutral, negative, satisfaction, counts } = reviewSummary(total, distribution);
         const cards = element('dl', undefined, 'review-scorecards');
-        for (const [label, value] of [
-            ['Nota média', average === null ? '—' : number.format(average) + '/5'],
-            ['Avaliações', total],
-            ['Satisfação', satisfaction === null ? '—' : number.format(satisfaction) + '%'],
-            ['Pendentes de moderação', pending]
+        for (const [symbol, label, value] of [
+            ['star', 'Nota média', average === null ? '—' : number.format(average) + '/5'],
+            ['receipt', 'Avaliações', number.format(total)],
+            ['bars', 'Satisfação', satisfaction === null ? '—' : number.format(satisfaction) + '%'],
+            ['clock', 'Pendentes de moderação', number.format(pending)]
         ]) {
             const card = element('div', undefined, 'review-scorecard');
-            card.append(element('dt', label), element('dd', String(value)));
+            const term = element('dt');
+            term.append(icon(symbol), element('span', label));
+            card.append(term, element('dd', String(value)));
             cards.append(card);
         }
         statistics.replaceChildren(cards);
@@ -162,41 +168,35 @@ export function setupReviews(onExpired) {
                 ])
             )
         );
+        const composition = element('div', undefined, 'review-composition');
+        composition.setAttribute('aria-hidden', 'true');
         const sentiment = element('dl', undefined, 'review-sentiment');
-        for (const [tone, label, value] of [
-            ['positive', 'Positivas', positive],
-            ['neutral', 'Neutras', neutral],
-            ['negative', 'Negativas', negative]
+        for (const [tone, label, range, value] of [
+            ['positive', 'Positivas', '4 a 5 estrelas', positive],
+            ['neutral', 'Neutras', '3 a 3,5 estrelas', neutral],
+            ['negative', 'Negativas', '0,5 a 2,5 estrelas', negative]
         ]) {
+            if (value > 0) {
+                const segment = element('span');
+                segment.dataset.tone = tone;
+                segment.style.flexGrow = String(value);
+                composition.append(segment);
+            }
             const item = element('div');
             item.dataset.tone = tone;
-            const count = element('dd', String(value));
-            if (total) {
-                count.append(element('small', ' · ' + number.format(100 * value / total) + '%', 'muted'));
-            }
-            const meter = element('meter');
-            meter.min = 0;
-            meter.max = Math.max(1, total);
-            meter.value = value;
-            meter.setAttribute('aria-hidden', 'true');
-            count.append(meter);
-            item.append(element('dt', label), count);
+            const term = element('dt', label);
+            term.append(element('small', range));
+            const count = element('dd');
+            count.append(
+                element('strong', number.format(100 * value / total) + '%'),
+                element('small', value === 1 ? '1 avaliação' : number.format(value) + ' avaliações')
+            );
+            item.append(term, count);
             sentiment.append(item);
         }
         const summary = element('section', undefined, 'review-sentiment-panel');
-        summary.append(
-            element('h2', 'Satisfação'),
-            sentiment,
-            element(
-                'small',
-                total
-                    ? 'Notas de 4 a 5 contam como positivas.'
-                    : 'A satisfação será calculada quando houver avaliações.',
-                'muted'
-            )
-        );
+        summary.append(element('h2', 'Composição da satisfação'), composition, sentiment);
         const breakdown = element('div', undefined, 'review-breakdown');
-        breakdown.classList.toggle('review-breakdown-empty', !total);
         breakdown.append(distributionPanel, summary);
         statistics.append(breakdown, ...(evolution.length ? [trend] : []));
     }
@@ -219,18 +219,21 @@ export function setupReviews(onExpired) {
                 return await load();
             }
             renderIndicators(data);
-            results.replaceChildren(
-                ...(data.items.length
-                    ? data.items.map(reviewForm)
-                    : [
-                          moduleState(
-                              filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',
-                              filtered
-                                  ? 'Ajuste a busca ou limpe os filtros para ver o histórico.'
-                                  : 'As avaliações recebidas pelo cardápio aparecerão aqui.'
-                          )
-                      ])
-            );
+            history.dataset.empty = String(!data.items.length);
+            if (data.items.length) {
+                results.replaceChildren(...data.items.map(reviewForm));
+            } else {
+                const empty = moduleState(
+                    filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',
+                    filtered
+                        ? 'Ajuste a busca ou limpe os filtros para ver o histórico.'
+                        : 'As notas e os gráficos aparecem aqui depois da primeira avaliação.'
+                );
+                const symbol = element('span', undefined, 'review-empty-icon');
+                symbol.append(icon(filtered ? 'search' : 'star'));
+                empty.prepend(symbol);
+                results.replaceChildren(empty);
+            }
             history.hidden = false;
             previous.hidden = offset === 0;
             next.hidden = offset + pageSize >= data.total;

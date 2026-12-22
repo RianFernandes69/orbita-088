@@ -157,7 +157,7 @@ test('polimento · ranking real, editor, estados vazios e layout nos dois temas'
         await page.getByRole('searchbox', { name: 'Buscar' }).fill('sem-correspondencia-qa');
         await page.getByRole('button', { name: 'Filtrar' }).click();
         await expect(page.getByText('Nenhuma avaliação corresponde aos filtros.')).toBeVisible();
-        await expect(page.locator('.review-scorecard').first().locator('dd')).toHaveText('—');
+        await expect(page.locator('#review-indicators')).toBeHidden();
         await geometry(width);
         await go('Equipe', width);
         await expect(page.locator('#user-list .team-avatar').first()).toBeVisible();

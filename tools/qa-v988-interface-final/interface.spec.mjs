@@ -260,14 +260,8 @@ test('avaliações · indicadores e gráficos permanecem organizados sem dados',
         await page.setViewportSize({ width, height: 850 });
         await page.goto(dashboard + '#avaliacoes');
         await expect(page.locator('#review-results')).toContainText('Ainda não há avaliações.');
-        await expect(page.locator('.review-scorecard dd')).toHaveText(['—', '0', '—', '0']);
-        await expect(page.locator('.review-distribution meter')).toHaveCount(10);
-        await expect(page.locator('.review-sentiment dd')).toHaveText(['0', '0', '0']);
-        expect(
-            await page
-                .locator('.review-distribution meter')
-                .evaluateAll((meters) => meters.every((meter) => meter.value === 0))
-        ).toBe(true);
+        await expect(page.locator('#review-indicators')).toBeHidden();
+        await expect(page.locator('#review-results .review-empty-icon')).toBeVisible();
         await geometry(
             page,
             '#reviews :is(form, input, select, button, .review-scorecard, .review-breakdown, .review-history-panel, meter)'
@@ -285,6 +279,10 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
     for (const width of [320, 390, 1440]) {
         await page.setViewportSize({ width, height: 850 });
         await openReview(page);
+        await expect(page.locator('.review-distribution meter')).toHaveCount(10);
+        await expect(page.locator('.review-sentiment dd strong')).toHaveText(['50%', '50%', '0%']);
+        await expect(page.locator('.review-composition > span')).toHaveCount(2);
+        await geometry(page, '.review-breakdown :is(meter, dd, li), .review-scorecard');
         const form = page.locator('#review-filters');
         const toggle = form.locator('#review-filter-toggle');
         const advanced = form.locator('#review-advanced-filters');
