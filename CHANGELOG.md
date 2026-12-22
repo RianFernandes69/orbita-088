@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Adiciona um calendário integrado aos filtros de data de Avaliações, com navegação por teclado e atalhos de data.
+
 - Permite excluir proprietários inativos, com confirmação e preservação dos vínculos históricos.
 
 - Redesenha Avaliações com um estado vazio compacto, distribuição por estrelas e composição da satisfação.

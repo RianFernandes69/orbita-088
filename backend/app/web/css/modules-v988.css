@@ -630,6 +630,112 @@
     min-inline-size: 0;
 }
 
+.review-date-field {
+    display: grid;
+    gap: 6px;
+    min-inline-size: 0;
+}
+
+.review-date-control {
+    position: relative;
+    min-inline-size: 0;
+}
+
+.review-date-control.calendar-enhanced input {
+    padding-inline-end: 44px;
+}
+
+.review-date-control.calendar-enhanced input::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+.review-date-control > button {
+    position: absolute;
+    inset: 2px 2px 2px auto;
+    inline-size: 42px;
+    min-block-size: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-color: transparent;
+    color: var(--brand-ink);
+}
+
+.review-date-control > button[hidden] {
+    display: none;
+}
+
+.review-date-control > button svg {
+    inline-size: 19px;
+    block-size: 19px;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+}
+
+#review-calendar {
+    inline-size: min(26rem, calc(100% - 24px));
+    padding: clamp(12px, 4vw, 22px);
+}
+
+.review-calendar-navigation {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 8px;
+    margin-block: 6px 12px;
+    text-align: center;
+    font-weight: 700;
+}
+
+.review-calendar-navigation .button {
+    padding: 0;
+    font-size: 1.5rem;
+}
+
+#review-calendar-month {
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.review-calendar-weekdays,
+#review-calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    text-align: center;
+}
+
+.review-calendar-weekdays {
+    margin-block-end: 5px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-xs);
+}
+
+#review-calendar-days > button {
+    min-inline-size: 0;
+    min-block-size: 42px;
+    padding: 0;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    border-color: transparent;
+}
+
+#review-calendar-days > button[aria-current='date'] {
+    border-color: var(--brand-ink);
+}
+
+#review-calendar-days > button[aria-pressed='true'] {
+    background: var(--gradient-primary);
+    color: var(--color-text-inverse);
+}
+
+#review-calendar .dialog-actions {
+    margin-block-start: 12px;
+}
+
 .review-pagination {
     display: flex;
     flex-wrap: wrap;

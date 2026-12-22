@@ -211,8 +211,24 @@
                                 <button class="button primary" type="submit">Filtrar</button>
                             </div>
                             <div id="review-advanced-filters" class="review-advanced-filters" hidden>
-                                <label>Data inicial <input type="date" name="start" /></label>
-                                <label>Data final <input type="date" name="end" /></label>
+                                <div class="review-date-field">
+                                    <label for="review-start">Data inicial</label>
+                                    <div class="review-date-control">
+                                        <input type="date" id="review-start" name="start" />
+                                        <button class="button" type="button" data-review-date="review-start"
+                                            aria-label="Abrir calendário da data inicial" aria-haspopup="dialog"
+                                            aria-controls="review-calendar" hidden>Calendário</button>
+                                    </div>
+                                </div>
+                                <div class="review-date-field">
+                                    <label for="review-end">Data final</label>
+                                    <div class="review-date-control">
+                                        <input type="date" id="review-end" name="end" />
+                                        <button class="button" type="button" data-review-date="review-end"
+                                            aria-label="Abrir calendário da data final" aria-haspopup="dialog"
+                                            aria-controls="review-calendar" hidden>Calendário</button>
+                                    </div>
+                                </div>
                                 <label
                                     >Nota
                                     <span class="select-field"
@@ -1105,6 +1121,22 @@
                     <button class="button" type="button" data-action="remove">Remover opção</button>
                 </div>
             </template>
+            <dialog id="review-calendar" class="modal" aria-labelledby="review-calendar-title">
+                <h2 id="review-calendar-title">Escolher data</h2>
+                <div class="review-calendar-navigation">
+                    <button class="button" type="button" id="review-calendar-prev" aria-label="Mês anterior">‹</button>
+                    <p id="review-calendar-month" aria-live="polite"></p>
+                    <button class="button" type="button" id="review-calendar-next" aria-label="Próximo mês">›</button>
+                </div>
+                <div class="review-calendar-weekdays" aria-hidden="true">
+                    <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                </div>
+                <div id="review-calendar-days" role="group" aria-labelledby="review-calendar-month"></div>
+                <div class="dialog-actions">
+                    <button class="button" type="button" id="review-calendar-clear">Limpar data</button>
+                    <button class="button primary" type="button" id="review-calendar-today">Hoje</button>
+                </div>
+            </dialog>
             <dialog id="user-dialog" class="modal" aria-labelledby="dialog-title">
                 <form id="user-form" method="post" class="form-stack">
                     <h2 id="dialog-title"></h2>

@@ -297,8 +297,8 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         await expect(advanced).toBeVisible();
-        await form.getByLabel('Data inicial').fill('2026-12-01');
-        await form.getByLabel('Data final').fill('2026-12-22');
+        await form.getByLabel('Data inicial', { exact: true }).fill('2026-12-01');
+        await form.getByLabel('Data final', { exact: true }).fill('2026-12-22');
         await form.getByRole('combobox', { name: 'Nota', exact: true }).selectOption('5');
         await form.getByLabel('Situação').selectOption('pending');
         await expect(count).toHaveText('4');
@@ -326,6 +326,35 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
         await expect(page.locator('.review-admin-card')).toHaveCount(2);
         await geometry(page, '#review-filters :is(input, select, button)');
     }
+});
+
+test('avaliações · calendário por teclado, troca de mês e limpeza', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 850 });
+    await openReview(page);
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click();
+    const start = page.locator('#review-filters').getByLabel('Data inicial', { exact: true });
+    await start.fill('2026-12-31');
+    const startPicker = page.getByRole('button', { name: 'Abrir calendário da data inicial' });
+    await startPicker.click();
+    const calendar = page.getByRole('dialog', { name: 'Data inicial' });
+    await expect(calendar.getByRole('button', { name: /31 de dezembro de 2026/ })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(calendar.getByText('janeiro de 2027')).toBeVisible();
+    await geometry(page, '#review-calendar, #review-calendar button');
+    await page.keyboard.press('Enter');
+    await expect(start).toHaveValue('2027-01-01');
+    await expect(startPicker).toBeFocused();
+    await startPicker.click();
+    await calendar.getByRole('button', { name: 'Mês anterior' }).click();
+    await calendar.getByRole('button', { name: /15 de dezembro de 2026/ }).click();
+    await expect(start).toHaveValue('2026-12-15');
+    await startPicker.click();
+    await calendar.getByRole('button', { name: 'Limpar data' }).click();
+    await expect(start).toHaveValue('');
+    await page.getByRole('button', { name: 'Abrir calendário da data final' }).click();
+    await expect(page.getByRole('dialog', { name: 'Data final' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }) => {

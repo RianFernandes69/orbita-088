@@ -1,3 +1,4 @@
+import { setupReviewCalendar } from './review-calendar.js';
 import { bars } from './dashboard-reports.js';
 import { moduleLoading, moduleState } from './module-states.js';
 import { api } from './api.js';
@@ -50,6 +51,7 @@ function reviewStars(rating) {
 
 export function setupReviews(onExpired) {
     const filters = byId('review-filters');
+    setupReviewCalendar(filters);
     const feedback = byId('review-feedback');
     const statistics = byId('review-indicators');
     const results = byId('review-results');
