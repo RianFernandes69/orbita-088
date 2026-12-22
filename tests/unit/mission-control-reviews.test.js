@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reviewSummary } from '../../backend/app/web/js/dashboard-reviews.js';
+import { reviewFilterParams, reviewSummary } from '../../backend/app/web/js/dashboard-reviews.js';
 
 test('avaliações vazias mantêm as dez faixas zeradas e satisfação indisponível', () => {
     const summary = reviewSummary(0, {});
@@ -14,4 +14,34 @@ test('avaliações mantêm precisão de meia estrela e critérios de satisfaçã
     assert.deepEqual([summary.positive, summary.neutral, summary.negative, summary.satisfaction], [5, 3, 2, 50]);
     assert.equal(summary.counts[4.5], 2);
     assert.equal(summary.counts[1.5], 0);
+});
+
+test('busca preserva parâmetros avançados e conta somente os critérios selecionados', () => {
+    const { query, advancedCount } = reviewFilterParams(
+        [
+            ['q', 'Cliente teste'],
+            ['start', '2026-12-01'],
+            ['end', ''],
+            ['rating', '4.5'],
+            ['status', 'pending']
+        ],
+        20
+    );
+    assert.equal(advancedCount, 3);
+    assert.deepEqual(Object.fromEntries(query), {
+        offset: '20',
+        q: 'Cliente teste',
+        start: '2026-12-01',
+        rating: '4.5',
+        status: 'pending'
+    });
+    const cleared = reviewFilterParams([
+        ['q', ''],
+        ['start', ''],
+        ['end', ''],
+        ['rating', ''],
+        ['status', '']
+    ]);
+    assert.equal(cleared.advancedCount, 0);
+    assert.equal(cleared.query.toString(), 'offset=0');
 });

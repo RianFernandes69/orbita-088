@@ -27,6 +27,15 @@ export function reviewSummary(total, distribution) {
     };
 }
 
+export function reviewFilterParams(entries, offset = 0) {
+    const query = new URLSearchParams({ offset });
+    for (const [key, value] of entries) {
+        if (value) query.set(key, value);
+    }
+    const advancedCount = ['start', 'end', 'rating', 'status'].filter((key) => query.has(key)).length;
+    return { query, advancedCount };
+}
+
 export function setupReviews(onExpired) {
     const filters = byId('review-filters');
     const feedback = byId('review-feedback');
@@ -34,10 +43,24 @@ export function setupReviews(onExpired) {
     const results = byId('review-results');
     const history = byId('review-history').parentElement;
     const clear = byId('review-clear');
+    const toggle = byId('review-filter-toggle');
+    const advanced = byId('review-advanced-filters');
+    const count = byId('review-filter-count');
     const previous = byId('review-previous');
     const next = byId('review-next');
     let offset = 0;
     let generation = 0;
+
+    function setAdvancedOpen(open) {
+        advanced.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    function updateFilterCount(advancedCount) {
+        count.hidden = !advancedCount;
+        count.textContent = advancedCount ? String(advancedCount) : '';
+        toggle.dataset.filtered = String(Boolean(advancedCount));
+    }
 
     function errorFeedback(error) {
         if (error.status === 401) onExpired();
@@ -176,10 +199,8 @@ export function setupReviews(onExpired) {
 
     async function load() {
         const request = ++generation;
-        const query = new URLSearchParams({ offset });
-        for (const [key, value] of new FormData(filters)) {
-            if (value) query.set(key, value);
-        }
+        const { query, advancedCount } = reviewFilterParams(new FormData(filters), offset);
+        updateFilterCount(advancedCount);
         const filtered = [...query.keys()].some((key) => key !== 'offset');
         results.replaceChildren();
         history.hidden = true;
@@ -225,6 +246,10 @@ export function setupReviews(onExpired) {
         }
     }
 
+    toggle.addEventListener('click', () => setAdvancedOpen(advanced.hidden));
+    advanced.addEventListener('change', () => {
+        updateFilterCount(reviewFilterParams(new FormData(filters)).advancedCount);
+    });
     filters.addEventListener('submit', (event) => {
         event.preventDefault();
         offset = 0;
@@ -232,6 +257,7 @@ export function setupReviews(onExpired) {
     });
     clear.addEventListener('click', () => {
         filters.reset();
+        setAdvancedOpen(false);
         offset = 0;
         filters.querySelector('input').focus();
         void load();

@@ -281,6 +281,50 @@ test('avaliações · indicadores e gráficos permanecem organizados sem dados',
     }
 });
 
+test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ page }) => {
+    for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 850 });
+        await openReview(page);
+        const form = page.locator('#review-filters');
+        const toggle = form.locator('#review-filter-toggle');
+        const advanced = form.locator('#review-advanced-filters');
+        const count = form.locator('#review-filter-count');
+        await expect(advanced).toBeHidden();
+        await expect(count).toBeHidden();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(advanced).toBeVisible();
+        await form.getByLabel('Data inicial').fill('2026-12-01');
+        await form.getByLabel('Data final').fill('2026-12-22');
+        await form.getByLabel('Nota', { exact: true }).selectOption('5');
+        await form.getByLabel('Situação').selectOption('pending');
+        await expect(count).toHaveText('4');
+        await geometry(page, '#review-filters :is(input, select, button)');
+        await toggle.click();
+        await expect(advanced).toBeHidden();
+        await expect(count).toBeVisible();
+        const request = page.waitForRequest((req) => {
+            const url = new URL(req.url());
+            return url.pathname.endsWith('/admin/reviews') && url.searchParams.get('rating') === '5';
+        });
+        await form.getByRole('button', { name: 'Filtrar', exact: true }).click();
+        const query = new URL((await request).url()).searchParams;
+        expect(Object.fromEntries(query)).toEqual({
+            offset: '0',
+            start: '2026-12-01',
+            end: '2026-12-22',
+            rating: '5',
+            status: 'pending'
+        });
+        await expect(page.locator('.review-admin-card')).toHaveCount(1);
+        await form.getByRole('button', { name: 'Limpar filtros' }).click();
+        await expect(count).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('.review-admin-card')).toHaveCount(2);
+        await geometry(page, '#review-filters :is(input, select, button)');
+    }
+});
+
 test('auditoria · erro real, retry, referências e select compartilhado', async ({ page }) => {
     await page.route(
         '**/admin/audit?*',

@@ -2,6 +2,8 @@
 
 ## QA · Mission Control · Avaliações
 
+- Simplifica a busca com barra compacta, filtros de data, nota e situação expansíveis e contador de critérios selecionados.
+
 - Reorganiza filtros, indicadores, distribuição de notas e histórico em painéis responsivos. Mantém métricas sem dados explícitas e preserva moderação, respostas e filtros existentes.
 
 ## QA · Recuperação 0013 → 0016

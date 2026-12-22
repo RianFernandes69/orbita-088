@@ -177,47 +177,72 @@
                         <div id="report-charts" class="analytics-grid" hidden></div>
                     </section>
                     <section id="reviews" class="panel form-stack" aria-labelledby="title" hidden>
-                        <form id="review-filters" class="catalog-filters">
-                            <h2 class="review-filter-title">Filtrar avaliações</h2>
-                            <label
-                                >Buscar
-                                <input type="search" name="q" maxlength="120" placeholder="Nome, comentário ou código"
-                            /></label>
-                            <label>Data inicial <input type="date" name="start" /></label>
-                            <label>Data final <input type="date" name="end" /></label>
-                            <label
-                                >Nota
-                                <span class="select-field"
-                                    ><select name="rating">
-                                        <option value="">Qualquer nota</option>
-                                        <option value="5">5 de 5</option>
-                                        <option value="4.5">4,5 de 5</option>
-                                        <option value="4">4 de 5</option>
-                                        <option value="3.5">3,5 de 5</option>
-                                        <option value="3">3 de 5</option>
-                                        <option value="2.5">2,5 de 5</option>
-                                        <option value="2">2 de 5</option>
-                                        <option value="1.5">1,5 de 5</option>
-                                        <option value="1">1 de 5</option>
-                                        <option value="0.5">0,5 de 5</option>
-                                    </select></span
-                                ></label
-                            >
-                            <label
-                                >Situação
-                                <span class="select-field"
-                                    ><select name="status">
-                                        <option value="">Todas</option>
-                                        <option value="pending">Em moderação</option>
-                                        <option value="published">Publicada</option>
-                                        <option value="rejected">Rejeitada</option>
-                                        <option value="hidden">Oculta</option>
-                                    </select></span
-                                ></label
-                            >
-                            <div class="review-filter-actions">
-                                <button class="button" type="button" id="review-clear">Limpar filtros</button>
+                        <form id="review-filters" aria-label="Buscar e filtrar avaliações">
+                            <div class="review-search-toolbar">
+                                <div class="review-search-field">
+                                    <span data-icon-placeholder="search" aria-hidden="true"></span>
+                                    <input
+                                        type="search"
+                                        name="q"
+                                        maxlength="120"
+                                        aria-label="Buscar"
+                                        placeholder="Nome, comentário ou código"
+                                    />
+                                </div>
+                                <button
+                                    class="button review-filter-toggle"
+                                    type="button"
+                                    id="review-filter-toggle"
+                                    aria-expanded="false"
+                                    aria-controls="review-advanced-filters"
+                                >
+                                    <span data-icon-placeholder="settings" aria-hidden="true"></span>
+                                    <span>Filtros</span>
+                                    <span id="review-filter-count" class="review-filter-count" hidden></span>
+                                </button>
+                                <button
+                                    class="button review-clear"
+                                    type="button"
+                                    id="review-clear"
+                                    aria-label="Limpar filtros"
+                                >
+                                    Limpar
+                                </button>
                                 <button class="button primary" type="submit">Filtrar</button>
+                            </div>
+                            <div id="review-advanced-filters" class="review-advanced-filters" hidden>
+                                <label>Data inicial <input type="date" name="start" /></label>
+                                <label>Data final <input type="date" name="end" /></label>
+                                <label
+                                    >Nota
+                                    <span class="select-field"
+                                        ><select name="rating">
+                                            <option value="">Qualquer nota</option>
+                                            <option value="5">5 de 5</option>
+                                            <option value="4.5">4,5 de 5</option>
+                                            <option value="4">4 de 5</option>
+                                            <option value="3.5">3,5 de 5</option>
+                                            <option value="3">3 de 5</option>
+                                            <option value="2.5">2,5 de 5</option>
+                                            <option value="2">2 de 5</option>
+                                            <option value="1.5">1,5 de 5</option>
+                                            <option value="1">1 de 5</option>
+                                            <option value="0.5">0,5 de 5</option>
+                                        </select></span
+                                    ></label
+                                >
+                                <label
+                                    >Situação
+                                    <span class="select-field"
+                                        ><select name="status">
+                                            <option value="">Todas</option>
+                                            <option value="pending">Em moderação</option>
+                                            <option value="published">Publicada</option>
+                                            <option value="rejected">Rejeitada</option>
+                                            <option value="hidden">Oculta</option>
+                                        </select></span
+                                    ></label
+                                >
                             </div>
                         </form>
                         <p id="review-feedback" role="status" hidden></p>
