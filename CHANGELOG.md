@@ -11,6 +11,8 @@
 
 - Adiciona publicação manual do Preview protegido da branch final, com verificação TLS da runtime sucessora e sem alterar aliases, credenciais ou variáveis persistentes.
 
+- Recupera a credencial do runtime sucessor pelo cofre Windows e permite, somente com confirmação, redefinir a senha exclusiva do staging antes de validar e publicar o Preview.
+
 ## Candidata QA · Convites de funcionários
 
 - Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.

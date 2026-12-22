@@ -169,7 +169,13 @@ def secret_prompt(label):
 
 
 def vault_reader(new_password=None, *, replace=False):
-    """Read/write only the dedicated generic credential for this staging role."""
+    return vault_staging_role(READER, new_password, replace=replace)
+
+
+def vault_staging_role(role, new_password=None, *, replace=False):
+    """Read/write only two explicitly named staging credentials, never enumerate the vault."""
+    require(role in {READER, RUNTIME}, "Role do cofre não autorizada.")
+    target = VAULT_TARGET if role == READER else f"Órbita 088 / STAGING / PostgreSQL / {RUNTIME} / senha nova"
     import ctypes as c
     from ctypes import wintypes as w
 
@@ -190,13 +196,13 @@ def vault_reader(new_password=None, *, replace=False):
 
     def read():
         pointer = c.POINTER(Credential)()
-        if not api.CredReadW(VAULT_TARGET, 1, 0, c.byref(pointer)):
+        if not api.CredReadW(target, 1, 0, c.byref(pointer)):
             if c.get_last_error() == 1168:
                 return None
             raise Stop("Não foi possível consultar a entrada específica do cofre.")
         try:
             record = pointer.contents
-            require(record.UserName == READER, "Usuário da entrada do cofre não corresponde à leitora.")
+            require(record.UserName == role, "Usuário da entrada do cofre não corresponde à role.")
             return c.string_at(record.CredentialBlob, record.CredentialBlobSize).decode("utf-16-le")
         finally:
             api.CredFree(pointer)
@@ -209,9 +215,9 @@ def vault_reader(new_password=None, *, replace=False):
     buffer = (c.c_ubyte * len(blob)).from_buffer_copy(blob)
     entry = Credential()
     entry.Type = 1
-    entry.TargetName = VAULT_TARGET
-    entry.UserName = READER
-    entry.Comment = "Órbita 088 staging backup reader"
+    entry.TargetName = target
+    entry.UserName = role
+    entry.Comment = "Órbita 088 staging backup reader" if role == READER else "Órbita 088 staging runtime"
     entry.Persist = 2
     entry.CredentialBlobSize = len(blob)
     entry.CredentialBlob = c.cast(buffer, c.POINTER(c.c_ubyte))

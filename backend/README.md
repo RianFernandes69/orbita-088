@@ -333,7 +333,11 @@ Se houver falha, confira a revisão e as roles antes de repetir.
 
 Com a CLI Vercel autenticada, checkout QA limpo e staging em `0016`, execute na pasta `backend`
 `./.venv/Scripts/python.exe -m tools.publicar_preview_final` pelo PowerShell.
-O utilitário solicita a senha da runtime sucessora em entrada oculta e verifica seu TLS e grants.
+O utilitário consulta exclusivamente a entrada do cofre Windows da runtime sucessora e verifica TLS e grants.
+Se a entrada estiver ausente ou a autenticação for recusada, exige `REDEFINIR RUNTIME` e a senha
+postgres em entrada oculta; verifica ausência de sessões, guarda uma senha aleatória no cofre e
+altera exclusivamente a senha da role sucessora. Falhas de rede não autorizam rotação.
+Os Previews antigos vinculados à senha anterior podem perder acesso.
 Confere o projeto, a proteção do Preview e a identidade do SHA, prepara um pacote Git verificado
 e envia as variáveis somente ao deployment novo, sem gravar senhas no checkout ou nas opções CLI.
 O URL único é registrado na saída antes da confirmação do build. A origem de login é o alias

@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import secrets
 from pathlib import Path
 import sys
 import tempfile
@@ -12,9 +13,12 @@ from urllib.request import build_opener
 from uuid import uuid4
 import zipfile
 
+import psycopg
+from psycopg import sql
 from sqlalchemy.engine import URL
 from tools import ensaiar_0013_local as staging
 from tools import homologacao_v9812 as previous
+from tools import transfer_database as transfer
 
 BRANCH = 'qa/orbita-088-candidata-final'
 SCOPE = 'rianfernandes69'
@@ -75,6 +79,48 @@ def runtime_values(password, ca):
     }.items()}
 
 
+def recover_runtime(ca):
+    """Try only the named staging vault entry; rotate on absent/rejected credential."""
+    stored = staging.vault_staging_role(staging.RUNTIME)
+    if stored:
+        try:
+            values = runtime_values(stored, ca)
+            print('Credencial do runtime validada a partir do cofre.', flush=True)
+            return values
+        except psycopg.OperationalError as exc:
+            reason = transfer.database_error(exc)
+            if 'autenticação' not in str(reason):
+                raise reason from None
+            print('Credencial do cofre recusada.', flush=True)
+    else:
+        print('Entrada específica do runtime não encontrada no cofre.', flush=True)
+    print('A troca invalida a senha antiga dos Previews de staging. Nenhuma role ou senha de produção será alterada.', flush=True)
+    previous.check(input('Confirme consumidores antigos suspensos e digite REDEFINIR RUNTIME: ').strip() == 'REDEFINIR RUNTIME',
+                   'Redefinição cancelada.')
+    admin_password = staging.secret_prompt('Senha postgres do staging (entrada oculta): ')
+    previous.check(bool(admin_password), 'Senha administrativa não informada.')
+    with staging.connect(staging.remote_url('postgres', admin_password, ca)) as admin:
+        previous.check(admin.pgconn.ssl_in_use and admin.execute('SELECT current_user, current_database()').fetchone() == ('postgres', 'postgres'), 'Identidade administrativa/TLS divergente.')
+        previous.check(admin.execute('SELECT version_num FROM mission_control.alembic_version').fetchone() == (staging.FINAL,), 'Staging não migrado para 0016.')
+        previous.check(staging.role_states(admin) == staging.EXPECTED and staging.writer_sessions(admin) == 0, 'Roles ou sessões divergentes; nenhuma senha alterada.')
+        previous.check(admin.execute("SELECT rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls) FROM pg_roles WHERE rolname=%s", (staging.RUNTIME,)).fetchone() == (True,), 'Role runtime divergente.')
+        password = secrets.token_urlsafe(48)
+        verifier = admin.pgconn.encrypt_password(password.encode('ascii'), staging.RUNTIME.encode('ascii'), b'scram-sha-256').decode('ascii')
+        # Persist and verify the newly generated credential before attempting the SQL change.
+        # If commit outcome is uncertain, a rerun tests this exact entry before any new reset.
+        staging.vault_staging_role(staging.RUNTIME, password, replace=bool(stored))
+        with admin.transaction():
+            previous.check(staging.role_states(admin) == staging.EXPECTED and staging.writer_sessions(admin) == 0, 'Sessões ou roles mudaram; nenhuma senha alterada.')
+            admin.execute(sql.SQL('ALTER ROLE {} PASSWORD {}').format(sql.Identifier(staging.RUNTIME), sql.Literal(verifier)))
+        previous.check(staging.role_states(admin) == staging.EXPECTED, 'Estado das roles mudou.')
+    try:
+        values = runtime_values(password, ca)
+    except psycopg.OperationalError as exc:
+        raise transfer.database_error(exc) from None
+    print('RUNTIME_REDEFINIDA=SIM; COFRE_VERIFICADO=SIM', flush=True)
+    return values
+
+
 def package(directory, sha, project):
     folder = directory / 'rc'
     archive = directory / 'rc.zip'
@@ -128,11 +174,10 @@ def run():
     project = checked_project(api)
     ca = Path.home() / 'Downloads' / 'prod-ca-2021 (2).crt'
     previous.check(ca.is_file(), 'Certificado CA do staging ausente.')
-    password = staging.secret_prompt('Senha da runtime sucessora do staging (entrada oculta): ')
-    previous.check(bool(password), 'Senha não informada.')
-    values = runtime_values(password, ca)
+    values = recover_runtime(ca)
     print('RUNTIME_TLS=APROVADO. Publicando somente Preview protegido da branch QA.', flush=True)
     marker = uuid4().hex
+    print('ID_ENSAIO=' + marker, flush=True)
     with tempfile.TemporaryDirectory(prefix='o8-') as root:
         folder = package(Path(root), sha, project)
         result = previous.invoke(deployment_command(cli, sha, marker, values), cwd=folder,
@@ -140,7 +185,6 @@ def run():
         urls = previous.deploy_output(result.stdout)['urls']
         if urls:
             print('PREVIEW_CANDIDATO=' + ' '.join(urls), flush=True)
-        print('ID_ENSAIO=' + marker, flush=True)
         previous.check(result.returncode == 0 and len(urls) == 1, 'Upload não confirmado; confira deployments pelo ID do ensaio antes de repetir.')
         url = urls[0]
         for attempt in range(60):
@@ -166,8 +210,11 @@ def run():
 if __name__ == '__main__':
     try:
         run()
-    except previous.Blocked as exc:
+    except (previous.Blocked, staging.Stop, transfer.TransferError) as exc:
         print('Preview interrompido: ' + str(exc), file=sys.stderr)
+        sys.exit(1)
+    except psycopg.Error as exc:
+        print('Preview interrompido: ' + str(transfer.database_error(exc)), file=sys.stderr)
         sys.exit(1)
     except (Exception, SystemExit) as exc:
         print('Preview interrompido: ' + type(exc).__name__ + '. Não envie credenciais nem reexecute se houve upload.', file=sys.stderr)
