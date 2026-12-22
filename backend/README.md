@@ -303,6 +303,7 @@ o staging `lebnkrxdcnuxotcpesvk` e um contêiner descartável em loopback com da
 A senha administrativa é solicitada em prompt protegido. Para a leitora, consulta apenas
 a entrada específica do cofre Windows; se ela não existir, aceita a senha por prompt
 protegido ou gera uma nova mediante confirmação explícita, preservando NOLOGIN.
+A autenticação da leitora é verificada antes de pausar os escritores; em caso de recusa de autenticação, uma redefinição da entrada específica exige nova confirmação. As falhas são reportadas por etapa, sem parâmetros sensíveis.
 A pausa dos escritores exige confirmação local, verifica sessões e restaura as roles
 em `finally`. Não encerre o processo à força. Caso a recuperação de roles falhe,
 interrompa a publicação e verifique o estado imediatamente.

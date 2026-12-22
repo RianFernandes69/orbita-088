@@ -178,3 +178,45 @@ def test_0013_backup_restore_upgrade_to_0016(tmp_path, monkeypatch):
             db.execute(DropSchema(source, cascade=True))
             db.execute(DropSchema(target, cascade=True))
         engine.dispose()
+
+
+def test_reader_preflight_never_pauses_writers(monkeypatch):
+    state = ensaio.EXPECTED.copy()
+    calls = []
+    monkeypatch.setattr(ensaio, "role_states", lambda _: state.copy())
+
+    def change(_, changes):
+        calls.append(changes)
+        state.update(changes)
+    monkeypatch.setattr(ensaio, "change_logins", change)
+    with pytest.raises(RuntimeError):
+        with ensaio.enable_reader_only(object()):
+            assert state == {**ensaio.EXPECTED, ensaio.READER: True}
+            raise RuntimeError("fixture")
+    assert calls == [{ensaio.READER: True}, {ensaio.READER: False}]
+    assert state == ensaio.EXPECTED
+
+
+def test_auth_rejection_offers_one_narrow_rotation(monkeypatch):
+    calls = []
+
+    def preflight(_, url):
+        calls.append("preflight")
+        if len(calls) == 1:
+            raise ensaio.transfer.TransferError("Transferência interrompida: autenticação.")
+
+    monkeypatch.setattr(ensaio, "reader_preflight", preflight)
+    monkeypatch.setattr(ensaio, "reset_reader_password", lambda _, p, *, replace: calls.append(("reset", replace)))
+    monkeypatch.setattr("builtins.input", lambda _: "REDEFINIR LEITORA")
+    url = ensaio.verify_or_reset_reader(object(), "fixture", False, "fixture-ca")
+    assert calls == ["preflight", ("reset", True), "preflight"]
+    assert ensaio.READER in url
+
+
+def test_non_auth_failure_never_rotates(monkeypatch):
+    def preflight(*_):
+        raise ensaio.transfer.TransferError("Transferência interrompida: SQL (SQLSTATE 42501).")
+    monkeypatch.setattr(ensaio, "reader_preflight", preflight)
+    monkeypatch.setattr(ensaio, "reset_reader_password", lambda *_: pytest.fail("unexpected reset"))
+    with pytest.raises(ensaio.transfer.TransferError):
+        ensaio.verify_or_reset_reader(object(), "fixture", False, "fixture-ca")

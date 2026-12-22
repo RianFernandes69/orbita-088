@@ -168,7 +168,7 @@ def secret_prompt(label):
         return getpass(label)
 
 
-def vault_reader(new_password=None):
+def vault_reader(new_password=None, *, replace=False):
     """Read/write only the dedicated generic credential for this staging role."""
     import ctypes as c
     from ctypes import wintypes as w
@@ -204,7 +204,7 @@ def vault_reader(new_password=None):
     existing = read()
     if new_password is None:
         return existing
-    require(existing is None, "Entrada já existente; não será sobrescrita.")
+    require(existing is None or replace, "Entrada já existente; não será sobrescrita.")
     blob = new_password.encode("utf-16-le")
     buffer = (c.c_ubyte * len(blob)).from_buffer_copy(blob)
     entry = Credential()
@@ -232,10 +232,10 @@ def read_reader_password():
     return secrets.token_urlsafe(48), True
 
 
-def reset_reader_password(admin, password):
+def reset_reader_password(admin, password, *, replace=False):
     # libpq produces a SCRAM verifier locally; never print either value.
     require(role_states(admin) == EXPECTED, "Estado das roles mudou antes da redefinição.")
-    require(vault_reader() is None, "Entrada da leitora apareceu; não será sobrescrita.")
+    require(vault_reader() is None or replace, "Entrada da leitora apareceu; não será sobrescrita.")
     verifier = admin.pgconn.encrypt_password(password.encode("ascii"), READER.encode("ascii"),
                                              b"scram-sha-256").decode("ascii")
     with admin.transaction():
@@ -243,8 +243,66 @@ def reset_reader_password(admin, password):
             sql.Identifier(READER), sql.Literal(verifier)
         ))
     require(role_states(admin) == EXPECTED, "Estado das roles mudou na redefinição.")
-    vault_reader(password)
+    if replace:
+        vault_reader(password, replace=True)
+    else:
+        vault_reader(password)
     print("Credencial da leitora redefinida e confirmada no cofre; NOLOGIN preservado.", flush=True)
+
+
+@contextmanager
+def enable_reader_only(admin):
+    """Validate credentials without pausing either writer."""
+    require(role_states(admin) == EXPECTED, "Estado inicial das roles diverge.")
+    try:
+        change_logins(admin, {READER: True})
+        require(role_states(admin) == {**EXPECTED, READER: True}, "Leitora não habilitada.")
+        yield
+    finally:
+        try:
+            change_logins(admin, {READER: False})
+            require(role_states(admin) == EXPECTED, "Estado das roles diverge após verificação.")
+        except Exception:
+            raise Stop("RECUPERACAO NECESSARIA: confirme NOLOGIN da leitora.") from None
+
+
+def reader_preflight(admin, source_url):
+    print("ETAPA: autenticando leitora sem pausar escritores.", flush=True)
+    with enable_reader_only(admin):
+        try:
+            with connect(source_url) as reader:
+                require(reader.pgconn.ssl_in_use, "TLS da leitora não negociado.")
+                require(reader.execute("SELECT current_user, current_database()").fetchone() == (READER, "postgres"),
+                        "Identidade da leitora inesperada.")
+                with reader.transaction():
+                    reader.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                    transfer.assert_revision(reader, SCHEMA)
+                    transfer.order_sequence(reader, SCHEMA)
+                    for table in transfer.TABLES:
+                        transfer.table_columns(reader, SCHEMA, table)
+        except psycopg.Error as exc:
+            raise transfer.database_error(exc) from None
+    print("LEITORA_VERIFICADA=SIM", flush=True)
+
+
+def verify_or_reset_reader(admin, password, reset_requested, ca):
+    if reset_requested:
+        reset_reader_password(admin, password)
+    source_url = remote_url(READER, password, ca)
+    try:
+        reader_preflight(admin, source_url)
+    except transfer.TransferError as exc:
+        # Only authentication rejection permits offering a credential rotation.
+        if reset_requested or "autenticação" not in str(exc):
+            raise
+        print("A autenticação da leitora foi recusada; escritores não foram pausados.", flush=True)
+        require(input("Para redefinir apenas a leitora e atualizar sua entrada no cofre, digite REDEFINIR LEITORA: ").strip()
+                == "REDEFINIR LEITORA", "Redefinição cancelada; escritores intactos.")
+        password = secrets.token_urlsafe(48)
+        reset_reader_password(admin, password, replace=True)
+        source_url = remote_url(READER, password, ca)
+        reader_preflight(admin, source_url)
+    return source_url
 
 
 def run_ensayo(directory, ca):
@@ -262,7 +320,6 @@ def run_ensayo(directory, ca):
         require(bool(admin_password), "Credencial administrativa não informada.")
         reader_password, reset_reader = read_reader_password()
         admin_url = remote_url("postgres", admin_password, ca)
-        source_url = remote_url(READER, reader_password, ca)
         with connect(admin_url) as admin:
             require(admin.pgconn.ssl_in_use, "TLS não negociado.")
             require(admin.execute("SELECT current_user, current_database()").fetchone() == ("postgres", "postgres"),
@@ -275,18 +332,22 @@ def run_ensayo(directory, ca):
             print("e autorize a pausa temporária das duas roles somente no staging.")
             require(input("Digite PAUSAR E EXPORTAR para iniciar: ").strip() == "PAUSAR E EXPORTAR",
                     "Operação cancelada; nenhuma role alterada.")
-            if reset_reader:
-                reset_reader_password(admin, reader_password)
+            source_url = verify_or_reset_reader(admin, reader_password, reset_reader, ca)
+            print("ETAPA: pausa operacional e backup.", flush=True)
             with pause_writers(admin):
                 backup = directory / "backup-0013"
                 os.environ.update(ORB_TRANSFER_SOURCE_URL=source_url, ORB_TRANSFER_TARGET_URL=target,
                                   ORB_TRANSFER_TARGET_MARKER=uuid4().hex)
                 try:
                     transfer.backup(backup, SCHEMA)
+                    print("ETAPA: inspeção do backup.", flush=True)
                     transfer.inspect_backup(backup)
+                    print("ETAPA: restore isolado.", flush=True)
                     transfer.prepare_target(target_id)
                     transfer.transfer(backup, target_id, LIMIT, restore=True)
+                    print("ETAPA: verificação do restore.", flush=True)
                     transfer.transfer(backup, target_id, LIMIT, restore=False)
+                    print("ETAPA: migração local até 0016.", flush=True)
                     migrate_local(target, FINAL)
                     require(writer_sessions(admin) == 0, "Novas sessões de escrita foram observadas.")
                     report = {"revision_backup": BASE, "revision_restore_migrated": FINAL,
@@ -305,12 +366,16 @@ def main():
     try:
         require(len(sys.argv) == 3, "Use o wrapper PowerShell.")
         run_ensayo(Path(sys.argv[1]), Path(sys.argv[2]))
-    except Stop as exc:
-        print(str(exc), file=sys.stderr)
+    except (Stop, transfer.TransferError) as exc:
+        # TransferError contains only sanitized diagnostics from our transfer tool.
+        print("Ensaio interrompido: " + str(exc), file=sys.stderr)
         return 1
-    except (Exception, KeyboardInterrupt):
-        # Do not print URLs, SQL parameters, raw logs, or record content.
-        print("Ensaio interrompido. Confira o estado das roles no staging e não migre.", file=sys.stderr)
+    except psycopg.Error as exc:
+        print("Ensaio interrompido: " + str(transfer.database_error(exc)), file=sys.stderr)
+        return 1
+    except (Exception, KeyboardInterrupt) as exc:
+        # Only the exception class; no raw message, URLs, SQL parameters or records.
+        print(f"Ensaio interrompido ({type(exc).__name__}). Confira as roles e não migre.", file=sys.stderr)
         return 1
     return 0
 

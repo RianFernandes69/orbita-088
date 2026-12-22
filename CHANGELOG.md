@@ -3,6 +3,7 @@
 ## QA · Recuperação 0013 → 0016
 
 - Adiciona procedimento local Windows de backup, restore isolado e upgrade do destino, com pausa condicionada, restauração das roles e resultado protegido. Nenhuma migration remota é aplicada pelo procedimento.
+- Verifica a credencial da leitora antes da pausa, permite recuperação específica mediante confirmação e apresenta diagnósticos sanitizados por etapa.
 
 ## Candidata QA · Convites de funcionários
 
