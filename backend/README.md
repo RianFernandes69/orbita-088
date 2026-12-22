@@ -109,6 +109,8 @@ A V9.8.8 requer a revisão `0012_test_orders` antes de iniciar o backend. Apliqu
 
 A V9.8.7 usa a base V8.12.12 do cardápio somente na homologação. O build inclui os recursos do cardápio para servir `/homologacao/` e disponibilizar imagens oficiais no painel. Veja o filtro de branches, as verificações em banco isolado e a sequência de promoção no [guia de homologação](../docs/catalogo-publicado.md#configuração-dos-projetos-na-vercel).
 
+A revisão `0017_employee_deletion` habilita `DELETE /api/v1/admin/users/{id}` para o OWNER excluir contas EMPLOYEE. A operação invalida as sessões, libera o e-mail para novo cadastro e mantém uma referência sem nome, e-mail ou senha originais para pedidos e auditoria. Aplique a revisão antes de publicar a versão que consulta a nova coluna.
+
 A revisão `0011_privacy_redaction` adiciona marcadores de minimização e não altera pedidos existentes. Na V9.8.7, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
 O [guia de avaliações](../docs/avaliacoes.md) documenta os endpoints, permissões, credenciais de uso único e testes de navegador.

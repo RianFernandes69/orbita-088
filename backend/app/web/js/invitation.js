@@ -26,7 +26,13 @@ form.addEventListener('submit', async (event) => {
         token = null;
         form.reset();
         form.hidden = true;
-        feedback.textContent = 'Conta criada! Entre no Mission Control com seu e-mail e senha.';
+        document.getElementById('invitation-title').textContent = 'Conta criada!';
+        document.getElementById('invitation-intro').hidden = true;
+        feedback.textContent = 'Use seu e-mail e sua senha para entrar no Mission Control.';
+        feedback.closest('.auth-card').classList.add('invitation-complete');
+        const login = document.getElementById('invitation-login');
+        login.classList.add('login-button');
+        login.focus();
     } catch (error) {
         feedback.textContent = error.status === 409
             ? 'Convite indisponível ou e-mail diferente do informado. Confira os dados com o gerente.'

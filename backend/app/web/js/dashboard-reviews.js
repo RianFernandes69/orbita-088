@@ -171,6 +171,9 @@ export function setupReviews(onExpired) {
             const item = element('div');
             item.dataset.tone = tone;
             const count = element('dd', String(value));
+            if (total) {
+                count.append(element('small', ' · ' + number.format(100 * value / total) + '%', 'muted'));
+            }
             const meter = element('meter');
             meter.min = 0;
             meter.max = Math.max(1, total);
@@ -193,6 +196,7 @@ export function setupReviews(onExpired) {
             )
         );
         const breakdown = element('div', undefined, 'review-breakdown');
+        breakdown.classList.toggle('review-breakdown-empty', !total);
         breakdown.append(distributionPanel, summary);
         statistics.append(breakdown, ...(evolution.length ? [trend] : []));
     }

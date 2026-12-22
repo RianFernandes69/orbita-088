@@ -43,6 +43,7 @@ const actions = {
     establishment_updated: 'Dados do estabelecimento atualizados',
     user_activated: 'Conta ativada',
     user_deactivated: 'Conta desativada',
+    user_deleted: 'Conta excluída',
     role_changed: 'Função alterada',
     access_denied: 'Acesso recusado',
     session_denied: 'Sessão inválida',
@@ -88,6 +89,9 @@ function userRow(user) {
         rowButton('Editar', () => openUserDialog('edit', user)),
         rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user))
     );
+    if (user.role === 'EMPLOYEE') {
+        controls.append(rowButton('Excluir', () => openUserDialog('delete', user)));
+    }
     row.append(avatar, info, badges, controls);
     return row;
 }
@@ -219,9 +223,12 @@ function openUserDialog(mode, user) {
     selected = { mode, user };
     const changingStatus = mode === 'status';
     const creating = mode === 'create';
-    byId('user-fields').hidden = changingStatus;
+    const deleting = mode === 'delete';
+    const confirming = changingStatus || deleting;
+    form.querySelector('button[type="submit"]').textContent = deleting ? 'Excluir conta' : 'Confirmar';
+    byId('user-fields').hidden = confirming;
     for (const input of byId('user-fields').querySelectorAll('input, select')) {
-        input.disabled = changingStatus;
+        input.disabled = confirming;
     }
     const fields = form.elements;
     byId('new-user-password').hidden = !creating;
@@ -239,12 +246,15 @@ function openUserDialog(mode, user) {
         : creating
           ? 'Nova conta'
           : 'Editar conta';
+    if (deleting) byId('dialog-title').textContent = 'Excluir funcionário';
     const detail = byId('dialog-detail');
-    detail.hidden = !changingStatus;
-    detail.textContent = changingStatus ? `Conta de ${user.name}.` : '';
+    detail.hidden = !confirming;
+    detail.textContent = deleting
+        ? user.name + ' perderá o acesso e a conta não poderá ser reativada. O histórico será preservado.'
+        : confirming ? 'Conta de ' + user.name + '.' : '';
     showFeedback('', { target: byId('dialog-error') });
     openDialog(byId('user-dialog'));
-    (changingStatus ? byId('cancel-user') : fields.name).focus();
+    (confirming ? byId('cancel-user') : fields.name).focus();
 }
 
 export function setupTeam({ onExpired, onAccountChanged }) {
@@ -313,7 +323,7 @@ export function setupTeam({ onExpired, onAccountChanged }) {
         showFeedback('', { target: errorTarget });
         const { mode, user } = selected;
         const data = Object.fromEntries(new FormData(form));
-        if (mode !== 'status') {
+        if (mode === 'create' || mode === 'edit') {
             data.name = data.name.trim();
             if (!data.name) {
                 showFeedback('Informe o nome da pessoa.', { target: errorTarget });
@@ -324,7 +334,9 @@ export function setupTeam({ onExpired, onAccountChanged }) {
         confirm.disabled = cancel.disabled = true;
         form.setAttribute('aria-busy', 'true');
         try {
-            if (mode === 'status') {
+            if (mode === 'delete') {
+                await api.delete('/admin/users/' + user.id);
+            } else if (mode === 'status') {
                 await api.post(`/admin/users/${user.id}/${user.active ? 'deactivate' : 'activate'}`);
             } else if (mode === 'create') {
                 await api.post('/admin/users', data);
@@ -332,9 +344,9 @@ export function setupTeam({ onExpired, onAccountChanged }) {
                 await api.patch(`/admin/users/${user.id}`, data);
             }
             dialog.close();
-            showFeedback('Conta atualizada.', { success: true });
+            showFeedback(mode === 'delete' ? 'Conta excluída.' : 'Conta atualizada.', { success: true });
             if (user && !(await onAccountChanged(user.id))) return;
-            await loadUsers(mode === 'create' ? 0 : users.offset);
+            await loadUsers(mode === 'create' || mode === 'delete' ? 0 : users.offset);
         } catch (error) {
             if (error.status === 401) return onExpired();
             const text =

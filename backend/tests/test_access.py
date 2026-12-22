@@ -152,6 +152,17 @@ async def test_users_permissions_revocation_and_audit(access, api_client):
                 json={"role": "EMPLOYEE"},
             )
         ).status_code == 409
+        assert (await login(employee, source["email"], NEW_PASSWORD)).status_code == 200
+        staff_path = f"{API}/admin/users/{staff}"
+        assert (await employee.delete(staff_path, headers=HEADERS)).status_code == 403
+        assert (await admin.delete(f"{API}/admin/users/{owner_id}", headers=HEADERS)).status_code == 403
+        assert (await admin.delete(staff_path, headers=HEADERS)).status_code == 204
+        assert (await employee.get(API + "/auth/me")).status_code == 401
+        assert (await login(employee, source["email"], NEW_PASSWORD)).status_code == 401
+        assert (await admin.get(staff_path)).status_code == 404
+        assert (await admin.post(staff_path + "/activate", headers=HEADERS)).status_code == 404
+        assert all(user["id"] != staff for user in (await admin.get(API + "/admin/users")).json())
+        assert (await admin.post(API + "/admin/users", headers=HEADERS, json=source)).status_code == 201
         response = await admin.get(API + "/admin/audit")
         assert response.status_code == 200
         actions = {event["action"] for event in response.json()}
@@ -161,6 +172,7 @@ async def test_users_permissions_revocation_and_audit(access, api_client):
             "password_changed",
             "user_deactivated",
             "user_activated",
+            "user_deleted",
             "login_invalid",
         } <= actions
         assert PASSWORD not in response.text and NEW_PASSWORD not in response.text

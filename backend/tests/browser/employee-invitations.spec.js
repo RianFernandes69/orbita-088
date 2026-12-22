@@ -29,7 +29,7 @@ test('gerente convida e funcionário aceita no celular', async ({ page, browser 
         await guest.getByLabel('E-mail', { exact: true }).fill(email);
         await guest.getByLabel('Senha', { exact: true }).fill(password);
         await guest.getByRole('button', { name: 'Aceitar convite' }).click();
-        await expect(guest.getByRole('status')).toContainText('Conta criada');
+        await expect(guest.getByRole('heading', { name: 'Conta criada!' })).toBeVisible();
         await guest.getByRole('link', { name: 'Ir para o login' }).click();
         await guest.locator('#email').fill(email);
         await guest.locator('#password').fill(password);

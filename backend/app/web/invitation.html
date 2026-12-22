@@ -14,7 +14,7 @@
     <main class="auth-panel" aria-labelledby="invitation-title">
         <div class="auth-card">
             <h1 id="invitation-title">Entre para a equipe Órbita 088</h1>
-            <p>Crie sua conta de funcionário com o e-mail informado pelo gerente.</p>
+            <p id="invitation-intro">Crie sua conta de funcionário com o e-mail informado pelo gerente.</p>
             <form id="invitation-form" class="login-form" method="post">
                 <div class="form-group"><label for="invite-name">Nome</label><input id="invite-name" name="name" autocomplete="name" maxlength="120" required /></div>
                 <div class="form-group"><label for="invite-email">E-mail</label><input id="invite-email" name="email" type="email" autocomplete="email" maxlength="254" required /></div>
@@ -23,7 +23,7 @@
                 <button class="login-button" type="submit" disabled>Aceitar convite</button>
             </form>
             <p id="invitation-feedback" role="status" aria-live="polite"></p>
-            <p><a href="/mission-control/login">Ir para o login</a></p>
+            <a id="invitation-login" class="invitation-login" href="/mission-control/login">Ir para o login</a>
         </div>
     </main>
 </div></body>

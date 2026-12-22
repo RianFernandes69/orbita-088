@@ -33,6 +33,7 @@ class User(Base):
         onupdate=func.now(),
         server_onupdate=FetchedValue(),
     )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

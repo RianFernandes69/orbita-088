@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## QA · Avaliações e Equipe
+
+- Compacta a distribuição de notas e mostra a proporção de avaliações por resultado.
+- Destaca a confirmação do convite e o botão de entrada no Mission Control.
+- Adiciona exclusão de funcionários por proprietários, com encerramento das sessões e preservação dos vínculos históricos.
+
+
 ## QA · Mission Control · Avaliações
 
 - Simplifica a busca com barra compacta, filtros de data, nota e situação expansíveis e contador de critérios selecionados.

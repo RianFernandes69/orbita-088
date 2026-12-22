@@ -1,16 +1,16 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import Date, String, cast, func, or_, select
+from sqlalchemy import Date, String, cast, func, or_, select, update
 from sqlalchemy.orm import aliased
 from sqlalchemy.exc import IntegrityError
 
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
 from app.core.access import hash_password
-from app.models.access import AuditEvent, User
+from app.models.access import AuditEvent, EmployeeInvitation, User
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.models.orders import Order, format_order_code
@@ -42,7 +42,7 @@ MUTATION = [Depends(serialize_admin)]
 
 def get_user(db: Database, user_id: UUID, lock: bool = False) -> User:
     user = db.get(User, user_id, with_for_update=lock)
-    if not user:
+    if not user or user.deleted_at is not None:
         raise HTTPException(404)
     return user
 
@@ -63,7 +63,7 @@ def commit_user(db: Database) -> None:
 @router.get("/users", response_model=list[UserView])
 def users(_: Reader, db: Database, limit: Limit = 25, offset: Offset = 0):
     return db.scalars(
-        select(User).order_by(User.created_at, User.id).limit(limit).offset(offset)
+        select(User).where(User.deleted_at.is_(None)).order_by(User.created_at, User.id).limit(limit).offset(offset)
     ).all()
 
 
@@ -163,6 +163,33 @@ def deactivate(user_id: UUID, actor: Writer, db: Database, request: Request):
 )
 def activate(user_id: UUID, actor: Writer, db: Database, request: Request):
     return set_active(user_id, True, actor, db, request)
+
+
+@router.delete("/users/{user_id}", status_code=204, dependencies=MUTATION)
+def delete_employee(user_id: UUID, actor: Writer, db: Database, request: Request):
+    user = get_user(db, user_id, lock=True)
+    if user.role != "EMPLOYEE":
+        raise HTTPException(403)
+    revoke_sessions(db, user)
+    user.active = False
+    deleted_at = datetime.now(UTC)
+    db.execute(
+        update(EmployeeInvitation)
+        .where(
+            EmployeeInvitation.email == user.email,
+            EmployeeInvitation.accepted_at.is_(None),
+            EmployeeInvitation.revoked_at.is_(None),
+            EmployeeInvitation.expires_at > deleted_at,
+        )
+        .values(revoked_at=deleted_at)
+    )
+    user.deleted_at = deleted_at
+    user.name = "Funcionário excluído"
+    user.email = f"deleted:{user.id}"
+    user.password_hash = ""
+    user.last_login_at = None
+    audit(db, "user_deleted", request.state.request_id, actor=actor.id, resource=user.id)
+    db.commit()
 
 
 @router.get("/audit", response_model=list[AuditView])

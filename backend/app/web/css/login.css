@@ -959,9 +959,36 @@
 }
 
 /* Página individual de convite; não altera o login existente. */
+.invitation-layout {
+    display: grid;
+    place-items: center;
+    min-block-size: 100svh;
+    padding: clamp(16px, 5vw, 40px);
+}
+
+.invitation-layout .login-form[hidden] {
+    display: none;
+}
+
+.invitation-login {
+    display: inline-flex;
+    align-items: center;
+    margin-block-start: 12px;
+    min-block-size: 44px;
+}
+
+.invitation-complete .invitation-login {
+    display: flex;
+    justify-content: center;
+    text-decoration: none;
+}
+
 .invitation-layout > .auth-panel {
-    min-height: 100dvh;
-    padding: clamp(16px, 4vw, 48px);
+    inline-size: min(100%, 29rem);
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: 0;
 }
 .invitation-layout .auth-card h1 {
     margin-block: 0 12px;
