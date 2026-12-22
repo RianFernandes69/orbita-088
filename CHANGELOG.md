@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Exibe a ação de limpar em Avaliações apenas quando há busca, filtros ou uma data para remover.
+
 - Adiciona um calendário integrado aos filtros de data de Avaliações, com navegação por teclado e atalhos de data.
 
 - Permite excluir proprietários inativos, com confirmação e preservação dos vínculos históricos.

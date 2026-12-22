@@ -31,7 +31,8 @@ export function reviewSummary(total, distribution) {
 export function reviewFilterParams(entries, offset = 0) {
     const query = new URLSearchParams({ offset });
     for (const [key, value] of entries) {
-        if (value) query.set(key, value);
+        const term = key === 'q' ? value.trim() : value;
+        if (term) query.set(key, term);
     }
     const advancedCount = ['start', 'end', 'rating', 'status'].filter((key) => query.has(key)).length;
     return { query, advancedCount };
@@ -64,13 +65,15 @@ export function setupReviews(onExpired) {
     const next = byId('review-next');
     let offset = 0;
     let generation = 0;
+    let appliedFilters = false;
 
     function setAdvancedOpen(open) {
         advanced.hidden = !open;
         toggle.setAttribute('aria-expanded', String(open));
     }
 
-    function updateFilterCount(advancedCount) {
+    function updateFilterControls({ query, advancedCount }) {
+        clear.hidden = !appliedFilters && !query.has('q') && !advancedCount;
         count.hidden = !advancedCount;
         count.textContent = advancedCount ? String(advancedCount) : '';
         toggle.dataset.filtered = String(Boolean(advancedCount));
@@ -211,9 +214,11 @@ export function setupReviews(onExpired) {
 
     async function load() {
         const request = ++generation;
-        const { query, advancedCount } = reviewFilterParams(new FormData(filters), offset);
-        updateFilterCount(advancedCount);
-        const filtered = [...query.keys()].some((key) => key !== 'offset');
+        const selection = reviewFilterParams(new FormData(filters), offset);
+        const { query, advancedCount } = selection;
+        const filtered = query.has('q') || advancedCount > 0;
+        appliedFilters = filtered;
+        updateFilterControls(selection);
         results.replaceChildren();
         history.hidden = true;
         previous.hidden = next.hidden = true;
@@ -262,9 +267,9 @@ export function setupReviews(onExpired) {
     }
 
     toggle.addEventListener('click', () => setAdvancedOpen(advanced.hidden));
-    advanced.addEventListener('change', () => {
-        updateFilterCount(reviewFilterParams(new FormData(filters)).advancedCount);
-    });
+    const syncFilters = () => updateFilterControls(reviewFilterParams(new FormData(filters)));
+    filters.addEventListener('input', syncFilters);
+    filters.addEventListener('change', syncFilters);
     filters.addEventListener('submit', (event) => {
         event.preventDefault();
         offset = 0;

@@ -1,5 +1,4 @@
 import { byId, element, icon } from './dashboard-ui.js';
-import { openDialog } from './modal.js';
 
 const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
 const dayLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' });
@@ -17,6 +16,7 @@ export function setupReviewCalendar(form) {
     const days = byId('review-calendar-days');
     const previous = byId('review-calendar-prev');
     const next = byId('review-calendar-next');
+    const clear = byId('review-calendar-clear');
     let field;
     let active;
     let today;
@@ -37,6 +37,7 @@ export function setupReviewCalendar(form) {
         byId('review-calendar-month').textContent = monthLabel.format(active);
         previous.disabled = year === 1 && month === 0;
         next.disabled = year === 9999 && month === 11;
+        clear.hidden = !field.value;
         const cells = Array.from({ length: first.getDay() }, () => element('span'));
         let current;
         for (let day = 1; day <= last.getDate(); day += 1) {
@@ -66,7 +67,7 @@ export function setupReviewCalendar(form) {
     previous.addEventListener('click', () => moveMonth(-1));
     next.addEventListener('click', () => moveMonth(1));
     byId('review-calendar-today').addEventListener('click', () => pick(isoDate(today)));
-    byId('review-calendar-clear').addEventListener('click', () => pick(''));
+    clear.addEventListener('click', () => pick(''));
     days.addEventListener('keydown', (event) => {
         const offset = keyOffset[event.key];
         if (offset === undefined) return;
@@ -90,7 +91,7 @@ export function setupReviewCalendar(form) {
             active = /^\d{4}-/.test(field.value) && !Number.isNaN(selected.getTime()) ? selected : new Date(today);
             byId('review-calendar-title').textContent = field.labels[0].textContent;
             render();
-            openDialog(dialog);
+            dialog.showModal();
             days.querySelector('[tabindex="0"]').focus();
         });
     }

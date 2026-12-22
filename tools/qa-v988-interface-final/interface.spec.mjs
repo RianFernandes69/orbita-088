@@ -260,17 +260,24 @@ test('avaliações · indicadores e gráficos permanecem organizados sem dados',
         await page.setViewportSize({ width, height: 850 });
         await page.goto(dashboard + '#avaliacoes');
         await expect(page.locator('#review-results')).toContainText('Ainda não há avaliações.');
+        const clear = page.locator('#review-clear');
+        await expect(clear).toBeHidden();
         await expect(page.locator('#review-indicators')).toBeHidden();
         await expect(page.locator('#review-results .review-empty-icon')).toBeVisible();
         await geometry(
             page,
             '#reviews :is(form, input, select, button, .review-scorecard, .review-breakdown, .review-history-panel, meter)'
         );
-        await page.getByRole('searchbox', { name: 'Buscar' }).fill('sem resultado');
+        const search = page.getByRole('searchbox', { name: 'Buscar' });
+        await search.fill('sem resultado');
+        await expect(clear).toBeVisible();
         await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
         await expect(page.locator('#review-results')).toContainText('Nenhuma avaliação corresponde aos filtros.');
-        await page.getByRole('button', { name: 'Limpar filtros' }).click();
-        await expect(page.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('');
+        await search.fill('');
+        await expect(clear).toBeVisible();
+        await clear.click();
+        await expect(clear).toBeHidden();
+        await expect(search).toHaveValue('');
         await expect(page.locator('#review-results')).toContainText('Ainda não há avaliações.');
     }
 });
@@ -302,6 +309,7 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
         await form.getByRole('combobox', { name: 'Nota', exact: true }).selectOption('5');
         await form.getByLabel('Situação').selectOption('pending');
         await expect(count).toHaveText('4');
+        await expect(form.locator('#review-clear')).toBeVisible();
         await geometry(page, '#review-filters :is(input, select, button)');
         await toggle.click();
         await expect(advanced).toBeHidden();
@@ -352,7 +360,9 @@ test('avaliações · calendário por teclado, troca de mês e limpeza', async (
     await calendar.getByRole('button', { name: 'Limpar data' }).click();
     await expect(start).toHaveValue('');
     await page.getByRole('button', { name: 'Abrir calendário da data final' }).click();
-    await expect(page.getByRole('dialog', { name: 'Data final' })).toBeVisible();
+    const endCalendar = page.getByRole('dialog', { name: 'Data final' });
+    await expect(endCalendar).toBeVisible();
+    await expect(endCalendar.locator('#review-calendar-clear')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
