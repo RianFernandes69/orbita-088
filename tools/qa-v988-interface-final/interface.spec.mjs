@@ -280,6 +280,11 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
         await page.setViewportSize({ width, height: 850 });
         await openReview(page);
         await expect(page.locator('.review-distribution meter')).toHaveCount(10);
+        const halfStar = page.locator('.review-distribution li').nth(1);
+        await expect(halfStar.getByRole('meter', { name: '4,5 estrelas' })).toBeAttached();
+        await expect(halfStar.locator('[data-fill="full"]')).toHaveCount(4);
+        await expect(halfStar.locator('[data-fill="half"]')).toHaveCount(1);
+        await expect(halfStar.locator('strong')).toHaveText('0');
         await expect(page.locator('.review-sentiment dd strong')).toHaveText(['50%', '50%', '0%']);
         await expect(page.locator('.review-composition > span')).toHaveCount(2);
         await geometry(page, '.review-breakdown :is(meter, dd, li), .review-scorecard');

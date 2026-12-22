@@ -36,6 +36,18 @@ export function reviewFilterParams(entries, offset = 0) {
     return { query, advancedCount };
 }
 
+function reviewStars(rating) {
+    const score = element('span', undefined, 'review-stars');
+    score.setAttribute('aria-hidden', 'true');
+    for (let index = 1; index <= 5; index += 1) {
+        const fill = rating >= index ? 'full' : rating > index - 1 ? 'half' : 'empty';
+        const star = element('span', fill === 'full' ? '★' : '☆');
+        star.dataset.fill = fill;
+        score.append(star);
+    }
+    return score;
+}
+
 export function setupReviews(onExpired) {
     const filters = byId('review-filters');
     const feedback = byId('review-feedback');
@@ -97,14 +109,7 @@ export function setupReviews(onExpired) {
                 'muted'
             )
         );
-        const score = element('span', undefined, 'review-stars');
-        for (let index = 1; index <= 5; index += 1) {
-            const star = element('span', '☆');
-            star.dataset.fill = review.rating >= index ? 'full' : review.rating > index - 1 ? 'half' : 'empty';
-            score.append(star);
-        }
-        score.setAttribute('aria-hidden', 'true');
-        heading.append(identity, score);
+        heading.append(identity, reviewStars(review.rating));
         article.append(heading, element('p', review.comment || 'Sem comentário.'), form);
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -159,15 +164,16 @@ export function setupReviews(onExpired) {
         }
         statistics.replaceChildren(cards);
         const distributionPanel = element('section', undefined, 'review-distribution');
-        distributionPanel.append(
-            element('h2', 'Distribuição por nota'),
-            bars(
-                ratings.map((rating) => [
-                    number.format(rating) + (rating === 1 ? ' estrela' : ' estrelas'),
-                    counts[rating]
-                ])
-            )
+        const distributionBars = bars(
+            ratings.map((rating) => [
+                number.format(rating) + (rating === 1 ? ' estrela' : ' estrelas'),
+                counts[rating]
+            ])
         );
+        for (const [index, row] of [...distributionBars.children].entries()) {
+            row.firstElementChild.replaceWith(reviewStars(ratings[index]));
+        }
+        distributionPanel.append(element('h2', 'Distribuição por nota'), distributionBars);
         const composition = element('div', undefined, 'review-composition');
         composition.setAttribute('aria-hidden', 'true');
         const sentiment = element('dl', undefined, 'review-sentiment');

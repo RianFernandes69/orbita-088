@@ -740,10 +740,19 @@
 }
 
 #reviews .review-distribution .analytics-bars li {
-    grid-template-columns: 6.5em minmax(0, 1fr) minmax(2ch, auto);
+    grid-template-columns: max-content minmax(0, 1fr) minmax(2ch, auto);
     padding-block: 3px;
     align-items: center;
     font-size: var(--font-sm);
+}
+
+#reviews .review-distribution .review-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.95rem;
+    letter-spacing: 0;
+    line-height: 1;
 }
 
 #reviews .review-distribution .analytics-bars meter {
@@ -898,6 +907,18 @@
     color: var(--brand-ink);
     letter-spacing: 0.11em;
     flex-shrink: 0;
+}
+
+.review-stars > span {
+    position: relative;
+    display: inline-block;
+}
+
+.review-stars > span[data-fill='half']::after {
+    position: absolute;
+    inset: 0;
+    content: '★';
+    clip-path: inset(0 50% 0 0);
 }
 
 /* Auditoria e categorias */
