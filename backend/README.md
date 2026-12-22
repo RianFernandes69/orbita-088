@@ -292,3 +292,24 @@ A [retomada com Supavisor](../docs/aceite-remoto-v9812.md#retomada-quando-o-supa
 ### Convites de funcionários
 
 A área Equipe permite ao OWNER emitir links individuais de função EMPLOYEE, válidos por 48 horas, de uso único e revogáveis. O convidado informa o e-mail vinculado, nome e senha, e entra pela página de login após aceitar. O link contém o token apenas no fragmento da URL, apagado da barra após abrir; o banco guarda somente o digest. A emissão é a única resposta que contém o token. A migration `0016_employee_invitations` adiciona a tabela; atualize grants e valide a restauração antes de publicar, sem aplicar em produção antecipadamente. O convite não amplia os privilégios existentes de EMPLOYEE. Backups antigos devem ser restaurados com a revisão e o utilitário correspondentes antes de avançar as migrations.
+
+### Ensaio local de recuperação 0013 → 0016 (Windows)
+
+Na branch QA autorizada, com o ambiente virtual existente, Docker Desktop local ativo
+e a imagem `postgres:17-alpine` já instalada, execute como administrador
+`backend/tools/ensaiar-0013-local.ps1` (a partir da raiz do repositório).
+O procedimento verifica BitLocker, cria uma pasta restrita fora do Git, usa somente
+o staging `lebnkrxdcnuxotcpesvk` e um contêiner descartável em loopback com dados em tmpfs.
+A senha administrativa é solicitada em prompt protegido. Para a leitora, consulta apenas
+a entrada específica do cofre Windows; se ela não existir, aceita a senha por prompt
+protegido ou gera uma nova mediante confirmação explícita, preservando NOLOGIN.
+A pausa dos escritores exige confirmação local, verifica sessões e restaura as roles
+em `finally`. Não encerre o processo à força. Caso a recuperação de roles falhe,
+interrompa a publicação e verifique o estado imediatamente.
+
+Executa backup, inspeção, restore, verify e upgrade do destino local para `0016`
+com `alembic check`. O arquivo privado `resultado.json` registra somente os estados
+de verificação e o instante UTC. **Não migra o staging, não usa o restore-test existente
+e não altera produção.** Se houver mudança nos dados depois do ensaio, será necessário
+revalidar a atualidade do backup antes da migration remota. O arquivo de backup nunca
+deve ser enviado ao GitHub ou ao chat.

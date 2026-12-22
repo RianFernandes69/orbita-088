@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## QA · Recuperação 0013 → 0016
+
+- Adiciona procedimento local Windows de backup, restore isolado e upgrade do destino, com pausa condicionada, restauração das roles e resultado protegido. Nenhuma migration remota é aplicada pelo procedimento.
+
 ## Candidata QA · Convites de funcionários
 
 - Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.

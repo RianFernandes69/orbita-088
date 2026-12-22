@@ -249,3 +249,7 @@ A [retomada com Supavisor](docs/aceite-remoto-v9812.md#retomada-quando-o-supavis
 ### Convites da equipe
 
 O proprietário pode gerar, copiar e revogar um convite individual para funcionário na área Equipe. O convidado cria a própria conta pelo link válido por 48 horas. Esta funcionalidade requer a revisão `0016_employee_invitations` no ambiente de homologação, sem mudança no Cardápio. Veja [o backend](backend/README.md#convites-de-funcionários).
+
+### Recuperação em homologação
+
+O roteiro Windows [ensaio local 0013 → 0016](backend/README.md#ensaio-local-de-recuperação-0013--0016-windows) prepara um backup validado e restaura apenas em um PostgreSQL descartável, sem atualizar o staging nem a produção.
