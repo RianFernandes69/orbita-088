@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Permite excluir proprietários inativos, com confirmação e preservação dos vínculos históricos.
+
 - Redesenha Avaliações com um estado vazio compacto, distribuição por estrelas e composição da satisfação.
 
 - Compacta o histórico de convites e recolhe os filtros avançados do registro de atividades.

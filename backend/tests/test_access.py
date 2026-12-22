@@ -166,6 +166,18 @@ async def test_users_permissions_revocation_and_audit(access, api_client):
         assert (await admin.post(staff_path + "/activate", headers=HEADERS)).status_code == 404
         assert all(user["id"] != staff for user in (await admin.get(API + "/admin/users")).json())
         assert (await admin.post(API + "/admin/users", headers=HEADERS, json=source)).status_code == 201
+        secondary = await admin.post(
+            API + "/admin/users",
+            headers=HEADERS,
+            json={**source, "name": "Proprietário de teste", "email": "other-owner@example.test", "role": "OWNER"},
+        )
+        assert secondary.status_code == 201
+        secondary_path = f"{API}/admin/users/{secondary.json()['id']}"
+        assert (await admin.delete(secondary_path, headers=HEADERS)).status_code == 403
+        assert (await admin.post(secondary_path + "/deactivate", headers=HEADERS)).status_code == 200
+        assert (await admin.delete(secondary_path, headers=HEADERS)).status_code == 204
+        assert (await admin.post(secondary_path + "/activate", headers=HEADERS)).status_code == 404
+        assert (await admin.get(API + "/auth/me")).json()["role"] == "OWNER"
         response = await admin.get(API + "/admin/audit")
         assert response.status_code == 200
         actions = {event["action"] for event in response.json()}

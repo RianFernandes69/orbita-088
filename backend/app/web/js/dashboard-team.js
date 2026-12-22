@@ -89,7 +89,7 @@ function userRow(user) {
         rowButton('Editar', () => openUserDialog('edit', user)),
         rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user))
     );
-    if (user.role === 'EMPLOYEE') {
+    if (user.role === 'EMPLOYEE' || (user.role === 'OWNER' && !user.active)) {
         const remove = rowButton('Excluir', () => openUserDialog('delete', user));
         remove.classList.add('team-delete');
         controls.append(remove);
@@ -248,7 +248,9 @@ function openUserDialog(mode, user) {
         : creating
           ? 'Nova conta'
           : 'Editar conta';
-    if (deleting) byId('dialog-title').textContent = 'Excluir funcionário';
+    if (deleting) {
+        byId('dialog-title').textContent = user.role === 'OWNER' ? 'Excluir proprietário inativo' : 'Excluir funcionário';
+    }
     const detail = byId('dialog-detail');
     detail.hidden = !confirming;
     detail.textContent = deleting

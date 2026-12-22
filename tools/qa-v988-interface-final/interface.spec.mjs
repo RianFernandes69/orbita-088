@@ -336,12 +336,19 @@ test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }
         role: 'EMPLOYEE',
         active: false
     };
+    const inactiveOwner = {
+        ...staff,
+        id: 'owner-qa',
+        name: 'Proprietário de homologação',
+        email: 'proprietario@example.invalid',
+        role: 'OWNER'
+    };
     const [, active] = demoResponse(session(), 'GET', new URL('http://localhost/api/v1/admin/users'));
     await page.route('**/admin/users?*', (route) => {
         const filters = new URL(route.request().url()).searchParams;
-        const account = filters.get('active') === 'false' ? staff : active[0];
+        const accounts = filters.get('active') === 'false' ? [staff, inactiveOwner] : active;
         const search = filters.get('q') || '';
-        return route.fulfill({ json: account.email.includes(search) ? [account] : [] });
+        return route.fulfill({ json: accounts.filter((account) => account.email.includes(search)) });
     });
 
     const filters = page.locator('#team-filters');
@@ -349,6 +356,7 @@ test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }
     await page.setViewportSize({ width: 390, height: 850 });
     await page.goto(dashboard + '#equipe');
     await expect(list).toContainText(active[0].name);
+    await expect(list.getByRole('button', { name: 'Excluir' })).toHaveCount(0);
     await expect(list).not.toContainText(staff.name);
     await expect(page.locator('#team-pagination')).toBeHidden();
     await filters.getByRole('combobox', { name: 'Situação' }).selectOption('false');
@@ -357,6 +365,13 @@ test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }
     await expect(list).toContainText(staff.name);
     await expect(list.getByRole('button', { name: 'Excluir' })).toBeVisible();
     await geometry(page, '#team-filters :is(input, select, button), #user-list .row-actions button');
+    await filters.getByRole('searchbox').fill('proprietario@');
+    await filters.getByRole('button', { name: 'Filtrar contas' }).click();
+    await expect(list).toContainText(inactiveOwner.name);
+    await list.getByRole('button', { name: 'Excluir' }).click();
+    const confirmation = page.getByRole('dialog', { name: 'Excluir proprietário inativo' });
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole('button', { name: 'Cancelar' }).click();
     await filters.getByRole('searchbox').fill('ausente');
     await filters.getByRole('button', { name: 'Filtrar contas' }).click();
     await expect(page.locator('#team-status')).toContainText('Nenhuma conta encontrada');

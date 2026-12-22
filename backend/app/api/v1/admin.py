@@ -174,9 +174,9 @@ def activate(user_id: UUID, actor: Writer, db: Database, request: Request):
 
 
 @router.delete("/users/{user_id}", status_code=204, dependencies=MUTATION)
-def delete_employee(user_id: UUID, actor: Writer, db: Database, request: Request):
+def delete_user(user_id: UUID, actor: Writer, db: Database, request: Request):
     user = get_user(db, user_id, lock=True)
-    if user.role != "EMPLOYEE":
+    if user.id == actor.id or (user.role == "OWNER" and user.active):
         raise HTTPException(403)
     revoke_sessions(db, user)
     user.active = False
@@ -192,7 +192,7 @@ def delete_employee(user_id: UUID, actor: Writer, db: Database, request: Request
         .values(revoked_at=deleted_at)
     )
     user.deleted_at = deleted_at
-    user.name = "Funcionário excluído"
+    user.name = "Conta excluída"
     user.email = f"deleted:{user.id}"
     user.password_hash = ""
     user.last_login_at = None

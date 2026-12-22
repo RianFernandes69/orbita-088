@@ -111,7 +111,7 @@ A V9.8.7 usa a base V8.12.12 do cardápio somente na homologação. O build incl
 
 O endpoint `GET /api/v1/admin/users` aceita os filtros opcionais `q` (nome ou e-mail) e `active` (situação). O painel inicia com contas ativas.
 
-A revisão `0017_employee_deletion` habilita `DELETE /api/v1/admin/users/{id}` para o OWNER excluir contas EMPLOYEE. A operação invalida as sessões, libera o e-mail para novo cadastro e mantém uma referência sem nome, e-mail ou senha originais para pedidos e auditoria. Aplique a revisão antes de publicar a versão que consulta a nova coluna.
+A revisão `0017_employee_deletion` habilita `DELETE /api/v1/admin/users/{id}` para o OWNER excluir contas EMPLOYEE e outros proprietários inativos. A operação invalida as sessões, libera o e-mail para novo cadastro e mantém uma referência sem nome, e-mail ou senha originais para pedidos e auditoria. Aplique a revisão antes de publicar a versão que consulta a nova coluna.
 
 A revisão `0011_privacy_redaction` adiciona marcadores de minimização e não altera pedidos existentes. Na V9.8.7, execute `python -m alembic upgrade head` antes de iniciar o backend. As revisões `0007_order_number` e `0008_reviews` atribuem códigos ORB aos pedidos existentes e adicionam avaliações, convites e associação com a auditoria. A revisão `0009_order_number_immutable` protege os números já atribuídos contra renumeração. Para testar, use um PostgreSQL descartável, configure `MISSION_CONTROL_TEST_DATABASE_URL` e rode `python -m pytest` em `backend/`.
 
