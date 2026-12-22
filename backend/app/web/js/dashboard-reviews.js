@@ -50,7 +50,7 @@ function reviewStars(rating) {
     return score;
 }
 
-export function setupReviews(onExpired) {
+export function setupReviews({ onExpired, canModerate }) {
     const filters = byId('review-filters');
     setupReviewCalendar(filters);
     const feedback = byId('review-feedback');
@@ -84,9 +84,29 @@ export function setupReviews(onExpired) {
         else showFeedback(message(error), { target: feedback });
     }
 
-    function reviewForm(review) {
+    function reviewCard(review) {
         const article = element('article', undefined, 'panel form-stack review-admin-card');
         article.dataset.review = review.id;
+        const heading = element('header', undefined, 'review-history-heading');
+        const identity = element('div');
+        identity.append(
+            element('h3', `${review.name} · ${number.format(review.rating)}/5`),
+            element(
+                'p',
+                `${review.code || 'Sem compra verificada'} · ${dateTime.format(new Date(review.created_at))} · ${labels[review.status]}`,
+                'muted'
+            )
+        );
+        heading.append(identity, reviewStars(review.rating));
+        article.append(heading, element('p', review.comment || 'Sem comentário.'));
+        if (!canModerate()) {
+            if (review.reply) {
+                const reply = element('div', undefined, 'review-readonly-reply');
+                reply.append(element('strong', 'Resposta oficial'), element('p', review.reply));
+                article.append(reply);
+            }
+            return article;
+        }
         const form = element('form', undefined, 'form-stack');
         const state = element('select');
         for (const [value, label] of Object.entries(labels)) state.add(new Option(label, value));
@@ -104,18 +124,7 @@ export function setupReviews(onExpired) {
         const submit = element('button', 'Salvar moderação', 'button primary');
         submit.type = 'submit';
         form.append(statusLabel, replyLabel, submit);
-        const heading = element('header', undefined, 'review-history-heading');
-        const identity = element('div');
-        identity.append(
-            element('h3', `${review.name} · ${number.format(review.rating)}/5`),
-            element(
-                'p',
-                `${review.code || 'Sem compra verificada'} · ${dateTime.format(new Date(review.created_at))} · ${labels[review.status]}`,
-                'muted'
-            )
-        );
-        heading.append(identity, reviewStars(review.rating));
-        article.append(heading, element('p', review.comment || 'Sem comentário.'), form);
+        article.append(form);
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const moderation = { revision: review.revision, status: state.value, reply: reply.value };
@@ -234,7 +243,7 @@ export function setupReviews(onExpired) {
             renderIndicators(data);
             history.dataset.empty = String(!data.items.length);
             if (data.items.length) {
-                results.replaceChildren(...data.items.map(reviewForm));
+                results.replaceChildren(...data.items.map(reviewCard));
             } else {
                 const empty = moduleState(
                     filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',

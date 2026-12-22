@@ -361,7 +361,7 @@ async def test_order_permission_validation_and_local_period(access, api_client):
         group = await category(client)
         product, _ = await catalog_product(client, group["id"])
         await sign_in(client, create_account(engine, "EMPLOYEE"))
-        for path in (ROOT + "/products", "/api/v1/admin/users", "/api/v1/admin/reviews"):
+        for path in (ROOT + "/products", "/api/v1/admin/users"):
             assert (await client.get(path)).status_code == 403
         assert (await client.get("/api/v1/auth/me")).json()["role"] == "EMPLOYEE"
         assert (await client.get(ORDERS + "/catalog")).json()["items"][0][

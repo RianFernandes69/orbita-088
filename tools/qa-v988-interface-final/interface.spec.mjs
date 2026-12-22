@@ -367,6 +367,30 @@ test('avaliações · calendário por teclado, troca de mês e limpeza', async (
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('avaliações · funcionário consulta comentários sem controles de moderação', async ({ context, page, baseURL }) => {
+    await context.addCookies([{ name: 'v988_role', value: 'employee', url: baseURL }]);
+    await page.route('**/admin/reviews?*', (route) => {
+        const [, payload] = demoResponse(session('EMPLOYEE'), 'GET', new URL(route.request().url()));
+        if (payload.items.length) payload.items[0].reply = 'Resposta já publicada.';
+        return route.fulfill({ json: payload });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(dashboard);
+    const mobileNav = page.locator('#phone-nav');
+    await expect(mobileNav.getByRole('link')).toHaveCount(4);
+    await mobileNav.getByRole('link', { name: 'Avaliações', exact: true }).click();
+    const reviews = page.locator('#reviews');
+    await expect(reviews.getByText('Resposta já publicada.')).toBeVisible();
+    await expect(reviews.locator('.review-admin-card form')).toHaveCount(0);
+    await expect(reviews.getByRole('button', { name: 'Salvar moderação' })).toHaveCount(0);
+    await reviews.getByRole('searchbox').fill('resultado ausente');
+    await reviews.getByRole('button', { name: 'Filtrar', exact: true }).click();
+    await expect(reviews.getByText('Nenhuma avaliação corresponde aos filtros.')).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(page.locator('#nav').getByRole('link', { name: 'Avaliações', exact: true })).toBeVisible();
+    await expect(page.locator('#nav').getByRole('link', { name: 'Equipe', exact: true })).toHaveCount(0);
+});
+
 test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }) => {
     const staff = {
         id: 'staff-qa',

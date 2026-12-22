@@ -30,10 +30,11 @@ PERMISSIONS = {
             "orders:discount",
             "orders:finance",
             "orders:test",
+            "reviews:read",
             "reviews:manage",
         }
     ),
-    "EMPLOYEE": frozenset({"orders:operate"}),
+    "EMPLOYEE": frozenset({"orders:operate", "reviews:read"}),
 }
 
 

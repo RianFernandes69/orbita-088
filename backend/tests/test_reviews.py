@@ -88,7 +88,10 @@ async def test_verified_review_workflow(access, api_client, monkeypatch):
         with Session(engine) as db:
             assert db.scalar(select(Review.status_changed_at)) == submitted_at
         assert (await employee.post(invitation, headers=ORIGIN)).status_code == 409
-        assert (await employee.get(ADMIN)).status_code == 403
+        read_only = await employee.get(ADMIN, params={"q": order["code"], "status": "pending"})
+        assert read_only.status_code == 200
+        assert read_only.json()["total"] == 1
+        assert read_only.json()["items"][0]["name"] == "Cliente"
         assert (await visitor.get(PUBLIC)).json()["total"] == 0
 
         listed = (

@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Libera a consulta de Avaliações para funcionários e mantém respostas e moderação exclusivas dos proprietários.
+
 - Exibe a ação de limpar em Avaliações apenas quando há busca, filtros ou uma data para remover.
 
 - Adiciona um calendário integrado aos filtros de data de Avaliações, com navegação por teclado e atalhos de data.

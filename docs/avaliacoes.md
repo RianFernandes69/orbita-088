@@ -4,7 +4,7 @@ Em Pedidos, abra os detalhes de um pedido concluído e gere um convite. Comparti
 
 O cliente informa um nome público, escolhe de uma a cinco estrelas e pode escrever até 1.000 caracteres. A avaliação entra em moderação e só aparece publicamente quando publicada. Revise nomes, comentários e respostas para evitar exposição de dados pessoais. Modere abuso, spam e violações de privacidade pelo mesmo critério para todas as notas.
 
-O perfil OWNER abre **Avaliações** para filtrar por data, nota, situação ou texto. A busca também aceita o código ORB completo. A média, a distribuição, a evolução e o campo `pending` da API administrativa consideram os filtros. O índice de satisfação divide as notas de quatro e cinco estrelas pelo total filtrado e fica indisponível quando não há respostas. A média pública inclui todas as notas publicadas. A ação de salvar aplica o estado e a resposta oficial em conjunto. Use **Oculta** para retirar uma avaliação publicada e preservar o registro. A auditoria registra pedido, responsável, ação e horário.
+Proprietários e funcionários podem abrir **Avaliações** e filtrar por data, nota, situação ou texto. Funcionários têm acesso de leitura aos indicadores, comentários e respostas existentes. A busca também aceita o código ORB completo. A média, a distribuição, a evolução e o campo `pending` da API administrativa consideram os filtros. O índice de satisfação divide as notas de quatro e cinco estrelas pelo total filtrado e fica indisponível quando não há respostas. A média pública inclui todas as notas publicadas. Somente proprietários podem responder e mudar a situação. A ação de salvar aplica a situação e a resposta oficial em conjunto. Use **Oculta** para retirar uma avaliação publicada e preservar o registro. A auditoria registra pedido, responsável, ação e horário.
 
 ## API
 
@@ -15,7 +15,7 @@ As rotas usam o prefixo `/api/v1`. As escritas exigem a origem configurada e o c
 | POST `/admin/reviews/invitations/{order_id}` | Operador autenticado. Emite um token para pedido concluído sem avaliação.                               |
 | GET `/reviews?offset=0`                      | Público em homologação. Retorna média, distribuição, total e até 20 avaliações publicadas.              |
 | POST `/reviews`                              | Público em homologação. Recebe `token`, `rating`, `name` e `comment` opcional. Responde 201 ao receber. |
-| GET `/admin/reviews`                         | OWNER. Aceita `q`, `rating`, `status`, `start`, `end` e `offset`. As datas usam `America/Fortaleza`.    |
+| GET `/admin/reviews`                         | OWNER e EMPLOYEE. Aceita `q`, `rating`, `status`, `start`, `end` e `offset`. As datas usam `America/Fortaleza`.    |
 | PATCH `/admin/reviews/{order_id}`            | OWNER. Recebe `status`, `revision` e `reply`. Retorna 409 para revisão desatualizada.                   |
 
 As respostas públicas omitem identificadores do pedido e dados de contato. O backend valida o estado do pedido e serializa a emissão e o consumo por pedido. A chave primária impede duplicatas. O envio tem limites por cliente e globais, compartilhados entre instâncias da API pelo banco e separados do limite de login. As telas renderizam nomes, comentários e respostas como texto.

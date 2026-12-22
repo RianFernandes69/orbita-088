@@ -260,7 +260,10 @@ test.describe('dashboard com API e banco reais', () => {
     test('funcionário recebe somente suas opções e encerra a sessão renovada', async ({ page, context }) => {
         await login(page, employee);
         await expect(page.locator('#profile-role')).toHaveText('Funcionário');
-        await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(3);
+        await expect(page.locator('#nav').getByRole('link')).toHaveCount(4);
+        await page.locator('#nav').getByRole('link', { name: 'Avaliações' }).click();
+        await expect(page.getByRole('heading', { name: 'Avaliações', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Salvar moderação' })).toHaveCount(0);
         await expect(page.getByRole('heading', { name: 'Faturamento' })).toHaveCount(0);
         await page.goto(base + '/dashboard#equipe');
         await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();

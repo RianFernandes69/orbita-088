@@ -22,6 +22,7 @@ from app.services.access import allow_attempt, audit, now
 from app.services.orders import find_order, order_number
 
 Operator = Annotated[User, Depends(require("orders:operate"))]
+Reader = Annotated[User, Depends(require("reviews:read"))]
 Manager = Annotated[User, Depends(require("reviews:manage"))]
 Rating = Annotated[Decimal, Field(ge=Decimal("0.5"), le=5, multiple_of=Decimal("0.5"))]
 ReviewText = Annotated[
@@ -197,7 +198,7 @@ def published(
 
 @admin.get("")
 def list_reviews(
-    _: Manager,
+    _: Reader,
     db: Database,
     status: Status | None = None,
     rating: Rating | None = None,

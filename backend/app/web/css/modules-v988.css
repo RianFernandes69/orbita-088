@@ -1007,6 +1007,20 @@
     overflow-wrap: anywhere;
 }
 
+#reviews .review-readonly-reply {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-inline-start: 2px solid var(--brand-ink);
+    background: var(--color-surface-elevated);
+    border-radius: var(--radius-sm);
+}
+
+#reviews .review-readonly-reply p {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
 #reviews .review-admin-card form {
     margin-block-start: 4px;
     padding-block-start: 10px;

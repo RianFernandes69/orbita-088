@@ -15,7 +15,7 @@ const sections = {
     produtos: ['Produtos', 'Gerencie o cardápio e a disponibilidade.', 'package', null, true],
     relatorios: ['Relatórios', 'Analise o desempenho da operação por período.', 'bars', null, true],
     equipe: ['Equipe', 'Gerencie contas administrativas e consulte atividades.', 'team', null, true],
-    avaliacoes: ['Avaliações', 'Acompanhe o retorno dos clientes.', 'star', null, true],
+    avaliacoes: ['Avaliações', 'Acompanhe o retorno dos clientes.', 'star'],
     configuracoes: ['Configurações', 'Gerencie sua conta, sessão e preferências.', 'settings']
 };
 
@@ -144,9 +144,9 @@ function buildNavigation() {
     for (const panel of shell.querySelectorAll('[data-owner]')) panel.hidden = !auth.isOwner(currentUser);
 }
 
-const loadReviews = setupReviews(goToLogin);
-const loadCatalog = setupCatalog(goToLogin);
 const isOwner = () => auth.isOwner(currentUser);
+const loadReviews = setupReviews({ onExpired: goToLogin, canModerate: isOwner });
+const loadCatalog = setupCatalog(goToLogin);
 const orders = setupOrders({ onExpired: goToLogin, isOwner });
 const loadOverview = setupOverview({ onExpired: goToLogin, isOwner });
 
