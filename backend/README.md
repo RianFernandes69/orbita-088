@@ -328,3 +328,15 @@ a opção SET da concessão específica é habilitada apenas nesta transação, 
 antes do commit e novamente após o commit. Divergências causam rollback. O procedimento registra o resultado privado
 `migracao-0016.json` e restaura as roles; não publica Preview nem altera produção.
 Se houver falha, confira a revisão e as roles antes de repetir.
+
+### Preview protegido da candidata final
+
+Com a CLI Vercel autenticada, checkout QA limpo e staging em `0016`, execute na pasta `backend`
+`./.venv/Scripts/python.exe -m tools.publicar_preview_final` pelo PowerShell.
+O utilitário solicita a senha da runtime sucessora em entrada oculta e verifica seu TLS e grants.
+Confere o projeto, a proteção do Preview e a identidade do SHA, prepara um pacote Git verificado
+e envia as variáveis somente ao deployment novo, sem gravar senhas no checkout ou nas opções CLI.
+O URL único é registrado na saída antes da confirmação do build. A origem de login é o alias
+de homologação existente, que não é transferido pelo comando. Após `PREVIEW_PROTEGIDO=APROVADO`,
+confirme readiness autenticado, identidade da sessão e fluxo de login antes de transferir o alias.
+Não repita um upload iniciado; confira o identificador de ensaio no painel da Vercel.

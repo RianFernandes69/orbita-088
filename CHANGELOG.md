@@ -9,6 +9,8 @@
 
 - Corrige o `SET ROLE` do staging Supabase mediante alteração exclusivamente transacional da membership, restaurada antes do commit e conferida novamente ao concluir.
 
+- Adiciona publicação manual do Preview protegido da branch final, com verificação TLS da runtime sucessora e sem alterar aliases, credenciais ou variáveis persistentes.
+
 ## Candidata QA · Convites de funcionários
 
 - Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.
