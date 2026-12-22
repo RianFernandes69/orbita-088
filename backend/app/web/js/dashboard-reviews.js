@@ -14,12 +14,26 @@ const labels = {
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 const ratings = Array.from({ length: 10 }, (_, index) => (10 - index) / 2);
 
+export function reviewSummary(total, distribution) {
+    const counts = Object.fromEntries(ratings.map((rating) => [rating, distribution[rating] ?? 0]));
+    const positive = ratings.filter((rating) => rating >= 4).reduce((sum, rating) => sum + counts[rating], 0);
+    const negative = ratings.filter((rating) => rating < 3).reduce((sum, rating) => sum + counts[rating], 0);
+    return {
+        counts,
+        positive,
+        neutral: total - positive - negative,
+        negative,
+        satisfaction: total ? (100 * positive) / total : null
+    };
+}
+
 export function setupReviews(onExpired) {
     const filters = byId('review-filters');
     const feedback = byId('review-feedback');
     const statistics = byId('review-indicators');
     const results = byId('review-results');
-    const history = byId('review-history');
+    const history = byId('review-history').parentElement;
+    const clear = byId('review-clear');
     const previous = byId('review-previous');
     const next = byId('review-next');
     let offset = 0;
@@ -90,7 +104,7 @@ export function setupReviews(onExpired) {
         return article;
     }
 
-    function renderIndicators({ total, average, distribution, evolution, pending }, filtered) {
+    function renderIndicators({ total, average, distribution, evolution, pending }) {
         const trend = element('details');
         const daily = element('ul', undefined, 'data-list');
         for (const { date, total, average } of evolution) {
@@ -102,13 +116,12 @@ export function setupReviews(onExpired) {
             );
         }
         trend.append(element('summary', 'Evolução diária dos últimos 90 dias com avaliações'), daily);
-        const positive = ratings.filter((rating) => rating >= 4).reduce((sum, rating) => sum + distribution[rating], 0);
-        const negative = ratings.filter((rating) => rating < 3).reduce((sum, rating) => sum + distribution[rating], 0);
+        const { positive, neutral, negative, satisfaction, counts } = reviewSummary(total, distribution);
         const cards = element('dl', undefined, 'review-scorecards');
         for (const [label, value] of [
             ['Nota média', average === null ? '—' : number.format(average) + '/5'],
             ['Avaliações', total],
-            ['Satisfação', total ? number.format((100 * positive) / total) + '%' : '—'],
+            ['Satisfação', satisfaction === null ? '—' : number.format(satisfaction) + '%'],
             ['Pendentes de moderação', pending]
         ]) {
             const card = element('div', undefined, 'review-scorecard');
@@ -116,54 +129,45 @@ export function setupReviews(onExpired) {
             cards.append(card);
         }
         statistics.replaceChildren(cards);
-        if (!total) {
-            statistics.append(
-                moduleState(
-                    filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',
-                    filtered
-                        ? 'Ajuste a busca ou limpe os filtros para ver o histórico.'
-                        : 'As avaliações recebidas aparecerão nesta área.',
-                    filtered
-                        ? {
-                              label: 'Limpar filtros',
-                              run: () => {
-                                  filters.reset();
-                                  offset = 0;
-                                  filters.querySelector('input').focus();
-                                  void load();
-                              }
-                          }
-                        : null
-                )
-            );
-            return;
-        }
         const distributionPanel = element('section', undefined, 'review-distribution');
         distributionPanel.append(
             element('h2', 'Distribuição por nota'),
             bars(
                 ratings.map((rating) => [
                     number.format(rating) + (rating === 1 ? ' estrela' : ' estrelas'),
-                    distribution[rating]
+                    counts[rating]
                 ])
             )
         );
         const sentiment = element('dl', undefined, 'review-sentiment');
         for (const [tone, label, value] of [
             ['positive', 'Positivas', positive],
-            ['neutral', 'Neutras', total - positive - negative],
+            ['neutral', 'Neutras', neutral],
             ['negative', 'Negativas', negative]
         ]) {
             const item = element('div');
             item.dataset.tone = tone;
-            item.append(element('dt', label), element('dd', String(value)));
+            const count = element('dd', String(value));
+            const meter = element('meter');
+            meter.min = 0;
+            meter.max = Math.max(1, total);
+            meter.value = value;
+            meter.setAttribute('aria-hidden', 'true');
+            count.append(meter);
+            item.append(element('dt', label), count);
             sentiment.append(item);
         }
         const summary = element('section', undefined, 'review-sentiment-panel');
         summary.append(
             element('h2', 'Satisfação'),
             sentiment,
-            element('small', 'Notas de 4 a 5 contam como positivas.', 'muted')
+            element(
+                'small',
+                total
+                    ? 'Notas de 4 a 5 contam como positivas.'
+                    : 'A satisfação será calculada quando houver avaliações.',
+                'muted'
+            )
         );
         const breakdown = element('div', undefined, 'review-breakdown');
         breakdown.append(distributionPanel, summary);
@@ -189,9 +193,20 @@ export function setupReviews(onExpired) {
                 offset = Math.max(0, Math.floor((data.total - 1) / pageSize) * pageSize);
                 return await load();
             }
-            renderIndicators(data, filtered);
-            results.replaceChildren(...data.items.map(reviewForm));
-            history.hidden = !data.items.length;
+            renderIndicators(data);
+            results.replaceChildren(
+                ...(data.items.length
+                    ? data.items.map(reviewForm)
+                    : [
+                          moduleState(
+                              filtered ? 'Nenhuma avaliação corresponde aos filtros.' : 'Ainda não há avaliações.',
+                              filtered
+                                  ? 'Ajuste a busca ou limpe os filtros para ver o histórico.'
+                                  : 'As avaliações recebidas pelo cardápio aparecerão aqui.'
+                          )
+                      ])
+            );
+            history.hidden = false;
             previous.hidden = offset === 0;
             next.hidden = offset + pageSize >= data.total;
             showFeedback('', { target: feedback });
@@ -213,6 +228,12 @@ export function setupReviews(onExpired) {
     filters.addEventListener('submit', (event) => {
         event.preventDefault();
         offset = 0;
+        void load();
+    });
+    clear.addEventListener('click', () => {
+        filters.reset();
+        offset = 0;
+        filters.querySelector('input').focus();
         void load();
     });
     previous.addEventListener('click', () => {

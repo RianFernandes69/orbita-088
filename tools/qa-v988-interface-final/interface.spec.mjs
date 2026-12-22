@@ -252,6 +252,35 @@ test('avaliações · moderação, resposta e dois tipos de vazio', async ({ pag
     await expect(page.getByText('Ainda não há avaliações.')).toBeVisible();
 });
 
+test('avaliações · indicadores e gráficos permanecem organizados sem dados', async ({ page }) => {
+    await page.route('**/admin/reviews?*', (route) =>
+        route.fulfill({ json: { total: 0, average: null, items: [], distribution: {}, evolution: [], pending: 0 } })
+    );
+    for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 850 });
+        await page.goto(dashboard + '#avaliacoes');
+        await expect(page.locator('#review-results')).toContainText('Ainda não há avaliações.');
+        await expect(page.locator('.review-scorecard dd')).toHaveText(['—', '0', '—', '0']);
+        await expect(page.locator('.review-distribution meter')).toHaveCount(10);
+        await expect(page.locator('.review-sentiment dd')).toHaveText(['0', '0', '0']);
+        expect(
+            await page
+                .locator('.review-distribution meter')
+                .evaluateAll((meters) => meters.every((meter) => meter.value === 0))
+        ).toBe(true);
+        await geometry(
+            page,
+            '#reviews :is(form, input, select, button, .review-scorecard, .review-breakdown, .review-history-panel, meter)'
+        );
+        await page.getByRole('searchbox', { name: 'Buscar' }).fill('sem resultado');
+        await page.getByRole('button', { name: 'Filtrar', exact: true }).click();
+        await expect(page.locator('#review-results')).toContainText('Nenhuma avaliação corresponde aos filtros.');
+        await page.getByRole('button', { name: 'Limpar filtros' }).click();
+        await expect(page.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('');
+        await expect(page.locator('#review-results')).toContainText('Ainda não há avaliações.');
+    }
+});
+
 test('auditoria · erro real, retry, referências e select compartilhado', async ({ page }) => {
     await page.route(
         '**/admin/audit?*',

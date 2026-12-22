@@ -178,6 +178,7 @@
                     </section>
                     <section id="reviews" class="panel form-stack" aria-labelledby="title" hidden>
                         <form id="review-filters" class="catalog-filters">
+                            <h2 class="review-filter-title">Filtrar avaliações</h2>
                             <label
                                 >Buscar
                                 <input type="search" name="q" maxlength="120" placeholder="Nome, comentário ou código"
@@ -214,15 +215,20 @@
                                     </select></span
                                 ></label
                             >
-                            <button class="button" type="submit">Filtrar</button>
+                            <div class="review-filter-actions">
+                                <button class="button" type="button" id="review-clear">Limpar filtros</button>
+                                <button class="button primary" type="submit">Filtrar</button>
+                            </div>
                         </form>
                         <p id="review-feedback" role="status" hidden></p>
                         <div id="review-indicators" class="form-stack"></div>
-                        <h2 id="review-history" hidden>Histórico de avaliações</h2>
-                        <div id="review-results" class="form-stack"></div>
-                        <div class="modal-actions">
-                            <button class="button" type="button" id="review-previous" hidden>Anterior</button>
-                            <button class="button" type="button" id="review-next" hidden>Próxima</button>
+                        <div class="review-history-panel">
+                            <h2 id="review-history">Histórico de avaliações</h2>
+                            <div id="review-results" class="form-stack"></div>
+                            <div class="review-pagination">
+                                <button class="button" type="button" id="review-previous" hidden>Anterior</button>
+                                <button class="button" type="button" id="review-next" hidden>Próxima</button>
+                            </div>
                         </div>
                     </section>
                     <section id="orders" class="panel catalog-list" aria-labelledby="title" hidden>
