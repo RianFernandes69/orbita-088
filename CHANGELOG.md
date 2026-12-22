@@ -1,5 +1,7 @@
 # Histórico de versões
 
+- Adiciona busca por nome ou e-mail e filtro de situação nas contas administrativas. A tela abre com as contas ativas.
+
 ## QA · Avaliações e Equipe
 
 - Compacta a distribuição de notas e mostra a proporção de avaliações por resultado.

@@ -325,6 +325,41 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
     }
 });
 
+test('equipe · contas ativas por padrão e filtro de inativas', async ({ page }) => {
+    const staff = {
+        id: 'staff-qa',
+        name: 'Funcionário de homologação 0123456789abcdef0123456789abcdef',
+        email: 'funcionario@example.invalid',
+        role: 'EMPLOYEE',
+        active: false
+    };
+    const [, active] = demoResponse(session(), 'GET', new URL('http://localhost/api/v1/admin/users'));
+    await page.route('**/admin/users?*', (route) => {
+        const filters = new URL(route.request().url()).searchParams;
+        const account = filters.get('active') === 'false' ? staff : active[0];
+        const search = filters.get('q') || '';
+        return route.fulfill({ json: account.email.includes(search) ? [account] : [] });
+    });
+
+    const filters = page.locator('#team-filters');
+    const list = page.locator('#user-list');
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.goto(dashboard + '#equipe');
+    await expect(list).toContainText(active[0].name);
+    await expect(list).not.toContainText(staff.name);
+    await expect(page.locator('#team-pagination')).toBeHidden();
+    await filters.getByRole('combobox', { name: 'Situação' }).selectOption('false');
+    await filters.getByRole('searchbox').fill('funcionario@');
+    await filters.getByRole('button', { name: 'Filtrar contas' }).click();
+    await expect(list).toContainText(staff.name);
+    await expect(list.getByRole('button', { name: 'Excluir' })).toBeVisible();
+    await geometry(page, '#team-filters :is(input, select, button), #user-list .row-actions button');
+    await filters.getByRole('searchbox').fill('ausente');
+    await filters.getByRole('button', { name: 'Filtrar contas' }).click();
+    await expect(page.locator('#team-status')).toContainText('Nenhuma conta encontrada');
+    await expect(list.locator('li')).toHaveCount(0);
+});
+
 test('auditoria · erro real, retry, referências e select compartilhado', async ({ page }) => {
     await page.route(
         '**/admin/audit?*',

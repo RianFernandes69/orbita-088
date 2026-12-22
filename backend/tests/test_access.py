@@ -137,6 +137,9 @@ async def test_users_permissions_revocation_and_audit(access, api_client):
         ).status_code == 200
         assert (await employee.get(API + "/auth/me")).status_code == 401
         assert (await login(employee, source["email"], NEW_PASSWORD)).status_code == 401
+        filtered = await admin.get(API + "/admin/users", params={"active": "false", "q": "STAFF@"})
+        assert [user["id"] for user in filtered.json()] == [staff]
+        assert (await admin.get(API + "/admin/users", params={"active": "true", "q": "staff@"})).json() == []
         assert (
             await admin.post(f"{API}/admin/users/{staff}/activate", headers=HEADERS)
         ).status_code == 200

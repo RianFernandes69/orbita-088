@@ -210,6 +210,9 @@ test.describe('dashboard com API e banco reais', () => {
     test('proprietário cria, edita e desativa uma conta e consulta auditoria', async ({ page }) => {
         await login(page, owner);
         await page.getByRole('link', { name: 'Equipe' }).click();
+        await expect(page.locator('#user-list')).not.toHaveAttribute('aria-busy', 'true');
+        await page.locator('#team-filters select').selectOption('');
+        await page.getByRole('button', { name: 'Filtrar contas' }).click();
         const email = `dashboard-${randomUUID()}@example.test`;
         const dialog = page.getByRole('dialog', { name: 'Nova conta' });
         await page.getByRole('button', { name: 'Nova conta' }).click();

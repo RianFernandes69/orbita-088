@@ -90,7 +90,9 @@ function userRow(user) {
         rowButton(user.active ? 'Desativar' : 'Ativar', () => openUserDialog('status', user))
     );
     if (user.role === 'EMPLOYEE') {
-        controls.append(rowButton('Excluir', () => openUserDialog('delete', user)));
+        const remove = rowButton('Excluir', () => openUserDialog('delete', user));
+        remove.classList.add('team-delete');
+        controls.append(remove);
     }
     row.append(avatar, info, badges, controls);
     return row;
@@ -258,7 +260,30 @@ function openUserDialog(mode, user) {
 }
 
 export function setupTeam({ onExpired, onAccountChanged }) {
-    const loadUsers = (offset) => loadPage(users, (entries) => entries.map(userRow), onExpired, offset);
+    const teamForm = byId('team-filters');
+    const teamSubmit = teamForm.querySelector('button');
+    const selectedFilters = () =>
+        new URLSearchParams([...new FormData(teamForm)].filter(([, value]) => value.trim()));
+    let teamFilters = selectedFilters();
+    const loadUsers = async (offset) => {
+        if (users.busy) return;
+        teamSubmit.disabled = true;
+        try {
+            const count = await loadPage(users, (entries) => entries.map(userRow), onExpired, offset, teamFilters);
+            const paging = !byId('team-prev').disabled || !byId('team-next').disabled;
+            byId('team-pagination').hidden = !paging;
+            if (count === 0) byId('team-status').textContent = 'Nenhuma conta encontrada para estes filtros.';
+            if (count > 0 && !paging) byId('team-status').textContent = '';
+        } finally {
+            teamSubmit.disabled = false;
+        }
+    };
+    teamForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (users.busy) return;
+        teamFilters = selectedFilters();
+        void loadUsers(0);
+    });
     const auditForm = byId('audit-filters');
     const auditSubmit = byId('load-audit');
     const auditState = byId('audit-state');
@@ -346,7 +371,7 @@ export function setupTeam({ onExpired, onAccountChanged }) {
             dialog.close();
             showFeedback(mode === 'delete' ? 'Conta excluída.' : 'Conta atualizada.', { success: true });
             if (user && !(await onAccountChanged(user.id))) return;
-            await loadUsers(mode === 'create' || mode === 'delete' ? 0 : users.offset);
+            await loadUsers(mode === 'edit' ? users.offset : 0);
         } catch (error) {
             if (error.status === 401) return onExpired();
             const text =

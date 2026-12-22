@@ -309,9 +309,24 @@
                                 <h2>Contas administrativas</h2>
                                 <button class="button primary" id="create-user" type="button">Nova conta</button>
                             </div>
+                            <form id="team-filters" class="team-filters" role="search" aria-label="Contas administrativas">
+                                <label>Buscar conta
+                                    <input type="search" name="q" maxlength="254" placeholder="Nome ou e-mail" />
+                                </label>
+                                <label>Situação
+                                    <span class="select-field">
+                                        <select name="active">
+                                            <option value="true">Ativas</option>
+                                            <option value="false">Inativas</option>
+                                            <option value="">Todas</option>
+                                        </select>
+                                    </span>
+                                </label>
+                                <button class="button" type="submit">Filtrar contas</button>
+                            </form>
                             <p role="status" id="team-status" class="muted"></p>
                             <ul class="data-list" id="user-list"></ul>
-                            <div class="pagination">
+                            <div class="pagination" id="team-pagination" hidden>
                                 <button class="button" id="team-prev" type="button" disabled>Anterior</button
                                 ><button class="button" id="team-next" type="button" disabled>Próxima</button>
                             </div>

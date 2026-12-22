@@ -463,10 +463,33 @@
 
 /* Equipe, avaliações e preferências. */
 
+#team-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) auto;
+    align-items: end;
+    gap: 10px;
+    margin-block-end: 12px;
+}
+
+#team-filters label {
+    display: grid;
+    gap: 5px;
+    min-inline-size: 0;
+    font-size: var(--font-sm);
+}
+
+#team-status:empty {
+    display: none;
+}
+
+#team-pagination[hidden] {
+    display: none;
+}
+
 #user-list > .team-person {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 0.8fr) auto;
-    gap: 9px;
+    grid-template-columns: 36px minmax(0, 1fr) 9rem minmax(0, 16rem);
+    gap: 10px;
     align-items: center;
     padding-block: 10px;
 }
@@ -511,10 +534,34 @@
 
 #user-list .row-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 6px;
 }
 
-@media (max-width: 570px) {
+#user-list .row-actions .button {
+    min-block-size: 40px;
+    padding: 6px 10px;
+    font-size: var(--font-sm);
+}
+
+#user-list .team-delete {
+    color: var(--color-error);
+}
+
+@media (max-width: 720px) {
+    #team-filters {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #team-filters label:first-child {
+        grid-column: 1 / -1;
+    }
+
+    #user-list .row-actions {
+        justify-content: flex-start;
+    }
+
     #user-list > .team-person {
         grid-template-columns: 36px minmax(0, 1fr);
     }

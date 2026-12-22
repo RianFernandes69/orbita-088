@@ -61,10 +61,18 @@ def commit_user(db: Database) -> None:
 
 
 @router.get("/users", response_model=list[UserView])
-def users(_: Reader, db: Database, limit: Limit = 25, offset: Offset = 0):
-    return db.scalars(
-        select(User).where(User.deleted_at.is_(None)).order_by(User.created_at, User.id).limit(limit).offset(offset)
-    ).all()
+def users(
+    _: Reader, db: Database, limit: Limit = 25, offset: Offset = 0,
+    q: Annotated[str, Query(max_length=254)] = "", active: bool | None = None,
+):
+    query = select(User).where(User.deleted_at.is_(None))
+    if active is not None:
+        query = query.where(User.active.is_(active))
+    term = q.strip()
+    if term:
+        query = query.where(or_(User.name.icontains(term, autoescape=True),
+                                User.email.icontains(term, autoescape=True)))
+    return db.scalars(query.order_by(User.created_at, User.id).limit(limit).offset(offset)).all()
 
 
 @router.get("/users/{user_id}", response_model=UserView)
