@@ -314,3 +314,15 @@ de verificação e o instante UTC. **Não migra o staging, não usa o restore-te
 e não altera produção.** Se houver mudança nos dados depois do ensaio, será necessário
 revalidar a atualidade do backup antes da migration remota. O arquivo de backup nunca
 deve ser enviado ao GitHub ou ao chat.
+
+### Migração do staging após o ensaio aprovado
+
+Execute `backend/tools/migrar-staging-0016.ps1` como administrador Windows na branch QA limpa.
+O wrapper reutiliza o ensaio aprovado mais recente no diretório privado, verifica BitLocker e ACL
+e solicita somente a senha postgres em prompt oculto. Após confirmar a suspensão dos consumidores
+externos com `MIGRAR STAGING`, pausa as roles operacionais, mantém a leitora em NOLOGIN e compara
+estrutura, hashes, contagens, totais e sequência ORB com o manifesto sob bloqueio das tabelas.
+A comparação, upgrade Alembic, `alembic check` e grants mínimos da tabela de convites ocorrem
+na mesma transação. Divergências causam rollback. O procedimento registra o resultado privado
+`migracao-0016.json` e restaura as roles; não publica Preview nem altera produção.
+Se houver falha, confira a revisão e as roles antes de repetir.

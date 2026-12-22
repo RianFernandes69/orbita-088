@@ -9,6 +9,13 @@ from app.models import access, catalog, establishment, merchandising, orders, pu
 
 
 def run_migrations() -> None:
+    supplied = context.config.attributes.get("connection")
+    if supplied is not None:
+        context.configure(connection=supplied, target_metadata=Base.metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     settings = Settings()
     if settings.database_url is None and settings.migration_database_url is None:
         raise SystemExit("Defina a URL de migrations ou a URL padrão para executar o Alembic.")

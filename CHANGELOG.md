@@ -5,6 +5,8 @@
 - Adiciona procedimento local Windows de backup, restore isolado e upgrade do destino, com pausa condicionada, restauração das roles e resultado protegido. Nenhuma migration remota é aplicada pelo procedimento.
 - Verifica a credencial da leitora antes da pausa, permite recuperação específica mediante confirmação e apresenta diagnósticos sanitizados por etapa.
 
+- Adiciona migração transacional exclusiva do staging: confere o manifesto aprovado sob bloqueio, aplica Alembic até `0016`, valida grants da runtime sucessora e preserva NOLOGIN da leitora.
+
 ## Candidata QA · Convites de funcionários
 
 - Adiciona emissão, aceitação de uso único, expiração, revogação e listagem dos convites EMPLOYEE na Equipe. Migration `0016_employee_invitations`, sem alterações ao Cardápio ou à produção.

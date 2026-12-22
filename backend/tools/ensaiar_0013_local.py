@@ -88,13 +88,13 @@ def change_logins(db, changes):
 
 
 @contextmanager
-def pause_writers(db):
+def pause_writers(db, *, enable_reader=True):
     require(role_states(db) == EXPECTED, "Estado das roles diverge; nenhuma alteração realizada.")
     attempted = False
     try:
         attempted = True
-        change_logins(db, {OWNER: False, RUNTIME: False, READER: True})
-        require(role_states(db) == {OWNER: False, RUNTIME: False, OLD_RUNTIME: False, READER: True},
+        change_logins(db, {OWNER: False, RUNTIME: False, READER: enable_reader})
+        require(role_states(db) == {OWNER: False, RUNTIME: False, OLD_RUNTIME: False, READER: enable_reader},
                 "Não foi possível comprovar o bloqueio.")
         require(writer_sessions(db) == 0, "Há sessões operacionais; encerre-as antes de um novo ensaio.")
         yield

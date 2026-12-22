@@ -253,3 +253,5 @@ O proprietário pode gerar, copiar e revogar um convite individual para funcion�
 ### Recuperação em homologação
 
 O roteiro Windows [ensaio local 0013 → 0016](backend/README.md#ensaio-local-de-recuperação-0013--0016-windows) prepara um backup validado e restaura apenas em um PostgreSQL descartável, sem atualizar o staging nem a produção.
+
+Após ensaio aprovado, o [roteiro de migração do staging](backend/README.md#migração-do-staging-após-o-ensaio-aprovado) verifica a atualidade do backup e aplica `0016` em transação, mantendo produção intacta.
