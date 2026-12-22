@@ -296,7 +296,7 @@ test('avaliações · busca compacta, filtros expansíveis e limpeza', async ({ 
         await expect(advanced).toBeVisible();
         await form.getByLabel('Data inicial').fill('2026-12-01');
         await form.getByLabel('Data final').fill('2026-12-22');
-        await form.getByLabel('Nota', { exact: true }).selectOption('5');
+        await form.getByRole('combobox', { name: 'Nota', exact: true }).selectOption('5');
         await form.getByLabel('Situação').selectOption('pending');
         await expect(count).toHaveText('4');
         await geometry(page, '#review-filters :is(input, select, button)');
