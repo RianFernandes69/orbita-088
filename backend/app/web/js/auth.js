@@ -29,11 +29,12 @@ const AUTH_PAGES = Object.freeze({
 
 /* ==================== LOGIN ==================== */
 
-async function login(email, password) {
+async function login(email, password, secondFactor) {
     return await api.post(AUTH_ENDPOINTS.LOGIN, {
         email: email.trim().toLowerCase(),
 
-        password
+        password,
+        second_factor: secondFactor || undefined
     });
 }
 

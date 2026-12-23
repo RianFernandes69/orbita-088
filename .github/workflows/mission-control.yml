@@ -115,7 +115,13 @@ jobs:
             - run: docker compose up -d --build --wait
             - run: python -m alembic upgrade head
             - run: python -m alembic check
-            - run: python -m pytest -m postgres
+            - run: python -m pytest -m postgres --ignore=tests/test_migrar_staging_0016.py
+            - name: Ensaiar a migration histórica com o administrador do PostgreSQL descartável
+              run: |
+                  docker compose exec -T db psql -U mission_control -d postgres -v ON_ERROR_STOP=1 \
+                      -c "CREATE ROLE postgres LOGIN SUPERUSER PASSWORD 'disposable_ci_password'"
+                  MISSION_CONTROL_TEST_DATABASE_URL=postgresql+psycopg://postgres:disposable_ci_password@127.0.0.1:5432/postgres \
+                      python -m pytest -m postgres tests/test_migrar_staging_0016.py
             - run: curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8010/api/v1/health/ready
             - run: python -m alembic downgrade base
             - run: python -m alembic upgrade head
@@ -134,7 +140,9 @@ jobs:
                   export MC_TEST_OWNER=polish-ci@example.test
                   export MC_TEST_EMPLOYEE=employee-ci@example.test
                   export MC_TEST_PASSWORD="$(openssl rand -hex 24)"
+                  export MISSION_CONTROL_MFA_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
                   printf '::add-mask::%s\n' "$MC_TEST_PASSWORD"
+                  printf '::add-mask::%s\n' "$MISSION_CONTROL_MFA_KEY"
                   python - <<'PYTHON'
                   from os import environ
 
@@ -167,7 +175,7 @@ jobs:
                   trap 'kill "$api_pid" 2>/dev/null || true' EXIT
                   curl --fail --retry 8 --retry-connrefused "$MC_TEST_ORIGIN/api/v1/health/ready"
                   cd ..
-                  for spec in polish login-motion dashboard modal catalog-publication merchandising employee-invitations homologacao orders; do
+                  for spec in polish login-motion dashboard modal catalog-publication merchandising employee-invitations homologacao orders mfa; do
                       # O banco Compose é descartável. Cada arquivo começa em uma janela de QA própria.
                       docker compose -f backend/compose.yaml exec -T db psql -U mission_control -d mission_control -v ON_ERROR_STOP=1 -c 'TRUNCATE admin_login_limits'
                       npx playwright test --config mission-control.playwright.config.js "$spec.spec.js"

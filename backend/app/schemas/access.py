@@ -33,6 +33,20 @@ class Input(BaseModel):
 class Login(Input):
     email: Email
     password: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+    second_factor: Annotated[str, StringConstraints(min_length=6, max_length=40)] | None = None
+
+
+class MfaPassword(Input):
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=256)]
+
+
+class MfaConfirm(MfaPassword):
+    setup: Annotated[str, StringConstraints(min_length=1, max_length=512)]
+    code: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+
+
+class MfaDisable(MfaPassword):
+    code: Annotated[str, StringConstraints(min_length=6, max_length=40)]
 
 
 class PasswordChange(Input):

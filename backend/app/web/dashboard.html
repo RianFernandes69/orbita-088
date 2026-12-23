@@ -684,6 +684,10 @@
                                 <h2>Minha conta</h2>
                             </div>
                             <dl class="account-details">
+                                <div>
+                                    <dt>Nome</dt>
+                                    <dd id="account-name"></dd>
+                                </div>
                                 <div class="account-email">
                                     <dt>E-mail</dt>
                                     <dd id="account-email"></dd>
@@ -702,7 +706,59 @@
                                     <span data-icon-placeholder="refresh" aria-hidden="true"></span>
                                     Renovar sessão
                                 </button>
+                                <button class="button" id="end-other-sessions" type="button">
+                                    Encerrar outras sessões
+                                </button>
                             </div>
+                        </article>
+                        <article class="panel settings-card">
+                            <div class="settings-card-heading"><h2>Autenticação em duas etapas</h2></div>
+                            <p id="mfa-status" class="muted" role="status"></p>
+                            <form id="mfa-form" class="form-stack" hidden>
+                                <label
+                                    >Senha atual para autenticação em duas etapas
+                                    <input
+                                        name="password"
+                                        type="password"
+                                        autocomplete="current-password"
+                                        maxlength="256"
+                                        required
+                                    />
+                                </label>
+                                <div id="mfa-setup-details" class="form-stack" hidden>
+                                    <canvas
+                                        id="mfa-qr"
+                                        width="1"
+                                        height="1"
+                                        aria-label="QR Code para configurar o autenticador"
+                                    ></canvas>
+                                    <label
+                                        >Chave para cadastro manual
+                                        <input id="mfa-manual-secret" type="text" readonly />
+                                    </label>
+                                </div>
+                                <label id="mfa-code-field" hidden
+                                    >Código do autenticador ou de recuperação
+                                    <input name="code" type="text" autocomplete="one-time-code" maxlength="40" />
+                                </label>
+                                <div class="settings-actions">
+                                    <button id="mfa-submit" class="button" type="submit">Configurar</button>
+                                    <button id="mfa-cancel" class="button" type="button" hidden>
+                                        Cancelar configuração
+                                    </button>
+                                </div>
+                            </form>
+                            <section id="mfa-recovery" class="form-stack" hidden>
+                                <h3>Códigos de recuperação</h3>
+                                <p>Guarde os códigos em local seguro. Cada código pode ser usado uma vez.</p>
+                                <textarea
+                                    id="mfa-recovery-codes"
+                                    aria-label="Códigos de recuperação"
+                                    readonly
+                                    rows="8"
+                                ></textarea>
+                                <button id="mfa-recovery-dismiss" class="button" type="button">Fechar códigos</button>
+                            </section>
                         </article>
                         <article class="panel settings-card settings-password">
                             <div class="settings-card-heading">

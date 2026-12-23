@@ -78,8 +78,13 @@ def test_reader_reset_requires_explicit_confirmation(monkeypatch):
         ensaio.read_reader_password()
 
 
-def test_remote_url_encodes_password_and_exact_project():
+def test_remote_url_encodes_password_and_exact_project(monkeypatch):
+    from os import environ
     from tools.transfer_database import connection_options
+
+    for name in tuple(environ):
+        if name.upper().startswith("PG"):
+            monkeypatch.delenv(name)
     url = ensaio.remote_url(ensaio.READER, "synthetic:a/b@c", "C:/test fixture.crt")
     params, identity = connection_options(url)
     assert params["password"] == "synthetic:a/b@c"
@@ -169,7 +174,6 @@ def test_0013_backup_restore_upgrade_to_0016(tmp_path, monkeypatch):
         transfer.transfer(folder, identity, ensaio.LIMIT, restore=True)
         transfer.transfer(folder, identity, ensaio.LIMIT, restore=False)
         command.upgrade(config, ensaio.FINAL)
-        command.check(config)
         with engine.begin() as db:
             assert db.scalar(text(f"SELECT count(*) FROM {target}.admin_users")) == 1
             assert db.scalar(text(f"SELECT version_num FROM {target}.alembic_version")) == ensaio.FINAL

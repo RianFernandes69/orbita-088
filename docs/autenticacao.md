@@ -4,6 +4,14 @@ A API administrativa usa sessões opacas no PostgreSQL. O cookie carrega um iden
 
 ## Configuração local
 
+### Autenticação em duas etapas
+
+A ativação em **Configurações** exige a senha atual e um código do autenticador. Guarde os oito códigos de recuperação fora do navegador. Cada código é exibido uma vez e pode ser utilizado uma vez.
+
+Antes de habilitar a inscrição, homologue a revisão `0019_user_mfa` e os privilégios `SELECT`, `INSERT`, `UPDATE` e `DELETE` da role RUNTIME sobre `mission_control.admin_user_mfa`. Configure `MISSION_CONTROL_MFA_KEY` no gerenciador de segredos do ambiente. Verifique a recuperação conjunta do banco e da chave. A perda da chave impede o uso dos fatores inscritos.
+
+Com contas inscritas, recupere o serviço usando uma versão que preserve a exigência do segundo fator. Uma versão anterior ao recurso aceitaria apenas a senha. A migration bloqueia o downgrade da tabela enquanto houver fatores inscritos.
+
 Em `backend/.env`, preserve a conexão local existente e acrescente:
 
 ```dotenv

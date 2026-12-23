@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.api.access_dependencies import Database, require
 from app.api.v1.auth import PrivateRoute
 from app.core.access import hash_password
-from app.models.access import AuditEvent, EmployeeInvitation, User
+from app.models.access import AuditEvent, EmployeeInvitation, User, UserMfa
 from app.models.catalog import Category, Product
 from app.models.merchandising import Offer
 from app.models.orders import Order, format_order_code
@@ -209,6 +209,9 @@ def delete_user(user_id: UUID, actor: Writer, db: Database, request: Request):
         )
         .values(revoked_at=deleted_at)
     )
+    factor = db.get(UserMfa, user.id)
+    if factor is not None:
+        db.delete(factor)
     user.deleted_at = deleted_at
     user.name = "Conta excluída"
     user.email = f"deleted:{user.id}"

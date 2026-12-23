@@ -10,13 +10,13 @@ Proprietários e funcionários podem abrir **Avaliações** e filtrar por data, 
 
 As rotas usam o prefixo `/api/v1`. As escritas exigem a origem configurada e o cabeçalho `X-Mission-Control: 1`. Mantenha a sessão administrativa e os cookies conforme o [guia de autenticação](autenticacao.md).
 
-| Método e rota                                | Acesso e resultado                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| POST `/admin/reviews/invitations/{order_id}` | Operador autenticado. Emite um token para pedido concluído sem avaliação.                               |
-| GET `/reviews?offset=0`                      | Público em homologação. Retorna média, distribuição, total e até 20 avaliações publicadas.              |
-| POST `/reviews`                              | Público em homologação. Recebe `token`, `rating`, `name` e `comment` opcional. Responde 201 ao receber. |
-| GET `/admin/reviews`                         | OWNER e EMPLOYEE. Aceita `q`, `rating`, `status`, `start`, `end` e `offset`. As datas usam `America/Fortaleza`.    |
-| PATCH `/admin/reviews/{order_id}`            | OWNER. Recebe `status`, `revision` e `reply`. Retorna 409 para revisão desatualizada.                   |
+| Método e rota                                | Acesso e resultado                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| POST `/admin/reviews/invitations/{order_id}` | Operador autenticado. Emite um token para pedido concluído sem avaliação.                                       |
+| GET `/reviews?offset=0`                      | Público em homologação. Retorna média, distribuição, total e até 20 avaliações publicadas.                      |
+| POST `/reviews`                              | Público em homologação. Recebe `token`, `rating`, `name` e `comment` opcional. Responde 201 ao receber.         |
+| GET `/admin/reviews`                         | OWNER e EMPLOYEE. Aceita `q`, `rating`, `status`, `start`, `end` e `offset`. As datas usam `America/Fortaleza`. |
+| PATCH `/admin/reviews/{order_id}`            | OWNER. Recebe `status`, `revision` e `reply`. Retorna 409 para revisão desatualizada.                           |
 
 As respostas públicas omitem identificadores do pedido e dados de contato. O backend valida o estado do pedido e serializa a emissão e o consumo por pedido. A chave primária impede duplicatas. O envio tem limites por cliente e globais, compartilhados entre instâncias da API pelo banco e separados do limite de login. As telas renderizam nomes, comentários e respostas como texto.
 

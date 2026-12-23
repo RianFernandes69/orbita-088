@@ -463,6 +463,13 @@
 
 /* Equipe, avaliações e preferências. */
 
+#mfa-qr {
+    inline-size: min(100%, 13rem);
+    block-size: auto;
+    image-rendering: pixelated;
+    justify-self: start;
+}
+
 #team-filters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) repeat(2, minmax(8rem, 11rem)) auto;

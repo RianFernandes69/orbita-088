@@ -16,6 +16,7 @@ const elements = {
     password: document.getElementById('password'),
     togglePassword: document.getElementById('toggle-password'),
     feedback: document.getElementById('login-feedback'),
+    secondFactor: document.getElementById('login-second-factor'),
     button: document.getElementById('login-button'),
     buttonText: document.getElementById('login-button-text'),
     spinner: document.getElementById('login-spinner')
@@ -52,7 +53,8 @@ function isFormValid() {
         elements.email.value.trim().length > 0 &&
         elements.email.validity.valid &&
         elements.password.value.length > 0 &&
-        elements.password.validity.valid
+        elements.password.validity.valid &&
+        (elements.secondFactor.closest('label').hidden || elements.secondFactor.value.trim().length >= 6)
     );
 }
 
@@ -71,6 +73,7 @@ function setLoading(loading) {
 
     elements.email.disabled = loading;
     elements.password.disabled = loading;
+    elements.secondFactor.disabled = loading;
     elements.togglePassword.disabled = loading;
 
     elements.spinner.hidden = !loading;
@@ -98,6 +101,12 @@ function handleLoginError(error) {
     if (!(error instanceof ApiError)) {
         showFeedback('Ocorreu um erro inesperado. Tente novamente.');
 
+        return;
+    }
+
+    if (['mfa_required', 'mfa_invalid'].includes(error.code)) {
+        elements.secondFactor.closest('label').hidden = false;
+        showFeedback(error.message);
         return;
     }
 
@@ -160,7 +169,7 @@ async function handleLogin(event) {
     let redirecting = false;
 
     try {
-        await auth.login(email, password);
+        await auth.login(email, password, elements.secondFactor.value.trim());
 
         elements.password.value = '';
 
@@ -175,6 +184,7 @@ async function handleLogin(event) {
     } finally {
         if (!redirecting) {
             setLoading(false);
+            if (!elements.secondFactor.closest('label').hidden) elements.secondFactor.focus();
         }
     }
 }
@@ -229,6 +239,12 @@ function initialize() {
     elements.email.addEventListener('input', handleInput);
 
     elements.password.addEventListener('input', handleInput);
+    elements.secondFactor.addEventListener('input', handleInput);
+    elements.email.addEventListener('change', () => {
+        elements.secondFactor.value = '';
+        elements.secondFactor.closest('label').hidden = true;
+        updateButtonState();
+    });
 
     elements.togglePassword.addEventListener('click', togglePasswordVisibility);
 

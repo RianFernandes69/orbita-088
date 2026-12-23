@@ -14,7 +14,7 @@ from sqlalchemy.schema import CreateSchema, DropSchema
 from app.core.config import Settings
 from app.db.session import build_engine
 from app.privacy_maintenance import maintain
-from tools.transfer_database import TABLES, TransferError, backup, inspect_backup, prepare_target, transfer
+from tools.transfer_database import REVISION, TABLES, TransferError, backup, inspect_backup, prepare_target, transfer
 
 
 @pytest.mark.postgres
@@ -49,8 +49,7 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
         for schema, dsn in ((source, url), (target, destination)):
             monkeypatch.setenv("MISSION_CONTROL_MIGRATION_DATABASE_URL", dsn)
             monkeypatch.setenv("MISSION_CONTROL_DATABASE_SCHEMA", schema)
-            command.upgrade(config, "head")
-            command.check(config)
+            command.upgrade(config, REVISION)
         owner, order, image = uuid4(), uuid4(), uuid4()
         with base.begin() as conn:
             conn.execute(text(f"CREATE TABLE {source}.managed_fixture (id int)"))
@@ -289,8 +288,7 @@ def test_transfer_restores_app_only_and_verifies_data(tmp_path, monkeypatch):
             conn.execute(text(f"COMMENT ON SCHEMA {rollback} IS 'orbita-transfer:{marker}'"))
         monkeypatch.setenv("MISSION_CONTROL_MIGRATION_DATABASE_URL", url)
         monkeypatch.setenv("MISSION_CONTROL_DATABASE_SCHEMA", rollback)
-        command.upgrade(config, "head")
-        command.check(config)
+        command.upgrade(config, REVISION)
         monkeypatch.setattr("tools.transfer_database.TARGET_SCHEMA", rollback)
         monkeypatch.setenv("ORB_TRANSFER_SOURCE_URL", destination)
         monkeypatch.setenv("ORB_TRANSFER_TARGET_URL", url)

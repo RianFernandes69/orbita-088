@@ -11,13 +11,13 @@
 
 ## Evidências
 
-| Área | Resultado |
-| --- | --- |
-| Cardápio publicado | Catálogo ativo, carrinho, alteração de quantidade, retirada e Pix conferidos. Cotação de duas unidades retornou HTTP 200 e subtotal consistente. |
-| Mission Control | Sessão OWNER e acesso a pedidos, produtos, relatórios, equipe, avaliações e configurações conferidos. O administrador confirmou login também pelo celular. |
-| Funcionário | Convite emitido e aceito. Em sessão independente, perfil, Pedidos e consulta em Avaliações retornaram HTTP 200. Moderação e áreas administrativas retornaram HTTP 403. |
-| Exclusão | Conta fictícia removida. A sessão original passou a receber HTTP 401. Aceite do convite e exclusão constam do registro de atividades. |
-| Regressão local | 28 testes Playwright do Cardápio, 7 do Mission Control e 16 testes unitários passaram na auditoria final. |
+| Área               | Resultado                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cardápio publicado | Catálogo ativo, carrinho, alteração de quantidade, retirada e Pix conferidos. Cotação de duas unidades retornou HTTP 200 e subtotal consistente.                       |
+| Mission Control    | Sessão OWNER e acesso a pedidos, produtos, relatórios, equipe, avaliações e configurações conferidos. O administrador confirmou login também pelo celular.             |
+| Funcionário        | Convite emitido e aceito. Em sessão independente, perfil, Pedidos e consulta em Avaliações retornaram HTTP 200. Moderação e áreas administrativas retornaram HTTP 403. |
+| Exclusão           | Conta fictícia removida. A sessão original passou a receber HTTP 401. Aceite do convite e exclusão constam do registro de atividades.                                  |
+| Regressão local    | 28 testes Playwright do Cardápio, 7 do Mission Control e 16 testes unitários passaram na auditoria final.                                                              |
 
 Durante a auditoria publicada, o Cardápio estava fora do horário de atendimento e bloqueou a finalização. O checkout e o preparo do WhatsApp passaram em teste local com destino simulado. O teste de recebimento pelo WhatsApp depende de uma janela de atendimento e autorização do proprietário.
 

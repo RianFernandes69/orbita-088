@@ -5,19 +5,19 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
-from app.core.access import COOKIE
+from app.core.access import COOKIE, hash_password
 from app.core.config import Settings
 from app.core.observability import logger
 from app.main import create_app
 from app.models.access import User
 from app.models.catalog import Category, Product
 from app.services.access import issue_session
-from tests.test_catalog import ORIGIN, PASSWORD, create_account
+from tests.test_catalog import ORIGIN, PASSWORD
 
 
 @pytest.mark.anyio
@@ -50,10 +50,15 @@ async def test_preview_routes_before_and_after_0012(api_client, monkeypatch):
         db.execute(CreateSchema(schema))
     try:
         command.upgrade(config, "0011_privacy_redaction")
-        email = create_account(scoped, "OWNER")
+        user_id = uuid4()
+        email = f"{user_id.hex}@example.test"
         with Session(scoped) as db:
-            user = db.scalar(select(User).where(User.email == email))
-            token, _ = issue_session(db, user)
+            db.execute(
+                text("INSERT INTO admin_users (id, name, email, password_hash, role, active) "
+                     "VALUES (:id, 'Conta de teste', :email, :password, 'OWNER', true)"),
+                {"id": user_id, "email": email, "password": hash_password(PASSWORD)},
+            )
+            token, _ = issue_session(db, User(id=user_id))
             category = Category(name="Categoria QA", position=0, active=True, groups=[])
             db.add(category)
             db.flush()
@@ -69,13 +74,14 @@ async def test_preview_routes_before_and_after_0012(api_client, monkeypatch):
             users_path = "/api/v1/admin/users?limit=21&offset=0"
             audit_path = "/api/v1/admin/audit?limit=21&offset=0"
             ready_path = "/api/v1/health/ready"
-            assert (await client.get(product_path)).status_code == 200
-            assert (await client.get(users_path)).status_code == 200
+            products_before = await client.get(product_path)
+            users_before = await client.get(users_path)
             audit = await client.get(audit_path)
             readiness = await client.get(ready_path)
             assert audit.status_code == 500
+            assert products_before.status_code == users_before.status_code == 500
             assert readiness.status_code == 503
-            for response in (audit, readiness):
+            for response in (products_before, users_before, audit, readiness):
                 request_id = response.headers["X-Request-ID"]
                 failure = next(record for record in records if record.get("request_id") == request_id)
                 assert failure["sqlstate"] == "42703"
@@ -120,7 +126,7 @@ async def test_preview_routes_before_and_after_0012(api_client, monkeypatch):
         command.downgrade(config, "0011_privacy_redaction")
         command.upgrade(config, "head")
         with scoped.connect() as db:
-            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0016_employee_invitations"
+            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0019_user_mfa"
     finally:
         scoped.dispose()
         with engine.begin() as db:

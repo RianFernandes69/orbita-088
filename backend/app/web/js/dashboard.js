@@ -5,6 +5,7 @@ import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
 import { setupTeam } from './dashboard-team.js';
+import { setupAccountMfa } from './account-mfa.js';
 import {
     byId,
     dateTime,
@@ -105,6 +106,7 @@ function updateIdentity(user) {
     byId('header-profile').title = user.name;
     byId('profile-name').textContent = user.name;
     byId('profile-role').textContent = auth.getRoleLabel(user);
+    byId('account-name').textContent = user.name;
     byId('account-email').textContent = user.email;
     byId('account-role').textContent = auth.getRoleLabel(user);
     byId('account-login').textContent = user.last_login_at
@@ -169,6 +171,8 @@ const loadCatalog = setupCatalog(goToLogin, isOwner);
 const orders = setupOrders({ onExpired: goToLogin, isOwner });
 const loadOverview = setupOverview({ onExpired: goToLogin, isOwner });
 
+const accountMfa = setupAccountMfa();
+
 function renderRoute({ focus = true } = {}) {
     const hash = window.location.hash.slice(1);
     const route = allowed(hash) ? hash : 'visao-geral';
@@ -196,6 +200,8 @@ function renderRoute({ focus = true } = {}) {
     byId('team').hidden = route !== 'equipe';
     byId('catalog').hidden = route !== 'produtos';
     byId('settings').hidden = route !== 'configuracoes';
+    if (route === 'configuracoes') void accountMfa.load();
+    else accountMfa.clear();
     byId('unavailable').hidden = !unavailable;
     if (unavailable) {
         byId('module-icon').replaceChildren(icon(iconName));
@@ -384,6 +390,17 @@ byId('refresh').addEventListener('click', (event) => {
             return checkSession({ renew: true });
         },
         { success: 'Sessão renovada.' }
+    );
+});
+
+byId('end-other-sessions').addEventListener('click', (event) => {
+    void accountAction(
+        event.currentTarget,
+        async () => {
+            await api.post('/auth/sessions/end-others', {});
+            return true;
+        },
+        { success: 'Outras sessões encerradas.' }
     );
 });
 

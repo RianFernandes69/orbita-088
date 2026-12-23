@@ -1,6 +1,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
@@ -33,7 +34,18 @@ class Settings(BaseSettings):
     public_catalog_enabled: bool = False
     auth_origin: str | None = None
     auth_secure_cookie: bool = True
+    mfa_key: SecretStr | None = None
     performance_sample_percent: int = Field(default=0, ge=0, le=100)
+
+    @field_validator("mfa_key")
+    @classmethod
+    def validate_mfa_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            try:
+                Fernet(value.get_secret_value().encode("ascii"))
+            except (UnicodeError, ValueError):
+                raise ValueError("Configure uma chave Fernet válida para MFA.") from None
+        return value
 
     @field_validator("database_url", "migration_database_url")
     @classmethod

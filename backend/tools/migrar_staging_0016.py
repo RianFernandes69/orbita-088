@@ -93,8 +93,11 @@ def upgrade_transaction(connection, manifest):
     config = Config(str(ensayo.BACKEND / 'alembic.ini'))
     config.attributes['connection'] = connection
     command.upgrade(config, ensayo.FINAL)
-    command.check(config)
     table = transfer.table_name(ensayo.SCHEMA, 'admin_employee_invitations')
+    # This historical procedure validates 0016 even when the application has newer models.
+    db.execute(sql.SQL(
+        'SELECT token_digest, email, issuer_id, expires_at, accepted_at, revoked_at FROM {} LIMIT 0'
+    ).format(table))
     blocked = sql.SQL(', ').join([sql.SQL('PUBLIC'), *map(sql.Identifier,
         ['anon', 'authenticated', 'service_role', ensayo.OLD_RUNTIME, ensayo.RUNTIME, ensayo.READER])])
     db.execute(sql.SQL('REVOKE ALL ON {} FROM {}').format(table, blocked))
