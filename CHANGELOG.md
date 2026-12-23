@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Segurança da conta
+
+- Autenticação opcional em duas etapas com TOTP, QR Code e oito códigos de recuperação de uso único.
+- Nome exibido em Minha conta e ação para encerrar as outras sessões.
+- A revisão `0019_user_mfa` preserva as contas existentes e armazena os fatores em uma tabela dedicada.
+
 ## Gerenciamento de equipe
 
 - Perfil Gerente para catálogo, promoções, moderação e contas operacionais, com publicação, finanças e configurações críticas reservadas ao proprietário.
