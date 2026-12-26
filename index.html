@@ -522,6 +522,7 @@
                             <svg class="ic" aria-hidden="true"><use href="#i-cart" /></svg>
                             Seu Carrinho <span class="cnt" id="cnt" aria-hidden="true">0</span>
                         </h2>
+                        <strong class="total-carrinho-fixo" id="total-carrinho-fixo" aria-hidden="true" hidden></strong>
                         <button type="button" class="fechar" id="fechar-carrinho" aria-label="Fechar carrinho">
                             <span aria-hidden="true">✕</span>
                         </button>
@@ -627,6 +628,18 @@
                                     </button>
                                 </div>
                             </div>
+
+                            <label class="campo-pedido" id="campo-contato-direto" for="contato-direto" hidden>
+                                WhatsApp para retorno da loja
+                                <input
+                                    id="contato-direto"
+                                    type="tel"
+                                    autocomplete="tel"
+                                    inputmode="tel"
+                                    maxlength="22"
+                                    placeholder="(88) 90000-0000"
+                                />
+                            </label>
 
                             <!-- 05.4. ENDEREÇO -->
 
@@ -878,8 +891,10 @@
                     </button>
 
                     <p class="confirmacao-atendimento" id="aviso-privacidade-pedido" hidden>
-                        O link preenche apenas o resumo do pedido. Complete os dados na conversa ou copie o pedido
-                        completo e substitua o rascunho.
+                        <span id="texto-privacidade-pedido"
+                            >O link preenche apenas o resumo do pedido. Complete os dados na conversa ou copie o pedido
+                            completo e substitua o rascunho.</span
+                        >
                         <a class="link-privacidade" href="privacidade.html">Aviso de privacidade</a>
                     </p>
                     <button

@@ -227,7 +227,7 @@
                     </section>
                     <section id="orders" class="panel catalog-list" aria-labelledby="title" hidden>
                         <div class="panel-heading">
-                            <h2>Histórico de pedidos</h2>
+                            <h2>Fila e histórico de pedidos</h2>
                             <button type="button" class="button primary" id="order-new">Novo pedido</button>
                         </div>
                         <form id="order-filters" class="catalog-filters">
@@ -244,6 +244,7 @@
                                 <span class="select-field"
                                     ><select name="status">
                                         <option value="">Todos</option>
+                                        <option value="active">Em andamento</option>
                                     </select></span
                                 ></label
                             >
@@ -259,6 +260,7 @@
                             >
                             <button type="submit" class="button">Filtrar</button>
                         </form>
+                        <p class="muted" id="orders-sync"></p>
                         <p class="muted" id="orders-status" role="status"></p>
                         <ul class="data-list" id="order-rows"></ul>
                         <div id="order-pagination" class="pagination" hidden>

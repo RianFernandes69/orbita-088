@@ -102,3 +102,82 @@ async def test_preview_publish_restore_and_public_cache(access, api_client):
             await client.post(PUBLISH + "/" + key + "/restore", headers=ORIGIN)
         ).status_code == 200
         assert (await client.get(MENU)).json()["products"][0]["effective_cents"] == 600
+
+
+async def test_public_order_replays_and_can_be_cancelled_by_staff(access, api_client, monkeypatch):
+    from asyncio import gather
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from app.api.v1 import public_menu
+
+    class OpenStoreClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 26, 22, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(public_menu, "datetime", OpenStoreClock)
+    app, engine = access
+    app.state.settings = app.state.settings.model_copy(
+        update={"public_catalog_enabled": True, "public_orders_enabled": True}
+    )
+    orders = "/api/v1/admin/orders"
+
+    async with api_client(app) as staff, api_client(app) as customer:
+        await sign_in(staff, create_account(engine, "OWNER"))
+        group = await category(staff, "Hambúrgueres")
+        created = await staff.post(
+            ROOT + "/products", headers=ORIGIN,
+            json={"name": "Teste do cardápio", "category_id": group["id"], "price_cents": 1800},
+        )
+        assert created.status_code == 201
+        preview = (await staff.get(PUBLISH + "/preview")).json()
+        release = await staff.post(PUBLISH, headers=ORIGIN, json={"digest": preview["digest"]})
+        assert release.status_code == 201
+        payload = {
+            "release_id": release.json()["id"], "attempt": str(uuid4()),
+            "customer": "Cliente fictício", "phone": "88900000000", "fulfillment": "delivery", "payment": "pix",
+            "address": {
+                "city": "tiangua", "region": "centro", "street": "Rua Fictícia",
+                "number": "12", "district": "Centro",
+            },
+            "expected_total_cents": 2300,
+            "lines": [{
+                "kind": "product", "catalog_id": created.json()["id"], "quantity": 1,
+                "expected_unit_cents": 1800, "note": "Sem cebola",
+            }],
+        }
+        path = MENU + "/orders"
+        assert (await customer.post(path, json=payload)).status_code == 403
+        assert (await customer.post(
+            path, headers=ORIGIN, json={**payload, "expected_total_cents": 1800},
+        )).status_code == 409
+        first, retry = await gather(*[
+            customer.post(path, headers=ORIGIN, json=payload) for _ in range(2)
+        ])
+        assert sorted([first.status_code, retry.status_code]) == [200, 201]
+        assert first.json() == retry.json()
+        assert set(first.json()) == {"code", "total_cents"}
+        assert (await customer.post(
+            path, headers=ORIGIN, json={**payload, "customer": "Outra pessoa"},
+        )).status_code == 409
+
+        active = await staff.get(orders, params={"status": "active"})
+        assert active.status_code == 200
+        assert active.json()["total"] == 1
+        row = active.json()["items"][0]
+        assert row["code"] == first.json()["code"]
+        assert row["status"] == "pending"
+        assert row["is_test"]
+        order_path = orders + "/" + row["id"]
+        detail = (await staff.get(order_path)).json()
+        assert detail["items"][0]["note"] == "Sem cebola"
+        assert detail["history"][0]["actor"] == "Cardápio Órbita"
+        assert detail["delivery_cents"] == 500
+        cancelled = await staff.patch(
+            order_path + "/status", headers=ORIGIN,
+            json={"status": "cancelled", "revision": row["revision"], "reason": "Ensaio"},
+        )
+        assert cancelled.status_code == 200
+        assert cancelled.json()["status"] == "cancelled"
+        assert (await staff.get(orders, params={"status": "active"})).json()["total"] == 0

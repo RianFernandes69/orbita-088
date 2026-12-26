@@ -1,5 +1,7 @@
 # Órbita 088 · Mission Control
 
+[Pedidos diretos em homologação](docs/pedidos-diretos-homologacao.md)
+
 [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.
 
 V9.8.12 · [Relatório da retomada](docs/retomada-v9812.md) · NO-GO até conferir a rotação RUNTIME e os aceites no checkpoint original.
@@ -7,7 +9,7 @@ V9.8.12 · [Relatório da retomada](docs/retomada-v9812.md) · NO-GO até confer
 [![Validação do site](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/ci.yml)
 [![Mission Control](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml/badge.svg)](https://github.com/RianFernandes69/orbita-088/actions/workflows/mission-control.yml)
 
-Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo e pedidos registrados manualmente. A V9.8.8 do Mission Control apresenta relatórios operacionais com dados do PostgreSQL, avaliações, auditoria e gestão de pedidos de teste. Consulte o [backend](backend/README.md) e os [contratos de pedidos e relatórios](docs/pedidos.md).
+Cardápio digital e preparação de pedidos para a Órbita 088, hamburgueria de Tianguá, Ceará. O site ajuda o cliente a montar o pedido e encaminhá-lo ao atendimento pelo WhatsApp. O Mission Control gerencia equipe, catálogo, pedidos manuais e pedidos registrados pelo cardápio integrado quando habilitado. A V9.8.8 do Mission Control apresenta relatórios operacionais com dados do PostgreSQL, avaliações, auditoria e gestão de pedidos de teste. Consulte o [backend](backend/README.md) e os [contratos de pedidos e relatórios](docs/pedidos.md).
 
 A V9.8.9 reduz consultas no domínio administrativo e o custo de inicialização da API. Veja as medições locais e as pendências de homologação no [diagnóstico de desempenho](docs/desempenho-mission-control.md). O [ensaio avançado](docs/desempenho-avancado-mission-control.md) compara latência simulada, concorrência e observabilidade para a próxima homologação.
 

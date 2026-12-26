@@ -124,9 +124,10 @@ async function load() {
         open.disabled = false;
         updateControls();
     } catch {
-        if (!section.hidden) summary.textContent = track.childElementCount
-            ? 'Não foi possível carregar mais avaliações. Tente novamente.'
-            : 'As avaliações estão indisponíveis. Toque em Avaliações para tentar novamente.';
+        if (!section.hidden)
+            summary.textContent = track.childElementCount
+                ? 'Não foi possível carregar mais avaliações. Tente novamente.'
+                : 'As avaliações estão indisponíveis. Toque em Avaliações para tentar novamente.';
     } finally {
         more.disabled = false;
     }

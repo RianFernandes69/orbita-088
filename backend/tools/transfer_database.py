@@ -14,7 +14,8 @@ import psycopg
 from psycopg import sql
 from sqlalchemy.engine import make_url
 
-REVISION = "0015_fk_indexes_search_path"
+REVISION = "0016_public_order_origin"
+SUPPORTED_REVISIONS = {"0015_fk_indexes_search_path", REVISION}
 TARGET_SCHEMA = "mission_control"
 # Ordem das dependências. alembic_version é verificada e mantida pelo Alembic.
 TABLES = (
@@ -173,14 +174,16 @@ def table_columns(db, schema, table):
     return [list(row) for row in rows], [row[0] for row in keys]
 
 
-def assert_revision(db, schema):
+def assert_revision(db, schema, expected=None):
     rows = db.execute(
         sql.SQL("SELECT version_num FROM {}").format(
             table_name(schema, "alembic_version")
         )
     ).fetchall()
-    if rows != [(REVISION,)]:
-        raise TransferError(f"A revisão exigida é {REVISION}.")
+    supported = SUPPORTED_REVISIONS if expected is None else {expected}
+    if len(rows) != 1 or rows[0][0] not in supported:
+        raise TransferError("A revisão do banco não corresponde às revisões aceitas para a operação.")
+    return rows[0][0]
 
 
 def snapshot_table(db, schema, table, stream=None):
@@ -331,7 +334,7 @@ def backup(directory, schema):
         raise TransferError("Use um novo caminho. O destino do backup já existe.")
     with connection("ORB_TRANSFER_SOURCE_URL", schema, read_only=True) as db:
         configure(db)
-        assert_revision(db, schema)
+        revision = assert_revision(db, schema)
         _, next_orb, bounds = order_sequence(db, schema)
         maximum, totals = order_invariants(db, schema)
         if not maximum < next_orb <= bounds[1]:
@@ -348,7 +351,7 @@ def backup(directory, schema):
                 data[table] = snapshot_table(db, schema, table, stream)
         manifest = {
             "format": 1,
-            "revision": REVISION,
+            "revision": revision,
             "tables": data,
             "next_orb": next_orb,
             "finance": totals,
@@ -359,14 +362,14 @@ def backup(directory, schema):
     with pending.open("x", encoding="utf-8") as stream:
         json.dump(manifest, stream, indent=2)
     pending.rename(directory / "manifest.json")
-    print(f"Backup concluído: {len(TABLES)} tabelas de dados e revisão {REVISION}.")
+    print(f"Backup concluído: {len(TABLES)} tabelas de dados e revisão {revision}.")
 
 
 def manifest_from(directory):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     if (
         manifest["format"] != 1
-        or manifest["revision"] != REVISION
+        or manifest["revision"] not in SUPPORTED_REVISIONS
         or set(manifest["tables"]) != set(TABLES)
     ):
         raise TransferError("Formato ou revisão do backup incompatível.")
@@ -505,7 +508,7 @@ def transfer(directory, target_id, max_bytes, *, restore):
             lock_target(db)
             confirm_target(db)
         configure(db)
-        assert_revision(db, TARGET_SCHEMA)
+        assert_revision(db, TARGET_SCHEMA, manifest["revision"])
         if schema_contract(db, TARGET_SCHEMA) != manifest["schema_sha256"]:
             raise TransferError("Constraints, índices ou triggers divergem do backup.")
         if restore:
@@ -575,7 +578,8 @@ def main():
             backup(args.directory, args.schema)
         elif args.command == "inspect":
             inspect_backup(args.directory)
-            print(f"Backup validado offline: {len(TABLES)} arquivos e revisão {REVISION}.")
+            revision = manifest_from(args.directory)["revision"]
+            print(f"Backup validado offline: {len(TABLES)} arquivos e revisão {revision}.")
         elif args.command == "prepare-target":
             prepare_target(args.target_id)
         else:

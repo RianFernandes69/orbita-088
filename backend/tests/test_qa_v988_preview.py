@@ -120,7 +120,7 @@ async def test_preview_routes_before_and_after_0012(api_client, monkeypatch):
         command.downgrade(config, "0011_privacy_redaction")
         command.upgrade(config, "head")
         with scoped.connect() as db:
-            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0015_fk_indexes_search_path"
+            assert db.scalar(text("SELECT version_num FROM alembic_version")) == "0016_public_order_origin"
     finally:
         scoped.dispose()
         with engine.begin() as db:

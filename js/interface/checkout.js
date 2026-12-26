@@ -1,4 +1,9 @@
-import { cotarPublicado, emHomologacao } from '../catalogo-publicado.js';
+import {
+    cotarPublicado,
+    emHomologacao,
+    registrarPedidoPublicado,
+    reiniciarTentativaPublicada
+} from '../catalogo-publicado.js';
 import { catalogoPublicado } from '../catalogo.js';
 /* IMPORTAÇÕES */
 
@@ -27,6 +32,11 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         atualizarResumoPagamento();
         atualizarFuncionamento();
     });
+
+    const pedidoDireto = () => emHomologacao && catalogoPublicado.snapshot?.direct_orders === true;
+    let enviandoPedido = false;
+    const telefoneDireto = () => (valorCampo('#contato-direto') || '').replace(/[^0-9]/g, '');
+    const telefoneValido = () => /^(?:55)?[1-9][0-9]{9,10}$/.test(telefoneDireto());
 
     /* 10. CIDADE, ENTREGA E RETIRADA */
 
@@ -252,6 +262,8 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
         definirTexto('#rotulo-total', rotulo);
         definirTexto('#total', valor);
+        definirTexto('#total-carrinho-fixo', valor + (rotulo === 'Total sem entrega:' ? ' + entrega' : ''));
+        definirOculto('#total-carrinho-fixo', !f.qtd || invalida);
         $('#total')?.classList.toggle('indisponivel', f.qtd > 0 && invalida);
 
         atualizarResumoPagamento();
@@ -387,10 +399,13 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     /* 18. EVENTOS E LIMPEZA DOS DADOS */
 
     function limparDadosPedido() {
-        $$('#dados-pedido input[type="text"], #dados-pedido select').forEach((campo) => {
-            campo.value = '';
-            exibirErroCampo(campo.id);
-        });
+        if (!enviandoPedido) reiniciarTentativaPublicada();
+        $$('#dados-pedido input[type="text"], #dados-pedido input[type="tel"], #dados-pedido select').forEach(
+            (campo) => {
+                campo.value = '';
+                exibirErroCampo(campo.id);
+            }
+        );
 
         const entrega = $('input[name="modalidade"][value="entrega"]');
         if (entrega) entrega.checked = true;
@@ -463,12 +478,16 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             finalizarMobile?.setAttribute('aria-disabled', String(!aberto));
         }
         definirOculto('#finalizacao-aviso', aberto);
+        definirOculto('#campo-contato-direto', !pedidoDireto());
 
         if (finalizar) {
             finalizar.disabled =
                 !aberto ||
                 MODO_DEMO ||
-                !whatsappConfigurado() ||
+                (!pedidoDireto() && !whatsappConfigurado()) ||
+                enviandoPedido ||
+                (pedidoDireto() && !telefoneValido()) ||
+                (pedidoDireto() && obterDadosPedido().regiao === 'outros') ||
                 !qtd ||
                 pendente ||
                 invalido ||
@@ -483,13 +502,15 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
             const estado = !aberto ? 'fechado' : qtd && invalida ? 'cidade-invalida' : 'aberto';
 
-            if (finalizar.dataset.estado !== estado) {
+            const textoDireto = pedidoDireto() ? 'Confirmar pedido' : '';
+            if (finalizar.dataset.estado !== estado || finalizar.dataset.direto !== textoDireto) {
+                finalizar.dataset.direto = textoDireto;
                 finalizar.innerHTML =
                     estado === 'fechado'
                         ? `${icone('clock')} Pedidos indisponíveis`
                         : estado === 'cidade-invalida'
                           ? `${icone('alert')} Entrega indisponível`
-                          : `${icone('wa')} Finalizar pedido no WhatsApp`;
+                          : textoDireto || `${icone('wa')} Finalizar pedido no WhatsApp`;
 
                 finalizar.dataset.estado = estado;
             }
@@ -498,11 +519,13 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         if (pedirHero) {
             pedirHero.disabled = !aberto || MODO_DEMO || !whatsappConfigurado();
 
-            const estado = aberto ? 'aberto' : 'fechado';
+            const estado = aberto ? (pedidoDireto() ? 'direto' : 'aberto') : 'fechado';
 
             if (pedirHero.dataset.estado !== estado) {
                 pedirHero.innerHTML = aberto
-                    ? `${icone('wa')} Pedir pelo WhatsApp`
+                    ? pedidoDireto()
+                        ? 'Começar pedido'
+                        : `${icone('wa')} Pedir pelo WhatsApp`
                     : `${icone('clock')} Fechado no momento`;
 
                 pedirHero.dataset.estado = estado;
@@ -512,15 +535,35 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         let mensagem = '';
 
         if (MODO_DEMO) mensagem = 'Modo demonstração: envio desativado.';
-        else if (!whatsappConfigurado()) mensagem = 'Número de WhatsApp não configurado.';
+        else if (!pedidoDireto() && !whatsappConfigurado()) mensagem = 'Número de WhatsApp não configurado.';
         else if (qtd && invalida) mensagem = 'Escolha retirada ou uma cidade atendida.';
         else if (invalido) mensagem = 'Revise os itens indisponíveis ou inválidos no carrinho.';
         else if (pendente) mensagem = 'Selecione todas as opções dos produtos.';
+        else if (pedidoDireto() && entrega && obterDadosPedido().regiao === 'outros')
+            mensagem = 'Para essa região, consulte a loja pelo WhatsApp antes de pedir.';
         else if (aberto && qtd && entrega && !obterCidade()) mensagem = 'Selecione sua cidade para continuar.';
         else if (aberto && qtd && !dadosValidos) mensagem = 'Preencha ou corrija os dados do pedido.';
+        else if (aberto && qtd && pedidoDireto() && !telefoneValido())
+            mensagem = 'Informe o WhatsApp com DDD para que a loja possa responder.';
 
         definirOculto('#demo', !mensagem);
         definirTexto('#demo', mensagem);
+        definirTexto(
+            '#texto-privacidade-pedido',
+            pedidoDireto()
+                ? 'Ao confirmar, os dados necessários são enviados à hamburgueria para atender o pedido.'
+                : 'O link preenche apenas o resumo do pedido. Complete os dados na conversa ou copie o pedido completo e substitua o rascunho.'
+        );
+        definirTexto(
+            '#confirmacao-atendimento',
+            pedidoDireto()
+                ? 'A equipe da hamburgueria precisa confirmar o atendimento.'
+                : 'Seu pedido será confirmado pela hamburgueria pelo WhatsApp.'
+        );
+        definirTexto(
+            '#whatsapp-preenchido',
+            pedidoDireto() ? 'Falar com a loja pelo WhatsApp' : 'Enviar pedido pelo WhatsApp'
+        );
         if (mensagemPreparada && (!aberto || prepararMensagemPedido() !== mensagemPreparada)) limparPedidoPreparado();
     }
 
@@ -604,7 +647,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         }
 
         persistencia.sincronizarCarrinho(persistencia.lerCarrinhoSalvo());
-        if (!lojaAberta() || MODO_DEMO || !whatsappConfigurado()) {
+        if (!lojaAberta() || MODO_DEMO || (!pedidoDireto() && !whatsappConfigurado())) {
             aviso('Revise o carrinho e a disponibilidade da loja antes de preparar o pedido.');
             return '';
         }
@@ -617,6 +660,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
 
     function pedidoPreparadoAtual() {
         const preparada = mensagemPreparada;
+        if (pedidoDireto()) return preparada;
         if (!preparada) return '';
         if (preparada === pedidoAtual()) return preparada;
 
@@ -631,6 +675,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     function validarAntes(acao, { popup = false, preparado = false } = {}) {
         if (!emHomologacao) return () => acao();
         return async () => {
+            if (preparado && pedidoDireto()) return acao();
             if (validando) return;
             const obterMensagem = preparado ? pedidoPreparadoAtual : pedidoAtual;
             const inicial = obterMensagem();
@@ -655,29 +700,82 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         };
     }
 
+    async function confirmarPedidoDireto() {
+        if (enviandoPedido) return;
+        const mensagem = pedidoAtual();
+        if (!mensagem) return;
+        const dados = obterDadosPedido();
+        const pagamento = obterDadosPagamento();
+        if (dados.regiao === 'outros') {
+            aviso('Confirme a disponibilidade e a taxa dessa região com a loja antes de pedir.');
+            return;
+        }
+        const entrega = dados.modalidade === 'entrega';
+        const formas = { pix: 'pix', credito: 'credit', debito: 'debit', dinheiro: 'cash' };
+        enviandoPedido = true;
+        atualizarFuncionamento();
+        aviso('Registrando o pedido…');
+        try {
+            const codigo = await registrarPedidoPublicado(catalogoPublicado.snapshot, carrinho, {
+                customer: dados.nome,
+                phone: telefoneDireto(),
+                fulfillment: entrega ? 'delivery' : 'pickup',
+                address: entrega
+                    ? {
+                          city: dados.cidade,
+                          region: dados.regiao,
+                          street: dados.rua,
+                          number: dados.numero,
+                          district: dados.bairro,
+                          reference: dados.referencia
+                      }
+                    : null,
+                payment: formas[pagamento.forma],
+                cash_given_cents:
+                    pagamento.forma === 'dinheiro' && pagamento.precisaTroco === 'sim' ? pagamento.valor : null,
+                expected_total_cents: pagamento.financeiro.totalCentavos
+            });
+            aviso(`Pedido ${codigo} registrado. Aguarde a confirmação da loja.`);
+            if (prepararMensagemPedido() !== mensagem) return;
+            limparPedidoPreparado();
+            referenciaPreparada = codigo;
+            mensagemPreparada = mensagem;
+            definirOculto('#pedido-preparado', false);
+            definirTexto(
+                '#estado-pedido',
+                `Pedido ${codigo} registrado. Aguarde a confirmação da loja. Se precisar falar com a equipe, informe esse código pelo WhatsApp.`
+            );
+            $('#estado-pedido').focus();
+        } catch (error) {
+            aviso(error.message);
+        } finally {
+            enviandoPedido = false;
+            atualizarFuncionamento();
+        }
+    }
+
     function iniciarWhatsApp() {
-        $('#finalizar')?.addEventListener(
-            'click',
-            validarAntes(() => {
-                const mensagem = pedidoAtual();
-                if (!mensagem) return;
-                if (mensagem !== mensagemPreparada) {
-                    limparPedidoPreparado();
-                    referenciaPreparada =
-                        'WEB-' +
-                        Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) =>
-                            byte.toString(16).padStart(2, '0')
-                        ).join('');
-                    mensagemPreparada = mensagem;
-                }
-                definirOculto('#pedido-preparado', false);
-                definirTexto(
-                    '#estado-pedido',
-                    'Pedido preparado. Abra o WhatsApp, revise a mensagem e envie na conversa.'
-                );
-                $('#estado-pedido').focus();
-            })
-        );
+        $('#contato-direto')?.addEventListener('input', atualizarFuncionamento);
+        const prepararWhatsApp = validarAntes(() => {
+            const mensagem = pedidoAtual();
+            if (!mensagem) return;
+            if (mensagem !== mensagemPreparada) {
+                limparPedidoPreparado();
+                referenciaPreparada =
+                    'WEB-' +
+                    Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) =>
+                        byte.toString(16).padStart(2, '0')
+                    ).join('');
+                mensagemPreparada = mensagem;
+            }
+            definirOculto('#pedido-preparado', false);
+            definirTexto('#estado-pedido', 'Pedido preparado. Abra o WhatsApp, revise a mensagem e envie na conversa.');
+            $('#estado-pedido').focus();
+        });
+        $('#finalizar')?.addEventListener('click', () => {
+            if (pedidoDireto()) void confirmarPedidoDireto();
+            else void prepararWhatsApp();
+        });
         $('#whatsapp-preenchido')?.addEventListener(
             'click',
             validarAntes(
@@ -689,7 +787,15 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                     }
                     const mensagem = mensagemParaCompartilhar(base);
                     const textoLink = prepararMensagemPedido({ paraLink: true });
-                    const url = criarUrlWhatsApp(textoLink ? mensagemParaCompartilhar(textoLink) : '');
+                    const url = criarUrlWhatsApp(
+                        pedidoDireto()
+                            ? 'Olá! Gostaria de falar sobre o pedido ' +
+                                  referenciaPreparada +
+                                  ', já registrado no cardápio.'
+                            : textoLink
+                              ? mensagemParaCompartilhar(textoLink)
+                              : ''
+                    );
                     const extensa = url && url.length > limiteUrlWhatsApp;
                     if (!url || extensa) {
                         janela?.close?.();
@@ -707,7 +813,9 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                         '#estado-pedido',
                         !abriu
                             ? 'Não foi possível abrir o WhatsApp. Copie o pedido e abra a conversa pelo aplicativo.'
-                            : 'Confira o resumo e complete os dados na conversa. Para enviar o texto integral, use Copiar pedido e substitua o rascunho.'
+                            : pedidoDireto()
+                              ? 'Use a conversa para falar com a equipe sobre o pedido ' + referenciaPreparada + '.'
+                              : 'Confira o resumo e complete os dados na conversa. Para enviar o texto integral, use Copiar pedido e substitua o rascunho.'
                     );
                     if (!abriu) exibirCopiaManual(mensagem);
                 },

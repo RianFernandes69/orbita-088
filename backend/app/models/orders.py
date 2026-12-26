@@ -62,7 +62,7 @@ class Order(Base):
     idempotency_key: Mapped[UUID] = mapped_column(unique=True)
     fingerprint: Mapped[str] = mapped_column(String(64))
     external_reference: Mapped[str | None] = mapped_column(String(120), unique=True)
-    created_by: Mapped[UUID] = mapped_column(
+    created_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True
     )
     customer: Mapped[str] = mapped_column(String(120))
@@ -103,7 +103,7 @@ class OrderEvent(Base):
     order_id: Mapped[UUID] = mapped_column(
         ForeignKey("admin_orders.id", ondelete="RESTRICT")
     )
-    actor_id: Mapped[UUID] = mapped_column(
+    actor_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("admin_users.id", ondelete="RESTRICT"), index=True
     )
     action: Mapped[str | None] = mapped_column(String(24))

@@ -77,25 +77,40 @@ export function setupOrders({ onExpired, isOwner }) {
     let detailRequest = 0;
     let currentOrder;
     let saving = false;
+    let syncing = false;
+    let lastResult = '';
+    let appliedFilters = '';
+    const syncStatus = byId('orders-sync');
 
     function showError(error, target) {
         if (error.status === 401) onExpired();
         else showFeedback(message(error), { target });
     }
 
-    async function load() {
+    async function load({ silent = false } = {}) {
         filters.elements.q.placeholder = isOwner() ? 'Código, nome, telefone ou referência' : 'Código ou primeiro nome';
-        const id = ++listRequest;
         const params = new URLSearchParams(new FormData(filters));
         for (const [key, value] of [...params]) if (!value.trim()) params.delete(key);
         params.set('limit', PAGE);
         params.set('offset', offset);
-        orderStatus.textContent = 'Carregando pedidos…';
-        pagination.hidden = true;
-        rows.replaceChildren();
+        const query = params.toString();
+        if (silent && (syncing || query !== appliedFilters)) return;
+        appliedFilters = query;
+        const id = ++listRequest;
+        syncing = true;
+        if (!silent) {
+            orderStatus.textContent = 'Carregando pedidos…';
+            pagination.hidden = true;
+            rows.replaceChildren();
+        }
         try {
             const result = await api.get(ORDERS + '?' + params);
             if (id !== listRequest) return;
+            syncStatus.textContent = 'Atualizado às ' + time.format(new Date());
+            const version = JSON.stringify(result);
+            if (silent && (version === lastResult || rows.contains(document.activeElement))) return;
+            lastResult = version;
+            rows.replaceChildren();
             if (!result.items.length && offset) {
                 offset = Math.max(0, offset - PAGE);
                 await load();
@@ -125,14 +140,18 @@ export function setupOrders({ onExpired, isOwner }) {
             }
         } catch (error) {
             if (id === listRequest) {
-                orderStatus.textContent = 'Falha ao carregar pedidos.';
-                showError(error);
+                syncStatus.textContent = 'Atualização indisponível. Reconectando…';
+                if (!silent) orderStatus.textContent = 'Falha ao carregar pedidos.';
+                if (!silent || error.status === 401) showError(error);
             }
+        } finally {
+            if (id === listRequest) syncing = false;
         }
     }
 
     function displayDetail(order) {
         currentOrder = order;
+        byId('order-detail-title').textContent = order.code + ' · ' + STATUS[order.status];
         const items = element('ul', undefined, 'order-detail-items');
         items.replaceChildren(...order.items.map(lineDetails));
         const history = element('ol', undefined, 'order-history');
@@ -404,6 +423,14 @@ export function setupOrders({ onExpired, isOwner }) {
             saving = submit.disabled = detailClose.disabled = false;
         }
     });
+
+    const refresh = () => {
+        if (!document.hidden && !byId('orders').hidden && !saving && !detail.open && !byId('order-editor').open) {
+            void load({ silent: true });
+        }
+    };
+    window.setInterval(refresh, 4000);
+    window.addEventListener('online', refresh);
 
     return { load };
 }

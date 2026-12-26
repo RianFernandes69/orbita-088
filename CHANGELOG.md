@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Candidata de homologação · Pedidos do Órbita
+
+- Registro direto com código ORB, reenvio idempotente e pedidos de teste fora dos agregados comerciais. Atualização automática da fila, filtro de pedidos em andamento e identificação do pedido no detalhe.
+- Fotos individuais de hambúrgueres e categorias desktop com quebra de linha. [Ativação, operação e aceite](docs/pedidos-diretos-homologacao.md)
+
 ## V9.8.12 · Segurança da retomada
 
 - [Operação final V9.8.12](docs/operacao-final-v9812.md) · Conferência offline com `-InspectPrevious`, bloqueio de terceira RUNTIME e aceite WhatsApp vinculado ao SHA integral da RC.

@@ -370,8 +370,8 @@ em {
 }
 
 .status-informacoes small {
-    font-size: 0.61rem;
-    color: var(--muted);
+    font-size: 0.66rem;
+    color: var(--text);
     white-space: nowrap;
 }
 
@@ -927,6 +927,12 @@ em {
     padding: 3px 3px 8px;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 1101px) {
+    .chips {
+        flex-wrap: wrap;
+    }
 }
 
 .chips::-webkit-scrollbar {

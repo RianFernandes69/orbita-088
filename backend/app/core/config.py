@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
     docs_enabled: bool = False
     public_catalog_enabled: bool = False
+    public_orders_enabled: bool = False
+    public_orders_test_mode: bool = True
     auth_origin: str | None = None
     auth_secure_cookie: bool = True
     performance_sample_percent: int = Field(default=0, ge=0, le=100)

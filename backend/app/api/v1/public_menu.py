@@ -1,20 +1,23 @@
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import Field, StringConstraints
 from sqlalchemy import select, text, update
+from sqlalchemy.dialects.postgresql import insert
 
 from app.api.access_dependencies import Database
 from app.api.v1.auth import PrivateRoute
 from app.api.v1.catalog import Owner
+from app.models.orders import Order, OrderEvent
 from app.models.public_menu import MenuRelease
 from app.schemas.access import Input
 from app.schemas.catalog import Asset
 from app.schemas.orders import CatalogLine
-from app.services.access import audit
+from app.services.access import allow_attempt, audit
 from app.services.catalog_photos import photo_response
 from app.services.order_pricing import signature
 from app.services.public_menu import compile_catalog, priced_catalog, quote_catalog
@@ -144,6 +147,8 @@ def current(_: PublicEnabled, db: Database, request: Request):
         "release_id": str(release.id),
         **priced_catalog(release.catalog, datetime.now(UTC)),
     }
+    if request.app.state.settings.public_orders_enabled:
+        body["direct_orders"] = True
     etag = '"' + signature(body) + '"'
     headers = {"ETag": etag, "Cache-Control": "public, max-age=30, stale-if-error=600"}
     if etag in request.headers.get("if-none-match", "").split(", "):
@@ -193,6 +198,120 @@ def quote(payload: PublicQuote, _: PublicEnabled, db: Database):
         {"release_id": str(release.id), **result},
         headers={"Cache-Control": "no-store"},
     )
+
+
+
+class PublicOrderLine(PublicQuoteLine):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
+
+
+class PublicAddress(Input):
+    city: Literal["tiangua"]
+    region: Literal["centro", "proximos", "distantes"]
+    street: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+    number: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"(?i)^(?:[0-9]+ ?[a-z]?|s/n)$", max_length=20)]
+    district: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    reference: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
+class PublicOrder(Input):
+    release_id: UUID
+    attempt: UUID
+    customer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    phone: Annotated[str, StringConstraints(pattern=r"^(?:55)?[1-9][0-9]{9,10}$")]
+    fulfillment: Literal["pickup", "delivery"]
+    payment: Literal["pix", "credit", "debit", "cash"]
+    address: PublicAddress | None = None
+    expected_total_cents: Annotated[int, Field(strict=True, ge=0, le=99_999_999)]
+    cash_given_cents: Annotated[int, Field(strict=True, ge=1, le=100_000)] | None = None
+    lines: Annotated[list[PublicOrderLine], Field(min_length=1, max_length=30)]
+
+
+@quotes.post("/orders")
+def submit_public_order(payload: PublicOrder, _: PublicEnabled, db: Database, request: Request):
+    settings = request.app.state.settings
+    if not settings.public_orders_enabled:
+        raise HTTPException(404)
+    client = request.client.host if request.client else "unknown"
+    if not allow_attempt(db, client, namespace="public-order:", global_limit=240, client_limit=20):
+        raise HTTPException(429)
+
+    fingerprint = signature(payload.model_dump(mode="json", exclude={"attempt"}))
+    lookup = select(Order).where(Order.idempotency_key == payload.attempt)
+
+    def receipt(order: Order | None, status_code: int = 200):
+        if (
+            order is None or order.created_by is not None or order.deleted_at is not None
+            or order.privacy_redacted_at is not None or order.fingerprint != fingerprint
+        ):
+            raise HTTPException(409)
+        return JSONResponse(
+            {"code": order.code, "total_cents": order.total_cents},
+            status_code=status_code, headers={"Cache-Control": "no-store"},
+        )
+
+    if saved := db.scalar(lookup):
+        return receipt(saved)
+
+    at = datetime.now(UTC)
+    hour = at.astimezone(ZoneInfo("America/Fortaleza")).hour
+    if not (hour >= 18 or hour < 2):
+        raise HTTPException(409, detail="store_closed")
+
+    address = payload.address
+    if (payload.fulfillment == "delivery") != (address is not None):
+        raise HTTPException(422)
+    delivery = {"centro": 500, "proximos": 700, "distantes": 1000}[address.region] if address else 0
+    release = db.scalar(select(MenuRelease).where(MenuRelease.active).with_for_update(read=True))
+    if not release:
+        raise HTTPException(503)
+    if release.id != payload.release_id:
+        raise HTTPException(409, detail="catalog_release_changed")
+    quote = quote_catalog(release.catalog, payload.lines, at)
+    total = quote["subtotal_cents"] + delivery
+    if total > 99_999_999 or total != payload.expected_total_cents or any(
+        line.expected_unit_cents != item["unit_cents"]
+        for line, item in zip(payload.lines, quote["items"], strict=True)
+    ):
+        raise HTTPException(409, detail="catalog_price_changed")
+
+    cash = payload.cash_given_cents
+    if cash is not None and (payload.payment != "cash" or cash < total):
+        raise HTTPException(422)
+    note = f"Troco para R$ {cash // 100},{cash % 100:02d}" if cash is not None else ""
+    formatted_address = None
+    if address:
+        formatted_address = f"{address.street}, {address.number} · {address.district} · Tianguá — CE"
+        if address.reference:
+            formatted_address += f" · Referência: {address.reference}"
+        if len(formatted_address) > 400:
+            raise HTTPException(422)
+
+    items = [
+        {**item, "kind": line.kind, "note": line.note}
+        for line, item in zip(payload.lines, quote["items"], strict=True)
+    ]
+    record = db.scalar(
+        insert(Order).values(
+            idempotency_key=payload.attempt, fingerprint=fingerprint,
+            external_reference=f"WEB-{payload.attempt.hex}", created_by=None,
+            customer=payload.customer, phone=payload.phone, fulfillment=payload.fulfillment,
+            payment=payload.payment, address=formatted_address, note=note,
+            status="pending", revision=1, is_test=settings.public_orders_test_mode,
+            items=items, subtotal_cents=quote["subtotal_cents"], delivery_cents=delivery,
+            discount_cents=0, total_cents=total,
+        ).on_conflict_do_nothing().returning(Order)
+    )
+    if record is None:
+        return receipt(db.scalar(lookup))
+
+    db.add(OrderEvent(
+        order_id=record.id, actor_id=None, status="pending", revision=1, reason="",
+        action="test_created" if record.is_test else None,
+    ))
+    result = receipt(record, 201)
+    db.commit()
+    return result
 
 
 public.include_router(quotes)

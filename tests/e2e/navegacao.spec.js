@@ -134,11 +134,15 @@ test('mantém busca e links do menu acessíveis após rotação e em janela baix
 
 test('mantém o menu original e oferece avaliações somente na navegação mobile', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.route('**/api/v1/reviews*', (route) => route.fulfill({ json: {
-        average: 4.5, total: 1, items: [
-            { rating: 4.5, name: 'Cliente de demonstração', comment: 'Avaliação sintética' }
-        ]
-    } }));
+    await page.route('**/api/v1/reviews*', (route) =>
+        route.fulfill({
+            json: {
+                average: 4.5,
+                total: 1,
+                items: [{ rating: 4.5, name: 'Cliente de demonstração', comment: 'Avaliação sintética' }]
+            }
+        })
+    );
     await page.goto('/');
     await page.locator('#menu-btn').click();
     await page.locator('#nav').getByRole('link', { name: 'Avaliações' }).click();
