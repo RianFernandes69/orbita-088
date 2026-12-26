@@ -25,7 +25,7 @@ async function servirReferencia(revisao) {
 }
 
 test.beforeAll(async () => {
-    base = await servirReferencia('f179c1133e2e0787a9ac127c8de02ec5fe681025');
+    base = await servirReferencia('37805f0f03684cce216b7c7ccb7a55b74e0d11a5');
     cardapioDefinitivo = await servirReferencia('3e3d43bb2b7667f1d0136edd70673268a44deadc');
 });
 
@@ -68,7 +68,7 @@ async function capturar(page, url) {
 }
 
 for (const largura of [390, 1440]) {
-    test(`compara catálogo e checkout com a V8.12.4 em ${largura} px`, async ({ page }, info) => {
+    test(`compara catálogo e checkout com a candidata integrada em ${largura} px`, async ({ page }, info) => {
         await page.setViewportSize({ width: largura, height: 850 });
         const antes = await capturar(page, base);
         const depois = await capturar(page, '/');
