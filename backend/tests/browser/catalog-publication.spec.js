@@ -41,11 +41,13 @@ test('agrupa os produtos, renderiza as fotos e permite publicar', async ({ page 
     await page.getByRole('link', { name: 'Produtos' }).click();
     await page.getByRole('searchbox', { name: 'Pesquisar' }).fill(name);
     await page.getByRole('button', { name: 'Filtrar' }).click();
-    await expect(page.locator('#catalog-status')).toHaveText('1–11 de 11 produto(s)');
+    await expect(page.locator('#catalog-status')).toHaveText(
+        '1–' + photos.length + ' de ' + photos.length + ' produto(s)'
+    );
     const category = page.locator('#catalog-rows details.catalog-category').filter({ hasText: name });
-    await expect(category.locator('summary').first()).toContainText(name + '11');
+    await expect(category.locator('summary').first()).toContainText(name + photos.length);
     const images = category.locator('img');
-    await expect(images).toHaveCount(11);
+    await expect(images).toHaveCount(photos.length);
     for (const img of await images.all()) {
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
