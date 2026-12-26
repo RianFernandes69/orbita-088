@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Homologação pública · Pedidos do Órbita
+
+- Integra o cardápio e a fila do painel com a revisão 0020. [Guia de homologação](docs/pedidos-diretos-homologacao.md)
+
 ## Segurança da conta
 
 - Autenticação opcional em duas etapas com TOTP, QR Code e oito códigos de recuperação de uso único.

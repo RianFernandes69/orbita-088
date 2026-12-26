@@ -50,7 +50,7 @@ def list_orders(
     actor: Operator,
     db: Database,
     q: Search = "",
-    status: Status | None = None,
+    status: Status | Literal["active"] | None = None,
     fulfillment: Literal["pickup", "delivery"] | None = None,
     limit: Limit = 15,
     offset: Offset = 0,
@@ -75,7 +75,9 @@ def list_orders(
                     & func.substring(Order.customer, "^[^[:space:]]+").icontains(term, autoescape=True)
                 )
             orders = orders.where(or_(*filters))
-    if status:
+    if status == "active":
+        orders = orders.where(Order.status.not_in(TERMINAL_STATUSES))
+    elif status:
         orders = orders.where(Order.status == status)
     if fulfillment:
         orders = orders.where(Order.fulfillment == fulfillment)

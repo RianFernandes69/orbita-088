@@ -1,6 +1,7 @@
 {
     "git": {
         "deploymentEnabled": {
+            "feature/homologacao-pedidos-orbita": false,
             "feature/mission-control-v9.8.8": false,
             "feature/mission-control-v9.8.9-performance": false,
             "feature/mission-control-v9.8.9-supabase": false,

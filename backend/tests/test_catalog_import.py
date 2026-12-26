@@ -153,7 +153,7 @@ def test_official_snapshot_has_all_products_categories_and_photos(access, tmp_pa
         check=True,
     )
     snapshot = Snapshot.model_validate_json(output.read_text(encoding="utf-8"))
-    assert {item["image"] for item in snapshot.products} == OFFICIAL_IMAGES
+    assert {item["image"] for item in snapshot.products} == OFFICIAL_IMAGES - {"v811/hamburgueres-240.webp"}
     _, engine = access
     with Session(engine) as db:
         assert import_snapshot(db, snapshot) == (6, 45)

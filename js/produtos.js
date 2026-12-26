@@ -48,6 +48,7 @@ function item(id, cat, nome, preco, desc = '') {
 
 function hamburguer(id, nome, preco, ingredientes, foto) {
     const produto = item(id, HAMBURGUERES, nome, preco, `${ingredientes}. Acompanha fritas.`);
+    produto.img = 'images/produtos/hamburguer-' + id + '.webp';
     if (foto) produto.foto = foto;
     return produto;
 }

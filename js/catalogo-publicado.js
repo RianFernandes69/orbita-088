@@ -180,15 +180,16 @@ export function migrarHamburguerPublicado(produto, publicado, release) {
     };
 }
 
-export async function cotarPublicado(snapshot, carrinho) {
+function linhasPublicadas(snapshot, carrinho, incluirObservacao = false) {
     if (!snapshot || !carrinho.size) throw new Error('O catálogo ainda não está disponível para pedidos.');
     const categories = new Map(snapshot.categories.map(({ id, name }) => [id, name]));
     const products = new Map(snapshot.products.map((item) => [item.id, item]));
-    const lines = [...carrinho.values()].map(({ produtoId, quantidade, publicado, adicionais }) => {
+    return [...carrinho.values()].map(({ produtoId, quantidade, publicado, adicionais, observacao }) => {
         if (!publicado || publicado.release !== snapshot.release_id) {
             throw new Error('O catálogo mudou. Retire os itens antigos e adicione-os novamente.');
         }
         const line = { ...publicado.line, catalog_id: produtoId, quantity: quantidade };
+        if (incluirObservacao) line.note = observacao?.trim() || '';
         if (!publicado.editavel) return line;
         const item = products.get(produtoId);
         const groups = selecoesEditaveis({ cat: categories.get(item?.category_id), publicado: { item } }, adicionais);
@@ -213,6 +214,10 @@ export async function cotarPublicado(snapshot, carrinho) {
         );
         return line;
     });
+}
+
+export async function cotarPublicado(snapshot, carrinho) {
+    const lines = linhasPublicadas(snapshot, carrinho);
     let response;
     try {
         response = await consultarMesmaOrigem(ENDPOINT + '/quote', {
@@ -246,6 +251,63 @@ export async function cotarPublicado(snapshot, carrinho) {
     ) {
         throw new Error('A cotação não corresponde ao carrinho. Atualize o cardápio e tente novamente.');
     }
+}
+
+const CHAVE_TENTATIVA = 'orbita-tentativa-pedido';
+let ultimaTentativa;
+
+export function reiniciarTentativaPublicada() {
+    ultimaTentativa = undefined;
+    try {
+        sessionStorage.removeItem(CHAVE_TENTATIVA);
+    } catch {
+        // Sem permissão de armazenamento, a tentativa permanece restrita à página.
+    }
+}
+
+export async function registrarPedidoPublicado(snapshot, carrinho, pedido) {
+    const payload = { ...pedido, release_id: snapshot.release_id, lines: linhasPublicadas(snapshot, carrinho, true) };
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(payload)));
+    const identificador = Array.from(new Uint8Array(digest)).join('.');
+    if (!ultimaTentativa) {
+        try {
+            ultimaTentativa = JSON.parse(sessionStorage.getItem(CHAVE_TENTATIVA));
+        } catch {
+            ultimaTentativa = null;
+        }
+    }
+    if (ultimaTentativa?.identificador !== identificador || !uuid.test(ultimaTentativa?.codigo)) {
+        ultimaTentativa = { identificador, codigo: crypto.randomUUID() };
+        try {
+            sessionStorage.setItem(CHAVE_TENTATIVA, JSON.stringify(ultimaTentativa));
+        } catch {
+            // A mesma tentativa ainda pode ser reenviada nesta página.
+        }
+    }
+
+    let response;
+    try {
+        response = await consultarMesmaOrigem(ENDPOINT + '/orders', {
+            method: 'POST',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
+            body: JSON.stringify({ ...payload, attempt: ultimaTentativa.codigo })
+        });
+    } catch {
+        throw new Error('Não foi possível confirmar se o pedido chegou. Tente de novo com os mesmos dados.');
+    }
+    if (response.data?.detail === 'store_closed') throw new Error('A loja fechou antes de registrar o pedido.');
+    if (response.status === 409) throw new Error('Confira o pedido e atualize o cardápio antes de tentar de novo.');
+    if (response.status === 422) throw new Error('Confira os dados do pedido, a região de entrega e o pagamento.');
+    if (response.status === 429) throw new Error('Aguarde alguns minutos e tente novamente com os mesmos dados.');
+    if (
+        !response.ok ||
+        !/^ORB-[0-9]{6,}$/.test(response.data?.code) ||
+        response.data?.total_cents !== payload.expected_total_cents
+    ) {
+        throw new Error('Não foi possível confirmar se o pedido chegou. Tente de novo com os mesmos dados.');
+    }
+    return response.data.code;
 }
 
 function controles(form, groups, preset, nomes) {

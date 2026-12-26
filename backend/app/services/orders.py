@@ -78,7 +78,7 @@ def details(db: Session, order: Order, actor: User) -> dict:
     dispatch = order.fulfillment == "delivery" and order.status in {"ready", "out_for_delivery"}
     history = db.execute(
         select(OrderEvent, User.name)
-        .join(User, User.id == OrderEvent.actor_id)
+        .outerjoin(User, User.id == OrderEvent.actor_id)
         .where(OrderEvent.order_id == order.id)
         .order_by(OrderEvent.revision)
     )
@@ -104,7 +104,7 @@ def details(db: Session, order: Order, actor: User) -> dict:
                 "revision": event.revision,
                 "reason": event.reason if privileged or (operational and event.action is None) else "",
                 "created_at": event.created_at,
-                "actor": name,
+                "actor": name or "Cardápio Órbita",
             }
             for event, name in history
         ],
@@ -145,6 +145,11 @@ def create_order(
     # A referência única no PostgreSQL arbitra inclusive inserções concorrentes.
     if not payload.external_reference or not any(c.isalnum() for c in payload.external_reference):
         raise HTTPException(422, detail="order_reference_required")
+
+    reference = payload.external_reference.upper()
+    if reference.startswith("ORB-") and (number := order_number(reference)) is not None:
+        if db.scalar(select(Order.id).where(Order.number == number, Order.created_by.is_(None))) is not None:
+            raise HTTPException(409, detail="order_already_registered")
 
     # Também serializa inserções de promoções ainda ausentes da consulta.
     db.execute(text("LOCK TABLE catalog_offers, catalog_offer_targets IN SHARE MODE"))
