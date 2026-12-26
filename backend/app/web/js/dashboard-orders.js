@@ -151,7 +151,7 @@ export function setupOrders({ onExpired, isOwner }) {
 
     function displayDetail(order) {
         currentOrder = order;
-        byId('order-detail-title').textContent = order.code + ' · ' + STATUS[order.status];
+        byId('order-detail-context').textContent = order.code + ' · ' + STATUS[order.status];
         const items = element('ul', undefined, 'order-detail-items');
         items.replaceChildren(...order.items.map(lineDetails));
         const history = element('ol', undefined, 'order-history');
