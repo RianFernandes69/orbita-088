@@ -243,7 +243,11 @@ function openUserDialog(mode, user, actor) {
     const creating = mode === 'create';
     const deleting = mode === 'delete';
     const confirming = changingStatus || deleting;
-    form.querySelector('button[type="submit"]').textContent = deleting ? 'Excluir conta' : 'Confirmar';
+    form.querySelector('button[type="submit"]').textContent = deleting
+        ? 'Excluir conta'
+        : mode === 'edit'
+          ? 'Salvar alterações'
+          : 'Confirmar';
     byId('user-fields').hidden = confirming;
     for (const input of byId('user-fields').querySelectorAll('input, select')) {
         input.disabled = confirming;

@@ -4,7 +4,7 @@ import { setupOrders } from './dashboard-orders.js';
 import { setupCatalog } from './dashboard-catalog.js';
 import { api } from './api.js';
 import { auth } from './auth.js';
-import { setupTeam } from './dashboard-team.js';
+import { setupTeam } from './dashboard-team.js?v=9.8.12-team.1';
 import { setupAccountMfa } from './account-mfa.js';
 import {
     byId,

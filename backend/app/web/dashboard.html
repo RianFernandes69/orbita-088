@@ -7,12 +7,12 @@
         <title>Mission Control | Órbita 088</title>
         <link rel="stylesheet" href="/mission-control/assets/css/base.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/form-controls.css" />
-        <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css?v=9.8.12-mobile.3" />
+        <link rel="stylesheet" href="/mission-control/assets/css/dashboard.css?v=9.8.12-team.1" />
         <link rel="stylesheet" href="/mission-control/assets/css/select.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/catalog.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/modules-v988.css" />
         <link rel="stylesheet" href="/mission-control/assets/css/polish-v988.css" />
-        <script type="module" src="/mission-control/assets/js/dashboard.js?v=9.8.12-mobile.3"></script>
+        <script type="module" src="/mission-control/assets/js/dashboard.js?v=9.8.12-team.1"></script>
     </head>
     <body class="dashboard">
         <section class="session-gate" id="session-gate" aria-label="Verificação de acesso">
@@ -1281,53 +1281,75 @@
             <dialog id="user-dialog" class="modal" aria-labelledby="dialog-title">
                 <form id="user-form" method="post" class="form-stack">
                     <h2 id="dialog-title"></h2>
-                    <p id="dialog-detail"></p>
-                    <div id="user-fields" class="form-stack">
-                        <label>Nome <input name="name" maxlength="120" autocomplete="off" required /></label>
-                        <label
-                            >E-mail <input name="email" type="email" maxlength="254" autocomplete="off" required
-                        /></label>
-                        <label
-                            >Função
-                            <span class="select-field"
-                                ><select id="user-role" name="role">
-                                    <option value="EMPLOYEE">Funcionário</option>
-                                    <option value="MANAGER">Gerente</option>
-                                    <option value="OWNER">Proprietário</option>
-                                </select></span
-                            ></label
-                        >
-                        <fieldset id="employee-permissions" class="catalog-editor-fields form-stack" hidden>
-                            <legend>Acessos extras</legend>
-                            <label class="form-choice"
-                                ><input type="checkbox" name="delegated_permissions" value="catalog:prices" /> Alterar
-                                preços base</label
+                    <div class="account-dialog-body">
+                        <p id="dialog-detail"></p>
+                        <div id="user-fields" class="form-stack">
+                            <label>Nome <input name="name" maxlength="120" autocomplete="off" required /></label>
+                            <label
+                                >E-mail <input name="email" type="email" maxlength="254" autocomplete="off" required
+                            /></label>
+                            <label
+                                >Função
+                                <span class="select-field"
+                                    ><select id="user-role" name="role">
+                                        <option value="EMPLOYEE">Funcionário</option>
+                                        <option value="MANAGER">Gerente</option>
+                                        <option value="OWNER">Proprietário</option>
+                                    </select></span
+                                ></label
                             >
-                            <label class="form-choice"
-                                ><input type="checkbox" name="delegated_permissions" value="catalog:promotions" /> Criar
-                                e editar promoções</label
-                            >
-                            <label class="form-choice"
-                                ><input type="checkbox" name="delegated_permissions" value="catalog:availability" />
-                                Ativar e desativar produtos</label
-                            >
-                            <label class="form-choice"
-                                ><input type="checkbox" name="delegated_permissions" value="catalog:publish" /> Publicar
-                                e restaurar o cardápio</label
-                            >
-                            <p class="muted">A publicação aplica todas as alterações pendentes do catálogo.</p>
-                        </fieldset>
-                        <label id="new-user-password"
-                            >Senha inicial
-                            <input
-                                name="password"
-                                type="password"
-                                minlength="12"
-                                maxlength="256"
-                                autocomplete="new-password"
-                        /></label>
+                            <fieldset id="employee-permissions" class="account-permissions" hidden>
+                                <legend>Acessos extras</legend>
+                                <div class="account-permission-options">
+                                    <label class="form-choice"
+                                        ><input type="checkbox" name="delegated_permissions" value="catalog:prices" />
+                                        Alterar preços base</label
+                                    >
+                                    <label class="form-choice"
+                                        ><input
+                                            type="checkbox"
+                                            name="delegated_permissions"
+                                            value="catalog:promotions"
+                                        />
+                                        Criar e editar promoções</label
+                                    >
+                                    <label class="form-choice"
+                                        ><input
+                                            type="checkbox"
+                                            name="delegated_permissions"
+                                            value="catalog:availability"
+                                        />
+                                        Ativar e desativar produtos</label
+                                    >
+                                    <label class="form-choice"
+                                        ><input
+                                            type="checkbox"
+                                            name="delegated_permissions"
+                                            value="catalog:publish"
+                                            aria-labelledby="publish-permission-label"
+                                            aria-describedby="publish-permission-note"
+                                        />
+                                        <span
+                                            ><span id="publish-permission-label">Publicar e restaurar o cardápio</span>
+                                            <small id="publish-permission-note"
+                                                >Publicar aplica todas as alterações pendentes.</small
+                                            ></span
+                                        ></label
+                                    >
+                                </div>
+                            </fieldset>
+                            <label id="new-user-password"
+                                >Senha inicial
+                                <input
+                                    name="password"
+                                    type="password"
+                                    minlength="12"
+                                    maxlength="256"
+                                    autocomplete="new-password"
+                            /></label>
+                        </div>
+                        <p id="dialog-error" class="feedback" role="alert" hidden></p>
                     </div>
-                    <p id="dialog-error" class="feedback" role="alert" hidden></p>
                     <div class="dialog-actions">
                         <button class="button" id="cancel-user" data-modal-close type="button">Cancelar</button
                         ><button class="button primary" type="submit">Confirmar</button>

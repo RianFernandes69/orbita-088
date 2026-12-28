@@ -2,6 +2,8 @@
 
 ## Mission Control · Acessos extras por funcionário
 
+- A edição de contas organiza os acessos do cardápio e mantém as ações visíveis durante a rolagem.
+
 - O proprietário pode liberar preços base, promoções, disponibilidade e publicação/restauração individualmente. Alterações revogam as sessões da conta e ficam no histórico. Migração `0021_delegated_permissions`.
 
 ## Homologação pública · Pedidos do Órbita
