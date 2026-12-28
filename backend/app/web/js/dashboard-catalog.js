@@ -181,7 +181,7 @@ function categoryRow(category, onError) {
     return row;
 }
 
-function productRow(product, updateAvailability) {
+function productRow(product, { updateAvailability, editPrice, canCatalog }) {
     const row = element('li', undefined, 'catalog-row');
     const item = element('div', undefined, 'catalog-item');
     if (product.image) item.append(thumbnail(imageUrl(product.image)));
@@ -209,27 +209,36 @@ function productRow(product, updateAvailability) {
     );
     availability.toggleAttribute('data-available', product.effective_active);
     const actions = element('div', undefined, 'catalog-actions');
-    const edit = button('Editar', () => openEditor('products', product));
-    edit.setAttribute('aria-label', `Editar ${product.name}`);
-    const details = element('details');
-    const summary = element('summary', 'Mais ações', 'button');
-    summary.setAttribute('aria-label', `Mais ações de ${product.name}`);
-    const menu = element('div', undefined, 'catalog-actions');
-    menu.append(
-        button(product.active ? 'Desativar' : 'Ativar', () => {
-            details.open = false;
-            summary.focus();
-            void updateAvailability(product, summary);
-        })
-    );
-    details.append(summary, menu);
-    details.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && details.open) {
-            details.open = false;
-            summary.focus();
-        }
-    });
-    actions.append(edit, details);
+    if (canCatalog('write')) {
+        const edit = button('Editar', () => openEditor('products', product));
+        edit.setAttribute('aria-label', `Editar ${product.name}`);
+        actions.append(edit);
+    } else if (canCatalog('prices')) {
+        const edit = button('Alterar preço', () => editPrice(product));
+        edit.setAttribute('aria-label', `Alterar preço de ${product.name}`);
+        actions.append(edit);
+    }
+    if (canCatalog('availability')) {
+        const details = element('details');
+        const summary = element('summary', 'Mais ações', 'button');
+        summary.setAttribute('aria-label', `Mais ações de ${product.name}`);
+        const menu = element('div', undefined, 'catalog-actions');
+        menu.append(
+            button(product.active ? 'Desativar' : 'Ativar', () => {
+                details.open = false;
+                summary.focus();
+                void updateAvailability(product, summary);
+            })
+        );
+        details.append(summary, menu);
+        details.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && details.open) {
+                details.open = false;
+                summary.focus();
+            }
+        });
+        actions.append(details);
+    }
     row.append(item, price, availability, actions);
     return row;
 }
@@ -266,7 +275,7 @@ function openEditor(kind, record) {
     fields.name.focus();
 }
 
-export function setupCatalog(onExpired, canPublish) {
+export function setupCatalog(onExpired, canCatalog) {
     function showError(error, target) {
         if (error.status === 401) return onExpired();
         const text =
@@ -321,6 +330,7 @@ export function setupCatalog(onExpired, canPublish) {
             byId('catalog-category-list').replaceChildren(
                 ...categories.map((category) => categoryRow(category, showError))
             );
+            create.hidden = !canCatalog('write');
             create.disabled = categories.length === 0;
             byId('catalog-total').textContent = data.total;
             byId('catalog-available').textContent = data.available;
@@ -358,7 +368,9 @@ export function setupCatalog(onExpired, canPublish) {
                         availability
                     );
                     const list = element('ul', undefined, 'catalog-rows');
-                    list.replaceChildren(...items.map((item) => productRow(item, updateAvailability)));
+                    list.replaceChildren(
+                        ...items.map((item) => productRow(item, { updateAvailability, editPrice, canCatalog }))
+                    );
                     section.append(summary, list);
                     shortcuts.push(
                         button(category.name, () => {
@@ -476,7 +488,43 @@ export function setupCatalog(onExpired, canPublish) {
         }
     });
 
-    const merchandising = setupMerchandising({ onExpired, canPublish });
+    const priceDialog = byId('catalog-price-editor');
+    const priceForm = byId('catalog-price-form');
+    const priceInput = priceForm.elements.price;
+    const priceError = byId('catalog-price-error');
+    const priceSubmit = priceForm.querySelector('button[type="submit"]');
+    const priceCancel = priceForm.querySelector('[data-modal-close]');
+    priceCancel.addEventListener('click', () => requestDialogClose(priceDialog));
+    bindMoney(priceInput, { max: MAX_CATALOG_CENTS });
+    let priceRecord;
+    function editPrice(product) {
+        priceRecord = product;
+        byId('catalog-price-product').textContent = product.name;
+        setMoney(priceInput, product.price_cents);
+        showFeedback('', { target: priceError });
+        openDialog(priceDialog);
+        priceInput.focus();
+    }
+    priceForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (priceSubmit.disabled) return;
+        priceSubmit.disabled = priceCancel.disabled = true;
+        showFeedback('', { target: priceError });
+        try {
+            await api.patch(`${ENDPOINT}/products/${priceRecord.id}/price`, {
+                price_cents: readMoney(priceInput),
+                revision: priceRecord.revision
+            });
+            priceDialog.close();
+            if (await load()) showFeedback('Preço atualizado.', { success: true });
+        } catch (error) {
+            showError(error, priceError);
+        } finally {
+            priceSubmit.disabled = priceCancel.disabled = false;
+        }
+    });
+
+    const merchandising = setupMerchandising({ onExpired, canCatalog });
     byId('catalog-pick-image').addEventListener('click', () =>
         merchandising.pickImage((asset) => {
             form.elements.image.value = asset;

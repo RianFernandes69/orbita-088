@@ -47,8 +47,8 @@ def get_user(db: Database, user_id: UUID, lock: bool = False) -> User:
     return user
 
 
-def require_team_scope(actor: User, role: str) -> None:
-    if actor.role != "OWNER" and role != "EMPLOYEE":
+def require_team_scope(actor: User, role: str, *, delegated: bool = False) -> None:
+    if actor.role != "OWNER" and (role != "EMPLOYEE" or delegated):
         raise HTTPException(403)
 
 
@@ -72,7 +72,7 @@ def users(
 ):
     query = select(User).where(User.deleted_at.is_(None))
     if actor.role != "OWNER":
-        query = query.where(User.role == "EMPLOYEE")
+        query = query.where(User.role == "EMPLOYEE", User.delegated_permissions == [])
     if role is not None:
         query = query.where(User.role == role)
     if active is not None:
@@ -87,7 +87,7 @@ def users(
 @router.get("/users/{user_id}", response_model=UserView)
 def user_details(user_id: UUID, actor: Reader, db: Database):
     user = get_user(db, user_id)
-    require_team_scope(actor, user.role)
+    require_team_scope(actor, user.role, delegated=bool(user.delegated_permissions))
     return user
 
 
@@ -126,16 +126,24 @@ def edit_user(
         and is_last_owner(db, user)
     ):
         raise HTTPException(409)
-    require_team_scope(actor, user.role)
+    require_team_scope(actor, user.role, delegated=bool(user.delegated_permissions))
     if payload.role is not None and payload.role != user.role:
         require_team_scope(actor, payload.role)
         if actor.id == user.id:
             raise HTTPException(403)
+    next_role = payload.role or user.role
+    grants = user.delegated_permissions
+    if payload.delegated_permissions is not None:
+        if actor.role != "OWNER" or next_role != "EMPLOYEE":
+            raise HTTPException(403)
+        grants = sorted(set(payload.delegated_permissions))
+    if next_role != "EMPLOYEE":
+        grants = []
+    permissions_changed = grants != user.delegated_permissions
     restricted = (
-        payload.email is not None
-        and payload.email != user.email
-        or payload.role is not None
-        and payload.role != user.role
+        permissions_changed
+        or (payload.email is not None and payload.email != user.email)
+        or (payload.role is not None and payload.role != user.role)
     )
     if restricted:
         revoke_sessions(db, user)
@@ -147,6 +155,9 @@ def edit_user(
             actor=actor.id,
             resource=user.id,
         )
+    if permissions_changed:
+        user.delegated_permissions = grants
+        audit(db, "permissions_changed", request.state.request_id, actor=actor.id, resource=user.id)
     for field in ("name", "email", "role"):
         value = getattr(payload, field)
         if value is not None:
@@ -160,7 +171,7 @@ def set_active(
     user_id: UUID, active: bool, actor: User, db: Database, request: Request
 ) -> User:
     user = get_user(db, user_id, lock=True)
-    require_team_scope(actor, user.role)
+    require_team_scope(actor, user.role, delegated=bool(user.delegated_permissions))
     if not active and is_last_owner(db, user):
         raise HTTPException(409)
     if user.active != active:

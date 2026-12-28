@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 # CONTRATOS DE ENTRADA
 
@@ -24,6 +24,8 @@ Name = Annotated[
 Password = Annotated[str, StringConstraints(min_length=12, max_length=256)]
 Role = Literal["OWNER", "MANAGER", "EMPLOYEE"]
 InvitationRole = Literal["MANAGER", "EMPLOYEE"]
+DelegatedPermission = Literal["catalog:prices", "catalog:promotions", "catalog:availability", "catalog:publish"]
+DelegatedPermissions = Annotated[list[DelegatedPermission], Field(max_length=4)]
 
 
 class Input(BaseModel):
@@ -65,6 +67,7 @@ class UserEdit(Input):
     name: Name | None = None
     email: Email | None = None
     role: Role | None = None
+    delegated_permissions: DelegatedPermissions | None = None
 
 
 # RESPOSTAS PÚBLICAS
@@ -77,6 +80,7 @@ class UserView(BaseModel):
     name: str
     email: str
     role: Role
+    delegated_permissions: DelegatedPermissions = Field(default_factory=list)
     active: bool
     created_at: datetime
     updated_at: datetime

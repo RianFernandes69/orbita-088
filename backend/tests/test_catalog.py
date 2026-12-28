@@ -332,3 +332,74 @@ async def test_grouped_products_and_operator_photo(access, api_client, monkeypat
         assert response.headers["location"] == (
             "https://orbita088.vercel.app/images/v811/hamburgueres-240.webp"
         )
+
+
+async def test_owner_delegates_catalog_actions_individually_and_revokes_sessions(access, api_client):
+    from datetime import UTC, datetime, timedelta
+
+    app, engine = access
+    async with api_client(app) as owner, api_client(app) as employee, api_client(app) as manager:
+        await sign_in(owner, create_account(engine, "OWNER"))
+        await sign_in(manager, create_account(engine, "MANAGER"))
+        account = create_account(engine, "EMPLOYEE")
+        await sign_in(employee, account)
+        staff_id = (await employee.get("/api/v1/auth/me")).json()["id"]
+        user_path = f"/api/v1/admin/users/{staff_id}"
+        group = await category(owner)
+        product = {"name": "Produto de teste", "category_id": group["id"], "price_cents": 1400}
+        created = await owner.post(ROOT + "/products", headers=ORIGIN, json=product)
+        assert created.status_code == 201
+        item = created.json()
+        path = ROOT + "/products/" + item["id"]
+        price = {"price_cents": 1600, "revision": item["revision"]}
+        assert (await employee.patch(path + "/price", headers=ORIGIN, json=price)).status_code == 403
+        grants = ["catalog:prices", "catalog:promotions"]
+        update = {"delegated_permissions": grants}
+        assert (await manager.patch(user_path, headers=ORIGIN, json=update)).status_code == 403
+        assert (await owner.patch(
+            user_path, headers=ORIGIN, json={"delegated_permissions": ["users:write"]},
+        )).status_code == 422
+        saved = await owner.patch(user_path, headers=ORIGIN, json=update)
+        assert saved.status_code == 200 and saved.json()["delegated_permissions"] == grants
+
+        assert (await employee.get("/api/v1/auth/me")).status_code == 401
+        await sign_in(employee, account)
+        assert (await employee.get(ROOT + "/products")).status_code == 200
+        assert (await manager.patch(user_path, headers=ORIGIN, json={"name": "Outra conta"})).status_code == 403
+        assert (await employee.patch(path + "/price", headers=ORIGIN, json={**price, "name": "Outro produto"})).status_code == 422
+        changed = await employee.patch(path + "/price", headers=ORIGIN, json=price)
+        assert changed.status_code == 200
+        assert changed.json()["price_cents"] == 1600 and changed.json()["name"] == product["name"]
+        assert (await employee.patch(path + "/price", headers=ORIGIN, json=price)).status_code == 409
+        assert (await employee.patch(path, headers=ORIGIN, json={**product, "revision": 2})).status_code == 403
+        assert (await employee.patch(
+            path + "/availability", headers=ORIGIN, json={"active": False, "revision": 2},
+        )).status_code == 403
+        promo = {
+            "name": "Promoção de teste",
+            "mode": "percent",
+            "amount": 10,
+            "product_ids": [item["id"]],
+            "ends_at": (datetime.now(UTC) + timedelta(days=1)).isoformat(),
+        }
+        assert (await employee.post(ROOT + "/offers/promotions", headers=ORIGIN, json=promo)).status_code == 201
+        assert (await employee.get(ROOT + "/offers/combos")).status_code == 403
+        assert (await employee.get(ROOT + "/publication/preview")).status_code == 403
+
+        changed = await owner.patch(user_path, headers=ORIGIN, json={
+            "delegated_permissions": ["catalog:availability", "catalog:publish"],
+        })
+        assert changed.status_code == 200
+        assert (await employee.get("/api/v1/auth/me")).status_code == 401
+        await sign_in(employee, account)
+        assert (await employee.get(ROOT + "/publication/preview")).status_code == 200
+        assert (await employee.patch(
+            path + "/availability", headers=ORIGIN, json={"active": False, "revision": 2},
+        )).status_code == 200
+        assert (await employee.get(ROOT + "/offers/promotions")).status_code == 403
+        assert (await owner.patch(user_path, headers=ORIGIN, json={"delegated_permissions": []})).status_code == 200
+        await sign_in(employee, account)
+        assert (await employee.get(ROOT + "/products")).status_code == 403
+        audit_events = (await owner.get("/api/v1/admin/audit", params={"action": "permissions_changed"})).json()
+        assert len(audit_events) == 3
+        assert all(event["resource_id"] == staff_id for event in audit_events)

@@ -60,12 +60,20 @@ window.addEventListener('pageshow', (event) => {
     }
 });
 
+const canCatalog = (permission) => {
+    const role = currentUser?.role;
+    if (role === 'OWNER') return true;
+    if (permission === 'publish' && role === 'MANAGER') return false;
+    return role === 'MANAGER' || currentUser?.delegated_permissions?.includes('catalog:' + permission);
+};
+
 function allowed(route) {
     return (
         Object.hasOwn(sections, route) &&
         (!sections[route][4] ||
             auth.isOwner(currentUser) ||
-            (currentUser?.role === 'MANAGER' && ['produtos', 'equipe'].includes(route)))
+            (route === 'produtos' && ['prices', 'promotions', 'availability', 'publish'].some(canCatalog)) ||
+            (route === 'equipe' && currentUser?.role === 'MANAGER'))
     );
 }
 
@@ -167,7 +175,7 @@ const loadReviews = setupReviews({
     onExpired: goToLogin,
     canModerate: () => isOwner() || currentUser?.role === 'MANAGER'
 });
-const loadCatalog = setupCatalog(goToLogin, isOwner);
+const loadCatalog = setupCatalog(goToLogin, canCatalog);
 const orders = setupOrders({ onExpired: goToLogin, isOwner });
 const loadOverview = setupOverview({ onExpired: goToLogin, isOwner });
 

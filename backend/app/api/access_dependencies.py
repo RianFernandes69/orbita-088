@@ -97,14 +97,20 @@ def authorization_session(request: Request, db: Database) -> tuple[User, LoginSe
 Identity = Annotated[tuple[User, LoginSession], Depends(current_session)]
 
 
-def require(permission: str, *, max_auth_age: timedelta | None = None):
+def has_permission(user: User, permission: str) -> bool:
+    return permission in PERMISSIONS.get(user.role, ()) or (
+        user.role == "EMPLOYEE" and permission in user.delegated_permissions
+    )
+
+
+def require(permission: str, *alternatives: str, max_auth_age: timedelta | None = None):
     def authorize(
         request: Request,
         db: Database,
         identity: Annotated[tuple[User, LoginSession], Depends(authorization_session)],
     ) -> User:
         user, session = identity
-        if permission not in PERMISSIONS.get(user.role, ()):
+        if not any(has_permission(user, candidate) for candidate in (permission, *alternatives)):
             audit(
                 db,
                 "access_denied",

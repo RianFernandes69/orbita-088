@@ -1021,6 +1021,21 @@
                 </form>
             </dialog>
 
+            <dialog id="catalog-price-editor" class="modal" aria-labelledby="catalog-price-title">
+                <form id="catalog-price-form" class="form-stack">
+                    <h2 id="catalog-price-title">Alterar preço base</h2>
+                    <p id="catalog-price-product" class="muted"></p>
+                    <label
+                        >Preço base
+                        <input name="price" type="text" inputmode="decimal" autocomplete="off" required />
+                    </label>
+                    <p class="feedback" id="catalog-price-error" role="alert" hidden></p>
+                    <div class="dialog-actions">
+                        <button class="button" type="button" data-modal-close>Cancelar</button>
+                        <button class="button primary" type="submit">Salvar preço</button>
+                    </div>
+                </form>
+            </dialog>
             <dialog id="catalog-editor" class="modal catalog-editor" aria-labelledby="catalog-editor-title">
                 <form id="catalog-form" class="form-stack" method="post">
                     <h2 id="catalog-editor-title"></h2>
@@ -1282,6 +1297,26 @@
                                 </select></span
                             ></label
                         >
+                        <fieldset id="employee-permissions" class="catalog-editor-fields form-stack" hidden>
+                            <legend>Acessos extras</legend>
+                            <label class="form-choice"
+                                ><input type="checkbox" name="delegated_permissions" value="catalog:prices" /> Alterar
+                                preços base</label
+                            >
+                            <label class="form-choice"
+                                ><input type="checkbox" name="delegated_permissions" value="catalog:promotions" /> Criar
+                                e editar promoções</label
+                            >
+                            <label class="form-choice"
+                                ><input type="checkbox" name="delegated_permissions" value="catalog:availability" />
+                                Ativar e desativar produtos</label
+                            >
+                            <label class="form-choice"
+                                ><input type="checkbox" name="delegated_permissions" value="catalog:publish" /> Publicar
+                                e restaurar o cardápio</label
+                            >
+                            <p class="muted">A publicação aplica todas as alterações pendentes do catálogo.</p>
+                        </fieldset>
                         <label id="new-user-password"
                             >Senha inicial
                             <input

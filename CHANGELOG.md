@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Mission Control · Acessos extras por funcionário
+
+- O proprietário pode liberar preços base, promoções, disponibilidade e publicação/restauração individualmente. Alterações revogam as sessões da conta e ficam no histórico. Migração `0021_delegated_permissions`.
+
 ## Homologação pública · Pedidos do Órbita
 
 - Integra o cardápio e a fila do painel com a revisão 0020. [Guia de homologação](docs/pedidos-diretos-homologacao.md)

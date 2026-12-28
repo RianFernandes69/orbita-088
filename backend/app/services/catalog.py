@@ -18,8 +18,8 @@ from app.services.official_photos import OFFICIAL_REFERENCES
 # PERSISTÊNCIA E AUDITORIA
 
 
-def find(db: Session, model: type[Category] | type[Product] | type[Offer], key: UUID):
-    record = db.get(model, key)
+def find(db: Session, model: type[Category] | type[Product] | type[Offer], key: UUID, *, lock: bool = False):
+    record = db.get(model, key, with_for_update=lock)
     if record is None:
         raise HTTPException(404)
     return record

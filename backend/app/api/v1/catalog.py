@@ -16,6 +16,7 @@ from app.schemas.catalog import (
     CategoryEdit,
     CategoryInput,
     CategoryView,
+    PriceEdit,
     ProductEdit,
     ProductInput,
     ProductView,
@@ -33,6 +34,11 @@ from app.services.catalog_photos import photo_response
 
 router = APIRouter(prefix="/admin/catalog", tags=["Catálogo"], route_class=PrivateRoute)
 Owner = Annotated[User, Depends(require("catalog:write"))]
+CatalogReader = Annotated[User, Depends(require(
+    "catalog:write", "catalog:prices", "catalog:promotions", "catalog:availability", "catalog:publish"
+))]
+PriceEditor = Annotated[User, Depends(require("catalog:write", "catalog:prices"))]
+AvailabilityEditor = Annotated[User, Depends(require("catalog:write", "catalog:availability"))]
 Search = Annotated[str, Query(max_length=120)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
@@ -70,7 +76,7 @@ def product_view(product: Product, category: Category) -> ProductView:
 
 
 @router.get("/categories", response_model=list[CategoryView])
-def categories(_: Owner, db: Database):
+def categories(_: CatalogReader, db: Database):
     query = (
         select(Category, func.count(Product.id))
         .outerjoin(Product, Product.category_id == Category.id)
@@ -108,7 +114,7 @@ def update_category(
 
 @router.get("/products", response_model=CatalogPage)
 def products(
-    _: Owner,
+    _: CatalogReader,
     db: Database,
     q: Search = "",
     category_id: UUID | None = None,
@@ -161,7 +167,7 @@ def products(
 
 
 @router.get("/products/{key}", response_model=ProductView)
-def product_details(key: UUID, _: Owner, db: Database):
+def product_details(key: UUID, _: CatalogReader, db: Database):
     product = find(db, Product, key)
     return product_view(product, find(db, Category, product.category_id))
 
@@ -184,7 +190,7 @@ def create_product(payload: ProductInput, actor: Owner, db: Database, request: R
 def update_product(
     key: UUID, payload: ProductEdit, actor: Owner, db: Database, request: Request
 ):
-    product = find(db, Product, key)
+    product = find(db, Product, key, lock=True)
     check_revision(product, payload.revision)
     category = validate_product(db, payload)
     for field, value in payload.model_dump(exclude={"revision"}).items():
@@ -194,11 +200,24 @@ def update_product(
     return product_view(product, category)
 
 
+@router.patch("/products/{key}/price", response_model=ProductView)
+def set_price(
+    key: UUID, payload: PriceEdit, actor: PriceEditor, db: Database, request: Request
+):
+    product = find(db, Product, key, lock=True)
+    check_revision(product, payload.revision)
+    if product.price_cents != payload.price_cents:
+        product.price_cents = payload.price_cents
+        product.revision += 1
+        save(db, product, actor, request, "catalog_product_price_changed")
+    return product_view(product, find(db, Category, product.category_id))
+
+
 @router.patch("/products/{key}/availability", response_model=ProductView)
 def set_availability(
-    key: UUID, payload: Availability, actor: Owner, db: Database, request: Request
+    key: UUID, payload: Availability, actor: AvailabilityEditor, db: Database, request: Request
 ):
-    product = find(db, Product, key)
+    product = find(db, Product, key, lock=True)
     check_revision(product, payload.revision)
     product.active = payload.active
     product.revision += 1
@@ -207,5 +226,5 @@ def set_availability(
 
 
 @router.get("/images/{asset:path}", response_class=FileResponse)
-def image(asset: Asset, _: Owner, db: Database):
+def image(asset: Asset, _: CatalogReader, db: Database):
     return photo_response(db, asset)

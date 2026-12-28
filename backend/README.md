@@ -19,6 +19,12 @@ A V9.8.9 usa uma consulta de sessão para leituras administrativas, carrega comp
 
 O limitador de login e avaliações consolida dois contadores por tentativa. Os relatórios usam uma única conexão para autorização e snapshot. Configure `MISSION_CONTROL_PERFORMANCE_SAMPLE_PERCENT` em homologação autorizada para medir fases internas. O padrão é 0. [Benchmark, campos e runbook de TTFB](../docs/desempenho-avancado-mission-control.md)
 
+## Acessos extras por funcionário
+
+Em **Equipe → Editar conta → Acessos extras**, o proprietário pode liberar alteração de preços base, gestão de promoções, disponibilidade de produtos e publicação/restauração do cardápio. A publicação aplica todas as alterações pendentes. A edição de preços e a gestão de promoções continuam sujeitas à etapa de publicação para chegar ao cardápio público.
+
+A API aplica as permissões em cada operação. A concessão ou revogação é registrada na auditoria e encerra as sessões do funcionário. As contas existentes começam com a lista vazia. Gerência de contas, finanças e configurações continuam regidas pelas funções existentes. Gerentes só gerenciam funcionários que operam com as permissões padrão. Aplique a migração `0021_delegated_permissions` antes de iniciar a aplicação atualizada.
+
 ## Ambiente local
 
 Use Python 3.13 e Docker com o plugin Compose. Entre em `backend/` a partir da raiz do repositório e mantenha essa pasta como diretório de trabalho nos passos seguintes.

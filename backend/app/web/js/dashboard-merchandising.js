@@ -160,7 +160,7 @@ function buildOffers(kind, open, showError) {
     return load;
 }
 
-export function setupMerchandising({ onExpired, canPublish }) {
+export function setupMerchandising({ onExpired, canCatalog }) {
     function showError(error, target) {
         if (error instanceof ApiError && error.status === 401) {
             onExpired(error);
@@ -184,7 +184,14 @@ export function setupMerchandising({ onExpired, canPublish }) {
     reloads.promotions = buildOffers('promotions', open, showError);
     reloads.combos = buildOffers('combos', open, showError);
 
-    const visibleTabs = () => tabs.filter((tab) => tab.dataset.catalogTab !== 'publication' || canPublish());
+    const visibleTabs = () =>
+        tabs.filter((tab) => {
+            const section = tab.dataset.catalogTab;
+            if (section === 'products') return true;
+            if (section === 'publication') return canCatalog('publish');
+            if (section === 'promotions') return canCatalog('promotions');
+            return canCatalog('write');
+        });
 
     function activate(name, focus = false) {
         const visible = visibleTabs();

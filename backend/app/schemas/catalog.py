@@ -58,6 +58,11 @@ class Group(Input):
 Groups = Annotated[list[Group], Field(max_length=12)]
 
 
+class PriceEdit(Input):
+    price_cents: Cents
+    revision: Revision
+
+
 class CategoryInput(Input):
     name: Label
     active: bool = True

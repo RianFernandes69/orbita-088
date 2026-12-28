@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import JSON, CheckConstraint, DateTime, FetchedValue, ForeignKey, Index, String, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -14,6 +15,12 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("role IN ('OWNER', 'MANAGER', 'EMPLOYEE')", name="ck_admin_role"),
         CheckConstraint("email = lower(btrim(email))", name="ck_admin_email"),
+        CheckConstraint(
+            "jsonb_typeof(delegated_permissions) = 'array' AND "
+            "delegated_permissions <@ '[\"catalog:prices\",\"catalog:promotions\",\"catalog:availability\",\"catalog:publish\"]'::jsonb AND "
+            "(role = 'EMPLOYEE' OR delegated_permissions = '[]'::jsonb)",
+            name="ck_admin_delegated_permissions",
+        ),
     )
 
     __mapper_args__ = {"eager_defaults": True}
@@ -23,6 +30,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(256))
     role: Mapped[str] = mapped_column(String(12))
+    delegated_permissions: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     active: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

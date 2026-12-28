@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, Integer, case, cast, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
-from app.api.access_dependencies import Database, require
+from app.api.access_dependencies import Database, has_permission, require
 from app.api.v1.auth import PrivateRoute
 from app.models.access import User
 from app.models.catalog import Product
@@ -39,12 +39,19 @@ class OfferRoute(PrivateRoute):
 
 router = APIRouter(prefix="/admin/catalog", tags=["Ofertas"], route_class=OfferRoute)
 Owner = Annotated[User, Depends(require("catalog:write"))]
+PromotionEditor = Annotated[User, Depends(require("catalog:write", "catalog:promotions"))]
+
 Kind = Literal["promotions", "combos"]
 Status = Literal["all", "active", "inactive", "scheduled", "ended", "archived"]
 Search = Annotated[str, Query(max_length=120)]
 Limit = Annotated[int, Query(ge=1, le=50)]
 Offset = Annotated[int, Query(ge=0, le=100_000)]
 KINDS = {"promotions": "promotion", "combos": "combo"}
+
+
+def require_offer_kind(kind: Kind, actor: User) -> None:
+    if kind == "combos" and not has_permission(actor, "catalog:write"):
+        raise HTTPException(403)
 
 
 def state_expression(kind: Kind, now: datetime):
@@ -72,7 +79,7 @@ def state_expression(kind: Kind, now: datetime):
 @router.get("/offers/{kind}")
 def offers(
     kind: Kind,
-    _: Owner,
+    actor: PromotionEditor,
     db: Database,
     q: Search = "",
     status: Status = "all",
@@ -80,6 +87,7 @@ def offers(
     limit: Limit = 20,
     offset: Offset = 0,
 ):
+    require_offer_kind(kind, actor)
     state = state_expression(kind, datetime.now(UTC))
     rows = select(Offer, state).where(Offer.kind == KINDS[kind])
     if term := q.strip():
@@ -178,13 +186,13 @@ def persist(
 
 
 @router.post("/offers/promotions", status_code=201)
-def create_promotion(payload: Promotion, actor: Owner, db: Database, request: Request):
+def create_promotion(payload: Promotion, actor: PromotionEditor, db: Database, request: Request):
     return persist("promotions", actor, db, request, payload)
 
 
 @router.patch("/offers/promotions/{key}")
 def edit_promotion(
-    key: UUID, payload: PromotionEdit, actor: Owner, db: Database, request: Request
+    key: UUID, payload: PromotionEdit, actor: PromotionEditor, db: Database, request: Request
 ):
     return persist("promotions", actor, db, request, payload, key, payload.revision)
 
@@ -206,11 +214,12 @@ def archive_offer(
     kind: Kind,
     key: UUID,
     payload: Archive,
-    actor: Owner,
+    actor: PromotionEditor,
     db: Database,
     request: Request,
 ):
-    offer = find(db, Offer, key)
+    require_offer_kind(kind, actor)
+    offer = find(db, Offer, key, lock=True)
     if offer.kind != KINDS[kind]:
         raise HTTPException(404)
     check_revision(offer, payload.revision)
@@ -225,7 +234,7 @@ def archive_offer(
 
 
 @router.post("/offers/promotions/preview")
-def preview_promotion(payload: Promotion, _: Owner, db: Database):
+def preview_promotion(payload: Promotion, _: PromotionEditor, db: Database):
     return promotion_preview(db, payload)
 
 
@@ -235,5 +244,5 @@ def preview_combo(payload: Combo, _: Owner, db: Database):
 
 
 @router.get("/products/{key}/promotion")
-def product_promotion(key: UUID, _: Owner, db: Database):
+def product_promotion(key: UUID, _: PromotionEditor, db: Database):
     return best_promotion(db, find(db, Product, key))

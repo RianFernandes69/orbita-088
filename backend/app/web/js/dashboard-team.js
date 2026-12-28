@@ -45,6 +45,8 @@ const actions = {
     user_deactivated: 'Conta desativada',
     user_deleted: 'Conta excluída',
     role_changed: 'Função alterada',
+    permissions_changed: 'Acessos extras alterados',
+    catalog_product_price_changed: 'Preço base alterado',
     access_denied: 'Acesso recusado',
     session_denied: 'Sessão inválida',
     review_invited: 'Convite de avaliação emitido',
@@ -236,7 +238,7 @@ let selected;
 function openUserDialog(mode, user, actor) {
     const form = byId('user-form');
     form.reset();
-    selected = { mode, user };
+    selected = { mode, user, actor };
     const changingStatus = mode === 'status';
     const creating = mode === 'create';
     const deleting = mode === 'delete';
@@ -259,6 +261,11 @@ function openUserDialog(mode, user, actor) {
         fields.email.value = user.email;
         fields.role.value = user.role;
     }
+    const permissionFields = byId('employee-permissions');
+    for (const input of permissionFields.querySelectorAll('input')) {
+        input.checked = user?.delegated_permissions?.includes(input.value) ?? false;
+    }
+    updatePermissionFields();
     byId('dialog-title').textContent = changingStatus
         ? user.active
             ? 'Desativar conta'
@@ -280,6 +287,12 @@ function openUserDialog(mode, user, actor) {
     showFeedback('', { target: byId('dialog-error') });
     openDialog(byId('user-dialog'));
     (confirming ? byId('cancel-user') : fields.name).focus();
+}
+
+function updatePermissionFields() {
+    const fieldset = byId('employee-permissions');
+    fieldset.hidden = fieldset.disabled =
+        selected?.mode !== 'edit' || selected.actor.role !== 'OWNER' || byId('user-role').value !== 'EMPLOYEE';
 }
 
 export function setupTeam({ onExpired, onAccountChanged, getUser }) {
@@ -360,6 +373,7 @@ export function setupTeam({ onExpired, onAccountChanged, getUser }) {
 
     const dialog = byId('user-dialog');
     const form = byId('user-form');
+    byId('user-role').addEventListener('change', updatePermissionFields);
     const confirm = form.querySelector('button[type="submit"]');
     const cancel = byId('cancel-user');
     const errorTarget = byId('dialog-error');
@@ -375,7 +389,14 @@ export function setupTeam({ onExpired, onAccountChanged, getUser }) {
         if (confirm.disabled) return;
         showFeedback('', { target: errorTarget });
         const { mode, user } = selected;
-        const data = Object.fromEntries(new FormData(form));
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData);
+        delete data.delegated_permissions;
+        if (!byId('employee-permissions').disabled) {
+            const grants = formData.getAll('delegated_permissions').sort();
+            const previous = [...(user.delegated_permissions ?? [])].sort();
+            if (grants.join() !== previous.join()) data.delegated_permissions = grants;
+        }
         if (mode === 'create' || mode === 'edit') {
             data.name = data.name.trim();
             if (!data.name) {
