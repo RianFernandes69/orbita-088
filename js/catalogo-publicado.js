@@ -297,7 +297,8 @@ export async function registrarPedidoPublicado(snapshot, carrinho, pedido) {
     } catch {
         throw new Error('Não foi possível confirmar se o pedido chegou. Tente de novo com os mesmos dados.');
     }
-    if (response.data?.detail === 'store_closed') throw new Error('A loja fechou antes de registrar o pedido.');
+    if (response.data?.code === 'store_closed')
+        throw new Error('A loja fechou antes de registrar o pedido. Os pedidos reabrem às 18h, no horário de Tianguá.');
     if (response.status === 409) throw new Error('Confira o pedido e atualize o cardápio antes de tentar de novo.');
     if (response.data?.code === 'address_not_verified')
         throw new Error('Não encontramos essa rua nesse bairro de Tianguá. Confira os nomes ou fale com a loja.');

@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Órbita · Carrinho salvo e horário da loja
+
+- Ao abrir um cardápio atualizado, o carrinho aplica o preço vigente às linhas sem personalização que continuam disponíveis. Combos e escolhas que precisam ser conferidos devem ser adicionados novamente.
+- Se o horário encerrar antes de registrar o pedido, o checkout informa o fechamento e a reabertura às 18h no horário de Tianguá.
+
 ## Órbita e Mission Control · Atendimento simultâneo
 
 - Amplia o limite por IP para pedidos diretos e consultas de endereço, preservando os limites globais.

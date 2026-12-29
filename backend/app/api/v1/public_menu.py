@@ -280,7 +280,7 @@ def submit_public_order(payload: PublicOrder, _: PublicEnabled, db: Database, re
     at = datetime.now(UTC)
     hour = at.astimezone(ZoneInfo("America/Fortaleza")).hour
     if not (hour >= 18 or hour < 2):
-        raise HTTPException(409, detail="store_closed")
+        return JSONResponse({"code": "store_closed"}, status_code=409, headers={"Cache-Control": "no-store"})
 
     address = payload.address
     if (payload.fulfillment == "delivery") != (address is not None):

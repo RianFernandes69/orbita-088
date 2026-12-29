@@ -51,12 +51,18 @@ export function criarPersistencia({ estado, aoAlterar, avisarArmazenamento, avis
         }
 
         revisaoCarrinho = revisao;
-        const { itens, proximoId, houveAjustes } = normalizarRegistros(dados);
+        const { itens, proximoId, houveAjustes, catalogoMudou, exigeNovaEscolha } = normalizarRegistros(dados);
         estado.itens.clear();
         for (const [id, item] of itens) estado.itens.set(id, item);
         estado.proximoId = proximoId;
 
-        if (houveAjustes) {
+        if (catalogoMudou) {
+            avisarArmazenamento(
+                exigeNovaEscolha
+                    ? 'O cardápio mudou. Confira os valores atualizados e adicione novamente os itens indisponíveis ou com opções.'
+                    : 'O cardápio mudou. Os valores do carrinho foram atualizados. Confira o total antes de finalizar.'
+            );
+        } else if (houveAjustes) {
             registrarFalha('registros-carrinho-incompativeis');
             avisarArmazenamento('Algumas escolhas salvas precisam de revisão. Os itens válidos foram recuperados.');
         }

@@ -231,7 +231,7 @@ test.describe('dashboard com API e banco reais', () => {
         await expect(user.locator('.team-account-state')).toHaveText('Ativa');
         await user.getByRole('button', { name: 'Editar' }).click();
         await page.locator('#user-dialog').getByLabel('Nome', { exact: true }).fill('Conta editada');
-        await page.getByRole('button', { name: 'Confirmar' }).click();
+        await page.locator('#user-dialog').getByRole('button', { name: 'Salvar alterações' }).click();
         await expect(user).toContainText('Conta editada');
         await user.getByRole('button', { name: 'Desativar' }).click();
         await page.getByRole('button', { name: 'Confirmar' }).click();

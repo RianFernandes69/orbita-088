@@ -9,6 +9,8 @@ export function normalizarRegistros(dados) {
     if (!Array.isArray(dados?.itens)) return null;
     const restaurados = new Map();
     let houveAjustes = false;
+    let catalogoMudou = false;
+    let exigeNovaEscolha = false;
     let seguinte =
         Number.isSafeInteger(dados.proximoId) && dados.proximoId >= 1 && dados.proximoId < LIMITE_ID_CARRINHO
             ? dados.proximoId
@@ -22,7 +24,7 @@ export function normalizarRegistros(dados) {
         const produtoId = item?.produtoId;
         const idProduto = typeof produtoId === 'string' && /^\d+$/.test(produtoId) ? Number(produtoId) : produtoId;
         const p = produtoDoItem({ produtoId: idProduto });
-        const publicado = item?.publicado;
+        let publicado = item?.publicado;
         const validPublished =
             typeof idProduto === 'string' &&
             /^[a-f0-9-]{36}$/i.test(idProduto) &&
@@ -46,6 +48,28 @@ export function normalizarRegistros(dados) {
         }
 
         if (validPublished) {
+            const release = catalogoPublicado.snapshot?.release_id;
+            if (release && publicado.release !== release) {
+                catalogoMudou = true;
+                const atual = p?.publicado;
+                // Índices de opções e componentes podem identificar outras escolhas na nova publicação.
+                if (
+                    !atual ||
+                    atual.combo ||
+                    publicado.line.kind !== 'product' ||
+                    publicado.line.selections?.length ||
+                    item.adicionais?.length ||
+                    Object.values(atual.item.groups).some((groups) => groups.some(({ minimum }) => minimum > 0))
+                ) {
+                    exigeNovaEscolha = true;
+                    continue;
+                }
+                publicado = {
+                    ...publicado,
+                    release,
+                    line: { kind: 'product', expected_unit_cents: atual.item.effective_cents, selections: [] }
+                };
+            }
             const migrado = migrarHamburguerPublicado(p, publicado, catalogoPublicado.snapshot?.release_id);
             const dadosPublicados = migrado?.publicado || publicado;
             const adicionais =
@@ -101,7 +125,7 @@ export function normalizarRegistros(dados) {
             carrinho.set(proximoId++, { ...item, adicionais: [...item.adicionais] });
         }
     }
-    return { itens: carrinho, proximoId, houveAjustes };
+    return { itens: carrinho, proximoId, houveAjustes, catalogoMudou, exigeNovaEscolha };
 }
 export function serializarCarrinho({ itens: carrinho, proximoId }, revisao) {
     const itens = [...carrinho].map(

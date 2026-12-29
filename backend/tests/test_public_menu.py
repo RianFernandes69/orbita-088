@@ -138,7 +138,7 @@ async def test_public_order_replays_and_can_be_cancelled_by_staff(access, api_cl
             "release_id": release.json()["id"], "attempt": str(uuid4()),
             "customer": "Cliente fictício", "phone": "88900000000", "fulfillment": "delivery", "payment": "pix",
             "address": {
-                "city": "tiangua", "region": "centro", "street": "Rua Fictícia",
+                "city": "tiangua", "region": "centro", "street": "Av. Enfermeiro José Evangelista de Vasconcelos",
                 "number": "12", "district": "Centro",
             },
             "expected_total_cents": 2300,
@@ -149,6 +149,17 @@ async def test_public_order_replays_and_can_be_cancelled_by_staff(access, api_cl
         }
         path = MENU + "/orders"
         assert (await customer.post(path, json=payload)).status_code == 403
+
+        class ClosedStoreClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 27, 5, tzinfo=UTC).astimezone(tz)
+
+        with monkeypatch.context() as closed:
+            closed.setattr(public_menu, "datetime", ClosedStoreClock)
+            response = await customer.post(path, headers=ORIGIN, json=payload)
+            assert response.status_code == 409
+            assert response.json() == {"code": "store_closed"}
         assert (await customer.post(
             path, headers=ORIGIN, json={**payload, "expected_total_cents": 1800},
         )).status_code == 409
