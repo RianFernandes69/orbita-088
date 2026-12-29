@@ -24,6 +24,7 @@ import { criarUrlWhatsApp, mensagemPedido, whatsappConfigurado } from '../pedido
 import { formatarMoeda } from '../monetario.js';
 import { normalizarCampo, possuiChave } from '../util.js';
 import { registrarFalha } from '../diagnostico.js';
+import { consultarMesmaOrigem } from '../requisicao.js';
 import { resumoCarrinho } from '../carrinho.js';
 import { rolarParaCardapio } from './catalogo.js';
 
@@ -47,6 +48,60 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     const cidadeAtendida = () => possuiChave(CIDADES_ATENDIDAS, obterCidade());
 
     const cidadeNaoAtendida = () => obterModalidade() === 'entrega' && obterCidade() !== '' && !cidadeAtendida();
+
+    const camposEndereco = ['#cliente-rua', '#cliente-bairro'];
+    const dadosEndereco = () => camposEndereco.map((campo) => normalizarCampo(valorCampo(campo)));
+    let enderecoConfirmado = '';
+    let consultaEndereco;
+    let esperaEndereco;
+
+    function invalidarEndereco() {
+        clearTimeout(esperaEndereco);
+        consultaEndereco = undefined;
+        enderecoConfirmado = '';
+        definirTexto('#estado-endereco', '');
+    }
+
+    async function verificarEndereco() {
+        const [street, district] = dadosEndereco();
+        if (!pedidoDireto() || obterModalidade() !== 'entrega' || !cidadeAtendida()) return;
+        if (street.length < 2 || district.length < 2) {
+            definirTexto('#estado-endereco', 'Preencha a rua e o bairro para verificar a entrega.');
+            return;
+        }
+        if (consultaEndereco || enderecoConfirmado === JSON.stringify([street, district])) return;
+
+        const consulta = {};
+        consultaEndereco = consulta;
+        definirTexto('#estado-endereco', 'Consultando rua e bairro…');
+        try {
+            const { ok, data } = await consultarMesmaOrigem('/api/v1/catalog/address-check', {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
+                body: JSON.stringify({ street, district })
+            });
+            if (consultaEndereco !== consulta) return;
+            if (!ok) throw new Error();
+            if (data.matches === true) {
+                enderecoConfirmado = JSON.stringify([street, district]);
+                definirTexto('#estado-endereco', 'Rua e bairro confirmados em Tianguá.');
+            } else {
+                definirTexto('#estado-endereco', 'Rua e bairro não encontrados juntos em Tianguá. Confira os nomes.');
+            }
+        } catch {
+            if (consultaEndereco === consulta)
+                definirTexto(
+                    '#estado-endereco',
+                    'Consulta indisponível. Tente verificar novamente ou fale com a loja.'
+                );
+        } finally {
+            if (consultaEndereco === consulta) {
+                consultaEndereco = undefined;
+                atualizarFuncionamento();
+            }
+        }
+    }
 
     function obterTaxaEntrega() {
         return taxaEntrega(obterModalidade(), obterCidade(), valorCampo('#regiao-entrega'));
@@ -213,6 +268,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
     }
 
     function limparEndereco() {
+        invalidarEndereco();
         $$('#campos-endereco input, #campos-endereco select').forEach((campo) => {
             campo.value = '';
             exibirErroCampo(campo.id);
@@ -443,6 +499,15 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
             });
         }
 
+        for (const campo of camposEndereco) {
+            $(campo).addEventListener('input', () => {
+                invalidarEndereco();
+                atualizarFuncionamento();
+                if (dadosEndereco().every((valor) => valor.length >= 2))
+                    esperaEndereco = setTimeout(verificarEndereco, 650);
+            });
+        }
+        $('#verificar-endereco').addEventListener('click', verificarEndereco);
         $('#alternar-retirada')?.addEventListener('click', escolherRetirada);
 
         iniciarValidacaoCampos();
@@ -479,6 +544,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
         }
         definirOculto('#finalizacao-aviso', aberto);
         definirOculto('#campo-contato-direto', !pedidoDireto());
+        definirOculto('#verificacao-endereco', !pedidoDireto());
 
         if (finalizar) {
             finalizar.disabled =
@@ -488,6 +554,7 @@ export function criarCheckoutUI({ carrinho, persistencia, atualizarFinalizacaoMo
                 enviandoPedido ||
                 (pedidoDireto() && !telefoneValido()) ||
                 (pedidoDireto() && obterDadosPedido().regiao === 'outros') ||
+                (pedidoDireto() && entrega && enderecoConfirmado !== JSON.stringify(dadosEndereco())) ||
                 !qtd ||
                 pendente ||
                 invalido ||

@@ -288,6 +288,7 @@ export async function registrarPedidoPublicado(snapshot, carrinho, pedido) {
     let response;
     try {
         response = await consultarMesmaOrigem(ENDPOINT + '/orders', {
+            lerErro: true,
             method: 'POST',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json', 'X-Mission-Control': '1' },
@@ -298,6 +299,10 @@ export async function registrarPedidoPublicado(snapshot, carrinho, pedido) {
     }
     if (response.data?.detail === 'store_closed') throw new Error('A loja fechou antes de registrar o pedido.');
     if (response.status === 409) throw new Error('Confira o pedido e atualize o cardápio antes de tentar de novo.');
+    if (response.data?.code === 'address_not_verified')
+        throw new Error('Não encontramos essa rua nesse bairro de Tianguá. Confira os nomes ou fale com a loja.');
+    if (response.data?.code === 'address_lookup_unavailable')
+        throw new Error('Não foi possível consultar o endereço agora. Tente novamente ou fale com a loja.');
     if (response.status === 422) throw new Error('Confira os dados do pedido, a região de entrega e o pagamento.');
     if (response.status === 429) throw new Error('Aguarde alguns minutos e tente novamente com os mesmos dados.');
     if (

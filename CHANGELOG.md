@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Órbita · Endereços de entrega
+
+- O pedido direto confere rua e bairro em Tianguá pela base postal, sem exigir CEP.
+
 ## Mission Control · Acessos extras por funcionário
 
 - A edição de contas organiza os acessos do cardápio e mantém as ações visíveis durante a rolagem.

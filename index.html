@@ -660,7 +660,7 @@
                                     <input
                                         type="text"
                                         id="cliente-rua"
-                                        placeholder="Nome da rua"
+                                        placeholder="Nome oficial da rua"
                                         autocomplete="address-line1"
                                         maxlength="150"
                                         disabled
@@ -705,6 +705,12 @@
                                     />
                                 </label>
 
+                                <div id="verificacao-endereco" hidden>
+                                    <button type="button" class="btn-out" id="verificar-endereco">
+                                        Verificar endereço
+                                    </button>
+                                    <p class="taxa-aviso" id="estado-endereco" role="status"></p>
+                                </div>
                                 <small class="taxa-aviso"> Taxa estimada, sujeita à confirmação pelo WhatsApp. </small>
                             </div>
                         </div>
@@ -1496,7 +1502,7 @@
             </form>
         </dialog>
         <script type="module" src="js/interface/avaliacoes.js?v=8.12.14-qa.2"></script>
-        <script type="module" src="js/script.js?v=8.12.14-qa.2"></script>
+        <script type="module" src="js/script.js?v=8.12.14-endereco.1"></script>
     </body>
 </html>
 

@@ -20,6 +20,7 @@ from app.schemas.catalog import Asset
 from app.schemas.orders import CatalogLine
 from app.services.access import allow_attempt, audit
 from app.services.catalog_photos import photo_response
+from app.services.delivery_address import AddressLookupUnavailable, address_matches_tiangua
 from app.services.order_pricing import signature
 from app.services.public_menu import compile_catalog, priced_catalog, quote_catalog
 
@@ -218,6 +219,25 @@ class PublicAddress(Input):
     reference: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
 
 
+class AddressCheck(Input):
+    street: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)]
+    district: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+
+
+@quotes.post("/address-check")
+def check_public_address(payload: AddressCheck, _: PublicEnabled, db: Database, request: Request):
+    if not request.app.state.settings.public_orders_enabled:
+        raise HTTPException(404)
+    client = request.client.host if request.client else "unknown"
+    if not allow_attempt(db, client, namespace="public-address:", global_limit=360, client_limit=30):
+        raise HTTPException(429)
+    try:
+        matches = address_matches_tiangua(payload.street, payload.district)
+    except AddressLookupUnavailable:
+        raise HTTPException(503) from None
+    return {"matches": matches}
+
+
 class PublicOrder(Input):
     release_id: UUID
     attempt: UUID
@@ -285,6 +305,12 @@ def submit_public_order(payload: PublicOrder, _: PublicEnabled, db: Database, re
     note = f"Troco para R$ {cash // 100},{cash % 100:02d}" if cash is not None else ""
     formatted_address = None
     if address:
+        try:
+            address_matches = address_matches_tiangua(address.street, address.district)
+        except AddressLookupUnavailable:
+            return JSONResponse({"code": "address_lookup_unavailable"}, status_code=503)
+        if not address_matches:
+            return JSONResponse({"code": "address_not_verified"}, status_code=422)
         formatted_address = f"{address.street}, {address.number} · {address.district} · Tianguá — CE"
         if address.reference:
             formatted_address += f" · Referência: {address.reference}"
