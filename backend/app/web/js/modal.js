@@ -29,12 +29,13 @@ export function requestDialogClose(dialog) {
 
 for (const dialog of document.querySelectorAll('dialog.modal')) {
     const title = document.getElementById(dialog.getAttribute('aria-labelledby'));
-    const header = title.parentElement.matches('.panel-heading') ? title.parentElement : element('div');
+    const existingHeader = title.closest('.modal-header, .panel-heading');
+    const header = existingHeader ?? element('div');
     header.classList.add('modal-header');
     const button = header.querySelector('[data-modal-close]') ?? element('button', '×', 'button modal-x');
     button.type = 'button';
     button.setAttribute('aria-label', 'Fechar janela');
-    if (title.parentElement !== header) {
+    if (!existingHeader) {
         title.before(header);
         header.append(title);
     }

@@ -229,8 +229,8 @@ def check_public_address(payload: AddressCheck, _: PublicEnabled, db: Database, 
     if not request.app.state.settings.public_orders_enabled:
         raise HTTPException(404)
     client = request.client.host if request.client else "unknown"
-    if not allow_attempt(db, client, namespace="public-address:", global_limit=360, client_limit=30):
-        raise HTTPException(429)
+    if not allow_attempt(db, client, namespace="public-address:", global_limit=360, client_limit=60):
+        raise HTTPException(429, headers={"Retry-After": "60"})
     try:
         matches = address_matches_tiangua(payload.street, payload.district)
     except AddressLookupUnavailable:
@@ -257,8 +257,8 @@ def submit_public_order(payload: PublicOrder, _: PublicEnabled, db: Database, re
     if not settings.public_orders_enabled:
         raise HTTPException(404)
     client = request.client.host if request.client else "unknown"
-    if not allow_attempt(db, client, namespace="public-order:", global_limit=240, client_limit=20):
-        raise HTTPException(429)
+    if not allow_attempt(db, client, namespace="public-order:", global_limit=240, client_limit=48):
+        raise HTTPException(429, headers={"Retry-After": "60"})
 
     fingerprint = signature(payload.model_dump(mode="json", exclude={"attempt"}))
     lookup = select(Order).where(Order.idempotency_key == payload.attempt)

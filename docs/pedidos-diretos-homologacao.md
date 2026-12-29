@@ -12,6 +12,8 @@ O cardápio integrado em `/homologacao/` pode registrar um pedido pendente no Mi
 
 O servidor valida preço, opções, publicação vigente, total e taxas fixas de Tianguá. Região sob consulta exige contato com a loja. Se a resposta se perder, repita com os mesmos dados na mesma aba. O navegador reaproveita a tentativa e o servidor devolve o código original. Limpe o carrinho antes de iniciar uma compra nova. O painel rejeita o uso do código ORB de um pedido direto como referência de um novo lançamento manual.
 
+Por janela de 60 segundos, um IP pode enviar até 48 tentativas de pedido e 60 consultas de endereço. Os limites globais são 240 tentativas de pedido e 360 consultas de endereço por janela. Uma tentativa acima do limite recebe HTTP 429 com orientação para aguardar até 60 segundos.
+
 ## Operação, contingência e aceite
 
 - O responsável do turno verifica a fila e o contato do pedido. O suplente acompanha a reconexão e reconcilia registros pelo código ORB.

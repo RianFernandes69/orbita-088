@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## Órbita e Mission Control · Atendimento simultâneo
+
+- Amplia o limite por IP para pedidos diretos e consultas de endereço, preservando os limites globais.
+- Mantém um único botão de fechar nos detalhes do pedido.
+
 ## Órbita · Endereços de entrega
 
 - O pedido direto confere rua e bairro em Tianguá pela base postal, sem exigir CEP.

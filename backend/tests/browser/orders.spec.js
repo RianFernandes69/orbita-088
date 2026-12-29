@@ -82,6 +82,8 @@ test('registra um pedido manual, atualiza o histórico e exibe o total no painel
     await editor.getByRole('button', { name: 'Registrar pedido' }).click();
     const detail = page.locator('#order-detail');
     await expect(detail).toBeVisible();
+    await expect(detail.locator('.modal-header button')).toHaveCount(1);
+    await expect(detail.locator('#order-detail-close')).toHaveAccessibleName('Fechar janela');
     await expect(detail).toContainText(name);
     await expect(detail.locator('.order-item-options')).toContainText('Tamanho: Grande');
     await expect(detail.locator('.order-identity .order-code')).toContainText(/ORB-\d{6}/);
